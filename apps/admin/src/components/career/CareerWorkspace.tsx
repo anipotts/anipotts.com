@@ -15,6 +15,7 @@ import {
 } from "../../lib/private-session-store";
 import {
   PRIVATE_READER_ROUTES,
+  PrivateReaderError,
   exactScope,
   readerGet,
 } from "../../lib/private-reader-fetch";
@@ -36,6 +37,7 @@ type Snapshot = {
   tracker: string;
 };
 
+const timeout = 10_000;
 const date = /^\d{4}-\d{2}-\d{2}$/;
 const dateInNewYork = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/New_York",
@@ -74,8 +76,16 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
     () =>
       createPrivateReaderSession({
         endpoint: PRIVATE_READER_CAREER_PATH,
-        fetch: (...args) => globalThis.fetch(...args),
-        csrf: readEditorialCsrf,
+        fetch: (input, init) => {
+          const deadline = AbortSignal.timeout(timeout);
+          return globalThis.fetch(input, {
+            ...init,
+            signal: init?.signal
+              ? AbortSignal.any([init.signal, deadline])
+              : deadline,
+          });
+        },
+        csrf: () => readEditorialCsrf(AbortSignal.timeout(timeout)),
       }),
     [],
   );
@@ -89,7 +99,11 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
     if (!enabled) return;
     trackPrivateSession(session);
     const stop = session.subscribe(() => {
-      if (session.getState().status === "cleared") setSnapshot(null);
+      const state = session.getState();
+      if (state.status !== "cleared") return;
+      setSnapshot(null);
+      if (state.reason === "denied" || state.reason === "unavailable")
+        setStatus("unavailable");
     });
     return () => {
       stop();
@@ -103,15 +117,23 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
     let pending = false;
     const load = async () => {
       const policy = sessionPolicy(session);
-      if (document.hidden || pending || policy.endedByOwner || policy.idle)
+      const state = session.getState();
+      if (
+        document.hidden ||
+        pending ||
+        policy.endedByOwner ||
+        policy.idle ||
+        (state.status === "cleared" && state.reason === "denied")
+      )
         return;
       pending = true;
-      const signal = AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(10_000),
-      ]);
       try {
-        if (session.getState().status !== "ready") await session.start();
+        if (state.status !== "ready") await session.start();
+        if (controller.signal.aborted) return;
+        const signal = AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(timeout),
+        ]);
         const response = await readerGet(
           session,
           PRIVATE_READER_ROUTES.career,
@@ -134,12 +156,26 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
           setSnapshot(loaded);
           setStatus("ready");
         }
-      } catch {
-        if (!controller.signal.aborted) setStatus("unavailable");
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (
+          error instanceof PrivateReaderError &&
+          error.failure === "forbidden"
+        ) {
+          session.deny();
+        }
+        setStatus("unavailable");
       } finally {
         pending = false;
       }
     };
+    let previous = session.getState().status;
+    const stop = session.subscribe(() => {
+      const state = session.getState().status;
+      const reopened = previous === "cleared" && state === "ready";
+      previous = state;
+      if (reopened) void load();
+    });
     void load();
     const visible = () => {
       if (!document.hidden) void load();
@@ -148,6 +184,7 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
     document.addEventListener("visibilitychange", visible);
     return () => {
       controller.abort();
+      stop();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", visible);
     };
@@ -176,6 +213,10 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
           <Button
             label="Refresh"
             onClick={() => {
+              const state = session.getState();
+              if (state.status === "cleared" && state.reason === "denied") {
+                void session.start();
+              }
               setStatus("loading");
               setRefresh((value) => value + 1);
             }}
