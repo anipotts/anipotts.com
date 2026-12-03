@@ -4,11 +4,12 @@ export const CONTRACT_SOURCE = {
   "contract_version": "1",
   "owner": "system",
   "definition": "contracts/private-reader.schema.json",
-  "source_revision": "git-blob:edf604b8816ad233a03bdc3a6e10c000bab7e475",
-  "sha256": "9d9b04f678275d7e16b537bcbd7e55ce6d8ab26a740168674959a5e11d003faf"
+  "source_revision": "git-blob:c9599abed8c364e6bb24a845d02869c3ed444625",
+  "sha256": "4809f3f8607a4d2c3f98404132dab6540c177011708bd7ae767d49c41e8a4849"
 } as const;
 export const PRIVATE_READER_PATH = "/api/private-reader/credential" as const;
 export const PRIVATE_READER_OPS_PATH = "/api/private-reader/ops-credential" as const;
+export const PRIVATE_READER_CAREER_PATH = "/api/private-reader/career-credential" as const;
 export const PRIVATE_READER_HEALTH_PATH = "/api/private-reader/health-credential" as const;
 export const PRIVATE_READER_ISSUER = "https://admin.anipotts.com" as const;
 export const PRIVATE_READER_AUDIENCE = "https://ap-mini.tail060490.ts.net" as const;
@@ -18,6 +19,9 @@ export const PRIVATE_READER_SCOPES = [
 ] as const;
 export const PRIVATE_READER_OPS_SCOPES = [
   "ops:read"
+] as const;
+export const PRIVATE_READER_CAREER_SCOPES = [
+  "career:read"
 ] as const;
 export const PRIVATE_READER_HEALTH_SCOPES = [
   "health:read"

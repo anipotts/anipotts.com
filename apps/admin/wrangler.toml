@@ -32,6 +32,7 @@ EDITORIAL_PUBLISH_ENABLED = "true"
 PRIVATE_READER_ENABLED = "true"
 # Observability reads (ops:read) from the same tailnet reader.
 PRIVATE_READER_OPS_ENABLED = "true"
+PRIVATE_READER_CAREER_ENABLED = "true"
 # The reader signing key is the PRIVATE_READER_SIGNING_KEY secret.
 
 [[durable_objects.bindings]]

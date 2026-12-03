@@ -518,6 +518,9 @@ export function AdminOverview({
         }
       >
         <VStack gap={8}>
+          <WorkspaceSection title="Career" href="/career">
+            <p>See what’s due, what to practice, and what to do next.</p>
+          </WorkspaceSection>
           <FiringAlerts {...ops} />
           {contentActivity !== undefined && (
             <ContentActivity
