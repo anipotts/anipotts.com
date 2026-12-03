@@ -508,6 +508,7 @@ export function AdminOverview({
     <div className="admin-overview">
       <WorkspacePage
         title="Overview"
+        actions={<a href="/career">Career</a>}
         badge={
           sample ? (
             // Only the alerts can be a replay; records are the samples.
@@ -518,9 +519,6 @@ export function AdminOverview({
         }
       >
         <VStack gap={8}>
-          <WorkspaceSection title="Career" href="/career">
-            <p>See what’s due, what to practice, and what to do next.</p>
-          </WorkspaceSection>
           <FiringAlerts {...ops} />
           {contentActivity !== undefined && (
             <ContentActivity
