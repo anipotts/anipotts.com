@@ -17,6 +17,8 @@ import {
   PRIVATE_READER_ORIGIN,
   PRIVATE_READER_ROUTES,
   PrivateReaderError,
+  exactScope,
+  readerGet,
   createPrivateDataReader,
   readerFetch,
 } from "./private-reader-fetch";
@@ -47,19 +49,21 @@ import { OPS_V1_BOUNDS } from "./ops-v1";
  * literal, so a client mirror that drifts from the server fails here.
  */
 
-type Mode = "data" | "ops" | "health";
+type Mode = "data" | "ops" | "health" | "career";
 type Grant = readonly string[] | "fail";
 type Reply = (session: PrivateReaderSession) => Response | Promise<Response>;
 
 const SCOPES: Record<Mode, readonly string[]> = {
   data: ["data:read", "activity:read"],
   ops: ["ops:read"],
+  career: ["career:read"],
   health: ["health:read"],
 };
 const ISSUANCE = new Map<string, Mode>([
   [PRIVATE_READER_PATH, "data"],
   [PRIVATE_READER_OPS_PATH, "ops"],
   [PRIVATE_READER_HEALTH_PATH, "health"],
+  [PRIVATE_READER_MODES.career.path, "career"],
 ]);
 
 function harness(mode: Mode, grants: Grant[] = [SCOPES[mode]]) {
@@ -92,6 +96,9 @@ function harness(mode: Mode, grants: Grant[] = [SCOPES[mode]]) {
     // Data passes no endpoint, as the Data session does: the default is live.
     ...(mode === "ops" ? { endpoint: OPS_CREDENTIAL_ENDPOINT } : {}),
     ...(mode === "health" ? { endpoint: HEALTH_CREDENTIAL_ENDPOINT } : {}),
+    ...(mode === "career"
+      ? { endpoint: PRIVATE_READER_MODES.career.path }
+      : {}),
   });
   return { session, fetch, replies, requests, issuance };
 }
@@ -982,4 +989,27 @@ describe("constants shared by the server and the clients", () => {
       "be743677f371cdc6882cac8d6e181c9798abd33896b40cfd946fea8f128d7fba",
     );
   });
+});
+
+it("sends only Career scope to the fixed Career route", async () => {
+  const { session, fetch, replies, requests } = harness("career");
+  replies.push(() => Response.json({ version: "career_v1" }));
+  try {
+    await session.start();
+    const options = { fetch, beforeSend: exactScope(session, "career:read") };
+    const response = await readerGet(
+      session,
+      PRIVATE_READER_ROUTES.career,
+      "raw",
+      options,
+    );
+    expect(response.ok).toBe(true);
+    expect(requests[0]?.url).toBe(PRIVATE_READER_ORIGIN + "/v1/career");
+    await expect(
+      readerGet(session, "/v1/career?arbitrary=1", "raw", options),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(requests).toHaveLength(1);
+  } finally {
+    session.logout();
+  }
 });

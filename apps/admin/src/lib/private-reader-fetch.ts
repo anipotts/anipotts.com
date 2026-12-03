@@ -55,6 +55,7 @@ export const PRIVATE_READER_ROUTES = {
   /** System's ops_v1 snapshot and events feed (lib/ops-reader.ts), under
    * their own ops:read credential. Raw mode only: their bodies have their
    * own caps, and the snapshot answers 304. */
+  career: "/v1/career",
   opsSnapshot: "/v1/ops/snapshot",
   opsEvents: OPS_EVENTS_PATH,
 } as const;
@@ -134,6 +135,7 @@ const ALLOWED_PARAMS: Record<ReaderMode, Record<string, readonly string[]>> = {
     [PRIVATE_READER_ROUTES.entity]: [],
   },
   raw: {
+    [PRIVATE_READER_ROUTES.career]: [],
     [PRIVATE_READER_ROUTES.opsSnapshot]: [],
     [PRIVATE_READER_ROUTES.opsEvents]: ["after", "limit", "wait"],
   },

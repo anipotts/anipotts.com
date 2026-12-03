@@ -21,7 +21,9 @@ export function editorialReturnPath(value: string | null): string {
   const url = /[\u0000-\u0020]/u.test(value ?? "")
     ? null
     : safeReturnPath(value);
-  return url && /^\/(?:content|newsletter)(?:\/|$)/.test(url.pathname)
+  return url &&
+    (/^\/(?:content|newsletter)(?:\/|$)/.test(url.pathname) ||
+      /^\/career\/?$/.test(url.pathname))
     ? `${url.pathname}${url.search}${url.hash}`
     : "/content/pages";
 }

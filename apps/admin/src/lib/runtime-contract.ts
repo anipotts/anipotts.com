@@ -40,6 +40,7 @@ export const RUNTIME_CONTRACT = {
   EDITORIAL_D1_DRAFTS: { source: "vars", check: "flag" },
   EDITORIAL_PUBLISH_ENABLED: { source: "vars", check: "flag" },
   PRIVATE_READER_ENABLED: { source: "vars", check: "flag" },
+  PRIVATE_READER_CAREER_ENABLED: { source: "vars", check: "flag" },
   PRIVATE_READER_OPS_ENABLED: { source: "vars", check: "flag" },
   /** Data Health's health:read issuance. Unset in production until System's
    * daily health collection is proven. */
@@ -89,6 +90,11 @@ export const RUNTIME_FEATURES = {
   },
   private_reader_ops: {
     flags: ["PRIVATE_READER_OPS_ENABLED"],
+    requires: ["PRIVATE_READER_ENABLED"],
+    needs: ["PRIVATE_READER_SIGNING_KEY"],
+  },
+  private_reader_career: {
+    flags: ["PRIVATE_READER_CAREER_ENABLED"],
     requires: ["PRIVATE_READER_ENABLED"],
     needs: ["PRIVATE_READER_SIGNING_KEY"],
   },

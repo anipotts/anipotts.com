@@ -102,6 +102,7 @@ beforeAll(async () => {
     ACCESS_POLICY_AUD: "a".repeat(64),
     PRIVATE_READER_ENABLED: "true",
     PRIVATE_READER_OPS_ENABLED: "true",
+    PRIVATE_READER_CAREER_ENABLED: "true",
     PRIVATE_READER_CANARY_ENABLED: "true",
     PRIVATE_READER_CANARY_ACCESS_AUD: "b".repeat(64),
     PRIVATE_READER_CANARY_CLIENT_ID: `${"d".repeat(32)}.access`,
@@ -137,7 +138,9 @@ beforeEach(() => {
             ? "ops"
             : url.pathname.includes("health-")
               ? "health"
-              : "data",
+              : url.pathname.includes("career-")
+                ? "career"
+                : "data",
         );
       if (url.pathname === "/api/editorial/media")
         return editorialMediaApi(request, effects);
@@ -215,6 +218,10 @@ describe("Worker, signed identity and actual handler composition", () => {
     expect(redirect.status).toBe(302);
     privateResponse(redirect);
     expect(redirect.headers.get("location")).toBe("/auth?next=%2Fdata");
+    const career = await dispatch(request("/career"));
+    expect(career.status).toBe(302);
+    expect(career.headers.get("location")).toBe("/auth?next=%2Fcareer");
+    privateResponse(career);
   });
   it("routes denied signed human entry to the inert auth shell without changing API or mutation denial", async () => {
     const wrongOwner = await sign({ email: "other@example.test" });
@@ -299,6 +306,7 @@ describe("Worker, signed identity and actual handler composition", () => {
         "/api/editorial/create?kind=writing&id=synthetic",
         "/api/editorial/media",
         "/api/private-reader/credential",
+        "/api/private-reader/career-credential",
       ]) {
         const response = await dispatch(
           request(path, await sign(), mutation(headers)),
@@ -364,10 +372,11 @@ describe("Worker, signed identity and actual handler composition", () => {
     privateResponse(response);
     noEffects();
   });
-  it("preserves data/ops scope and parent expiry and refuses health when disabled", async () => {
+  it("preserves separate data, ops and career scopes and parent expiry and refuses health when disabled", async () => {
     for (const [path, scope] of [
       ["credential", "data:read activity:read"],
       ["ops-credential", "ops:read"],
+      ["career-credential", "career:read"],
     ]) {
       const response = await dispatch(
         request(

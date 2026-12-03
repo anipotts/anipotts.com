@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CareerWorkspace } from "./CareerWorkspace";
+
+const csrf = "/api/editorial/csrf";
+const issuance = "/api/private-reader/career-credential";
+let root: Root;
+let host: HTMLElement;
+let rejected: boolean;
+let stall: boolean;
+let reads: number;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+    const deadline = new AbortController();
+    setTimeout(() => deadline.abort(), ms);
+    return deadline.signal;
+  });
+  reads = 0;
+  rejected = false;
+  stall = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (input === csrf) return Response.json({ csrf: "synthetic" });
+      if (input === issuance) {
+        if (stall) {
+          return new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener(
+              "abort",
+              () => reject(new Error("Timeout")),
+              { once: true },
+            );
+          });
+        }
+        return Response.json({
+          credential: "synthetic",
+          scope: ["career:read"],
+          expiresAt: Math.floor(Date.now() / 1000) + 60,
+        });
+      }
+      reads++;
+      if (rejected)
+        return Response.json({ error: "forbidden" }, { status: 403 });
+      return Response.json({
+        version: "career_v1",
+        updatedAt: new Date().toISOString(),
+        day: "2026-12-03",
+        submitted: 15,
+        tracker: "synthetic-career-tracker",
+        attention: [
+          {
+            company: "Example",
+            role: "Engineer",
+            action: "Check the invite",
+            due: null,
+            practice: "",
+          },
+        ],
+      });
+    }),
+  );
+  host = document.createElement("main");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+async function render() {
+  await act(async () => root.render(<CareerWorkspace enabled />));
+}
+
+async function refresh() {
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>("button")!.click(),
+  );
+}
+
+it("clears due items after access is refused", async () => {
+  await render();
+  expect(host.textContent).toContain("Check the invite");
+  rejected = true;
+  await refresh();
+  expect(host.textContent).not.toContain("Check the invite");
+  expect(host.textContent).not.toContain("Open the tracker");
+  expect(host.textContent).toContain("The tracker is unavailable.");
+});
+
+it("retries after credential issuance reaches its deadline", async () => {
+  stall = true;
+  await render();
+  await act(async () => vi.advanceTimersByTimeAsync(10_001));
+  expect(host.textContent).toContain("The tracker is unavailable.");
+  stall = false;
+  await refresh();
+  expect(host.textContent).toContain("Check the invite");
+});
+
+it("loads again immediately when interaction reopens the idle session", async () => {
+  await render();
+  await act(async () => vi.advanceTimersByTimeAsync(15 * 60 * 1000));
+  expect(host.textContent).not.toContain("Check the invite");
+  const before = reads;
+  await act(async () => window.dispatchEvent(new Event("keydown")));
+  expect(reads).toBe(before + 1);
+  expect(host.textContent).toContain("Check the invite");
+});

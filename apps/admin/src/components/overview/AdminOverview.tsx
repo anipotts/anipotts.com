@@ -508,6 +508,7 @@ export function AdminOverview({
     <div className="admin-overview">
       <WorkspacePage
         title="Overview"
+        actions={<a href="/career">Career</a>}
         badge={
           sample ? (
             // Only the alerts can be a replay; records are the samples.
