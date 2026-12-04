@@ -213,6 +213,8 @@ export function recordColumns({
               explorer ? (
                 <span className="records-row-context">
                   {!hideSource && <RecordSource record={record} />}
+                  <StateBadge domain="record" state={record.status} />
+                  <TierMark tier={record.tier} />
                   {record.tier === "intimate" && <span>Private content</span>}
                   {record.tier !== "intimate" &&
                     record.excerpt &&
@@ -227,13 +229,15 @@ export function recordColumns({
               ) : undefined
             }
             mobile={
-              <>
-                {!explorer && !hideSource && <RecordSource record={record} />}
-                <OccurredTime record={record} />
-                <StateBadge domain="record" state={record.status} />
-              </>
+              !explorer && (
+                <>
+                  {!hideSource && <RecordSource record={record} />}
+                  <OccurredTime record={record} />
+                  <StateBadge domain="record" state={record.status} />
+                </>
+              )
             }
-            end={<OccurredTime record={record} />}
+            end={explorer ? undefined : <OccurredTime record={record} />}
           />
         );
       },
@@ -249,36 +253,37 @@ export function recordColumns({
       hideBelow: "large",
       render: (record) => <RecordSource record={record} slot />,
     });
-  columns.push(
-    tiersOnly
-      ? {
-          key: "state",
-          compact: "inline",
-          compactLabel: false,
-          priority: 1,
-          header: <span className="sr-only">Tier</span>,
-          width: CELL_WIDTHS.tile,
-          render: (record) => <RecordState record={record} />,
-        }
-      : {
-          key: "state",
-          compact: "inline",
-          compactLabel: false,
-          priority: 1,
-          header: "State",
-          width: CELL_WIDTHS.state,
-          render: (record) => <RecordState record={record} />,
-        },
-    {
-      key: "occurred",
-      compact: "trailing",
-      compactLabel: false,
-      priority: 1,
-      header: "Occurred",
-      width: CELL_WIDTHS.time,
-      render: (record) => <OccurredTime record={record} />,
-    },
-  );
+  if (!explorer)
+    columns.push(
+      tiersOnly
+        ? {
+            key: "state",
+            compact: "inline",
+            compactLabel: false,
+            priority: 1,
+            header: <span className="sr-only">Tier</span>,
+            width: CELL_WIDTHS.tile,
+            render: (record) => <RecordState record={record} />,
+          }
+        : {
+            key: "state",
+            compact: "inline",
+            compactLabel: false,
+            priority: 1,
+            header: "State",
+            width: CELL_WIDTHS.state,
+            render: (record) => <RecordState record={record} />,
+          },
+    );
+  columns.push({
+    key: "occurred",
+    compact: "trailing",
+    compactLabel: false,
+    priority: 1,
+    header: "Occurred",
+    width: CELL_WIDTHS.time,
+    render: (record) => <OccurredTime record={record} />,
+  });
   return columns;
 }
 

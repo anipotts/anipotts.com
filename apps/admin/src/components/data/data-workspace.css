@@ -106,10 +106,18 @@
 .records-row-context {
   display: flex;
   min-inline-size: 0;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  column-gap: var(--spacing-3);
+  gap: var(--spacing-1) var(--spacing-2);
   color: var(--color-text-secondary);
+}
+.data-records-list
+  .admin-data-table[data-table-id="data-records"][data-responsive="fit"]
+  .workspace-row-meta {
+  display: flex !important;
+}
+.data-records-list .workspace-row-secondary {
+  margin-block-end: var(--spacing-2);
 }
 .records-row-context .data-source,
 .records-row-context .data-record-excerpt {
