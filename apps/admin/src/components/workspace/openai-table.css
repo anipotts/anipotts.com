@@ -388,3 +388,13 @@
     white-space: normal;
   }
 }
+
+.admin-data-table[data-table-id="ops-activity"][data-responsive="fit"]
+  .workspace-row-meta:has(.ops-event-burst) {
+  display: block !important;
+}
+.ops-event-burst ul {
+  margin-block: var(--spacing-1);
+  padding-inline-start: var(--spacing-4);
+  white-space: normal;
+}

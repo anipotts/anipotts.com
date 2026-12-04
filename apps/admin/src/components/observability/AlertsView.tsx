@@ -597,8 +597,10 @@ export function AlertsView({
         )),
   );
   const ranks = ["failing", "degraded", "stale"];
-  const rank = (state: string) =>
-    (ranks.indexOf(state) + ranks.length + 1) % (ranks.length + 1);
+  const rank = (state: string) => {
+    const index = ranks.indexOf(state);
+    return index === -1 ? ranks.length : index;
+  };
   const firing = matching.filter(
     (row) => row.status === "firing" && (!severity || row.state === severity),
   );
