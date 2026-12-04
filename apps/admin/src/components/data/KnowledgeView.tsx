@@ -68,9 +68,8 @@ import "./knowledge.css";
  * view is wide enough (components/astryx/SplitView.tsx), and is the page
  * otherwise. Every fact, timeline entry and backlink opens its record.
  *
- * Off (PRIVATE_READER_KNOWLEDGE_ENABLED unset, as in production) the view is
- * one "not built yet" notice and makes no request. System serves no wiki
- * freshness route yet, so there is no freshness badge to show beside it.
+ * The view makes no reader request when PRIVATE_READER_KNOWLEDGE_ENABLED
+ * is off. Wiki has no independent freshness route.
  */
 
 type Failure = { title: string };
@@ -252,7 +251,9 @@ function EntityList({
     : columns.filter((column) => column.key !== "summary");
   let body: React.ReactNode;
   if (!items)
-    body = <LoadingSkeleton label="wiki pages" columns={visibleColumns} footer />;
+    body = (
+      <LoadingSkeleton label="wiki pages" columns={visibleColumns} footer />
+    );
   else if (failure && !items.length)
     body = (
       <StateNotice
