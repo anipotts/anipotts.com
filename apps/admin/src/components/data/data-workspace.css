@@ -88,11 +88,6 @@
     width: auto;
   }
 }
-.data-records-list .data-records-toolbar {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--spacing-3);
-}
 .data-records-list .data-records-toolbar > .workspace-filter-bar {
   flex: none;
   width: min(100%, calc(var(--spacing-12) * 11 + var(--spacing-4)));

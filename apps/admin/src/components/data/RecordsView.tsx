@@ -229,9 +229,14 @@ export function recordColumns({
                   {record.tier !== "intimate" &&
                     record.excerpt &&
                     record.excerpt !== mark.name && (
-                      <span className="data-record-excerpt">
+                      <Text
+                        as="span"
+                        type="supporting"
+                        color="secondary"
+                        className="data-record-excerpt"
+                      >
                         {record.excerpt}
-                      </span>
+                      </Text>
                     )}
                 </HStack>
               ) : record.excerpt ? (
@@ -366,7 +371,7 @@ export function RecordsToolbar({
     })
     .sort((a, b) => a.label.localeCompare(b.label));
   return (
-    <div className="data-toolbar data-records-toolbar">
+    <VStack className="data-records-toolbar" gap={3}>
       <FilterBar
         search={{
           label: "Search records",
@@ -377,7 +382,7 @@ export function RecordsToolbar({
           isDisabled: disabled,
         }}
       />
-      <div className="data-chips">
+      <HStack className="data-chips" wrap="wrap" gap={2} vAlign="center">
         <KindFilters
           label="Type"
           showMenuLabel
@@ -402,7 +407,7 @@ export function RecordsToolbar({
           })}
         />
         {(source || sourceOptions.length > 0) && (
-          <div inert={disabled || undefined}>
+          <HStack inert={disabled || undefined}>
             <FilterMenu
               label="Source"
               value={
@@ -426,7 +431,7 @@ export function RecordsToolbar({
                 ))}
               </DropdownMenuRadioGroup>
             </FilterMenu>
-          </div>
+          </HStack>
         )}
         {onReset && (
           <Button
@@ -436,8 +441,8 @@ export function RecordsToolbar({
             onClick={onReset}
           />
         )}
-      </div>
-    </div>
+      </HStack>
+    </VStack>
   );
 }
 

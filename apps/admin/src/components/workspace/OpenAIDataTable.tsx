@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useId, useState } from "react";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Text } from "@astryxdesign/core/Text";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import type { DataTableProps } from "./Workspace";
 import {
@@ -355,9 +356,14 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
                             </span>
                           </button>
                         ) : (
-                          <span className="admin-table-group-label">
+                          <Text
+                            as="span"
+                            type="supporting"
+                            color="secondary"
+                            className="admin-table-group-label"
+                          >
                             {groupLabel(key)}
-                          </span>
+                          </Text>
                         )}
                       </th>
                     </tr>
