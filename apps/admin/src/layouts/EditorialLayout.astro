@@ -1,4 +1,5 @@
 ---
+import { privateShellFlags } from "../lib/private-reader-credential";
 import { runtimeEnv } from "../lib/runtime-env";
 import AdminDocument from "./AdminDocument.astro";
 import { initialAdminTheme } from "../lib/admin-theme";
@@ -49,6 +50,7 @@ const inventory =
 const appProps = {
   searchEntries: inventory.searchEntries,
   ...pageProps,
+  knowledgeEnabled: privateShellFlags(runtimeEnv()).knowledgeEnabled,
   inventoryStatus: inventory.status,
   homepageWritingOptions:
     pageProps.editHome ||

@@ -42,10 +42,11 @@ describe("the one overview", () => {
     ).toEqual(["Overview", "Alerts", "Recent content", "Recent records"]);
   });
 
-  it("shows no alerts section and no health strip when nothing is firing", () => {
+  it("confirms the clear alerts state without adding a health strip", () => {
     const host = render({});
     expect(headings(host)).toEqual([
       "Overview",
+      "Alerts",
       "Recent content",
       "Recent records",
     ]);
@@ -142,7 +143,7 @@ describe("the one overview", () => {
     ).toBe("/data/records");
     expect(
       heading("Recent content").querySelector("a")?.getAttribute("href"),
-    ).toBe("/content/pages");
+    ).toBe("/content/recent");
     expect(host.textContent).not.toContain("View all");
     expect(host.textContent).not.toContain("session");
   });

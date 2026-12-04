@@ -289,13 +289,15 @@ it("moves between libraries in place and back again with history", () => {
   expect(rows().join()).toContain("First post");
   expect(rows().join()).not.toContain("Home");
   expect(document.title).toBe("Writing | Admin");
-  expect(host.querySelector('a[aria-label="New article"]')).not.toBeNull();
+  expect(host.querySelector('a[href="/content/new"]')?.textContent).toContain(
+    "New article",
+  );
 
   act(() => {
-    sidebarLink("/content/newsletter")!.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }),
-    );
+    window.history.pushState(null, "", "/content/newsletter");
+    window.dispatchEvent(new PopStateEvent("popstate"));
   });
+  expect(sidebarLink("/content/newsletter")).toBeUndefined();
   expect(heading()).toContain("Newsletter");
   expect(rows().join()).toContain("Issue one");
   expect(host.querySelector('a[aria-label="New article"]')).toBeNull();

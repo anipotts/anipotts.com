@@ -210,19 +210,15 @@ describe("global table interactions", () => {
     );
   });
 
-  it("never emits stacked layouts even for legacy responsive callers", () => {
-    for (const responsive of ["reflow", "scroll"] as const) {
-      draw({ responsive });
-      expect(
-        host
-          .querySelector(".admin-data-table")
-          ?.getAttribute("data-responsive"),
-      ).toBe("fit");
-      const css = host.querySelector("style")?.textContent ?? "";
-      expect(css).not.toContain("flex-wrap");
-      expect(css).not.toContain("clip-path");
-      expect(host.querySelectorAll('[data-record-id="a"] td')).toHaveLength(3);
-    }
+  it("keeps a single fit layout", () => {
+    draw({});
+    expect(
+      host.querySelector(".admin-data-table")?.getAttribute("data-responsive"),
+    ).toBe("fit");
+    const css = host.querySelector("style")?.textContent ?? "";
+    expect(css).not.toContain("flex-wrap");
+    expect(css).not.toContain("clip-path");
+    expect(host.querySelectorAll('[data-record-id="a"] td')).toHaveLength(3);
   });
 
   it("keeps the real header and cell layout while loading, including future columns", () => {

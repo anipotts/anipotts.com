@@ -348,7 +348,6 @@ function HealthTable({ data }: { data: HealthDaily }) {
     <div className="health-table">
       <DataTable
         tableId="data-health-days"
-        responsive="fit"
         rows={rows}
         rowKey="date"
         label="Health by day"
@@ -591,7 +590,8 @@ export function HealthView({
         <StateNotice
           kind="empty"
           icon={HeartbeatIcon}
-          title="No vitals collected"
+          title="Vitals collection is off"
+          description="The phone sync reports when a file arrived. Vitals need a separate health reader."
         />
       </Page>
     );

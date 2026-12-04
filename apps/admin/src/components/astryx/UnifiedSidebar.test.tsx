@@ -69,7 +69,7 @@ describe("unified sidebar", () => {
     ).toEqual(["Content", "Data", "Observability"]);
     for (const element of host.querySelectorAll("[data-sidebar-group]"))
       expect(element.getAttribute("aria-expanded")).toBe("true");
-    expect(host.querySelectorAll("a[data-sidebar-id]")).toHaveLength(12);
+    expect(host.querySelectorAll("a[data-sidebar-id]")).toHaveLength(11);
     expect(
       host.querySelector('a[data-sidebar-id="overview"]')?.getAttribute("href"),
     ).toBe("/");
@@ -114,7 +114,7 @@ describe("unified sidebar", () => {
   it("moves with the arrow keys, skipping pages in closed groups", () => {
     localStorage.setItem("admin:sidebar-groups", '{"data":true}');
     render();
-    page("content:newsletter").focus();
+    page("content:work").focus();
     key(document.activeElement!, "ArrowDown");
     expect(document.activeElement).toBe(heading("data"));
     key(document.activeElement!, "ArrowDown");
@@ -134,7 +134,7 @@ describe("unified sidebar", () => {
     key(document.activeElement!, "Home");
     expect(document.activeElement).toBe(page("overview"));
     key(document.activeElement!, "ArrowDown");
-    expect(document.activeElement).toBe(heading("content"));
+    expect(document.activeElement).toBe(page("career"));
     key(document.activeElement!, "End");
     expect(document.activeElement).toBe(page("observability:alerts"));
   });
@@ -199,6 +199,7 @@ describe("sidebar selection and search", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
     expect(hrefs).toEqual([
       "/",
+      "/career",
       "/content/pages",
       "/content/writing",
       "/content/projects",

@@ -1,4 +1,6 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
+import { Button } from "@astryxdesign/core/Button";
+import { deviceName } from "../../lib/naming";
 import { VStack } from "@astryxdesign/core/VStack";
 import { BellSimpleIcon } from "@phosphor-icons/react";
 import {
@@ -19,9 +21,9 @@ import { SplitView } from "../astryx/SplitView";
 import {
   CELL_WIDTHS,
   DataTable,
-  MediumOnly,
   DetailText,
   Figure,
+  FilterBar,
   RelativeTime,
   RowTitle,
   StateBadge,
@@ -50,7 +52,7 @@ import {
   entryNaming,
 } from "./cells";
 import { EntryPanel, OPS_PANEL_ID } from "./EntryPanel";
-import { OpsPage, catalogOf, type OpsData } from "./frame";
+import { OpsPage, catalogOf, opsEventsGap, type OpsData } from "./frame";
 import {
   opsSelectionHref,
   opsSelectionParam,
@@ -284,7 +286,7 @@ const SEEN_WIDTH = Math.ceil(
 
 /** The runbook column: its 36px glyph button and an 8px end inset, so the
  * glyph ends on the table's 16px edge. */
-const RUNBOOK_WIDTH = 44;
+const RUNBOOK_WIDTH = 112;
 
 export function AlertsTable({
   rows,
@@ -385,11 +387,7 @@ export function AlertsTable({
           tooltip={row.detail ? `${row.subject}\n${row.detail}` : row.subject}
           mobile={
             <>
-              {naming.device && (
-                <MediumOnly>
-                  <DeviceTile device={row.host} />
-                </MediumOnly>
-              )}
+              {naming.device && <span>{deviceName(row.host)}</span>}
               <YieldOnly column="state">
                 {row.status === "firing" ? (
                   <StateBadge domain="ops" state={row.state} />
@@ -397,6 +395,9 @@ export function AlertsTable({
                   <PastState state={row.peak} was />
                 )}
               </YieldOnly>
+              <span>
+                <AlertStart alert={row} now={now} seen />
+              </span>
               {row.detail && (
                 <span className="ops-reason">
                   <DetailText lines={2}>{row.detail}</DetailText>
@@ -491,12 +492,12 @@ export function AlertsTable({
     },
     state,
     since,
-    { ...resolvedAt, hideBelow: "large" },
+    ...(resolved ? [{ ...resolvedAt, hideBelow: "large" as const }] : []),
     {
       key: "lasted",
       // A firing alert has not ended: it has fired "For" so long, and only
       // a resolved one "Lasted".
-      header: resolved ? "Lasted" : "For",
+      header: "Duration",
       width: OPS_WIDTHS.figure + 16,
       numeric: true,
       render: (row) => <AlertFor alert={row} now={now} serverNow={clock} />,
@@ -504,11 +505,13 @@ export function AlertsTable({
     {
       key: "incidents",
       priority: 1,
-      header: "Incidents",
+      header: "Recorded incidents",
       width: OPS_WIDTHS.figure + 16,
       numeric: true,
       hideBelow: "wide",
-      render: (row) => <Figure value={row.incidents} />,
+      render: (row) => (
+        <Figure value={row.since || row.startedBefore ? row.incidents : null} />
+      ),
     },
     {
       key: "detail",
@@ -526,11 +529,12 @@ export function AlertsTable({
     {
       key: "runbook",
       priority: 2,
-      header: <span className="sr-only">Runbook</span>,
+      header: "Runbook",
+      hideBelow: "large",
       width: RUNBOOK_WIDTH,
       render: (row) =>
         row.runbook ? (
-          <RunbookButton path={row.runbook} iconOnly name={row.name} />
+          <RunbookButton path={row.runbook} name={row.name} />
         ) : null,
     },
   ]);
@@ -563,9 +567,14 @@ export function AlertsView({
   data: OpsData;
   initial: string | null;
 }) {
+  const [query, setQuery] = useState("");
+  const [host, setHost] = useState("");
+  const [severity, setSeverity] = useState("");
+  const [sort, setSort] = useState("severity");
+  const history = opsEventsGap(data) ? null : data.events;
   const rows = useMemo(
-    () => opsAlertRows(data.events, data.snapshot),
-    [data.events, data.snapshot],
+    () => opsAlertRows(history, data.snapshot),
+    [history, data.snapshot],
   );
   const { selected, open, close, panel } = useOpsSelection(initial, {
     path: ALERTS_PATH,
@@ -576,8 +585,35 @@ export function AlertsView({
   const names = useMemo(() => rows.map((row) => row.name), [rows]);
   const startWidth = alertStartWidth(rows, data.fixedNow ?? data.serverNow);
   const stateColumnWidth = alertStateWidth(rows);
-  const firing = rows.filter((row) => row.status === "firing");
-  const resolved = rows.filter((row) => row.status === "resolved");
+  const hosts = [
+    ...new Set(rows.flatMap((row) => (row.host ? [row.host] : []))),
+  ].sort();
+  const matching = rows.filter(
+    (row) =>
+      (!host || row.host === host) &&
+      (!query.trim() ||
+        [row.name, row.host, row.detail].some((value) =>
+          value?.toLowerCase().includes(query.trim().toLowerCase()),
+        )),
+  );
+  const ranks = ["failing", "degraded", "stale"];
+  const rank = (state: string) =>
+    (ranks.indexOf(state) + ranks.length + 1) % (ranks.length + 1);
+  const firing = matching.filter(
+    (row) => row.status === "firing" && (!severity || row.state === severity),
+  );
+  firing.sort((a, b) => {
+    if (sort === "name") return a.name.localeCompare(b.name);
+    const state = sort === "severity" ? rank(a.state) - rank(b.state) : 0;
+    const start =
+      (a.since ? Date.parse(a.since) : Number.MAX_SAFE_INTEGER) -
+      (b.since ? Date.parse(b.since) : Number.MAX_SAFE_INTEGER);
+    return state || start || a.name.localeCompare(b.name);
+  });
+  const resolved = matching.filter(
+    (row) => !severity && row.status === "resolved",
+  );
+  const filtered = Boolean(query || host || severity || sort !== "severity");
   const current = selected
     ? rows.find((row) => row.subject === selected)
     : undefined;
@@ -598,6 +634,66 @@ export function AlertsView({
           className="ops-split"
           list={
             <VStack gap={6}>
+              <FilterBar
+                search={{
+                  label: "Search alerts",
+                  value: query,
+                  onChange: setQuery,
+                }}
+              >
+                <label className="ops-filter">
+                  Host
+                  <select
+                    value={host}
+                    onChange={(event) => setHost(event.target.value)}
+                  >
+                    <option value="">All hosts</option>
+                    {hosts.map((item) => (
+                      <option key={item} value={item}>
+                        {deviceName(item)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ops-filter">
+                  Severity
+                  <select
+                    value={severity}
+                    onChange={(event) => setSeverity(event.target.value)}
+                  >
+                    <option value="">All states</option>
+                    {ranks.map((state) => (
+                      <option key={state} value={state}>
+                        {badgeFor("ops", state).label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ops-filter">
+                  Sort
+                  <select
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value)}
+                  >
+                    <option value="severity">Severity</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="name">Name</option>
+                  </select>
+                </label>
+                {filtered && (
+                  <Button
+                    label="Reset filters"
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setQuery("");
+                      setHost("");
+                      setSeverity("");
+                      setSort("severity");
+                    }}
+                  />
+                )}
+              </FilterBar>
               <WorkspaceSection
                 title="Firing"
                 meta={firing.length ? String(firing.length) : undefined}
@@ -618,13 +714,15 @@ export function AlertsView({
                   <StateNotice
                     kind="empty"
                     icon={BellSimpleIcon}
-                    title="Nothing firing"
+                    title={
+                      filtered ? "No matching firing alerts" : "Nothing firing"
+                    }
                   />
                 )}
               </WorkspaceSection>
               {resolved.length > 0 && (
                 <WorkspaceSection
-                  title="Resolved"
+                  title="Recently resolved checks"
                   meta={String(resolved.length)}
                 >
                   <AlertsTable
@@ -658,7 +756,9 @@ export function AlertsView({
           }
         />
       ) : (
-        <StateNotice kind="empty" icon={BellSimpleIcon} title="No alerts" />
+        !opsEventsGap(data) && (
+          <StateNotice kind="empty" icon={BellSimpleIcon} title="No alerts" />
+        )
       )}
     </OpsPage>
   );

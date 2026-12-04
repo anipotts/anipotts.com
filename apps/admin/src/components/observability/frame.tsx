@@ -187,6 +187,7 @@ export function useOpsData(props: OpsViewProps, withEvents: boolean) {
     stopped,
     current,
     retry,
+    retryHistory: live ? () => live.retryEvents?.() : undefined,
   };
 }
 
@@ -217,19 +218,39 @@ function opsMeta(data: OpsData, view: OpsView): React.ReactNode {
     view === "status"
       ? data.snapshot?.generated_at
       : latestEventAt(data.events);
-  const source = view === "alerts" ? ALERTS_SOURCE : null;
-  if (!at) return source ? OPS_ALERTS_SOURCE : undefined;
-  const what =
-    view === "status" ? "generated" : source ? "latest" : "latest event";
-  const parts = [
-    ...(data.fixtureMode ? [] : [data.current ? "live" : "not current"]),
-    ...(source ? [source] : []),
-    what,
-  ];
-  const lead = sentenceCase(parts.join(", "));
+  if (view === "status" && at) {
+    const prefix = data.fixtureMode
+      ? "Generated"
+      : data.current
+        ? "Live, generated"
+        : "Not current, generated";
+    return (
+      <>
+        {prefix} <MinuteAgo at={Date.parse(at)} data={data} />
+      </>
+    );
+  }
+  const snapshot = data.snapshot?.generated_at;
+  const checked = data.state.eventsCheckedAt;
+  if (!snapshot && !at && !checked) return undefined;
   return (
     <>
-      {lead} <MinuteAgo at={Date.parse(at)} data={data} />
+      {view === "alerts" && <>{OPS_ALERTS_SOURCE}. </>}
+      {snapshot && (
+        <>
+          Snapshot taken <MinuteAgo at={Date.parse(snapshot)} data={data} />
+        </>
+      )}
+      {view !== "status" && checked != null && (
+        <>
+          . History checked <MinuteAgo at={checked} data={data} />
+        </>
+      )}
+      {view !== "status" && at && (
+        <>
+          . Last event <MinuteAgo at={Date.parse(at)} data={data} />
+        </>
+      )}
     </>
   );
 }
@@ -368,12 +389,17 @@ function OpsNotice({
   }
   if (data.stopped && data.snapshot)
     return <SamplerStopped at={data.snapshot.generated_at} data={data} />;
-  if (!data.fixtureMode && view !== "status" && state.eventsStale)
-    return retained ? (
-      <InlineNotice tone="warning" title="Events not current" />
-    ) : (
-      <StateNotice kind="error" title="Events not current" />
+  const history = view === "status" ? null : opsEventsGap(data);
+  if (history && state.eventsInitial !== "off") {
+    const action = data.retryHistory && state.eventsInitial !== "pending" && (
+      <Button label="Retry history" size="sm" onClick={data.retryHistory} />
     );
+    return retained ? (
+      <InlineNotice tone="warning" title={history} action={action} />
+    ) : (
+      <StateNotice kind="error" title={history} action={action} />
+    );
+  }
   return null;
 }
 
@@ -391,6 +417,10 @@ export function opsUnreadTitle(count: number): string {
 export function opsEventsGap(
   data: Pick<OpsData, "events" | "fixtureMode" | "state">,
 ): string | null {
+  if (!data.fixtureMode && data.state.eventsInitial === "pending")
+    return "Loading event history";
+  if (!data.fixtureMode && data.state.eventsInitial === "incomplete")
+    return "Event history is incomplete";
   if (!data.events) return "No events read";
   if (!data.fixtureMode && data.state.eventsStale) return "Events not current";
   if (data.events.skipped > 0) return opsUnreadTitle(data.events.skipped);

@@ -56,6 +56,13 @@ export const overviewDestination: Destination = {
  * rules below. Content ids are library group names, so the library can keep
  * its filters per destination.
  */
+const careerDestination: Destination = {
+  id: "career",
+  label: "Career",
+  href: "/career",
+  icon: BriefcaseIcon,
+};
+
 export const sidebarGroups: ReadonlyArray<{
   id: SidebarGroupId;
   label: string;
@@ -151,6 +158,7 @@ export const sidebarGroups: ReadonlyArray<{
  * reaches the whole app from any page. */
 export const sidebarSearchEntries: AdminSearchResult[] = [
   { ...overviewDestination, group: "Admin" },
+  { ...careerDestination, group: "Admin" },
   ...sidebarGroups.flatMap((group) =>
     group.items.map((item) => ({ ...item, group: group.label })),
   ),
@@ -172,6 +180,7 @@ export const sidebarSearchEntries: AdminSearchResult[] = [
 export function selectedSidebarItem(route: string): string | undefined {
   const path = route.split("?")[0] ?? "";
   if (path === "/") return overviewDestination.id;
+  if (path === careerDestination.href) return careerDestination.id;
   for (const group of sidebarGroups.slice(1))
     for (const item of group.items)
       if (path === item.href || path.startsWith(`${item.href}/`))
@@ -243,6 +252,7 @@ export function UnifiedNavigation({
   contentHref,
   groupCounts,
   afterOverview,
+  knowledgeEnabled = false,
 }: {
   rail: boolean;
   /** The current page's workspace; null on the overview. */
@@ -253,6 +263,7 @@ export function UnifiedNavigation({
   groupCounts?: Readonly<Record<string, number>>;
   /** Optional in-flow accessory; the navigation order remains the DOM order. */
   afterOverview?: ReactNode;
+  knowledgeEnabled?: boolean;
 }) {
   const { collapsed, toggle } = useSidebarGroups(activeGroup);
   const root = useRef<HTMLDivElement>(null);
@@ -354,36 +365,51 @@ export function UnifiedNavigation({
         data-sidebar-id={overviewDestination.id}
       />
       {afterOverview}
+      <SideNavItem
+        label={careerDestination.label}
+        href={careerDestination.href}
+        isSelected={selected === careerDestination.id}
+        icon={<BriefcaseIcon size={18} aria-hidden="true" />}
+        data-sidebar-focus="item"
+        data-sidebar-id={careerDestination.id}
+      />
       {sidebarGroups.map((group) => {
-        const items = group.items.map(({ id, label, href, icon: ItemIcon }) => {
-          const count = group.id === "content" ? groupCounts?.[id] : undefined;
-          return (
-            <SideNavItem
-              key={id}
-              label={label}
-              href={
-                group.id === "content" && contentHref ? contentHref(id) : href
-              }
-              isSelected={group.id === activeGroup && selected === id}
-              icon={<ItemIcon size={18} aria-hidden="true" />}
-              data-sidebar-focus="item"
-              data-sidebar-member={group.id}
-              data-sidebar-id={`${group.id}:${id}`}
-              endContent={
-                count === undefined ? undefined : (
-                  <Text
-                    type="supporting"
-                    color="secondary"
-                    className="editorial-nav-count"
-                    aria-label={`${count} ${count === 1 ? "record" : "records"}`}
-                  >
-                    {count}
-                  </Text>
-                )
-              }
-            />
-          );
-        });
+        const items = group.items
+          .filter(
+            (item) =>
+              item.id !== "newsletter" &&
+              (item.id !== "knowledge" || knowledgeEnabled),
+          )
+          .map(({ id, label, href, icon: ItemIcon }) => {
+            const count =
+              group.id === "content" ? groupCounts?.[id] : undefined;
+            return (
+              <SideNavItem
+                key={id}
+                label={label}
+                href={
+                  group.id === "content" && contentHref ? contentHref(id) : href
+                }
+                isSelected={group.id === activeGroup && selected === id}
+                icon={<ItemIcon size={18} aria-hidden="true" />}
+                data-sidebar-focus="item"
+                data-sidebar-member={group.id}
+                data-sidebar-id={`${group.id}:${id}`}
+                endContent={
+                  count === undefined ? undefined : (
+                    <Text
+                      type="supporting"
+                      color="secondary"
+                      className="editorial-nav-count"
+                      aria-label={`${count} ${count === 1 ? "record" : "records"}`}
+                    >
+                      {count}
+                    </Text>
+                  )
+                }
+              />
+            );
+          });
         return rail ? (
           <SideNavSection
             key={group.id}

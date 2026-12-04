@@ -14,6 +14,7 @@ if (!draft) Astro.response.status = 404;
 const review: Review | undefined = draft
   ? {
       back: "/content/newsletter",
+      repositorySource: `https://github.com/anipotts/anipotts.com/blob/main/content/editorial/newsletter/${encodeURIComponent(entry.id)}.md`,
       updated: entry ? recordUpdate("newsletterDrafts", entry.id) : undefined,
       status: draft.status,
       metadata: draft.subject === draft.title ? [] : [draft.subject],

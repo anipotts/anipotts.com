@@ -6,6 +6,8 @@ import "@astryxdesign/core/astryx.css";
 import "../styles/admin-interactions.css";
 import "../styles/admin.css";
 import "../styles/fonts.css";
+import { runtimeEnv } from "../lib/runtime-env";
+import { privateShellFlags } from "../lib/private-reader-credential";
 import AdminDocument from "./AdminDocument.astro";
 import { AdminShell } from "../components/astryx/AdminShell";
 import { publicSiteUrl } from "../lib/editorial-content";
@@ -39,6 +41,7 @@ const localOwner =
     initialMode={initialMode}
     currentRoute={currentRoute}
     searchEntries={searchEntries}
+    knowledgeEnabled={privateShellFlags(runtimeEnv()).knowledgeEnabled}
   >
     <slot />
   </AdminShell>

@@ -928,3 +928,27 @@ html[data-theme="light"] .editor-rendered-value .inline-image-white {
   color: var(--color-text-secondary);
   background: var(--color-background-surface);
 }
+
+.editor-home-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-4);
+  margin-block-end: var(--spacing-5);
+}
+.editor-home-jumps > a {
+  text-decoration: underline;
+}
+[id^="home-field-"],
+#home-featured-writing {
+  scroll-margin-block-start: 7rem;
+}
+.editor-create-hint {
+  color: var(--color-text-secondary);
+}
+@media (max-width: 640px) {
+  [id^="home-field-"]
+    .rich-field-surface:not(:focus-within)
+    > .document-editor-toolbar {
+    display: none;
+  }
+}

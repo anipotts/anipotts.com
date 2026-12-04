@@ -32,7 +32,6 @@
  * | ValueChips      | an object as key and value chips, app keys as tiles    |
  * | CopyValue       | a short id or hash with a copy button                  |
  * | TechnicalSection| ids and hashes, collapsed, each with a copy button     |
- * | CompactTimeline | "Revision 1, Sep 22, 11:30" rows with a short hash     |
  * | StateNotice     | stands in for an empty, unconnected or failed table    |
  * | TierMark        | a tier as a globe, shield or lock glyph                |
  *
@@ -123,7 +122,6 @@ import { sentenceCase } from "../../lib/sentence-case";
 import { BrandTile } from "../BrandTile";
 import {
   ADMIN_TIME_ZONE,
-  clockText,
   countText,
   dayLabel,
   dueText,
@@ -554,9 +552,11 @@ export function FilterMenu({
   value,
   icon: Glyph,
   isActive = false,
+  showLabel = false,
   children,
 }: {
   label: string;
+  showLabel?: boolean;
   /** The current choice, as the menu names it. */
   value: string;
   icon: Icon;
@@ -575,12 +575,13 @@ export function FilterMenu({
               color="secondary"
               variant="ghost"
               size="lg"
-              uniform
+              uniform={!showLabel}
               aria-label={name}
               title={name}
               selected={isActive}
             >
               <Glyph weight="regular" aria-hidden="true" />
+              {showLabel && name}
             </OpenAIButton>
           </OpenAIMenu.Trigger>
           <AdminMenuContent align="end">{children}</AdminMenuContent>
@@ -593,7 +594,7 @@ export function FilterMenu({
         button={{
           label: name,
           tooltip: name,
-          isIconOnly: true,
+          isIconOnly: !showLabel,
           icon: <Glyph weight="regular" aria-hidden="true" />,
           size: "sm",
           variant: "ghost",
@@ -793,8 +794,6 @@ export function YieldOnly({
 export type DataTableProps<T extends Record<string, unknown>> = {
   /** Stable across routes and renders. Defaults to the accessible label. */
   tableId?: string;
-  /** @deprecated Tables always fit their container without stacking or scrolling. */
-  responsive?: "fit" | "reflow" | "scroll";
   renderExpanded?: (row: T) => ReactNode;
   /** Counts are caller-owned; omission never implies all records loaded. */
   totalCount?: number;
@@ -2273,99 +2272,6 @@ export function ValueChips({
         );
       })}
     </ul>
-  );
-}
-
-/** A clock time in Eastern Time, as the page's clock reads; the server
- * writes the text the browser keeps. */
-function LocalClock({ ms, now }: { ms: number; now?: number }) {
-  return <>{clockText(ms, now)}</>;
-}
-
-/**
- * A record's history as one short line per entry: "Revision 1, Sep 22,
- * 11:30", then its short hash with a copy button. The current entry leads
- * with a quiet accent dot. The newest comes first when the entries do.
- */
-export function CompactTimeline({
-  items,
-  label,
-  hashLabel = "Hash",
-  now,
-}: {
-  items: ReadonlyArray<{
-    id: string;
-    title: string;
-    at?: string | number | null;
-    hash?: string | null;
-    current?: boolean;
-  }>;
-  /** The list's accessible name: "Revision history". */
-  label: string;
-  /** What the hashes are, for their copy buttons: "Source version". */
-  hashLabel?: string;
-  now?: number;
-}) {
-  if (!items.length) return null;
-  // With a current entry, every entry keeps the dot's slot so titles align.
-  const marked = items.some((item) => item.current);
-  return (
-    <ol
-      className="workspace-timeline"
-      aria-label={label}
-      data-marked={marked ? "true" : "false"}
-    >
-      {items.map((item) => {
-        const ms =
-          typeof item.at === "number" ? item.at : Date.parse(item.at ?? "");
-        return (
-          <li
-            key={item.id}
-            className="workspace-timeline-item"
-            data-current={item.current ? "true" : undefined}
-          >
-            {item.current ? (
-              <span
-                className="workspace-timeline-current"
-                role="img"
-                aria-label="Current"
-                title="Current"
-              >
-                <StatusDot
-                  variant="accent"
-                  label="Current"
-                  aria-hidden="true"
-                />
-              </span>
-            ) : (
-              marked && (
-                <span
-                  className="workspace-timeline-current"
-                  aria-hidden="true"
-                />
-              )
-            )}
-            <span className="workspace-timeline-text">
-              <span className="workspace-timeline-title">{item.title}</span>
-              {Number.isFinite(ms) && (
-                <>
-                  {", "}
-                  <time
-                    dateTime={new Date(ms).toISOString()}
-                    title={absoluteTime(ms)}
-                    className="workspace-time"
-                    suppressHydrationWarning
-                  >
-                    <LocalClock ms={ms} now={now} />
-                  </time>
-                </>
-              )}
-            </span>
-            {item.hash && <CopyValue value={item.hash} label={hashLabel} />}
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

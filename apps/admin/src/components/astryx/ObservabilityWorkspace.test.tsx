@@ -1865,7 +1865,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
   // A-31: System keeps no alert rules and sends no notification.
   it("says alerts are derived from state changes, never rules on mini", () => {
     const host = view("alerts");
-    expect(meta(host)).toMatch(/^Derived from state changes, latest /);
+    expect(meta(host)).toMatch(/^Derived from state changes\. Snapshot taken /);
     expect(host.textContent).not.toMatch(/\brules?\b|notif/i);
   });
 
@@ -1874,7 +1874,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(host.querySelector("h1")?.textContent).toBe("Alerts");
     expect(
       [...host.querySelectorAll("section h2")].map((h) => h.textContent),
-    ).toEqual(["Firing", "Resolved"]);
+    ).toEqual(["Firing", "Recently resolved checks"]);
     const firingTable = host.querySelector(
       'table[aria-label="Firing alerts"]',
     )!;
@@ -1883,35 +1883,30 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     )!;
     const heads = (table: Element) =>
       [...table.querySelectorAll("thead th")].map((th) => th.textContent);
-    // One set of columns for both, so the two tables line up. A firing
-    // alert has not ended: its duration is "For", never "Lasted".
-    const incidentColumns = (duration: string) => [
+    const incidentColumns = [
       "Alert",
       "Device",
       "State",
       "Started",
       "Resolved",
-      duration,
-      "Incidents",
+      "Duration",
+      "Recorded incidents",
       "Detail",
       "Runbook",
     ];
-    expect(heads(firingTable)).toEqual(incidentColumns("For"));
-    expect(heads(resolvedTable)).toEqual(incidentColumns("Lasted"));
-    const widths = (table: Element) =>
-      [...table.querySelectorAll<HTMLElement>("thead th")].map(
-        (th) => th.style.width,
-      );
-    expect(widths(firingTable)).toEqual(widths(resolvedTable));
+    expect(heads(firingTable)).toEqual(
+      incidentColumns.filter((column) => column !== "Resolved"),
+    );
+    expect(heads(resolvedTable)).toEqual(incidentColumns);
     const firing = rows(host, firingTable);
     expect(firing).toHaveLength(3);
-    expect(firing[0]).toContain("keepalive.onepassword-connect");
-    expect(firing[0]).toContain("Degraded");
+    expect(firing[1]).toContain("keepalive.onepassword-connect");
+    expect(firing[1]).toContain("Degraded");
     // Since when, and for how long.
-    expect(firing[0]).toContain("20m ago");
-    expect(firing[0]).toContain("20m");
-    expect(firing[1]).toContain("pc.inference");
-    expect(firing[1]).toContain("Failing");
+    expect(firing[1]).toContain("20m ago");
+    expect(firing[1]).toContain("20m");
+    expect(firing[0]).toContain("pc.inference");
+    expect(firing[0]).toContain("Failing");
     expect(firing[2]).toContain("pc.snapshot");
     expect(firing[2]).toContain("Stale");
     const resolved = rows(host, resolvedTable);
@@ -1931,15 +1926,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       )!;
     expect(at("State").textContent).toBe("was failing");
     expect(at("State").querySelector(".workspace-state")).toBeNull();
-    expect(at("Lasted").textContent).toBe("25m");
-    const [connect] = [
-      ...firingTable.querySelectorAll("tbody tr:not([data-group-row])"),
-    ] as HTMLTableRowElement[];
-    expect(
-      connect!.cells[heading.indexOf("Resolved")]!.querySelector(
-        ".admin-table-value",
-      )?.textContent,
-    ).toBe("Still firing");
+    expect(at("Duration").textContent).toBe("25m");
     expect(resolvedTable.querySelector('[data-variant="error"]')).toBeNull();
     // Unknown neither fires nor resolves.
     expect(host.textContent).not.toContain("health.ingest");
@@ -2005,7 +1992,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(at("Started").querySelector("time")?.getAttribute("title")).toMatch(
       /^Before 2026-09-\d{2} \d{2}:\d{2} UTC, the oldest event held: its start was not observed$/,
     );
-    expect(at("For").textContent).toBe("Unknown");
+    expect(at("Duration").textContent).toBe("Unknown");
     // With nothing held at all, the start is unknown and no duration shows.
     const empty = view("alerts", null, { ...events, items: [] });
     expect(empty.textContent).not.toContain("No alerts");
@@ -2050,7 +2037,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(at("Started").querySelector("time")?.getAttribute("title")).toBe(
       "First seen 2026-09-20 09:00 UTC, already in this state: its start was not observed",
     );
-    expect(at("For").textContent).toBe("Unknown");
+    expect(at("Duration").textContent).toBe("Unknown");
     // The detail is the entry's current one, not the frozen sighting's.
     expect(at("Detail").textContent).toBe("inference not ok");
     const panel = view("alerts", "pc.inference", firstSight).querySelector(
@@ -2104,7 +2091,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     const heads = [...table.querySelectorAll("thead th")] as HTMLElement[];
     expect(
       heads.find((th) => th.dataset.column === "runbook")?.style.width,
-    ).toBe("44px");
+    ).toBe("112px");
     const name = "Declared credential expiries";
     expect(table.textContent).toContain(name);
     expect(heads.map((head) => head.textContent)).toContain("State");

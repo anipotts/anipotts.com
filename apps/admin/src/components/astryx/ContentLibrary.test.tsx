@@ -105,7 +105,7 @@ describe("Quiet Precision library rows", () => {
     expect(html).toContain("Listed");
     expect(html).toContain("Unpublished changes");
     expect(html).not.toContain("Unpublished edits");
-    expect(html).toContain("workspace-pending-dot");
+    expect(html).toContain("editorial-pending-label");
     expect(html).toContain(
       'aria-label="Review changes: ChainedChat, Unpublished changes"',
     );

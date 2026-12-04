@@ -5,11 +5,13 @@ const libraryGroups = [
   "work",
   "newsletter",
   "systems",
+  "recent",
 ] as const;
 /** One route per Content library. The mixed `pages` overview and `systems`
  * subset have no route of their own; they land on Pages. */
 export const libraryPaths = {
   website: "/content/pages",
+  recent: "/content/recent",
   writing: "/content/writing",
   work: "/content/projects",
   newsletter: "/content/newsletter",

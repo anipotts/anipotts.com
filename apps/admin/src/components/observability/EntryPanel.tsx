@@ -180,7 +180,8 @@ export function EntryPanel({
           <RunHistory service={service} data={data} gap={gap} />
         )}
         {alert && incidents.length > 1 && (
-          <PanelSection title="Incidents">
+          <details>
+            <summary>Earlier incidents ({incidents.length - 1})</summary>
             <ol
               className="ops-list"
               aria-label={`${name} incidents`}
@@ -190,7 +191,7 @@ export function EntryPanel({
                 incidents.some((incident) => !incident.since) ? "" : undefined
               }
             >
-              {incidents.map((incident) => (
+              {incidents.slice(1).map((incident) => (
                 <li
                   key={opsAlertStartBound(incident)}
                   className="ops-list-item"
@@ -213,7 +214,7 @@ export function EntryPanel({
                 </li>
               ))}
             </ol>
-          </PanelSection>
+          </details>
         )}
         <PanelSection title="Changes">
           {gap && <EventsGap text={gap} />}
@@ -593,6 +594,7 @@ export function ChangeList({
         {
           key: "state",
           header: "State",
+          share: 0.68,
           render: (event) => (
             <StateTransition domain="ops" from={event.from} to={event.to} />
           ),

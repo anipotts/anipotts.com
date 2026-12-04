@@ -87,8 +87,7 @@ it("treats Newsletter and Pages as distinct libraries", () => {
     q: "notes",
     sort: "updated",
   });
-  expect(link("Newsletter").pathname).toBe("/content/newsletter");
-  expect(link("Newsletter").searchParams.get("status")).toBe("draft");
+  expect(host.querySelector('a[href^="/content/newsletter"]')).toBeNull();
 });
 it("links the one overview at the root, with no library state", () => {
   render("/content/writing?q=notes");

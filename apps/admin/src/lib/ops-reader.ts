@@ -226,6 +226,8 @@ export type OpsStatusState = {
   events: OpsEventLog | null;
   /** The last events read failed; what is held is the last good read. */
   eventsStale: boolean;
+  /** Last successful complete history read, including an empty response. */
+  eventsCheckedAt?: number | null;
   /** Initial event history catch-up; partial history is never presented as ready. */
   eventsInitial: "off" | "pending" | "ready" | "failed" | "incomplete";
   /** While `unreachable`: the hop that failed (lib/reader-reach.ts). */
@@ -272,6 +274,7 @@ export function createOpsStatusController(options: OpsStatusOptions) {
     checkedAt: null,
     events: withEvents ? EMPTY_EVENT_LOG : null,
     eventsStale: false,
+    eventsCheckedAt: null,
     eventsInitial: withEvents ? "pending" : "off",
   };
   let etag: string | null = null;
@@ -303,6 +306,7 @@ export function createOpsStatusController(options: OpsStatusOptions) {
       checkedAt: null,
       events: withEvents ? EMPTY_EVENT_LOG : null,
       eventsStale: false,
+      eventsCheckedAt: null,
       eventsInitial: withEvents ? "pending" : "off",
     });
   }
@@ -542,7 +546,12 @@ export function createOpsStatusController(options: OpsStatusOptions) {
     let log = state.events ?? EMPTY_EVENT_LOG;
     let stale = false;
     const publish = (phase: OpsStatusState["eventsInitial"]) =>
-      set({ events: log, eventsStale: stale, eventsInitial: phase });
+      set({
+        events: log,
+        eventsStale: stale,
+        eventsInitial: phase,
+        ...(phase === "ready" && !stale ? { eventsCheckedAt: now() } : {}),
+      });
     const result = () => ({ got, moved });
     for (let page = 0; page < OPS_EVENTS_PAGES_PER_READ; page++) {
       let read: OpsEventsPage;
@@ -592,12 +601,12 @@ export function createOpsStatusController(options: OpsStatusOptions) {
         publish(initial && stale ? "failed" : "ready");
         return result();
       }
-      if (!initial) publish("ready");
+      if (!initial) publish("incomplete");
     }
     // Preserve the cursor for the next bounded read, and make the partial
     // result explicit instead of declaring the initial history complete.
     stale = true;
-    publish(initial ? "incomplete" : "ready");
+    publish("incomplete");
     return result();
   }
 
@@ -642,6 +651,11 @@ export function createOpsStatusController(options: OpsStatusOptions) {
       running = true;
       if (!inflight) schedule(0);
     },
+    retryEvents() {
+      if (disposed || !running || !eventsRead) return;
+      cancelEvents();
+      scheduleEvents(0);
+    },
     /** Pauses on hide; on show, reads now if the last read is due. */
     visibilityChanged() {
       if (disposed) return;
@@ -673,6 +687,7 @@ export function createOpsStatusController(options: OpsStatusOptions) {
       set({
         events: enabled ? EMPTY_EVENT_LOG : null,
         eventsStale: false,
+        eventsCheckedAt: null,
         eventsInitial: enabled ? "pending" : "off",
       });
       if (enabled) scheduleEvents(0);

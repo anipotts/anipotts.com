@@ -850,3 +850,52 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
     row-gap: 0;
   }
 }
+
+.ops-filter {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+  font-size: var(--text-supporting-size, 13px);
+}
+.ops-filter select {
+  min-block-size: var(--spacing-9);
+  max-inline-size: 100%;
+  padding-inline: var(--spacing-2);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--color-background-secondary);
+  color: var(--color-text-primary);
+}
+.observability-workspace .workspace-filters {
+  flex-wrap: wrap;
+}
+.ops-panel .workspace-transition {
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .ops-alerts .workspace-row-meta[data-below="large"] {
+    display: flex;
+  }
+  .ops-alerts .workspace-row-detail,
+  .ops-panel .workspace-transition {
+    display: flex;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+  .ops-filter select {
+    min-block-size: var(--spacing-11);
+  }
+}
+
+@media (max-width: 760px) {
+  .observability-workspace .workspace-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .observability-workspace .workspace-filter-bar > .astryx-field {
+    flex: none;
+  }
+  .observability-workspace .workspace-filters {
+    gap: var(--spacing-2);
+  }
+}

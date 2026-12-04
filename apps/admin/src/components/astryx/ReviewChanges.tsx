@@ -211,6 +211,8 @@ function DiffLine({
   showFinalEnding: boolean;
   article?: boolean;
 }) {
+  const richLine = article && /!?\[[^\]]*\]\(/u.test(line.text);
+  const changedParts = line.parts.filter((part) => part.kind !== "equal");
   const endingLabel = line.endingChanged
     ? line.ending === "\r\n"
       ? "CRLF line ending"
@@ -252,7 +254,7 @@ function DiffLine({
           type={source ? "code" : "body"}
           className="editor-diff-text"
         >
-          {article && /!?\[[^\]]*\]\(/u.test(line.text) ? (
+          {richLine ? (
             <ReviewInline parts={parseInline(line.text)} />
           ) : (
             line.parts.map((part, index) =>
@@ -266,6 +268,17 @@ function DiffLine({
             )
           )}
         </Text>
+        {richLine && kind !== "equal" && changedParts.length > 0 && (
+          <Text as="p" type="supporting" className="editor-diff-text">
+            {changedParts.map((part, index) =>
+              part.kind === "removed" ? (
+                <del key={index}>{part.text}</del>
+              ) : (
+                <ins key={index}>{part.text}</ins>
+              ),
+            )}
+          </Text>
+        )}
         {endingLabel && (
           <Text type="supporting" className="editor-diff-ending">
             {endingLabel}
@@ -591,6 +604,16 @@ export function ReviewChanges({
           </HStack>
         )}
       </HStack>
+      {changed.length > 0 && !sourceView && (
+        <details className="editor-change-summary">
+          <summary>Changed fields</summary>
+          <ul>
+            {changed.map((change, index) => (
+              <li key={index}>{change.label}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       {differs && !changed.length && !sourceView && (
         <Text type="supporting">
           Source diff includes changes without a rendered comparison.

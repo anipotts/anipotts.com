@@ -272,12 +272,12 @@ describe("Health and Knowledge", () => {
     await settle();
   };
 
-  it("A-2: says No vitals collected and makes no request while its flag is off", async () => {
+  it("A-2: explains vitals collection is off and makes no request while its flag is off", async () => {
     const fetcher = network();
     vi.stubGlobal("fetch", fetcher);
     await render("/data/health");
     expect(host.querySelector("h1")?.textContent).toBe("Health");
-    expect(host.textContent).toContain("No vitals collected");
+    expect(host.textContent).toContain("Vitals collection is off");
     expect(host.textContent).not.toContain("not connected");
     // Without ops there is no phone sync to show, and never a number.
     expect(host.querySelector(".health-meta")?.textContent).toBe(
@@ -665,7 +665,7 @@ describe("Health and Knowledge", () => {
     vi.stubGlobal("fetch", fetcher);
     await render("/data/knowledge");
     expect(host.querySelector("h1")?.textContent).toBe("Knowledge");
-    expect(host.textContent).toContain("Not built yet");
+    expect(host.textContent).toContain("Knowledge is unavailable");
     // No count beside the title: nothing was measured.
     expect(host.querySelector(".workspace-page-header .workspace-count")).toBe(
       null,

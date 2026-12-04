@@ -27,6 +27,7 @@ type AdminShellProps = {
   children: ReactNode;
   currentRoute: string;
   searchEntries?: AdminSearchResult[];
+  knowledgeEnabled?: boolean;
   localPreview?: boolean;
   localOwner?: boolean;
   initialMode?: ThemePreference;
@@ -39,6 +40,7 @@ export function AdminShell({
   children,
   currentRoute: initialRoute,
   searchEntries,
+  knowledgeEnabled = false,
   localPreview = false,
   localOwner = false,
   initialMode = "light",
@@ -106,6 +108,7 @@ export function AdminShell({
         localOwner={localOwner}
         currentRoute={currentRoute}
         searchEntries={searchEntries}
+        knowledgeEnabled={knowledgeEnabled}
       >
         <VStack gap={4} className="admin-page-frame">
           <section className="admin-page-content">{children}</section>

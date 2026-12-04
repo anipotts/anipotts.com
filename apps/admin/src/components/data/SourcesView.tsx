@@ -235,6 +235,11 @@ function PhoneDetail({ row }: { row: SourceRow }) {
     <>
       <SourceStateMark state={row.state} exceptionsOnly />
       <Figures row={row} />
+      {row.lastSync && (
+        <span>
+          Last sync <RelativeTime value={row.lastSync} />
+        </span>
+      )}
     </>
   );
 }
@@ -471,7 +476,11 @@ export function SourcesExplorer({
     [sources],
   );
   if (failure && sources && !sources.length)
-    return <ReadNotice result={failure} onRetry={() => void read()} />;
+    return busy ? (
+      <StateNotice kind="empty" title="Retrying sources…" />
+    ) : (
+      <ReadNotice result={failure} onRetry={() => void read()} />
+    );
   if (sources && !rows.length)
     return <StateNotice kind="empty" title="No sources yet" />;
   const toggle = (key: string) =>
@@ -571,7 +580,13 @@ export function SourcesExplorer({
         groupCounts={Object.fromEntries(
           Object.keys(SOURCE_GROUPS).map((group) => [
             group,
-            sources.filter((source) => sourceGroup(source) === group).length,
+            rows
+              .filter((row) => row.group === group)
+              .reduce(
+                (count, row) =>
+                  count + (row.kind === "family" ? row.accounts.length : 1),
+                0,
+              ),
           ]),
         )}
         rows={tableRows(rows, open)}

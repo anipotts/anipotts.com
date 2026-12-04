@@ -129,11 +129,13 @@ function HighlightFirstResult() {
  */
 export function AdminCommandPalette({
   entries,
+  knowledgeEnabled = false,
   actions = [],
   siteUrl,
 }: {
   /** Rows beyond the sidebar destinations and the provided sources. */
   entries?: readonly AdminSearchResult[];
+  knowledgeEnabled?: boolean;
   siteUrl?: string;
   actions?: readonly PaletteAction[];
 }) {
@@ -165,7 +167,9 @@ export function AdminCommandPalette({
 
   const source = useMemo<SearchSource<SearchItem>>(() => {
     const index = () => [
-      ...sidebarSearchEntries.map(toRow),
+      ...sidebarSearchEntries
+        .filter((entry) => knowledgeEnabled || entry.href !== "/data/knowledge")
+        .map(toRow),
       ...(entries ?? []).map(toRow),
       ...providedSearchEntries().map(toRow),
     ];
@@ -174,20 +178,45 @@ export function AdminCommandPalette({
       rows.current = new Map(found.map((row) => [row.id, row]));
       return toItems(found);
     };
-    const find = (text: string) => [
-      ...(searchAdminResults(index(), text) as Row[]),
-      ...(searchAdminResults(commands, text) as Row[]),
-    ];
+    const find = (text: string): Row[] => {
+      const found = [
+        ...(searchAdminResults(index(), text) as Row[]),
+        ...(searchAdminResults(commands, text) as Row[]),
+      ];
+      if (found.length || !text.trim()) return found;
+      return ["writing", "projects", "pages"].map((library) => {
+        const label = `Search ${library}`;
+        return toRow({
+          id: `continue:${library}`,
+          label,
+          href: `/content/${library}?q=${encodeURIComponent(text)}`,
+          domain: "navigation",
+          kind: "destination",
+          source: "admin",
+          freshness: "current",
+          currentFact: "Search this library",
+          keywords: [library],
+        });
+      });
+    };
     return {
       bootstrap: () =>
         remember(
           queryRef.current
             ? find(queryRef.current)
-            : [...sidebarSearchEntries.map(toRow), ...commands],
+            : [
+                ...sidebarSearchEntries
+                  .filter(
+                    (entry) =>
+                      knowledgeEnabled || entry.href !== "/data/knowledge",
+                  )
+                  .map(toRow),
+                ...commands,
+              ],
         ),
       search: (text) => remember(find(text)),
     };
-  }, [entries, actions]);
+  }, [entries, actions, knowledgeEnabled]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {

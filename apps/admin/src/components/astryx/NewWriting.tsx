@@ -594,6 +594,10 @@ function NewWritingForm({
             title={project ? "New project" : "New article"}
           />
         )}
+        <p className="editor-create-hint">
+          Your title fills in the editable address. Create draft saves it
+          privately.
+        </p>
         <VStack
           gap={0}
           ref={titleHost}

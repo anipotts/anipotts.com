@@ -45,11 +45,6 @@
 }
 .admin-data-table .openai-record-table tbody tr[data-record-id] {
   position: relative;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--color-text-secondary) 8%, transparent);
-}
-.admin-data-table .openai-record-table tbody tr[data-record-id]:last-child {
-  border-bottom: 0;
 }
 .admin-data-table .openai-group-row th {
   padding: 0;
@@ -229,11 +224,16 @@
   padding-block: 4px;
 }
 .admin-data-table .editorial-record-summary {
-  display: block;
+  display: -webkit-box;
   min-width: 0;
-  white-space: nowrap;
+  white-space: normal;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.editorial-pending-label {
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size, 13px);
 }
 .admin-data-table .openai-table-footer {
   padding-block: 12px;
@@ -254,7 +254,6 @@
 
 /* Keep row geometry while hiding the loaded table's rule during loading. */
 .admin-data-table .openai-record-table tbody tr[data-loading-row] {
-  border-bottom-color: transparent;
 }
 
 .admin-table-loading-primary {
@@ -367,6 +366,25 @@
     white-space: normal;
   }
   .admin-data-table[data-responsive="fit"] .workspace-row-title * {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 640px) {
+  .ops-alerts .admin-data-table[data-responsive="fit"] .workspace-row-meta,
+  .admin-data-table[data-table-id="data-records"][data-responsive="fit"]
+    .workspace-row-meta,
+  .admin-data-table[data-table-id="data-sources"][data-responsive="fit"]
+    .workspace-row-meta {
+    display: flex !important;
+    min-width: 0;
+  }
+  .ops-alerts .workspace-row-meta > .workspace-row-detail,
+  .admin-data-table[data-table-id="data-records"] .workspace-row-detail,
+  .admin-data-table[data-table-id="data-sources"] .workspace-row-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-1);
     white-space: normal;
   }
 }
