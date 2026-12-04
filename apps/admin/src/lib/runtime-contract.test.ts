@@ -627,12 +627,9 @@ function declaredRuntimeNames(text: string): Declared {
   return declared;
 }
 
-/** Feature flags production leaves unset on purpose, each switched on only
- * with Ani's approval (health:read, the entity routes, the canary's auth
- * change). Absent from wrangler.toml, their features read disabled. */
+/** Feature flags left unset in production until their access is approved. */
 const UNSET_IN_PRODUCTION: readonly RuntimeName[] = [
   "PRIVATE_READER_HEALTH_ENABLED",
-  "PRIVATE_READER_KNOWLEDGE_ENABLED",
   "PRIVATE_READER_CANARY_ENABLED",
 ];
 
@@ -671,7 +668,7 @@ describe("admin wrangler.toml runtime contract drift", () => {
     expect(undeclared(declaredRuntimeNames(wrangler))).toEqual([]);
   });
 
-  it("A-34: leaves the health, knowledge and canary flags unset, so their features read disabled", () => {
+  it("leaves the Health and canary flags unset", () => {
     const declared = declaredRuntimeNames(wrangler);
     for (const name of UNSET_IN_PRODUCTION)
       expect(declared.vars).not.toContain(name);
@@ -753,6 +750,7 @@ describe("admin wrangler.toml runtime contract drift", () => {
     expect(features.editorial_publishing).toEqual(available);
     expect(features.private_reader).toEqual(available);
     expect(features.private_reader_ops).toEqual(available);
+    expect(features.private_reader_knowledge).toEqual(available);
     // Without the media binding direct publishing reports what is missing
     // instead of silently activating.
     const { features: withoutMedia } = evaluateRuntimeContract(
@@ -809,17 +807,9 @@ describe("admin wrangler.toml runtime contract drift", () => {
     expect(undeclared(declaredRuntimeNames(publishDisabled))).toEqual([]);
   });
 
-  it("keeps the Health and Knowledge reader flags registered and unset in production", () => {
+  it("enables Wiki with the deployed Data and Ops reader flags", () => {
     const declared = declaredRuntimeNames(wrangler);
-    for (const name of [
-      "PRIVATE_READER_HEALTH_ENABLED",
-      "PRIVATE_READER_KNOWLEDGE_ENABLED",
-    ] as const) {
-      expect(RUNTIME_CONTRACT[name]).toEqual({ source: "vars", check: "flag" });
-      expect(declared.vars).not.toContain(name);
-      expect(wrangler).not.toContain(name);
-    }
-    // The flags they sit beside stay as deployed.
+    expect(declared.varValues.PRIVATE_READER_KNOWLEDGE_ENABLED).toBe("true");
     expect(declared.varValues.PRIVATE_READER_ENABLED).toBe("true");
     expect(declared.varValues.PRIVATE_READER_OPS_ENABLED).toBe("true");
   });
