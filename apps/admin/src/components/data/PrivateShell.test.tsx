@@ -678,12 +678,18 @@ describe("Health and Knowledge", () => {
   it("browses the wiki by kind and opens an article with citations", async () => {
     const fetcher = network();
     vi.stubGlobal("fetch", fetcher);
+    const knowledge = structuredClone(dataFixture.knowledge);
+    knowledge.pages["ent-robin-example"].facts.push({
+      label: "summary",
+      value: "A distinct summary fact with no matching lead text.",
+      record_id: null,
+    });
     await render("/wiki", {
       dataFixture: {
         status: {},
         records: [],
         sources: [],
-        knowledge: dataFixture.knowledge,
+        knowledge,
       },
     });
     expect(host.querySelector(".workspace-count")?.textContent).toBe("8 pages");
@@ -720,6 +726,9 @@ describe("Health and Knowledge", () => {
     expect(clientNavigate(target!)).toBe(false);
     expect(panel.querySelector(`${target} > a`)?.getAttribute("href")).toMatch(
       /^\/data\/records\/rec-[0-9a-f]{32}$/,
+    );
+    expect(panel.textContent).toContain(
+      "A distinct summary fact with no matching lead text.",
     );
     expect(panel.textContent).toContain("Timeline");
     expect(panel.textContent).toContain("Coffee at the corner cafe");

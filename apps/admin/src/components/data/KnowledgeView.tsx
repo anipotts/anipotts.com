@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
+import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
@@ -98,7 +99,7 @@ function KindChips({
   disabled?: boolean;
 }) {
   return (
-    <div className="data-chips">
+    <HStack className="data-chips" wrap="wrap" gap={2}>
       <KindFilters
         label="Entity kind"
         disabled={disabled}
@@ -115,7 +116,7 @@ function KindChips({
           };
         })}
       />
-    </div>
+    </HStack>
   );
 }
 
@@ -216,7 +217,11 @@ function EntityList({
   else
     body = (
       <VStack gap={3}>
-        <div className="knowledge-directory">
+        <Grid
+          columns={{ minWidth: 360, max: 2, repeat: "fit" }}
+          gap={6}
+          className="knowledge-directory"
+        >
           {groups.map(([label, entries]) => (
             <section
               key={label}
@@ -247,7 +252,7 @@ function EntityList({
               </ul>
             </section>
           ))}
-        </div>
+        </Grid>
         {next !== null && (
           <HStack gap={3} wrap="wrap">
             {failure && <Text role="status">{failure.title}</Text>}
@@ -264,7 +269,7 @@ function EntityList({
     );
   return (
     <VStack gap={4} className="knowledge-list">
-      <div className="data-toolbar">
+      <VStack className="data-toolbar" gap={2}>
         <FilterBar
           search={{
             label: "Search Wiki",
@@ -274,7 +279,7 @@ function EntityList({
           }}
         />
         <KindChips route={route} navigate={navigate} />
-      </div>
+      </VStack>
       {body}
     </VStack>
   );
@@ -306,9 +311,9 @@ function EventDate({ at }: { at: string }) {
   );
 }
 
-function entitySections(entity: Entity) {
+function entitySections(facts: Entity["facts"]) {
   const sections = new Map<string, Entity["facts"]>();
-  for (const fact of entity.facts) {
+  for (const fact of facts) {
     const group = sections.get(fact.label) ?? [];
     group.push(fact);
     sections.set(fact.label, group);
@@ -345,14 +350,14 @@ function entitySources(entity: Entity) {
 }
 
 function EntityBody({ entity }: { entity: Entity }) {
-  const sections = entitySections(entity).filter(
-    ({ label }) => label !== "summary",
+  const matchesLead = ({ label, value }: Entity["facts"][number]) =>
+    label === "summary" && value === entity.summary;
+  const sections = entitySections(
+    entity.facts.filter((fact) => !matchesLead(fact)),
   );
   const sources = entitySources(entity);
   const sourceNumbers = new Map(sources.map(({ id, number }) => [id, number]));
-  const summarySource = entity.facts.find(
-    ({ label }) => label === "summary",
-  )?.recordId;
+  const summarySource = entity.facts.find(matchesLead)?.recordId;
   const related = entity.relatedPages ?? [];
   const contents = [
     ...sections,
@@ -374,7 +379,7 @@ function EntityBody({ entity }: { entity: Entity }) {
     );
   }
   return (
-    <div className="knowledge-article-layout">
+    <HStack gap={5} className="knowledge-article-layout">
       {contents.length > 1 && (
         <nav aria-label="On this page" className="knowledge-contents">
           <Text as="p" type="supporting" color="secondary">
@@ -389,7 +394,7 @@ function EntityBody({ entity }: { entity: Entity }) {
           </ul>
         </nav>
       )}
-      <div className="knowledge-prose">
+      <VStack gap={6} className="knowledge-prose">
         {entity.summary && (
           <p className="knowledge-lead">
             {entity.summary}
@@ -397,7 +402,13 @@ function EntityBody({ entity }: { entity: Entity }) {
           </p>
         )}
         {sections.map(({ id, label, facts }) => (
-          <section key={id} aria-labelledby={id} className="knowledge-part">
+          <VStack
+            as="section"
+            gap={2}
+            key={id}
+            aria-labelledby={id}
+            className="knowledge-part"
+          >
             <Heading level={2} id={id}>
               {label}
             </Heading>
@@ -407,10 +418,15 @@ function EntityBody({ entity }: { entity: Entity }) {
                 {cite(fact.recordId)}
               </p>
             ))}
-          </section>
+          </VStack>
         ))}
         {entity.timeline.length > 0 && (
-          <section aria-labelledby="wiki-timeline" className="knowledge-part">
+          <VStack
+            as="section"
+            gap={2}
+            aria-labelledby="wiki-timeline"
+            className="knowledge-part"
+          >
             <Heading level={2} id="wiki-timeline">
               Timeline
             </Heading>
@@ -425,10 +441,15 @@ function EntityBody({ entity }: { entity: Entity }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </VStack>
         )}
         {related.length > 0 && (
-          <section aria-labelledby="wiki-related" className="knowledge-part">
+          <VStack
+            as="section"
+            gap={2}
+            aria-labelledby="wiki-related"
+            className="knowledge-part"
+          >
             <Heading level={2} id="wiki-related">
               Related pages
             </Heading>
@@ -439,10 +460,15 @@ function EntityBody({ entity }: { entity: Entity }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </VStack>
         )}
         {sources.length > 0 && (
-          <section aria-labelledby="wiki-sources" className="knowledge-part">
+          <VStack
+            as="section"
+            gap={2}
+            aria-labelledby="wiki-sources"
+            className="knowledge-part"
+          >
             <Heading level={2} id="wiki-sources">
               Sources
             </Heading>
@@ -453,13 +479,13 @@ function EntityBody({ entity }: { entity: Entity }) {
                 </li>
               ))}
             </ol>
-          </section>
+          </VStack>
         )}
         {!entity.summary && contents.length === 0 && (
           <StateNotice kind="empty" title="This article is empty" />
         )}
-      </div>
-    </div>
+      </VStack>
+    </HStack>
   );
 }
 
@@ -500,7 +526,9 @@ function EntityArticle({
     };
   }, [reader, id, attempt]);
   return (
-    <article
+    <VStack
+      as="article"
+      gap={5}
       className="knowledge-article"
       aria-labelledby="wiki-article-title"
       tabIndex={-1}
@@ -555,7 +583,7 @@ function EntityArticle({
       ) : (
         <EntityBody entity={entity} />
       )}
-    </article>
+    </VStack>
   );
 }
 
