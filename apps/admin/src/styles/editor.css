@@ -940,7 +940,7 @@ html[data-theme="light"] .editor-rendered-value .inline-image-white {
 }
 [id^="home-field-"],
 #home-featured-writing {
-  scroll-margin-block-start: 7rem;
+  scroll-margin-block-start: calc(var(--spacing-12) * 2 + var(--spacing-4));
 }
 .editor-create-hint {
   color: var(--color-text-secondary);

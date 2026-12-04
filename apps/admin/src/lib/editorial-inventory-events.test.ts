@@ -243,6 +243,7 @@ it("inserts newly created projects into Projects and overview with a private edi
       { name: "pages", href: "/content", records: [] },
       { name: "work", href: "/content?group=work", records: [] },
       { name: "writing", href: "/content?group=writing", records: [] },
+      { name: "recent", href: "/content/recent", records: [] },
     ],
     [],
   );
@@ -255,7 +256,7 @@ it("inserts newly created projects into Projects and overview with a private edi
   };
   const result = applyEditorialRecordCreated(initial, created);
   expect(result.groups?.map((group) => group.records.length)).toEqual([
-    1, 1, 0,
+    1, 1, 0, 1,
   ]);
   expect(result.groups?.[1]?.records[0]).toMatchObject({
     collection: "projects",

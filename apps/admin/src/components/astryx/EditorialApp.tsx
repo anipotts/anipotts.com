@@ -61,6 +61,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { adminThemeIcons } from "./adminThemeIcons";
 
 const LIBRARY_NAMES = {
+  recent: "Recent content",
   website: "Pages",
   writing: "Writing",
   work: "Projects",

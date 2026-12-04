@@ -310,7 +310,9 @@ export function applyEditorialRecordCreated(
     ...current,
     revisions: { ...current.revisions, [href]: created.revision },
     groups: current.groups?.map((group) =>
-      group.name === "pages" || group.name === (project ? "work" : "writing")
+      group.name === "pages" ||
+      group.name === "recent" ||
+      group.name === (project ? "work" : "writing")
         ? { ...group, records: [...group.records, row] }
         : group,
     ),
