@@ -146,7 +146,7 @@ it("keeps every inline script permitted on built admin documents", async () => {
     "/data/records",
     "/data/sources",
     "/data/health",
-    "/data/knowledge",
+    "/wiki",
     "/observability/status",
     "/observability/activity",
     "/observability/alerts",

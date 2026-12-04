@@ -114,14 +114,14 @@ export const ADMIN_ROUTES = [
     smoke: false,
   },
   {
-    // Retired; 308 redirects to /data/knowledge, keeping a kind filter.
+    // Retired; 308 redirects to /wiki, keeping a kind filter.
     route: "/knowledge",
     file: "apps/admin/src/pages/knowledge.astro",
     nav: false,
     smoke: false,
   },
   {
-    // Retired; 308 redirects to /data/knowledge?kind=place.
+    // Retired; 308 redirects to /wiki?kind=place.
     route: "/knowledge/locations",
     file: "apps/admin/src/pages/knowledge/locations.astro",
     nav: false,
