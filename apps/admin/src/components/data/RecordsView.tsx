@@ -1,4 +1,11 @@
-import React, { useContext, useEffect, useId, useRef, useState } from "react";
+import React, {
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@astryxdesign/core/Button";
 import {
   DropdownMenuRadioGroup,
@@ -58,7 +65,7 @@ import {
   SourceNamesContext,
   namedSource,
   useNamedSource,
-  useSourceNames,
+  useSourceNamesState,
 } from "./source-catalog";
 import { provideSearchEntries } from "../../lib/admin-search-index";
 
@@ -346,6 +353,7 @@ export function RecordsToolbar({
   disabled = false,
   onReset,
   searchKey = 0,
+  sourceCatalogComplete = true,
 }: {
   route: RecordsRoute;
   navigate: DataNavigate;
@@ -356,6 +364,7 @@ export function RecordsToolbar({
   disabled?: boolean;
   onReset?: () => void;
   searchKey?: number;
+  sourceCatalogComplete?: boolean;
 }) {
   const filter = (next: { kind?: DataKind; source?: string | null }) => {
     const value = {
@@ -430,7 +439,7 @@ export function RecordsToolbar({
                 sourceOptions.find((option) => option.id === route.source)
                   ?.label ??
                 source?.name ??
-                "All"
+                (sourceCatalogComplete ? "All" : "Loaded records")
               }
               icon={FunnelSimpleIcon}
               showLabel
@@ -509,10 +518,24 @@ export function RecordsExplorer({
   const [resultList, setList] = useState<List | null>(null);
   const list =
     resultList?.key === key && resultList.reader === reader ? resultList : null;
-  const names = useSourceNames(reader);
+  const sourceCatalog = useSourceNamesState(reader);
+  const items = list?.items;
+  const names = useMemo(() => {
+    const choices = new Map(sourceCatalog.names);
+    for (const record of items ?? []) {
+      if (record.source && !choices.has(record.source)) {
+        const source = namedSource(record.source, choices, record.host);
+        choices.set(record.source, {
+          name: source.name,
+          tile: source.tile,
+          device: source.device?.id ?? null,
+        });
+      }
+    }
+    return choices;
+  }, [items, sourceCatalog.names]);
   // The records this session has listed are what the palette finds under
   // Data. They go with the list: a locked or ended session remounts it.
-  const items = list?.items;
   useEffect(
     () =>
       items?.length
@@ -829,6 +852,7 @@ export function RecordsExplorer({
               route={route}
               navigate={navigate}
               searchKey={searchKey}
+              sourceCatalogComplete={sourceCatalog.status === "ready"}
               query={search.q}
               onSearch={(q) => setSearch(({ n }) => ({ q, n: n + 1 }))}
               onClear={() => setSearch(({ n }) => ({ q: "", n: n + 1 }))}

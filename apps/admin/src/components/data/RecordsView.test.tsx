@@ -58,7 +58,7 @@ function record(id: number, source_id = "contacts") {
   };
 }
 
-async function show(reader: DataReader, source = "contacts") {
+async function show(reader: DataReader, source: string | null = "contacts") {
   await act(async () =>
     root.render(
       <RecordsExplorer
@@ -97,6 +97,25 @@ it("makes the first source match after the scan budget reachable", async () => {
   expect(offsets).toEqual([0, 1, 2, 3, 4, 5]);
   expect(host.textContent).toContain("Fixture person 6");
   expect(action("Load more")).toBeUndefined();
+});
+
+it("offers the sources of loaded records when the catalog times out", async () => {
+  const reader: DataReader = async (request) =>
+    request.method === "search"
+      ? ready([record(1, "synthetic-notes")], null)
+      : { state: "unavailable", message: "" };
+  await show(reader, null);
+  const source = action("Source: Loaded records");
+  expect(source).toBeDefined();
+  await act(async () => source!.click());
+  const allSources = [
+    ...document.querySelectorAll('[role="menuitemradio"]'),
+  ].find((item) => item.textContent === "All sources");
+  expect(
+    allSources
+      ?.closest('[role="menu"]')
+      ?.querySelectorAll('[role="menuitemradio"]'),
+  ).toHaveLength(2);
 });
 
 it("retries the failed continuation and keeps matching rows already read", async () => {
