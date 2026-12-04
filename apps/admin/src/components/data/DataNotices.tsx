@@ -133,7 +133,7 @@ export function DataSessionControl({ session }: { session: DataSession }) {
       {session.status === "ready" && (
         <Button
           label="Lock session"
-          tooltip="Lock session"
+          tooltip="Lock the private data session"
           isIconOnly
           size="sm"
           variant="ghost"

@@ -211,6 +211,13 @@ export function recordColumns({
                 <span className="data-record-excerpt">{record.excerpt}</span>
               ) : undefined
             }
+            mobile={
+              <>
+                {!hideSource && <RecordSource record={record} />}
+                <OccurredTime record={record} />
+                <StateBadge domain="record" state={record.status} />
+              </>
+            }
             end={<OccurredTime record={record} />}
           />
         );
@@ -365,7 +372,7 @@ export function RecordsToolbar({
           </ToggleButton>
         )}
         <KindFilters
-          label="Record kind"
+          label="Type"
           disabled={disabled}
           value={route.kind === "all" ? null : route.kind}
           onChange={(value) => filter({ kind: dataKind(value) })}

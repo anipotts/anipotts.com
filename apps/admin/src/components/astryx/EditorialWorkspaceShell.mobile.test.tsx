@@ -106,7 +106,7 @@ describe("responsive workspace navigation", () => {
           );
         });
         expect(document.activeElement).toBe(
-          host.querySelector('a[data-sidebar-id="content:website"]'),
+          host.querySelector('a[data-sidebar-id="career"]'),
         );
       } else {
         expect(
@@ -361,9 +361,10 @@ describe("responsive workspace navigation", () => {
     expect(identity.querySelector('path[fill="currentColor"]')).toBeNull();
     const links = [...host.querySelectorAll(".astryx-app-shell-sidenav a")];
     const writing = links.find((link) => link.textContent === "Writing")!;
-    const newsletter = links.find((link) => link.textContent === "Newsletter")!;
-    expect(writing.closest(".astryx-side-nav-section")).toBe(
-      newsletter.closest(".astryx-side-nav-section"),
+    expect(writing).toBeDefined();
+    expect(links.some((link) => link.textContent === "Newsletter")).toBe(false);
+    expect(links.some((link) => link.textContent === "View website")).toBe(
+      true,
     );
     expect(host.querySelector('[aria-label="Visit site"]')).toBeNull();
     expect(host.querySelector('a[target="_blank"]')).toBeNull();

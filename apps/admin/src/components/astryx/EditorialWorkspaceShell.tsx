@@ -222,7 +222,7 @@ function PhoneBar({
       <Button
         className="admin-theme-cycle"
         label={`${THEME_NAMES[mode]} theme`}
-        tooltip={`${THEME_NAMES[mode]} theme`}
+        tooltip={`${THEME_NAMES[mode]} theme. Switch to ${THEME_NAMES[nextTheme(mode)].toLowerCase()}`}
         isIconOnly
         variant="ghost"
         size="md"
@@ -298,7 +298,7 @@ function WorkspaceUtilities({
       gap={1}
     >
       <SideNavItem
-        label="www"
+        label="View website"
         href={siteUrl}
         icon={<ArrowLeftIcon size={18} aria-hidden="true" />}
         onClick={(event) => {
@@ -333,6 +333,7 @@ export function EditorialWorkspaceShell({
   localPreview,
   localOwner = false,
   searchEntries,
+  knowledgeEnabled = false,
   groupCounts,
   workspace = "content",
   currentRoute,
@@ -352,6 +353,7 @@ export function EditorialWorkspaceShell({
   localOwner?: boolean;
   /** Content this page read, for the palette to search. */
   searchEntries?: AdminSearchResult[];
+  knowledgeEnabled?: boolean;
   /** The group the current page belongs to; null on the overview. */
   workspace?: Workspace | null;
   /** Path and query of an Observability or Data page, which selects its item.
@@ -531,7 +533,11 @@ export function EditorialWorkspaceShell({
   const showLocalOwner = __LOCAL_OWNER_BUILD__ && localOwner;
   return (
     <AdminThemeControls.Provider value={{ mode, changeTheme }}>
-      <AdminCommandPalette actions={actions} siteUrl={siteUrl} />
+      <AdminCommandPalette
+        actions={actions}
+        siteUrl={siteUrl}
+        knowledgeEnabled={knowledgeEnabled}
+      />
       <AppShell
         className="editorial-workspace-shell"
         data-sidebar-collapsed={rail}
@@ -572,6 +578,7 @@ export function EditorialWorkspaceShell({
               <UnifiedNavigation
                 rail={rail}
                 activeGroup={workspace}
+                knowledgeEnabled={knowledgeEnabled}
                 selected={selected}
                 contentHref={destination}
                 groupCounts={groupCounts}
@@ -601,6 +608,7 @@ export function EditorialWorkspaceShell({
               <UnifiedNavigation
                 rail={false}
                 activeGroup={workspace}
+                knowledgeEnabled={knowledgeEnabled}
                 selected={selected}
                 contentHref={destination}
                 groupCounts={groupCounts}

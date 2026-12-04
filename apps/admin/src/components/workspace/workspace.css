@@ -1108,56 +1108,6 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   color: var(--color-text-primary);
 }
 
-/* A compact history: one line per entry, the hash at the end. The entries
-   share one grid (subgrid rows), so every hash starts at one x and every
-   copy button ends the line. "Revision 3, Sep 22, 11:30" stays whole: its
-   column is as wide as the widest entry, and the hash is what gives way,
-   down to its copy button, shortened under its tooltip. */
-.workspace-timeline {
-  display: grid;
-  grid-template-columns: auto max-content minmax(0, 1fr);
-  column-gap: var(--spacing-2);
-  row-gap: var(--spacing-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  min-width: 0;
-}
-.workspace-timeline[data-marked="false"] {
-  grid-template-columns: max-content minmax(0, 1fr);
-}
-.workspace-timeline-item {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  min-width: 0;
-  min-height: var(--spacing-9);
-}
-.workspace-timeline-text {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.workspace-timeline-title {
-  font-weight: var(--font-weight-medium, 500);
-}
-.workspace-timeline-text .workspace-time {
-  color: var(--color-text-secondary);
-}
-.workspace-timeline-item > .workspace-copy-value {
-  display: flex;
-  width: 100%;
-}
-.workspace-timeline-item > .workspace-copy-value > .workspace-copy-text {
-  flex: 1 1 auto;
-}
-.workspace-timeline-current {
-  display: inline-flex;
-  width: var(--spacing-2);
-}
-
 /* A day heading above a list that is not a table, on the group row's
    inset and weight. */
 .workspace-day-header:not(#\#) {
@@ -1173,14 +1123,6 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   }
   .workspace-group-toggle {
     min-height: var(--spacing-11);
-  }
-  .workspace-timeline-item {
-    min-height: var(--spacing-11);
-  }
-  /* 6px between the parts, so the 12-character hash keeps its last digit
-     beside "Revision 1, Sep 22, 11:30" at 320. */
-  .workspace-timeline {
-    column-gap: 6px;
   }
 }
 

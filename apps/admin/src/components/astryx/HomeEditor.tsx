@@ -2078,7 +2078,29 @@ function HomeEditorImpl({
           ? {
               isPressed: tab === "preview",
               isDisabled: discarded,
-              onChange: (pressed) => setTab(pressed ? "preview" : "edit"),
+              onChange: (pressed) => {
+                if (!pressed) {
+                  setTab("edit");
+                  return;
+                }
+                flushLocal();
+                const source = editor.current?.state.source;
+                if (source && validateEditorialSource(record, source).success) {
+                  setTab("preview");
+                  return;
+                }
+                setTab("edit");
+                setVisitedFields(
+                  (previous) => new Set([...previous, ...fieldErrors.keys()]),
+                );
+                requestAnimationFrame(() => {
+                  document
+                    .querySelector<HTMLElement>(
+                      '#astryx-app-shell-main [aria-invalid="true"]',
+                    )
+                    ?.focus();
+                });
+              },
             }
           : undefined
       }
@@ -2686,11 +2708,44 @@ function HomeEditorImpl({
                   lastEditingFocus.current = target;
               }}
             >
+              {record.kind === "page" && record.id === "home" && (
+                <nav
+                  aria-label="Homepage sections"
+                  className="editor-home-jumps"
+                >
+                  {fields
+                    .filter(
+                      (field, index) =>
+                        index === 0 ||
+                        field.group ||
+                        fieldKey(field) === "sections.past_work.label",
+                    )
+                    .map((field) => {
+                      const key = fieldKey(field);
+                      const label =
+                        field.group ??
+                        (key === "sections.past_work.label"
+                          ? "Section labels"
+                          : "Introduction");
+                      return (
+                        <a key={key} href={`#home-field-${key}`}>
+                          {label}
+                        </a>
+                      );
+                    })}
+                  <a href="#home-featured-writing">Featured writing</a>
+                </nav>
+              )}
               <FormLayout>
                 {fields.map((field, index) => (
                   <VStack
                     gap={2}
                     key={fieldKey(field)}
+                    id={
+                      record.kind === "page" && record.id === "home"
+                        ? `home-field-${fieldKey(field)}`
+                        : undefined
+                    }
                     onBlurCapture={(event) => {
                       if (
                         event.relatedTarget instanceof Node &&
@@ -2717,7 +2772,12 @@ function HomeEditorImpl({
                         </Text>
                       )}
                     {field.group && (
-                      <Text weight="semibold">{field.group}</Text>
+                      <Text weight="semibold">
+                        {field.group}
+                        {field.group.startsWith("Shared ")
+                          ? " (site-wide)"
+                          : ""}
+                      </Text>
                     )}
                     {record.kind === "work" && parseable && (
                       <ProjectFieldControls
@@ -2843,38 +2903,45 @@ function HomeEditorImpl({
                 ))}
                 {record.kind === "page" &&
                   record.id === "home" &&
-                  parseable &&
-                  (homepageWritingSlugs === null ? (
-                    <Banner
-                      role="alert"
-                      status="warning"
-                      title="Homepage article selection needs repair"
-                      endContent={
-                        <Button
-                          label="Edit source"
-                          size="sm"
-                          onClick={() => setTab("source")}
+                  parseable && (
+                    <VStack id="home-featured-writing" gap={0}>
+                      {homepageWritingSlugs === null ? (
+                        <Banner
+                          role="alert"
+                          status="warning"
+                          title="Homepage article selection needs repair"
+                          endContent={
+                            <Button
+                              label="Edit source"
+                              size="sm"
+                              onClick={() => setTab("source")}
+                            />
+                          }
                         />
-                      }
-                    />
-                  ) : (
-                    <HomepageWritingSelection
-                      value={homepageWritingSlugs}
-                      options={homepageWritingOptions}
-                      limit={homepageWritingLimit}
-                      disabled={discarded}
-                      onChange={(slugs) => {
-                        if (discarded || !editor.current) return;
-                        editor.current.edit(
-                          setEditorialField(
-                            editor.current.state.source,
-                            ["sections", "latest_thoughts", "writing_slugs"],
-                            slugs,
-                          ),
-                        );
-                      }}
-                    />
-                  ))}
+                      ) : (
+                        <HomepageWritingSelection
+                          value={homepageWritingSlugs}
+                          options={homepageWritingOptions}
+                          limit={homepageWritingLimit}
+                          disabled={discarded}
+                          onChange={(slugs) => {
+                            if (discarded || !editor.current) return;
+                            editor.current.edit(
+                              setEditorialField(
+                                editor.current.state.source,
+                                [
+                                  "sections",
+                                  "latest_thoughts",
+                                  "writing_slugs",
+                                ],
+                                slugs,
+                              ),
+                            );
+                          }}
+                        />
+                      )}
+                    </VStack>
+                  )}
                 {record.kind === "work" && parseable && (
                   <ProjectSections
                     source={state.source}

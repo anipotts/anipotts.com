@@ -27,7 +27,7 @@ import {
 import {
   OPS_ALERTS_SOURCE,
   SamplerStopped,
-  opsUnreadTitle,
+  opsEventsGap,
 } from "../observability/frame";
 import { UnverifiedBadge } from "../observability/cells";
 import { opsServices } from "../../lib/ops-v1";
@@ -125,12 +125,14 @@ function opsDown(state: OpsStatusState): Down | undefined {
  */
 function FiringAlerts(props: OpsViewProps) {
   const data = useOpsData(props, true);
+  const historyGap = opsEventsGap(data);
+  const history = historyGap ? null : data.events;
   const firing = useMemo(
     () =>
-      opsAlertRows(data.events, data.snapshot).filter(
+      opsAlertRows(history, data.snapshot).filter(
         (row) => row.status === "firing",
       ),
-    [data.events, data.snapshot],
+    [history, data.snapshot],
   );
   const unverified = useMemo(
     () =>
@@ -146,22 +148,8 @@ function FiringAlerts(props: OpsViewProps) {
     !unconnected && data.stopped && data.snapshot ? data.snapshot : null;
   const down: Down | undefined =
     unconnected ??
-    (stopped
-      ? undefined
-      : // Events that failed to read, or a page that was rejected, are not
-        // all clear: the Alerts page says "Events not current", and so
-        // does this.
-        ((!data.fixtureMode &&
-        (data.state.eventsStale ||
-          data.state.eventsInitial === "failed" ||
-          data.state.eventsInitial === "incomplete")
-          ? { title: "Events not current", kind: "error" }
-          : undefined) ??
-        // An unread event may have been a failure, so no silence reads as
-        // clear.
-        ((data.events?.skipped ?? 0) > 0
-          ? { title: opsUnreadTitle(data.events!.skipped), kind: "error" }
-          : undefined)));
+    (historyGap && !stopped ? { title: historyGap, kind: "error" } : undefined);
+  const retry = unconnected ? data.retry : data.retryHistory;
   if (data.sessionLocked) {
     return (
       <WorkspaceSection
@@ -205,7 +193,7 @@ function FiringAlerts(props: OpsViewProps) {
       </WorkspaceSection>
     );
   }
-  if (!firing.length && !down && !stopped && !unverified.length) return null;
+
   return (
     <WorkspaceSection
       title="Alerts"
@@ -218,7 +206,7 @@ function FiringAlerts(props: OpsViewProps) {
           icon={down.icon}
           title={down.title}
           action={
-            data.retry ? (
+            retry ? (
               <Button
                 label="Try again"
                 size="sm"
@@ -226,7 +214,7 @@ function FiringAlerts(props: OpsViewProps) {
                 icon={
                   <ArrowClockwiseIcon weight="regular" aria-hidden="true" />
                 }
-                onClick={data.retry}
+                onClick={retry}
               />
             ) : undefined
           }
@@ -241,6 +229,9 @@ function FiringAlerts(props: OpsViewProps) {
         >
           <UnverifiedBadge count={unverified.length} />
         </a>
+      )}
+      {!firing.length && !down && !stopped && (
+        <StateNotice kind="empty" title="No firing alerts" />
       )}
       {firing.length > 0 && (
         // The overview runs on the real clock, as its content and records
@@ -369,7 +360,7 @@ function RecentContent({
         : null,
   ].filter(Boolean);
   return (
-    <WorkspaceSection title="Recent content" href="/content/pages">
+    <WorkspaceSection title="Recent content" href="/content/recent">
       {issues.length > 0 && (
         <StateNotice
           kind="error"

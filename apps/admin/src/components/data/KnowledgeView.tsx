@@ -721,7 +721,13 @@ export function KnowledgeView({
     return (
       <div className="data-workspace knowledge-view" data-view="knowledge">
         <Page>
-          <StateNotice kind="empty" icon={BrainIcon} title="Not built yet" />
+          <StateNotice
+            kind="empty"
+            icon={BrainIcon}
+            title="Knowledge is unavailable"
+            description="The knowledge reader is currently off."
+            action={<a href="/data/records">Search records</a>}
+          />
         </Page>
       </div>
     );

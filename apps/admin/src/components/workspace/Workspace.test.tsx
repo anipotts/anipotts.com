@@ -6,10 +6,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ArticleIcon } from "@phosphor-icons/react";
 import { BrandTile } from "../BrandTile";
 import { opsNaming } from "../../lib/naming";
-import { clockText, dayKey } from "./format";
+import { dayKey } from "./format";
 import {
   CELL_WIDTHS,
-  CompactTimeline,
   CopyValue,
   DataTable,
   DayHeader,
@@ -1140,58 +1139,5 @@ describe("detail lists", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(trigger.textContent).toContain("Technical");
     expect(html(<TechnicalSection items={[]} />).innerHTML).toBe("");
-  });
-
-  it("reads history as one short line per revision, in Eastern Time", () => {
-    // 15:30 UTC is 11:30 EDT, whatever zone the test runs in.
-    const at = Date.UTC(2026, 8, 22, 15, 30);
-    const timeline = (
-      <CompactTimeline
-        label="Revision history"
-        hashLabel="Source version"
-        now={at}
-        items={[
-          {
-            id: "r2",
-            title: "Revision 2",
-            at,
-            hash: "c".repeat(64),
-            current: true,
-          },
-          { id: "r1", title: "Revision 1", at: null, hash: null },
-        ]}
-      />
-    );
-    // The server writes the Eastern clock the browser keeps.
-    const served = html(timeline);
-    expect(served.querySelector(".workspace-timeline-text")!.textContent).toBe(
-      `Revision 2, ${clockText(at, at)}`,
-    );
-    expect(clockText(at, at)).toBe("Sep 22, 11:30");
-    const host = document.createElement("div");
-    document.body.append(host);
-    const root = createRoot(host);
-    act(() => root.render(timeline));
-    const items = [...host.querySelectorAll("li")];
-    expect(
-      items[0]!.querySelector(".workspace-timeline-text")!.textContent,
-    ).toBe("Revision 2, Sep 22, 11:30");
-    expect(items[0]!.querySelector("code")!.textContent).toBe("c".repeat(12));
-    expect(
-      items[0]!
-        .querySelector(".workspace-timeline-current")!
-        .getAttribute("aria-label"),
-    ).toBe("Current");
-    // The others keep the dot's slot, unnamed, so the titles line up.
-    expect(
-      items[1]!
-        .querySelector(".workspace-timeline-current")!
-        .hasAttribute("aria-label"),
-    ).toBe(false);
-    expect(items[1]!.textContent).toBe("Revision 1");
-    expect(host.querySelector("ol")!.getAttribute("aria-label")).toBe(
-      "Revision history",
-    );
-    act(() => root.unmount());
   });
 });

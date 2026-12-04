@@ -26,7 +26,6 @@ import { sentenceCase } from "../../lib/sentence-case";
 import { dayKey } from "./format";
 import {
   CELL_WIDTHS,
-  CompactTimeline,
   DataTable,
   DayLabel,
   DefinitionList,
@@ -483,25 +482,6 @@ export function DevKitCatalog({
                 value: "personal-context://browsing-day/2026-09-22",
               },
               { label: "Aggregation", value: "browser-day-rollup-v1" },
-            ]}
-          />
-          <CompactTimeline
-            label="Revision history"
-            hashLabel="Source version"
-            items={[
-              {
-                id: "r2",
-                title: "Revision 2",
-                at: "2026-09-22T15:30:00Z",
-                hash: "9b1c0f5e2d7a4c3b8e6f1a2d3c4b5a697887766554433221100ffeeddccbbaa",
-                current: true,
-              },
-              {
-                id: "r1",
-                title: "Revision 1",
-                at: "2026-09-22T11:30:00Z",
-                hash: "3f2a9c1b7d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccdd",
-              },
             ]}
           />
         </DetailPanel>

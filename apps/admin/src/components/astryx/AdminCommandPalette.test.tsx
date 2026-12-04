@@ -199,6 +199,7 @@ it("opens on every destination and the actions, each led by its glyph tile", asy
   const dialog = await open();
   expect(labels(dialog)).toEqual([
     "Overview",
+    "Career",
     "Pages",
     "Writing",
     "Projects",
@@ -206,7 +207,6 @@ it("opens on every destination and the actions, each led by its glyph tile", asy
     "Records",
     "Sources",
     "Health",
-    "Knowledge",
     "Status",
     "Activity",
     "Alerts",
@@ -246,7 +246,11 @@ it("finds what the workspaces provide and withdraws it with them", async () => {
   withdraw();
   dialog = await open();
   await type(dialog, "snap");
-  expect(labels(dialog)).toEqual([]);
+  expect(labels(dialog)).toEqual([
+    "Search writing",
+    "Search projects",
+    "Search pages",
+  ]);
 });
 
 it("moves within the document when the island draws the page", async () => {

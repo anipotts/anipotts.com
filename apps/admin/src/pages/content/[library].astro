@@ -11,6 +11,7 @@ import { measureServerTiming } from "../../lib/server-timing";
 // and /content/newsletter. Every other segment is not a library.
 const libraries = {
   pages: { group: "website", title: "Pages" },
+  recent: { group: "recent", title: "Recent content" },
   writing: { group: "writing", title: "Writing" },
   projects: { group: "work", title: "Projects" },
   newsletter: { group: "newsletter", title: "Newsletter" },
@@ -28,11 +29,19 @@ const inventoryProjection = await measureServerTiming(
   "inventory",
   () => loadEditorialInventory(runtimeEnv(), inventoryFixture(Astro.url)),
 );
+const groups = [
+  ...inventoryProjection.groups,
+  {
+    name: "recent",
+    href: "/content/recent",
+    records: inventoryProjection.records,
+  },
+];
 ---
 
 <EditorialLayout
   inventoryProjection={inventoryProjection}
   title={library.title}
-  groups={inventoryProjection.groups}
+  groups={groups}
   selectedGroup={library.group}
 />

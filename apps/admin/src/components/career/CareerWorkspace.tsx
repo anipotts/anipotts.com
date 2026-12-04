@@ -262,23 +262,34 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
                   ))}
                 </VStack>
               )}
+              {tracker && (
+                <a
+                  style={{ textDecoration: "underline" }}
+                  href={`${tracker}#gid=26031203`}
+                >
+                  Open tracker
+                </a>
+              )}
             </WorkspaceSection>
           </>
         )}
-        <WorkspaceSection title="Practice">
+        <WorkspaceSection title="Practice suggestion">
           <p>{practice}</p>
         </WorkspaceSection>
         {tracker && (
           <>
-            <WorkspaceSection title="Next">
-              <p>{first ? first.action : "Start the practice session."}</p>
-              <a href={`${tracker}#gid=26031203`}>Open the tracker</a>
-            </WorkspaceSection>
             <WorkspaceSection title="Progress">
-              {snapshot?.day === dateInNewYork.format(new Date()) && (
+              {snapshot?.day === dateInNewYork.format(new Date()) ? (
                 <p>{snapshot?.submitted} of 15 verified submissions today</p>
+              ) : (
+                <p>Today’s submission count is unavailable.</p>
               )}
-              <a href={`${tracker}#gid=26031204`}>Search past opportunities</a>
+              <a
+                style={{ textDecoration: "underline" }}
+                href={`${tracker}#gid=26031204`}
+              >
+                Search past opportunities
+              </a>
             </WorkspaceSection>
           </>
         )}

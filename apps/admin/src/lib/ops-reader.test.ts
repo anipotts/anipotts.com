@@ -368,6 +368,7 @@ describe("ops status polling", () => {
       events: null,
       eventsStale: false,
       eventsInitial: "off",
+      eventsCheckedAt: null,
     });
     await vi.advanceTimersByTimeAsync(OPS_POLL_MS * 2);
     expect(h.snapshotRequests).toHaveLength(1);
@@ -914,6 +915,37 @@ describe("ops events polling", () => {
     // The snapshot is unaffected by an events failure.
     expect(state.connection).toBe("connected");
     expect(state.snapshot).not.toBeNull();
+    controller.dispose();
+  });
+
+  it("withholds incomplete incremental history until retry reaches the end", async () => {
+    let recovered = false;
+    const { controller } = eventsHarness({
+      0: () => page([item(1)], null),
+      1: () => page([item(2)], 2),
+      2: () =>
+        recovered ? page([item(3)], null) : new Response(null, { status: 503 }),
+    });
+    controller.start();
+    await flush();
+    const checked = controller.getState().eventsCheckedAt;
+    expect(checked).toEqual(expect.any(Number));
+    await vi.advanceTimersByTimeAsync(OPS_EVENTS_POLL_MS);
+    expect(controller.getState()).toMatchObject({
+      eventsStale: true,
+      eventsCheckedAt: checked,
+    });
+    expect(controller.getState().events?.cursor).toBe(2);
+    recovered = true;
+    controller.retryEvents();
+    await vi.advanceTimersByTimeAsync(0);
+    await flush();
+    expect(controller.getState()).toMatchObject({
+      eventsInitial: "ready",
+      eventsStale: false,
+    });
+    expect(controller.getState().events?.cursor).toBe(3);
+    expect(controller.getState().eventsCheckedAt).toBeGreaterThan(checked!);
     controller.dispose();
   });
 

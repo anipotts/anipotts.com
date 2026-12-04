@@ -29,7 +29,9 @@ import {
   DayLabel,
   DetailText,
   Duration,
+  FilterBar,
   FilterMenu,
+  RelativeTime,
   MediumOnly,
   RowTitle,
   StateNotice,
@@ -48,7 +50,13 @@ import {
   entryNaming,
   routeMark,
 } from "./cells";
-import { OpsPage, catalogOf, type OpsCatalog, type OpsData } from "./frame";
+import {
+  OpsPage,
+  catalogOf,
+  opsEventsGap,
+  type OpsCatalog,
+  type OpsData,
+} from "./frame";
 import { opsEntryHref } from "./StatusView";
 import { BrandTile } from "../BrandTile";
 
@@ -60,6 +68,40 @@ type Row = OpsActivityRow;
 /** The entry an event is about, when the catalog holds it. */
 function entryOf(event: OpsEvent, catalog: OpsCatalog) {
   return event.kind === "access" ? undefined : catalog.get(event.subject);
+}
+
+function isProblem(event: OpsEvent) {
+  switch (event.kind) {
+    case "access":
+      return event.status >= 400;
+    case "run":
+      return event.exit !== null && event.exit !== 0;
+    case "transition":
+      return ["failing", "degraded", "stale"].includes(event.to);
+    default:
+      return false;
+  }
+}
+
+function eventOutcome(event: OpsEvent) {
+  switch (event.kind) {
+    case "access":
+      return event.status >= 400
+        ? `HTTP error ${event.status}`
+        : `HTTP ${event.status}`;
+    case "run":
+      return event.exit === null
+        ? "Exit status unavailable"
+        : event.exit === 0
+          ? "Run succeeded"
+          : `Run failed with exit ${event.exit}`;
+    case "transition":
+      return event.from
+        ? `${humanize(event.from)} to ${humanize(event.to)}`
+        : humanize(event.to);
+    default:
+      return humanize(event.rawKind);
+  }
 }
 
 /** The median of a burst's latencies. */
@@ -246,6 +288,20 @@ function activityColumns(
               ? `${latest.subject}${latest.device ? `\n${deviceName(latest.device)}` : ""}`
               : latest.subject,
           mobile: change,
+          secondary:
+            row.count > 1 ? (
+              <details className="ops-event-burst">
+                <summary>{row.count} events</summary>
+                <ul>
+                  {row.events.map((event) => (
+                    <li key={event.seq}>
+                      <RelativeTime value={event.at} format="time" />{" "}
+                      {eventOutcome(event)}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : undefined,
           end: (
             <>
               {device && <DeviceTile device={device} />}
@@ -406,14 +462,35 @@ function PlumbingChip({
 
 export function ActivityView({ data }: { data: OpsData }) {
   const [source, setSource] = useState("all");
+  const [query, setQuery] = useState("");
+  const [days, setDays] = useState(0);
+  const [problems, setProblems] = useState(false);
+  const cutoff = days ? (data.fixedNow ?? Date.now()) - days * 86_400_000 : 0;
   const [plumbing, setPlumbing] = useState(false);
   const [limit, setLimit] = useState(ACTIVITY_STEP);
   const catalog = useMemo(() => catalogOf(data.snapshot), [data.snapshot]);
   const events = data.events?.recent;
   const hidden = useMemo(() => opsPlumbingCount(events ?? []), [events]);
   const rows = useMemo(
-    () => opsActivityRows(events ?? [], { plumbing }),
-    [events, plumbing],
+    () =>
+      opsActivityRows(
+        (events ?? []).filter((event) => {
+          if (cutoff && Date.parse(event.at) < cutoff) return false;
+          if (problems && !isProblem(event)) return false;
+          const term = query.trim().toLowerCase();
+          return (
+            !term ||
+            [
+              event.subject,
+              entryOf(event, catalog)?.name,
+              eventOutcome(event),
+              "detail" in event ? event.detail : null,
+            ].some((value) => value?.toLowerCase().includes(term))
+          );
+        }),
+        { plumbing },
+      ),
+    [events, plumbing, cutoff, problems, query, catalog],
   );
   const sourceOf = useMemo(() => {
     const cache = new Map<Row, { id: string; label: string }>();
@@ -455,6 +532,7 @@ export function ActivityView({ data }: { data: OpsData }) {
   const shown =
     source === "all" ? rows : rows.filter((row) => sourceOf(row).id === source);
   const visible = shown.slice(0, limit);
+  const filtered = Boolean(query || days || problems || source !== "all");
   const today = data.fixedNow;
   const choose = (next: string) => {
     setSource(next);
@@ -464,7 +542,7 @@ export function ActivityView({ data }: { data: OpsData }) {
     <OpsPage
       data={data}
       view="activity"
-      count={shown.length}
+      count={opsEventsGap(data) ? undefined : shown.length}
       retained
       actions={
         <>
@@ -480,6 +558,7 @@ export function ActivityView({ data }: { data: OpsData }) {
           )}
           <FilterMenu
             label="Source"
+            showLabel
             icon={BroadcastIcon}
             value={
               source === "all"
@@ -511,11 +590,47 @@ export function ActivityView({ data }: { data: OpsData }) {
         </>
       }
     >
+      <FilterBar
+        search={{
+          label: "Search activity",
+          value: query,
+          onChange: (value) => {
+            setQuery(value);
+            setLimit(ACTIVITY_STEP);
+          },
+        }}
+      >
+        <label className="ops-filter">
+          Time range
+          <select
+            value={days}
+            onChange={(event) => {
+              setDays(Number(event.target.value));
+              setLimit(ACTIVITY_STEP);
+            }}
+          >
+            <option value="0">All retained events</option>
+            <option value="1">Last 24 hours</option>
+            <option value="7">Last 7 days</option>
+          </select>
+        </label>
+        <label className="ops-filter">
+          <input
+            type="checkbox"
+            checked={problems}
+            onChange={(event) => {
+              setProblems(event.target.checked);
+              setLimit(ACTIVITY_STEP);
+            }}
+          />
+          Problems only
+        </label>
+      </FilterBar>
       {visible.length ? (
         <VStack gap={4}>
           <DataTable
             tableId="ops-activity"
-            searchActive={source !== "all"}
+            searchActive={filtered}
             rows={visible}
             columns={columns}
             rowKey="key"
@@ -534,22 +649,28 @@ export function ActivityView({ data }: { data: OpsData }) {
             />
           )}
         </VStack>
-      ) : (
+      ) : !opsEventsGap(data) ? (
         <StateNotice
           kind="empty"
           icon={ListBulletsIcon}
-          title={rows.length ? "No events from this source" : "No events yet"}
+          title={filtered ? "No matching events" : "No events yet"}
           action={
-            rows.length ? (
+            filtered ? (
               <Button
-                label="All sources"
+                type="button"
+                label="Reset filters"
                 size="sm"
-                onClick={() => choose("all")}
+                onClick={() => {
+                  choose("all");
+                  setQuery("");
+                  setDays(0);
+                  setProblems(false);
+                }}
               />
             ) : undefined
           }
         />
-      )}
+      ) : null}
     </OpsPage>
   );
 }

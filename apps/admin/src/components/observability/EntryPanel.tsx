@@ -110,6 +110,14 @@ export function EntryPanel({
       opsIncidentsBySubject(data.events?.transitions ?? []).get(subject) ?? [],
     [data.events, subject],
   );
+  const latest = incidents[0];
+  const sameIncident =
+    latest &&
+    alert &&
+    latest.status === alert.status &&
+    opsAlertStartBound(latest) === opsAlertStartBound(alert) &&
+    latest.resolvedAt === alert.resolvedAt;
+  const earlierIncidents = sameIncident ? incidents.slice(1) : incidents;
   const firing = alert
     ? alert.status === "firing"
     : incidents[0]?.status === "firing";
@@ -179,18 +187,21 @@ export function EntryPanel({
         {!alert && service && !opsIsHost(service) && (
           <RunHistory service={service} data={data} gap={gap} />
         )}
-        {alert && incidents.length > 1 && (
-          <PanelSection title="Incidents">
+        {alert && earlierIncidents.length > 0 && (
+          <details>
+            <summary>Earlier incidents ({earlierIncidents.length})</summary>
             <ol
               className="ops-list"
               aria-label={`${name} incidents`}
               // A start known only as a bound reads "Before Sep 22, 17:26",
               // wider than a clock time: every row's first column widens.
               data-bounded={
-                incidents.some((incident) => !incident.since) ? "" : undefined
+                earlierIncidents.some((incident) => !incident.since)
+                  ? ""
+                  : undefined
               }
             >
-              {incidents.map((incident) => (
+              {earlierIncidents.map((incident) => (
                 <li
                   key={opsAlertStartBound(incident)}
                   className="ops-list-item"
@@ -213,7 +224,7 @@ export function EntryPanel({
                 </li>
               ))}
             </ol>
-          </PanelSection>
+          </details>
         )}
         <PanelSection title="Changes">
           {gap && <EventsGap text={gap} />}
@@ -593,6 +604,7 @@ export function ChangeList({
         {
           key: "state",
           header: "State",
+          share: 0.68,
           render: (event) => (
             <StateTransition domain="ops" from={event.from} to={event.to} />
           ),

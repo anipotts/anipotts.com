@@ -1,7 +1,4 @@
-import {
-  ContentRecordMark,
-  PendingChangesIndicator,
-} from "../workspace/Workspace";
+import { ContentRecordMark } from "../workspace/Workspace";
 import { contentDecision, decisionHref } from "../../lib/content-decision";
 import { recentlyUpdated } from "../../lib/editorial-recent-records";
 export { recentlyUpdated } from "../../lib/editorial-recent-records";
@@ -46,6 +43,7 @@ import {
   SORT_LABELS,
   readLibraryState,
   libraryStateUrl,
+  libraryGroupForPath,
   recordLibraryHref,
   type LibrarySort,
   type LibraryState,
@@ -151,6 +149,7 @@ const LIBRARIES: Record<
   string,
   { icon: Icon; kind: string; title: string; create?: [string, string] }
 > = {
+  recent: { icon: FileTextIcon, kind: "Record", title: "Recent content" },
   website: { icon: FileTextIcon, kind: "Page", title: "Pages" },
   writing: {
     icon: ArticleIcon,
@@ -233,7 +232,10 @@ export function ContentLibrary({
   );
   useEffect(() => {
     const restore = () => {
-      const next = readLibraryState(window.location.search, selectedGroup);
+      const next = readLibraryState(
+        window.location.search,
+        libraryGroupForPath(window.location.pathname) ?? selectedGroup,
+      );
       setState(next);
       setCurrentUrl(
         libraryStateUrl(window.location.pathname, window.location.search, next),
@@ -241,7 +243,11 @@ export function ContentLibrary({
     };
     restore();
     window.addEventListener("popstate", restore);
-    return () => window.removeEventListener("popstate", restore);
+    window.addEventListener("admin:workspace-navigation", restore);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("admin:workspace-navigation", restore);
+    };
   }, [selectedGroup]);
   const change = (patch: Partial<LibraryState>, replace = false) => {
     const next = { ...state, ...patch };
@@ -273,7 +279,7 @@ export function ContentLibrary({
   const heading = title ?? library.title;
   const create = area === "content" ? library.create : undefined;
   const actions = create && (
-    <IconButton
+    <Button
       label={create[0]}
       tooltip={create[0]}
       variant="ghost"
@@ -368,10 +374,14 @@ export function ContentLibrary({
                 ? `${rowName(item)}: ${transition ?? "Unpublished changes"}`
                 : rowName(item)
             }
-            wrap={false}
+            wrap={true}
             tooltipOnFocus={Boolean(pending)}
             titleIndicator={
-              <PendingChangesIndicator pending={Boolean(pending)} />
+              pending ? (
+                <span className="editorial-pending-label">
+                  Unpublished changes
+                </span>
+              ) : undefined
             }
             secondary={
               (decision.detail && !item.changesPending) ||
@@ -434,7 +444,16 @@ export function ContentLibrary({
       meta={
         group.name === "newsletter" ? "Read-only repository drafts" : undefined
       }
-      actions={actions}
+      actions={
+        actions ??
+        (group.name === "website" && (
+          <Button
+            label="Newsletter drafts"
+            href="/content/newsletter"
+            variant="ghost"
+          />
+        ))
+      }
     >
       <VStack gap={5} className="editorial-library">
         <FilterBar

@@ -61,6 +61,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { adminThemeIcons } from "./adminThemeIcons";
 
 const LIBRARY_NAMES = {
+  recent: "Recent content",
   website: "Pages",
   writing: "Writing",
   work: "Projects",
@@ -106,6 +107,7 @@ export type CatalogGroup = {
 };
 export type Review = {
   back: string;
+  repositorySource?: string;
   status: string;
   publicUrl?: string | null;
   metadata?: string[];
@@ -121,6 +123,7 @@ export type Review = {
 export type EditorialAppProps = {
   title: string;
   searchEntries?: AdminSearchResult[];
+  knowledgeEnabled?: boolean;
   area: "content" | "newsletter";
   localPreview: boolean;
   localOwner?: boolean;
@@ -197,6 +200,7 @@ export function EditorialApp({
   siteUrl,
   initialMode = "light",
   searchEntries,
+  knowledgeEnabled = false,
   groups,
   selectedGroup: pageGroup,
   librarySearch,
@@ -362,7 +366,10 @@ export function EditorialApp({
           : "website";
   const back = {
     href: libraryBack ?? review?.back ?? libraryPaths[library],
-    label: `Back to ${LIBRARY_NAMES[library]}`,
+    label:
+      libraryBack?.split("?")[0] === "/content/recent"
+        ? "Back to recent content"
+        : `Back to ${LIBRARY_NAMES[library]}`,
   };
   const comparisonSiteUrl = localPreview ? "https://anipotts.com/" : siteUrl;
   useEffect(() => setMode(savedTheme()), []);
@@ -393,6 +400,7 @@ export function EditorialApp({
         localPreview={localPreview}
         localOwner={localOwner}
         searchEntries={inventoryView.searchEntries}
+        knowledgeEnabled={knowledgeEnabled}
         groupCounts={navigationCounts(
           inventoryView.groups,
           inventoryView.searchEntries,
@@ -547,6 +555,9 @@ export function EditorialApp({
                   <MetadataListItem label="Status">
                     <RecordStatus status={review.status} />
                   </MetadataListItem>
+                  {review.repositorySource && (
+                    <a href={review.repositorySource}>Open repository draft</a>
+                  )}
                   {review.updated && (
                     <MetadataListItem label="Updated">
                       <Updated updated={review.updated} />

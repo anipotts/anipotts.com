@@ -44,7 +44,9 @@ export function opsDetailText(
       healthMetricsText(parseHealthMetrics(service.status.detail)) ??
       service.status.detail
     );
-  return service.status.detail;
+  return service.status.detail
+    .replace(/\b1 commits\b/g, "1 commit")
+    .replace(/\b0m ago\b/g, "just now");
 }
 
 // Hosts
