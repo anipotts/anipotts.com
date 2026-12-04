@@ -247,9 +247,12 @@ function EntityList({
       render: (entity) => <RelativeTime value={entity.lastSeenAt} />,
     },
   ];
+  const visibleColumns = items?.some((entity) => Boolean(entity.summary))
+    ? columns
+    : columns.filter((column) => column.key !== "summary");
   let body: React.ReactNode;
   if (!items)
-    body = <LoadingSkeleton label="wiki pages" columns={columns} footer />;
+    body = <LoadingSkeleton label="wiki pages" columns={visibleColumns} footer />;
   else if (failure && !items.length)
     body = (
       <StateNotice
@@ -283,7 +286,7 @@ function EntityList({
           rowKey="id"
           label="Wiki pages"
           noun={["page", "pages"]}
-          columns={columns}
+          columns={visibleColumns}
         />
         {next !== null && (
           <HStack gap={3} wrap="wrap">
