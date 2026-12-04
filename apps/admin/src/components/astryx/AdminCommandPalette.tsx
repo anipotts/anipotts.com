@@ -37,6 +37,7 @@ import {
   overviewDestination,
   sidebarGroups,
   sidebarSearchEntries,
+  wikiDestination,
 } from "./UnifiedSidebar";
 
 /** A command the palette runs in place instead of opening a page. */
@@ -55,6 +56,7 @@ type SearchItem = SearchableItem<Row>;
  * sidebar icon, or the kind of Content record. */
 const DESTINATION_GLYPHS = new Map<string, Icon>([
   [overviewDestination.href, overviewDestination.icon],
+  [wikiDestination.href, wikiDestination.icon],
   ...sidebarGroups.flatMap((group) =>
     group.items.map((item) => [item.href, item.icon] as const),
   ),
@@ -168,7 +170,9 @@ export function AdminCommandPalette({
   const source = useMemo<SearchSource<SearchItem>>(() => {
     const index = () => [
       ...sidebarSearchEntries
-        .filter((entry) => knowledgeEnabled || entry.href !== "/data/knowledge")
+        .filter(
+          (entry) => knowledgeEnabled || entry.href !== wikiDestination.href,
+        )
         .map(toRow),
       ...(entries ?? []).map(toRow),
       ...providedSearchEntries().map(toRow),
@@ -208,7 +212,7 @@ export function AdminCommandPalette({
                 ...sidebarSearchEntries
                   .filter(
                     (entry) =>
-                      knowledgeEnabled || entry.href !== "/data/knowledge",
+                      knowledgeEnabled || entry.href !== wikiDestination.href,
                   )
                   .map(toRow),
                 ...commands,

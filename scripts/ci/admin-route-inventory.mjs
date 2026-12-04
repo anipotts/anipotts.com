@@ -63,9 +63,15 @@ export const ADMIN_ROUTES = [
     smoke: false,
   },
   {
+    route: "/wiki",
+    file: "apps/admin/src/pages/wiki/[...entity].astro",
+    nav: true,
+    smoke: false,
+  },
+  {
     route: "/data/knowledge",
     file: "apps/admin/src/pages/data/[...path].astro",
-    nav: true,
+    nav: false,
     smoke: false,
   },
   {

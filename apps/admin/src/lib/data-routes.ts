@@ -7,7 +7,8 @@
 const DATA_RECORDS_PATH = "/data/records";
 const DATA_SOURCES_PATH = "/data/sources";
 const DATA_HEALTH_PATH = "/data/health";
-const DATA_KNOWLEDGE_PATH = "/data/knowledge";
+export const WIKI_PATH = "/wiki";
+const LEGACY_WIKI_PATH = "/data/knowledge";
 
 /**
  * The kind filter, in the order its chips show: the kinds System's adapters
@@ -115,24 +116,24 @@ export type KnowledgeRoute = {
 export type DataRoute =
   RecordsRoute | KnowledgeRoute | { view: "sources" } | { view: "health" };
 
-/** `/data/knowledge`, with its kind filter. */
+/** `/wiki`, with its kind filter. */
 export function knowledgeHref(kind: EntityKind | null = null): string {
-  return kind ? `${DATA_KNOWLEDGE_PATH}?kind=${kind}` : DATA_KNOWLEDGE_PATH;
+  return kind ? `${WIKI_PATH}?kind=${kind}` : WIKI_PATH;
 }
 
-/** `/data/knowledge/<id>` for an entity, keeping the kind filter. */
+/** `/wiki/<id>` for an entity, keeping the kind filter. */
 export function knowledgeEntityHref(
   id: string,
   kind: EntityKind | null = null,
 ): string {
-  return `${DATA_KNOWLEDGE_PATH}/${id}${kind ? `?kind=${kind}` : ""}`;
+  return `${WIKI_PATH}/${id}${kind ? `?kind=${kind}` : ""}`;
 }
 
 export const DATA_VIEW_TITLES: Record<DataView, string> = {
   records: "Records",
   sources: "Sources",
   health: "Health",
-  knowledge: "Knowledge",
+  knowledge: "Wiki",
 };
 
 /** A Data URL as a route, or null for one that is not a Data page. A record
@@ -144,14 +145,15 @@ export function dataRoute(url: URL): DataRoute | null {
       return { view: "sources" };
     case DATA_HEALTH_PATH:
       return { view: "health" };
-    case DATA_KNOWLEDGE_PATH:
+    case WIKI_PATH:
+    case LEGACY_WIKI_PATH:
       return {
         view: "knowledge",
         id: null,
         kind: entityKind(url.searchParams.get("kind")),
       };
   }
-  const entity = /^\/data\/knowledge\/([^/]+)$/.exec(path);
+  const entity = /^\/(?:wiki|data\/knowledge)\/([^/]+)$/.exec(path);
   if (entity) {
     const id = entity[1]!;
     // The entity id is its own URL segment, never a decoded one.

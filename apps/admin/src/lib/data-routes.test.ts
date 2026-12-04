@@ -70,11 +70,11 @@ describe("Data routes", () => {
   });
 
   it("links the life wiki by kind and entity", () => {
-    expect(knowledgeHref()).toBe("/data/knowledge");
-    expect(knowledgeHref("topic")).toBe("/data/knowledge?kind=topic");
-    expect(knowledgeEntityHref("ent-robin")).toBe("/data/knowledge/ent-robin");
+    expect(knowledgeHref()).toBe("/wiki");
+    expect(knowledgeHref("topic")).toBe("/wiki?kind=topic");
+    expect(knowledgeEntityHref("ent-robin")).toBe("/wiki/ent-robin");
     expect(knowledgeEntityHref("ent-robin", "person")).toBe(
-      "/data/knowledge/ent-robin?kind=person",
+      "/wiki/ent-robin?kind=person",
     );
   });
 
@@ -95,22 +95,25 @@ describe("Data routes", () => {
       view: "sources",
     });
     expect(dataRoute(url("/data/health"))).toEqual({ view: "health" });
-    expect(dataRoute(url("/data/knowledge"))).toEqual({
+    expect(dataRoute(url("/data/knowledge/ent-robin?kind=person"))).toEqual(
+      dataRoute(url("/wiki/ent-robin?kind=person")),
+    );
+    expect(dataRoute(url("/wiki"))).toEqual({
       view: "knowledge",
       id: null,
       kind: null,
     });
-    expect(dataRoute(url("/data/knowledge?kind=place&q=x"))).toEqual({
+    expect(dataRoute(url("/wiki?kind=place&q=x"))).toEqual({
       view: "knowledge",
       id: null,
       kind: "place",
     });
-    expect(dataRoute(url("/data/knowledge?kind=decision"))).toEqual({
+    expect(dataRoute(url("/wiki?kind=decision"))).toEqual({
       view: "knowledge",
       id: null,
       kind: null,
     });
-    expect(dataRoute(url("/data/knowledge/ent-robin?kind=person"))).toEqual({
+    expect(dataRoute(url("/wiki/ent-robin?kind=person"))).toEqual({
       view: "knowledge",
       id: "ent-robin",
       kind: "person",
@@ -121,10 +124,10 @@ describe("Data routes", () => {
       "/data/records/%E0%A4%A",
       `/data/records/${id}/history`,
       "/data/unknown",
-      "/data/knowledge/a%2Fb",
-      "/data/knowledge/-lead",
-      `/data/knowledge/${"x".repeat(129)}`,
-      "/data/knowledge/ent-robin/history",
+      "/wiki/a%2Fb",
+      "/wiki/-lead",
+      `/wiki/${"x".repeat(129)}`,
+      "/wiki/ent-robin/history",
     ])
       expect(dataRoute(url(path)), path).toBeNull();
   });
@@ -146,17 +149,17 @@ describe("Data routes", () => {
   });
 
   it.each([
-    [null, "/data/knowledge"],
-    ["all", "/data/knowledge"],
-    ["people", "/data/knowledge?kind=person"],
-    ["person", "/data/knowledge?kind=person"],
-    ["project", "/data/knowledge?kind=project"],
-    ["place", "/data/knowledge?kind=place"],
-    ["locations", "/data/knowledge?kind=place"],
-    ["topic", "/data/knowledge?kind=topic"],
-    ["decision", "/data/knowledge"],
-    ["system", "/data/knowledge"],
-    ["__proto__", "/data/knowledge"],
+    [null, "/wiki"],
+    ["all", "/wiki"],
+    ["people", "/wiki?kind=person"],
+    ["person", "/wiki?kind=person"],
+    ["project", "/wiki?kind=project"],
+    ["place", "/wiki?kind=place"],
+    ["locations", "/wiki?kind=place"],
+    ["topic", "/wiki?kind=topic"],
+    ["decision", "/wiki"],
+    ["system", "/wiki"],
+    ["__proto__", "/wiki"],
   ])("lands /knowledge?kind=%s on %s", (kind, destination) => {
     expect(knowledgeRedirect(kind)).toBe(destination);
   });

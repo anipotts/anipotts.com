@@ -214,7 +214,7 @@ for (const href of [
   "/data/records",
   "/data/sources",
   "/data/health",
-  "/data/knowledge",
+  "/wiki",
   "/observability/status",
   "/observability/activity",
   "/observability/alerts",

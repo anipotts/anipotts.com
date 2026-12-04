@@ -29,6 +29,7 @@ export const DEV_LOOPBACK_PREVIEW_PATHS = new Set(
 );
 /** Dynamic pages: a Data record, and the retired Life sections' redirects. */
 export const DEV_LOOPBACK_PREVIEW_PATTERNS = [
+  /^\/wiki\/[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/,
   /^\/data\/records\/rec-[0-9a-f]{32}$/,
   /^\/life\/[a-z]+$/,
 ];

@@ -49,10 +49,11 @@
 }
 
 /* Every fact, entry and backlink opens its record: the link reads as text
-   with the accent, and a keyboard focus tints it, never rings it. */
+   with the accent, an underline and a visible keyboard focus ring. */
 .knowledge-record-link {
   color: var(--color-text-accent, var(--color-accent));
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   border-radius: var(--radius-inner);
   overflow-wrap: anywhere;
 }
@@ -63,7 +64,8 @@
   }
 }
 .knowledge-record-link:focus-visible {
-  outline: none;
+  outline: var(--spacing-0-5, var(--spacing-1)) solid
+    var(--color-text-accent, var(--color-accent));
   background-color: var(--color-accent-muted);
 }
 
@@ -134,5 +136,18 @@
   .knowledge-timeline > li {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .knowledge-list .admin-data-table[data-responsive="fit"] .workspace-row-meta {
+    display: block !important;
+  }
+  .wiki-row-summary {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
   }
 }

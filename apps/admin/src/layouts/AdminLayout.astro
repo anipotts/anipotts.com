@@ -41,7 +41,9 @@ const localOwner =
     initialMode={initialMode}
     currentRoute={currentRoute}
     searchEntries={searchEntries}
-    knowledgeEnabled={privateShellFlags(runtimeEnv()).knowledgeEnabled}
+    knowledgeEnabled={
+      import.meta.env.DEV || privateShellFlags(runtimeEnv()).knowledgeEnabled
+    }
   >
     <slot />
   </AdminShell>

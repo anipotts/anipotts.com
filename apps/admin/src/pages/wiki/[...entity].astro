@@ -1,0 +1,9 @@
+---
+import PrivateDataLayout from "../../layouts/PrivateDataLayout.astro";
+import { dataRoute } from "../../lib/data-routes";
+
+const route = dataRoute(Astro.url);
+if (route?.view !== "knowledge") return Astro.rewrite("/404");
+---
+
+<PrivateDataLayout route={route} />
