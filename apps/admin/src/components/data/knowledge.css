@@ -3,10 +3,6 @@
   min-width: 0;
 }
 
-.knowledge-directory {
-  max-width: 78rem;
-}
-
 .knowledge-group {
   min-width: 0;
   padding: var(--spacing-5);
@@ -54,10 +50,6 @@
   overflow-wrap: anywhere;
 }
 
-.knowledge-article-header h1 {
-  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
-}
-
 .knowledge-article-header p,
 .knowledge-prose p,
 .knowledge-contents p {
@@ -78,7 +70,7 @@
 }
 
 .knowledge-lead {
-  font-size: var(--font-size-lg, 1.125rem);
+  font-size: var(--font-size-lg);
   white-space: pre-line;
 }
 
@@ -92,7 +84,7 @@
 .knowledge-related a {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: var(--spacing-9);
 }
 
 .knowledge-part p {
@@ -106,7 +98,7 @@
 
 .knowledge-timeline li {
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
+  grid-template-columns: calc(var(--spacing-10) * 3) minmax(0, 1fr);
   column-gap: var(--spacing-4);
   align-items: baseline;
 }
@@ -157,7 +149,7 @@
   .knowledge-contents {
     position: sticky;
     top: var(--spacing-4);
-    flex: 0 0 12rem;
+    flex: 0 0 calc(var(--spacing-8) * 6);
     align-self: start;
   }
 
@@ -175,7 +167,7 @@
 
   .knowledge-contents a,
   .knowledge-related a {
-    min-height: 44px;
+    min-height: var(--spacing-11);
   }
 
   .knowledge-timeline li {
