@@ -8,6 +8,16 @@ export const ADMIN_ROUTES = [
     nav: false,
   },
   {
+    route: "/career",
+    file: "apps/admin/src/pages/career.astro",
+    nav: true,
+  },
+  {
+    route: "/content/recent",
+    file: "apps/admin/src/pages/content/[library].astro",
+    nav: false,
+  },
+  {
     route: "/content/pages",
     file: "apps/admin/src/pages/content/[library].astro",
     nav: true,
@@ -25,7 +35,7 @@ export const ADMIN_ROUTES = [
   {
     route: "/content/newsletter",
     file: "apps/admin/src/pages/content/[library].astro",
-    nav: true,
+    nav: false,
   },
   {
     route: "/data/records",

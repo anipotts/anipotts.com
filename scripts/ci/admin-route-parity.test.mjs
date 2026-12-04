@@ -203,10 +203,10 @@ assert.equal(
   "/observability/status",
   "retired inbox redirects to Observability Status",
 );
-// The sidebar lists Content (4), Data (4) and Observability (3) under one
-// overview link, all from one list.
+// The navigation and command palette share the destination definitions.
 for (const href of [
   "/",
+  "/career",
   "/content/pages",
   "/content/writing",
   "/content/projects",
