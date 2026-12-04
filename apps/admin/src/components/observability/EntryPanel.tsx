@@ -110,6 +110,14 @@ export function EntryPanel({
       opsIncidentsBySubject(data.events?.transitions ?? []).get(subject) ?? [],
     [data.events, subject],
   );
+  const latest = incidents[0];
+  const sameIncident =
+    latest &&
+    alert &&
+    latest.status === alert.status &&
+    opsAlertStartBound(latest) === opsAlertStartBound(alert) &&
+    latest.resolvedAt === alert.resolvedAt;
+  const earlierIncidents = sameIncident ? incidents.slice(1) : incidents;
   const firing = alert
     ? alert.status === "firing"
     : incidents[0]?.status === "firing";
@@ -179,19 +187,21 @@ export function EntryPanel({
         {!alert && service && !opsIsHost(service) && (
           <RunHistory service={service} data={data} gap={gap} />
         )}
-        {alert && incidents.length > 1 && (
+        {alert && earlierIncidents.length > 0 && (
           <details>
-            <summary>Earlier incidents ({incidents.length - 1})</summary>
+            <summary>Earlier incidents ({earlierIncidents.length})</summary>
             <ol
               className="ops-list"
               aria-label={`${name} incidents`}
               // A start known only as a bound reads "Before Sep 22, 17:26",
               // wider than a clock time: every row's first column widens.
               data-bounded={
-                incidents.some((incident) => !incident.since) ? "" : undefined
+                earlierIncidents.some((incident) => !incident.since)
+                  ? ""
+                  : undefined
               }
             >
-              {incidents.slice(1).map((incident) => (
+              {earlierIncidents.map((incident) => (
                 <li
                   key={opsAlertStartBound(incident)}
                   className="ops-list-item"

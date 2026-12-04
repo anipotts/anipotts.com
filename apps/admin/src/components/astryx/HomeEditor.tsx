@@ -2904,7 +2904,7 @@ function HomeEditorImpl({
                 {record.kind === "page" &&
                   record.id === "home" &&
                   parseable && (
-                    <div id="home-featured-writing">
+                    <VStack id="home-featured-writing" gap={0}>
                       {homepageWritingSlugs === null ? (
                         <Banner
                           role="alert"
@@ -2940,7 +2940,7 @@ function HomeEditorImpl({
                           }}
                         />
                       )}
-                    </div>
+                    </VStack>
                   )}
                 {record.kind === "work" && parseable && (
                   <ProjectSections

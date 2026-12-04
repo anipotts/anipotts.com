@@ -29,16 +29,14 @@ const inventoryProjection = await measureServerTiming(
   "inventory",
   () => loadEditorialInventory(runtimeEnv(), inventoryFixture(Astro.url)),
 );
-const groups =
-  key === "recent"
-    ? [
-        {
-          name: "recent",
-          href: "/content/recent",
-          records: inventoryProjection.records,
-        },
-      ]
-    : inventoryProjection.groups;
+const groups = [
+  ...inventoryProjection.groups,
+  {
+    name: "recent",
+    href: "/content/recent",
+    records: inventoryProjection.records,
+  },
+];
 ---
 
 <EditorialLayout

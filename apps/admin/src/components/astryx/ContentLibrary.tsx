@@ -43,6 +43,7 @@ import {
   SORT_LABELS,
   readLibraryState,
   libraryStateUrl,
+  libraryGroupForPath,
   recordLibraryHref,
   type LibrarySort,
   type LibraryState,
@@ -231,7 +232,10 @@ export function ContentLibrary({
   );
   useEffect(() => {
     const restore = () => {
-      const next = readLibraryState(window.location.search, selectedGroup);
+      const next = readLibraryState(
+        window.location.search,
+        libraryGroupForPath(window.location.pathname) ?? selectedGroup,
+      );
       setState(next);
       setCurrentUrl(
         libraryStateUrl(window.location.pathname, window.location.search, next),
@@ -239,7 +243,11 @@ export function ContentLibrary({
     };
     restore();
     window.addEventListener("popstate", restore);
-    return () => window.removeEventListener("popstate", restore);
+    window.addEventListener("admin:workspace-navigation", restore);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("admin:workspace-navigation", restore);
+    };
   }, [selectedGroup]);
   const change = (patch: Partial<LibraryState>, replace = false) => {
     const next = { ...state, ...patch };
