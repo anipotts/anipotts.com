@@ -763,7 +763,7 @@ describe("Records paging and the split", () => {
       ),
     );
     await settle();
-    const rows = () => host.querySelectorAll("tbody tr");
+    const rows = () => host.querySelectorAll("tbody tr[data-record-id]");
     expect(rows()).toHaveLength(20);
     expect(host.querySelector(".workspace-count")?.textContent).toBe(
       "25 records",

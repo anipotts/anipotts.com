@@ -148,6 +148,27 @@ describe("shared table geometry", () => {
 });
 
 describe("narrow table information", () => {
+  it("moves a yielded column into its opted-in lead-cell fallback", () => {
+    const rules = tableFitRules(
+      [
+        { key: "record", header: "Record", render: () => null },
+        {
+          key: "occurred",
+          header: "Occurred",
+          width: 116,
+          inlineFallback: true,
+          render: () => null,
+        },
+      ],
+      "records",
+    );
+    const [wide, narrow] = rules.split("@container");
+    expect(wide).toContain('[data-column-fallback="occurred"] { display: none');
+    expect(narrow).toContain('[data-column="occurred"] { display: none');
+    expect(narrow).toContain(
+      '[data-column-fallback="occurred"] { display: inline-flex',
+    );
+  });
   it("lets shared diagnostics expand on desktop while state stays fixed", () => {
     const rules = tableFitRules(
       [

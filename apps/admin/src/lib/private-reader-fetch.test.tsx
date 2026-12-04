@@ -1023,7 +1023,7 @@ describe("private Data workspace", () => {
     expect(window.history.length).toBe(entries);
   });
 
-  it("filters to a source, with a chip that clears it", async () => {
+  it("filters to a source, with a menu that clears it", async () => {
     const other = {
       ...fixtureRecord,
       record_id: `rec-${"1".repeat(32)}`,
@@ -1061,6 +1061,11 @@ describe("private Data workspace", () => {
     ]);
     const entries = window.history.length;
     await click("Source: Synthetic");
+    const allSources = [
+      ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+    ].find((item) => item.textContent?.includes("All sources"))!;
+    expect(allSources).toBeDefined();
+    await act(async () => allSources.click());
     await settle();
     expect(window.location.search).toBe("");
     expect(container.textContent).toContain("Other note");
@@ -1080,6 +1085,31 @@ describe("private Data workspace", () => {
       "?q=&limit=30&offset=0",
       "?q=&limit=30&offset=0",
     ]);
+  });
+
+  it("resets a draft query before its debounce fires", async () => {
+    const { fetcher, calls } = network();
+    await openWorkspace(
+      makeSession(fetcher),
+      fetcher,
+      "/data/records?kind=note",
+    );
+    await act(async () => {
+      const input = container.querySelector("input")!;
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(input, "pending search");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click("Reset filters");
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 250)));
+    expect(container.querySelector("input")?.value).toBe("");
+    expect(document.activeElement).toBe(container.querySelector("input"));
+    expect(window.location.search).toBe("");
+    expect(
+      calls.some((call) => call.url.searchParams.get("q") === "pending search"),
+    ).toBe(false);
   });
 
   it("clears a search from the field and reads the full list at once", async () => {

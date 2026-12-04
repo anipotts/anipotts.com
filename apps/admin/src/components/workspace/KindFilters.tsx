@@ -17,12 +17,14 @@ export function KindFilters<T extends string>({
   onChange,
   label,
   disabled = false,
+  showMenuLabel = false,
 }: {
   options: readonly { value: T; label: string; icon: ReactNode }[];
   value: T | null;
   onChange: (value: T | null) => void;
   label: string;
   disabled?: boolean;
+  showMenuLabel?: boolean;
 }) {
   const shortcuts = options.slice(0, 2);
   const overflow = options.find(
@@ -51,6 +53,7 @@ export function KindFilters<T extends string>({
       <div inert={disabled || undefined}>
         <FilterMenu
           label="More types"
+          showLabel={showMenuLabel}
           icon={DotsThreeIcon}
           value={overflow?.label ?? "All kinds"}
           isActive={Boolean(overflow)}

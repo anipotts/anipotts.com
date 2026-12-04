@@ -77,17 +77,6 @@
     var(--color-overlay-pressed)
   );
 }
-.data-chip-text {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-}
-.data-chip-clear {
-  width: var(--spacing-3);
-  height: var(--spacing-3);
-  margin-inline-start: var(--spacing-1);
-  color: var(--color-text-secondary);
-}
 @container workspace-list (min-width: 760px) {
   .data-toolbar {
     flex-direction: row;
@@ -99,18 +88,39 @@
     width: auto;
   }
 }
-/* Records has more kinds than fit beside the search below this width, so
-   its chips take their own line under a search of the same width. */
-@container workspace-list (min-width: 760px) and (max-width: 1239px) {
-  .data-records-toolbar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--spacing-2);
-  }
-  .data-records-toolbar > .workspace-filter-bar {
-    flex: none;
-    width: calc(var(--spacing-12) * 5);
-  }
+.data-records-list .data-records-toolbar > .workspace-filter-bar {
+  flex: none;
+  width: min(100%, calc(var(--spacing-12) * 11 + var(--spacing-4)));
+}
+.data-records-list .data-records-toolbar .workspace-filter-bar > .astryx-field {
+  flex: 1 1 auto;
+}
+.data-records-toolbar .data-chips > [role="group"] {
+  flex: 0 1 auto;
+}
+.data-workspace[data-view="records"][data-record-open="false"] .data-records {
+  max-inline-size: calc(var(--spacing-12) * 24);
+}
+.records-row-context {
+  min-inline-size: 0;
+  color: var(--color-text-secondary);
+}
+.data-records-list
+  .admin-data-table[data-table-id="data-records"][data-responsive="fit"]
+  .workspace-row-meta {
+  display: flex !important;
+}
+.data-records-list .workspace-row-secondary {
+  margin-block-end: var(--spacing-2);
+}
+.records-row-context .data-source,
+.records-row-context .data-record-excerpt {
+  max-inline-size: 100%;
+}
+.data-records-list .admin-table-group-label {
+  display: block;
+  padding: var(--spacing-2) var(--spacing-3);
+  color: var(--color-text-secondary);
 }
 
 /* On its own a record is the page: the page header steps aside too (the

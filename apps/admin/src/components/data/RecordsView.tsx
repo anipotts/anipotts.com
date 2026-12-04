@@ -1,10 +1,13 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
+import {
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@astryxdesign/core/DropdownMenu";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
-import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { VStack } from "@astryxdesign/core/VStack";
-import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { FunnelSimpleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { nextDataOffset, type DataResult } from "../../data/personal-context";
 import {
   DataReadSession,
@@ -23,14 +26,16 @@ import { deviceName } from "../../lib/naming";
 import { effectiveDate, occurredText } from "../../lib/data-record";
 import { useLiveText } from "../../lib/live-clock";
 import { KindFilters } from "../workspace/KindFilters";
+import { dayKey } from "../workspace/format";
 import { BrandTile } from "../BrandTile";
 import { SplitView, useSplitView } from "../astryx/SplitView";
 import {
   badgeFor,
   CELL_WIDTHS,
   DataTable,
-  DetailText,
+  DayLabel,
   FilterBar,
+  FilterMenu,
   InlineNotice,
   LoadingSkeleton,
   RelativeTime,
@@ -108,7 +113,13 @@ function RecordState({ record }: { record: DataRecord }) {
  * (lib/data-record.ts occurredText), or, for a record System holds no
  * occurred date for, its observed time, muted and labelled as observed.
  */
-function OccurredTime({ record }: { record: DataRecord }) {
+function OccurredTime({
+  record,
+  fallback = false,
+}: {
+  record: DataRecord;
+  fallback?: boolean;
+}) {
   const occurred = Boolean(
     occurredText(record.occurredAt, record.datePrecision, Date.now()),
   );
@@ -122,7 +133,11 @@ function OccurredTime({ record }: { record: DataRecord }) {
   );
   if (!text)
     return (
-      <Text color="secondary" className="workspace-time">
+      <Text
+        color="secondary"
+        className="workspace-time"
+        data-column-fallback={fallback ? "occurred" : undefined}
+      >
         Not recorded
       </Text>
     );
@@ -132,6 +147,7 @@ function OccurredTime({ record }: { record: DataRecord }) {
   return (
     <time
       className="workspace-time"
+      data-column-fallback={fallback ? "occurred" : undefined}
       data-observed={occurred ? undefined : ""}
       dateTime={value ?? undefined}
       title={full}
@@ -164,6 +180,7 @@ export function recordColumns({
   hideSource = false,
   beside = false,
   tiersOnly = false,
+  explorer = false,
 }: {
   href: (record: DataRecord) => string;
   onSelect?: (record: DataRecord, trigger: HTMLElement) => void;
@@ -177,6 +194,7 @@ export function recordColumns({
    * holds only the tier glyph under an assistive "Tier" heading and gives
    * the rest of its width to the titles. */
   tiersOnly?: boolean;
+  explorer?: boolean;
 }): Column<DataRecord>[] {
   const columns: Column<DataRecord>[] = [
     {
@@ -195,11 +213,7 @@ export function recordColumns({
             }
             kind={mark.kindName}
             title={mark.name}
-            tooltip={
-              record.title && record.title !== mark.name
-                ? `${record.title}\n${record.id}`
-                : record.id
-            }
+            tooltip={mark.name}
             href={href(record)}
             onSelect={
               onSelect ? (trigger) => onSelect(record, trigger) : undefined
@@ -207,24 +221,56 @@ export function recordColumns({
             isPressed={onSelect ? selectedId === record.id : undefined}
             controls={controls}
             secondary={
-              record.excerpt ? (
+              explorer ? (
+                <HStack
+                  as="span"
+                  gap={2}
+                  vAlign="center"
+                  wrap="wrap"
+                  className="records-row-context"
+                >
+                  {!hideSource && <RecordSource record={record} />}
+                  <OccurredTime record={record} fallback />
+                  <StateBadge domain="record" state={record.status} />
+                  <TierMark tier={record.tier} />
+                  {record.tier === "intimate" && (
+                    <Text as="span" type="supporting" color="secondary">
+                      Private content
+                    </Text>
+                  )}
+                  {record.tier !== "intimate" &&
+                    record.excerpt &&
+                    record.excerpt !== mark.name && (
+                      <Text
+                        as="span"
+                        type="supporting"
+                        color="secondary"
+                        className="data-record-excerpt"
+                      >
+                        {record.excerpt}
+                      </Text>
+                    )}
+                </HStack>
+              ) : record.excerpt ? (
                 <span className="data-record-excerpt">{record.excerpt}</span>
               ) : undefined
             }
             mobile={
-              <>
-                {!hideSource && <RecordSource record={record} />}
-                <OccurredTime record={record} />
-                <StateBadge domain="record" state={record.status} />
-              </>
+              !explorer && (
+                <>
+                  {!hideSource && <RecordSource record={record} />}
+                  <OccurredTime record={record} />
+                  <StateBadge domain="record" state={record.status} />
+                </>
+              )
             }
-            end={<OccurredTime record={record} />}
+            end={explorer ? undefined : <OccurredTime record={record} />}
           />
         );
       },
     },
   ];
-  if (!beside && !hideSource)
+  if (!explorer && !beside && !hideSource)
     columns.push({
       key: "source",
       compactLabel: false,
@@ -234,36 +280,38 @@ export function recordColumns({
       hideBelow: "large",
       render: (record) => <RecordSource record={record} slot />,
     });
-  columns.push(
-    tiersOnly
-      ? {
-          key: "state",
-          compact: "inline",
-          compactLabel: false,
-          priority: 1,
-          header: <span className="sr-only">Tier</span>,
-          width: CELL_WIDTHS.tile,
-          render: (record) => <RecordState record={record} />,
-        }
-      : {
-          key: "state",
-          compact: "inline",
-          compactLabel: false,
-          priority: 1,
-          header: "State",
-          width: CELL_WIDTHS.state,
-          render: (record) => <RecordState record={record} />,
-        },
-    {
-      key: "occurred",
-      compact: "trailing",
-      compactLabel: false,
-      priority: 1,
-      header: "Occurred",
-      width: CELL_WIDTHS.time,
-      render: (record) => <OccurredTime record={record} />,
-    },
-  );
+  if (!explorer)
+    columns.push(
+      tiersOnly
+        ? {
+            key: "state",
+            compact: "inline",
+            compactLabel: false,
+            priority: 1,
+            header: <span className="sr-only">Tier</span>,
+            width: CELL_WIDTHS.tile,
+            render: (record) => <RecordState record={record} />,
+          }
+        : {
+            key: "state",
+            compact: "inline",
+            compactLabel: false,
+            priority: 1,
+            header: "State",
+            width: CELL_WIDTHS.state,
+            render: (record) => <RecordState record={record} />,
+          },
+    );
+  columns.push({
+    key: "occurred",
+    compact: "trailing",
+    compactLabel: false,
+    priority: 1,
+    header: "Occurred",
+    width: CELL_WIDTHS.time,
+    inlineFallback: explorer,
+    render: (record) => <OccurredTime record={record} />,
+  });
   return columns;
 }
 
@@ -273,30 +321,14 @@ export function recordTiersOnly(records: readonly DataRecord[]): boolean {
   return records.every((item) => badgeFor("record", item.status).isDefault);
 }
 
-/** A search's rows add the reader's excerpt, the one flexible column beside
- * the lead, in place of the source. */
-function withMatch(
-  columns: Column<DataRecord>[],
-  rows: DataRecord[],
-  beside: boolean,
-): Column<DataRecord>[] {
-  if (beside || !rows.some((row) => row.excerpt)) return columns;
-  const [lead, ...rest] = columns;
-  return [
-    lead!,
-    {
-      key: "match",
-      compact: "detail",
-      compactLabel: true,
-      priority: 2,
-      header: "Match",
-      hideBelow: "large",
-      render: (record) => (
-        <DetailText lines={1}>{record.excerpt ?? ""}</DetailText>
-      ),
-    },
-    ...rest.filter((column) => column.key !== "source"),
-  ];
+function recordDay(record: DataRecord) {
+  if (!record.occurredAt || record.datePrecision === "unknown")
+    return "undated";
+  if (record.datePrecision === "year" || record.datePrecision === "month")
+    return `partial:${effectiveDate(record.occurredAt, record.datePrecision)}`;
+  return record.datePrecision === "day"
+    ? record.occurredAt.slice(0, 10)
+    : dayKey(record.occurredAt) || "undated";
 }
 
 const KIND_CHIPS = (Object.keys(DATA_KINDS) as DataKind[]).filter(
@@ -312,6 +344,8 @@ export function RecordsToolbar({
   onClear,
   busy = false,
   disabled = false,
+  onReset,
+  searchKey = 0,
 }: {
   route: RecordsRoute;
   navigate: DataNavigate;
@@ -320,6 +354,8 @@ export function RecordsToolbar({
   onClear?: () => void;
   busy?: boolean;
   disabled?: boolean;
+  onReset?: () => void;
+  searchKey?: number;
 }) {
   const filter = (next: { kind?: DataKind; source?: string | null }) => {
     const value = {
@@ -332,9 +368,27 @@ export function RecordsToolbar({
     );
   };
   const source = useNamedSource(route.source);
+  const sources = useContext(SourceNamesContext);
+  const registeredSources = [...sources.entries()];
+  const sourceOptions = registeredSources
+    .map(([id, entry]) => {
+      const sameName = registeredSources.filter(
+        ([otherId, other]) => otherId !== id && other.name === entry.name,
+      );
+      const label =
+        sameName.length === 0
+          ? entry.name
+          : entry.device &&
+              sameName.every(([, other]) => other.device !== entry.device)
+            ? `${entry.name} on ${deviceName(entry.device)}`
+            : `${entry.name} (${id})`;
+      return { id, label };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label));
   return (
-    <div className="data-toolbar data-records-toolbar">
+    <VStack className="data-records-toolbar" gap={3}>
       <FilterBar
+        key={searchKey}
         search={{
           label: "Search records",
           value: query,
@@ -344,35 +398,10 @@ export function RecordsToolbar({
           isDisabled: disabled,
         }}
       />
-      <div className="data-chips">
-        {source && (
-          <ToggleButton
-            size="sm"
-            isPressed
-            isDisabled={disabled}
-            label={`Source: ${source.name}`}
-            tooltip="Clear source filter"
-            icon={
-              <BrandTile
-                id={source.tile.id}
-                kind={source.tile.kind}
-                size={20}
-              />
-            }
-            onPressedChange={() => filter({ source: null })}
-          >
-            <span className="data-chip-text">
-              {source.name}
-              <XIcon
-                weight="regular"
-                aria-hidden="true"
-                className="data-chip-clear"
-              />
-            </span>
-          </ToggleButton>
-        )}
+      <HStack className="data-chips" wrap="wrap" gap={2} vAlign="center">
         <KindFilters
           label="Type"
+          showMenuLabel
           disabled={disabled}
           value={route.kind === "all" ? null : route.kind}
           onChange={(value) => filter({ kind: dataKind(value) })}
@@ -393,8 +422,43 @@ export function RecordsToolbar({
             };
           })}
         />
-      </div>
-    </div>
+        {(source || sourceOptions.length > 0) && (
+          <HStack inert={disabled || undefined}>
+            <FilterMenu
+              label="Source"
+              value={
+                sourceOptions.find((option) => option.id === route.source)
+                  ?.label ??
+                source?.name ??
+                "All"
+              }
+              icon={FunnelSimpleIcon}
+              showLabel
+              isActive={Boolean(source)}
+            >
+              <DropdownMenuRadioGroup
+                label="Source"
+                value={route.source ?? ""}
+                onChange={(value) => filter({ source: value || null })}
+              >
+                <DropdownMenuRadioItem value="" label="All sources" />
+                {sourceOptions.map(({ id, label }) => (
+                  <DropdownMenuRadioItem key={id} value={id} label={label} />
+                ))}
+              </DropdownMenuRadioGroup>
+            </FilterMenu>
+          </HStack>
+        )}
+        {onReset && (
+          <Button
+            size="sm"
+            variant="ghost"
+            label="Reset filters"
+            onClick={onReset}
+          />
+        )}
+      </HStack>
+    </VStack>
   );
 }
 
@@ -440,6 +504,7 @@ export function RecordsExplorer({
   const { id, kind, source } = route;
   const detailId = useId();
   const [search, setSearch] = useState({ q: "", n: 0 });
+  const [searchKey, setSearchKey] = useState(0);
   const key = `${kind}|${source}|${search.n}`;
   const [resultList, setList] = useState<List | null>(null);
   const list =
@@ -727,10 +792,14 @@ export function RecordsExplorer({
     navigate(dataRecordHref(item.id, filter), { replace });
   };
   const reset = () => {
+    setSearchKey((key) => key + 1);
     setSearch(({ n }) => ({ q: "", n: n + 1 }));
     if (kind !== "all" || source)
       navigate(dataRecordsHref(), { replace: true });
   };
+  useEffect(() => {
+    if (searchKey) listRef.current?.querySelector("input")?.focus();
+  }, [searchKey]);
   const filtered = Boolean(search.q || kind !== "all" || source);
 
   const beside = split && id !== null;
@@ -741,8 +810,7 @@ export function RecordsExplorer({
     controls: id ? detailId : undefined,
     hideSource: Boolean(source),
     beside,
-    // Keep the header and width fixed before and after rows arrive.
-    tiersOnly: false,
+    explorer: true,
   });
   const continueSearch = () => {
     if (busy) return;
@@ -760,10 +828,12 @@ export function RecordsExplorer({
             <RecordsToolbar
               route={route}
               navigate={navigate}
+              searchKey={searchKey}
               query={search.q}
               onSearch={(q) => setSearch(({ n }) => ({ q, n: n + 1 }))}
               onClear={() => setSearch(({ n }) => ({ q: "", n: n + 1 }))}
               busy={busy}
+              onReset={filtered ? reset : undefined}
             />
             {!list ? (
               <LoadingSkeleton label="records" columns={columns} footer />
@@ -780,7 +850,18 @@ export function RecordsExplorer({
                   }
                   rows={list.items}
                   rowKey="id"
-                  columns={withMatch(columns, list.items, beside)}
+                  columns={columns}
+                  groupBy={search.q ? undefined : recordDay}
+                  collapsibleGroups={false}
+                  groupLabel={(key) =>
+                    key === "undated" ? (
+                      "No occurrence date"
+                    ) : key.startsWith("partial:") ? (
+                      key.slice(8)
+                    ) : (
+                      <DayLabel day={key} />
+                    )
+                  }
                   label={search.q ? "Search results" : "Recent records"}
                   noun={["record", "records"]}
                 />

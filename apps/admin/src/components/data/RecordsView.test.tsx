@@ -119,8 +119,41 @@ it("retries the failed continuation and keeps matching rows already read", async
   expect(host.textContent).toContain("More records unreadable");
   await act(async () => action("Retry more records")!.click());
   expect(offsets).toEqual([0, 1, 1]);
-  expect(host.textContent?.match(/Fixture person 0/gu)).toHaveLength(1);
+  expect(
+    host.querySelectorAll(`[data-record-id="${record(0).record_id}"]`),
+  ).toHaveLength(1);
   expect(host.textContent).toContain("Fixture person 1");
+});
+
+it("groups dated and undated records without rendering a private match", async () => {
+  const reader: DataReader = async (request) =>
+    request.method === "search"
+      ? ready(
+          [
+            {
+              ...record(1),
+              occurred_at: "2026-11-19",
+              date_precision: "day",
+              search_excerpt: "Search match",
+            },
+            {
+              ...record(2),
+              tier: "intimate",
+              search_excerpt: "Private match text",
+            },
+          ],
+          null,
+          "contacts",
+        )
+      : ready([], null);
+  await show(reader);
+  expect(
+    host.querySelector('[data-group-row] time[datetime="2026-11-19"]'),
+  ).not.toBeNull();
+  expect(host.textContent).toContain("No occurrence date");
+  expect(host.textContent).toContain("Search match");
+  expect(host.textContent).toContain("Private content");
+  expect(host.textContent).not.toContain("Private match text");
 });
 
 it("discards an old continuation when the source changes", async () => {

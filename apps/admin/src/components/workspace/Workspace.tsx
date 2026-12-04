@@ -662,6 +662,8 @@ export type Column<T> = {
   /** Omit a repeated visual label for a self-describing badge or timestamp.
    * Semantic table headers remain available to assistive technology. */
   compactLabel?: boolean;
+  /** Show a lead-cell element marked with this column's key when the column yields. */
+  inlineFallback?: boolean;
   render: (row: T) => ReactNode;
 };
 
@@ -824,6 +826,8 @@ export type DataTableProps<T extends Record<string, unknown>> = {
    * arrives, so one table (one header, one tab stop) holds every group. */
   groupBy?: (row: T) => string;
   groupLabel?: (key: string) => ReactNode;
+  /** Use static group headings when groups should never persist in the browser. */
+  collapsibleGroups?: boolean;
   /** The group that sits after the others and starts folded; its heading
    * shows its row count and opens it. Needs `groupBy`. */
   foldGroup?: string;
