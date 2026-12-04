@@ -1023,7 +1023,7 @@ describe("private Data workspace", () => {
     expect(window.history.length).toBe(entries);
   });
 
-  it("filters to a source, with a chip that clears it", async () => {
+  it("filters to a source, with a menu that clears it", async () => {
     const other = {
       ...fixtureRecord,
       record_id: `rec-${"1".repeat(32)}`,
@@ -1061,6 +1061,11 @@ describe("private Data workspace", () => {
     ]);
     const entries = window.history.length;
     await click("Source: Synthetic");
+    const allSources = [
+      ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+    ].find((item) => item.textContent?.includes("All sources"))!;
+    expect(allSources).toBeDefined();
+    await act(async () => allSources.click());
     await settle();
     expect(window.location.search).toBe("");
     expect(container.textContent).toContain("Other note");

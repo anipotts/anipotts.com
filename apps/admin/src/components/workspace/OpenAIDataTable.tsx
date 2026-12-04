@@ -53,6 +53,7 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
   interactive = true,
   groupBy,
   groupLabel = (key) => key,
+  collapsibleGroups = true,
   foldGroup,
   foldCount,
   sort,
@@ -74,7 +75,7 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const storageKey = `admin:table-groups:v1:${tableId}`;
   useEffect(() => {
-    if (!groupBy) {
+    if (!groupBy || !collapsibleGroups) {
       setCollapsed({});
       return;
     }
@@ -88,14 +89,15 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
     } catch {
       setCollapsed({});
     }
-  }, [storageKey, Boolean(groupBy)]);
+  }, [storageKey, Boolean(groupBy), collapsibleGroups]);
   const selection =
     selectedKeys !== undefined && onSelectionChange !== undefined;
   const groups = groupTableRows(rows, groupBy, foldGroup);
   const isCollapsed = (key: string) =>
-    typeof collapsed[key] === "boolean" && Object.hasOwn(collapsed, key)
+    collapsibleGroups &&
+    (typeof collapsed[key] === "boolean" && Object.hasOwn(collapsed, key)
       ? collapsed[key]
-      : key === foldGroup;
+      : key === foldGroup);
   const visibleRows = [...groups].flatMap(([key, members]) =>
     groupBy && isCollapsed(key) ? [] : members,
   );
@@ -331,26 +333,32 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
                         scope="rowgroup"
                         colSpan={columns.length + Number(selection)}
                       >
-                        <button
-                          type="button"
-                          className="workspace-group-toggle admin-table-group-toggle"
-                          aria-expanded={!isCollapsed(key)}
-                          aria-controls={`${groupId}-records`}
-                          onClick={() => toggle(key)}
-                        >
-                          <CaretRightIcon aria-hidden="true" />
-                          <span>{groupLabel(key)}</span>
-                          <span
-                            className="admin-table-count"
-                            aria-label={`${groupCount} loaded ${noun[1]}${groupTotals?.[key] !== undefined ? ` of ${groupTotals[key]} total` : ""}`}
+                        {collapsibleGroups ? (
+                          <button
+                            type="button"
+                            className="workspace-group-toggle admin-table-group-toggle"
+                            aria-expanded={!isCollapsed(key)}
+                            aria-controls={`${groupId}-records`}
+                            onClick={() => toggle(key)}
                           >
-                            {groupCount}
-                            {groupTotals?.[key] !== undefined &&
-                            groupTotals[key] !== groupCount
-                              ? ` / ${groupTotals[key]}`
-                              : ""}
+                            <CaretRightIcon aria-hidden="true" />
+                            <span>{groupLabel(key)}</span>
+                            <span
+                              className="admin-table-count"
+                              aria-label={`${groupCount} loaded ${noun[1]}${groupTotals?.[key] !== undefined ? ` of ${groupTotals[key]} total` : ""}`}
+                            >
+                              {groupCount}
+                              {groupTotals?.[key] !== undefined &&
+                              groupTotals[key] !== groupCount
+                                ? ` / ${groupTotals[key]}`
+                                : ""}
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="admin-table-group-label">
+                            {groupLabel(key)}
                           </span>
-                        </button>
+                        )}
                       </th>
                     </tr>
                   )}

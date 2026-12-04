@@ -824,6 +824,8 @@ export type DataTableProps<T extends Record<string, unknown>> = {
    * arrives, so one table (one header, one tab stop) holds every group. */
   groupBy?: (row: T) => string;
   groupLabel?: (key: string) => ReactNode;
+  /** Use static group headings when groups should never persist in the browser. */
+  collapsibleGroups?: boolean;
   /** The group that sits after the others and starts folded; its heading
    * shows its row count and opens it. Needs `groupBy`. */
   foldGroup?: string;
