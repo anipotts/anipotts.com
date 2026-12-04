@@ -24,7 +24,8 @@ export function registerClientRoutes(next: Router): () => void {
 export function clientNavigate(href: string): boolean {
   if (!router || typeof window === "undefined") return false;
   const url = new URL(href, window.location.href);
-  if (url.origin !== window.location.origin || !router.handles(url))
+  // Fragment links use native scrolling, focus, and back/forward behavior.
+  if (url.hash || url.origin !== window.location.origin || !router.handles(url))
     return false;
   if (
     url.pathname + url.search !==

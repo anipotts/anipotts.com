@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
+import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
@@ -9,7 +10,6 @@ import {
   ArrowBendUpLeftIcon,
   ArrowClockwiseIcon,
   BrainIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import {
   dataRecordHref,
@@ -33,23 +33,15 @@ import {
   type KnowledgeReader,
 } from "../../lib/private-reader-knowledge";
 import { sharedPrivateSession } from "../../lib/private-session-store";
-import { SplitPanel, SplitView, useSplitView } from "../astryx/SplitView";
 import {
-  CELL_WIDTHS,
-  DataTable,
-  DefinitionList,
   FilterBar,
-  Figure,
   LoadingSkeleton,
-  RelativeTime,
   RowTitle,
   SampleBadge,
   StateNotice,
   EasternClock,
   WorkspacePage,
-  type Column,
 } from "../workspace/Workspace";
-import { RecordHeader } from "../workspace/Workspace";
 import { ADMIN_TIME_ZONE } from "../workspace/format";
 import { kindGlyph } from "./data-model";
 import {
@@ -63,10 +55,8 @@ import "./knowledge.css";
 
 /**
  * Data Knowledge, the life wiki: one page per person, project, place or
- * topic, derived from records. The list searches live and filters by kind
- * with the same chips as Records; an entity opens beside the list once the
- * view is wide enough (components/astryx/SplitView.tsx), and is the page
- * otherwise. Every fact, timeline entry and backlink opens its record.
+ * topic, derived from records. The directory searches by kind, and entity
+ * routes present an article with citations to its underlying records.
  *
  * The view makes no reader request when PRIVATE_READER_KNOWLEDGE_ENABLED
  * is off. Wiki has no independent freshness route.
@@ -94,6 +84,11 @@ const kindName = (kind: string) =>
     ? KNOWLEDGE_KINDS[entityKind(kind)!].one
     : kindGlyph(kind)[1];
 
+function entityLabel(kind: string) {
+  const known = entityKind(kind);
+  return known ? KNOWLEDGE_KINDS[known].label : kindName(kind);
+}
+
 function KindChips({
   route,
   navigate,
@@ -104,7 +99,7 @@ function KindChips({
   disabled?: boolean;
 }) {
   return (
-    <div className="data-chips">
+    <HStack className="data-chips" wrap="wrap" gap={2}>
       <KindFilters
         label="Entity kind"
         disabled={disabled}
@@ -121,26 +116,27 @@ function KindChips({
           };
         })}
       />
-    </div>
+    </HStack>
   );
 }
-
-type Row = EntitySummary & Record<string, unknown>;
 
 function EntityList({
   reader,
   route,
   navigate,
+  q,
+  onSearch,
   onCount,
   onOpen,
 }: {
   reader: KnowledgeReader;
   route: KnowledgeRoute;
   navigate: DataNavigate;
+  q: string;
+  onSearch: (query: string) => void;
   onCount: (count: number | undefined) => void;
   onOpen: (id: string, trigger: HTMLElement) => void;
 }) {
-  const [q, setQ] = useState("");
   const [items, setItems] = useState<EntitySummary[] | null>(null);
   const [next, setNext] = useState<number | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -183,77 +179,18 @@ function EntityList({
     // The kind and the query are the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reader, route.kind, q]);
-  const columns: Column<Row>[] = [
-    {
-      key: "name",
-      priority: 0,
-      header: "Name",
-      render: (entity) => {
-        const [Glyph] = kindGlyph(entity.kind);
-        return (
-          <RowTitle
-            icon={Glyph}
-            kind={kindName(entity.kind)}
-            title={entity.name}
-            tooltip={entity.name}
-            mobile={
-              entity.summary && (
-                <Text as="span" type="supporting" className="wiki-row-summary">
-                  {entity.summary}
-                </Text>
-              )
-            }
-            href={knowledgeEntityHref(entity.id, route.kind)}
-            isPressed={entity.id === route.id}
-            controls={entity.id === route.id ? "wiki-page-panel" : undefined}
-            onSelect={(trigger) => onOpen(entity.id, trigger)}
-            time={entity.lastSeenAt}
-          />
+  const groups =
+    route.kind || q.trim()
+      ? [[null, items ?? []] as const]
+      : [...new Set(items?.map((item) => item.kind))].map(
+          (kind) =>
+            [
+              entityLabel(kind),
+              items?.filter((item) => item.kind === kind) ?? [],
+            ] as const,
         );
-      },
-    },
-    {
-      key: "summary",
-      priority: 2,
-      header: "Summary",
-      min: 160,
-      hideBelow: "large",
-      render: (entity) => (
-        <span
-          className="editorial-record-summary"
-          title={entity.summary ?? undefined}
-        >
-          {entity.summary}
-        </span>
-      ),
-    },
-    {
-      key: "records",
-      priority: 1,
-      header: "Records",
-      width: CELL_WIDTHS.figure,
-      numeric: true,
-      hideBelow: "large",
-      render: (entity) => <Figure value={entity.records} />,
-    },
-    {
-      key: "seen",
-      compact: "trailing",
-      compactLabel: false,
-      priority: 1,
-      header: "Last seen",
-      width: CELL_WIDTHS.time,
-      render: (entity) => <RelativeTime value={entity.lastSeenAt} />,
-    },
-  ];
-  const visibleColumns = items?.some((entity) => Boolean(entity.summary))
-    ? columns
-    : columns.filter((column) => column.key !== "summary");
   let body: React.ReactNode;
-  if (!items)
-    body = (
-      <LoadingSkeleton label="wiki pages" columns={visibleColumns} footer />
-    );
+  if (!items) body = <LoadingSkeleton label="wiki pages" columns={2} />;
   else if (failure && !items.length)
     body = (
       <StateNotice
@@ -280,15 +217,42 @@ function EntityList({
   else
     body = (
       <VStack gap={3}>
-        <DataTable
-          tableId="data-entities"
-          searchActive={Boolean(q || route.kind)}
-          rows={items as Row[]}
-          rowKey="id"
-          label="Wiki pages"
-          noun={["page", "pages"]}
-          columns={visibleColumns}
-        />
+        <Grid
+          columns={{ minWidth: 360, max: 2, repeat: "fit" }}
+          gap={6}
+          className="knowledge-directory"
+        >
+          {groups.map(([label, entries]) => (
+            <section
+              key={label}
+              className="knowledge-group"
+              aria-label={label ?? "Pages"}
+            >
+              {label && <Heading level={2}>{label}</Heading>}
+              <ul className="knowledge-pages">
+                {entries.map((entity) => {
+                  const [Glyph] = kindGlyph(entity.kind);
+                  return (
+                    <li key={entity.id}>
+                      <RowTitle
+                        icon={Glyph}
+                        kind={kindName(entity.kind)}
+                        title={entity.name}
+                        href={knowledgeEntityHref(entity.id, route.kind)}
+                        onSelect={(trigger) => onOpen(entity.id, trigger)}
+                      />
+                      {entity.summary && (
+                        <p className="knowledge-page-summary">
+                          {entity.summary}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </Grid>
         {next !== null && (
           <HStack gap={3} wrap="wrap">
             {failure && <Text role="status">{failure.title}</Text>}
@@ -305,17 +269,17 @@ function EntityList({
     );
   return (
     <VStack gap={4} className="knowledge-list">
-      <div className="data-toolbar">
+      <VStack className="data-toolbar" gap={2}>
         <FilterBar
           search={{
             label: "Search Wiki",
             value: q,
-            onChange: (value) => setQ(value.slice(0, 2048)),
+            onChange: (value) => onSearch(value.slice(0, 2048)),
             isBusy: busy,
           }}
         />
         <KindChips route={route} navigate={navigate} />
-      </div>
+      </VStack>
       {body}
     </VStack>
   );
@@ -347,189 +311,208 @@ function EventDate({ at }: { at: string }) {
   );
 }
 
-/** A record an entity points to, by the title the entity gives it. */
-function RecordLink({
-  id,
-  title,
-  label,
-}: {
-  id: string;
-  title: string;
-  label?: string;
-}) {
-  return (
-    <a
-      href={dataRecordHref(id)}
-      className="knowledge-record-link"
-      aria-label={label}
-    >
-      {title}
-    </a>
-  );
+function entitySections(facts: Entity["facts"]) {
+  const sections = new Map<string, Entity["facts"]>();
+  for (const fact of facts) {
+    const group = sections.get(fact.label) ?? [];
+    group.push(fact);
+    sections.set(fact.label, group);
+  }
+  return [...sections].map(([label, facts], index) => ({
+    id: `wiki-section-${index + 1}`,
+    label,
+    facts,
+  }));
 }
 
-/** The reader has no event IDs. Use its immutable event identity, adding
- * an occurrence only for indistinguishable duplicates, never a page index. */
-function timelineRows(events: Entity["timeline"]) {
-  const occurrences = new Map<string, number>();
-  return events.map((event) => {
-    const identity = JSON.stringify([event.at, event.recordId, event.title]);
-    const occurrence = occurrences.get(identity) ?? 0;
-    occurrences.set(identity, occurrence + 1);
-    return { ...event, key: `${identity}:${occurrence}` };
-  });
-}
-
-function EntityBody({
-  entity,
-  headingLevel,
-}: {
-  entity: Entity;
-  headingLevel: 2 | 3;
-}) {
-  // A backlink carries only a record id; the entity's own facts and
-  // timeline name most of them.
-  const titles = useMemo(() => {
-    const known = new Map<string, string>();
-    for (const event of entity.timeline)
-      if (event.recordId) known.set(event.recordId, event.title);
-    for (const fact of entity.facts)
-      if (fact.recordId && !known.has(fact.recordId))
-        known.set(fact.recordId, fact.label);
-    return known;
-  }, [entity]);
-  const facts = new Map<string, Entity["facts"]>();
+function entitySources(entity: Entity) {
+  const sources = new Map<string, string>();
+  for (const event of entity.timeline) {
+    if (event.recordId && !sources.has(event.recordId))
+      sources.set(event.recordId, event.title);
+  }
   for (const fact of entity.facts) {
-    const entries = facts.get(fact.label);
-    if (entries) entries.push(fact);
-    else facts.set(fact.label, [fact]);
+    if (fact.recordId && !sources.has(fact.recordId)) {
+      sources.set(
+        fact.recordId,
+        fact.label === "summary" ? "Summary source" : fact.label,
+      );
+    }
+  }
+  for (const id of entity.backlinks) {
+    if (!sources.has(id)) sources.set(id, "Linked record");
+  }
+  return [...sources].map(([id, title], index) => ({
+    id,
+    title,
+    number: index + 1,
+  }));
+}
+
+function EntityBody({ entity }: { entity: Entity }) {
+  const matchesLead = ({ label, value }: Entity["facts"][number]) =>
+    label === "summary" && value === entity.summary;
+  const sections = entitySections(
+    entity.facts.filter((fact) => !matchesLead(fact)),
+  );
+  const sources = entitySources(entity);
+  const sourceNumbers = new Map(sources.map(({ id, number }) => [id, number]));
+  const summarySource = entity.facts.find(matchesLead)?.recordId;
+  const related = entity.relatedPages ?? [];
+  const contents = [
+    ...sections,
+    ...(entity.timeline.length
+      ? [{ id: "wiki-timeline", label: "Timeline" }]
+      : []),
+    ...(related.length ? [{ id: "wiki-related", label: "Related pages" }] : []),
+    ...(sources.length ? [{ id: "wiki-sources", label: "Sources" }] : []),
+  ];
+  function cite(id: string | null | undefined) {
+    const number = id ? sourceNumbers.get(id) : undefined;
+    if (number === undefined) return null;
+    return (
+      <sup className="knowledge-cite">
+        <a href={`#wiki-source-${number}`} aria-label={`Source ${number}`}>
+          [{number}]
+        </a>
+      </sup>
+    );
   }
   return (
-    <VStack gap={6} className="knowledge-entity">
-      {entity.summary && (
-        <Text as="p" className="knowledge-summary">
-          {entity.summary}
-        </Text>
+    <HStack gap={5} className="knowledge-article-layout">
+      {contents.length > 1 && (
+        <nav aria-label="On this page" className="knowledge-contents">
+          <Text as="p" type="supporting" color="secondary">
+            On this page
+          </Text>
+          <ul>
+            {contents.map(({ id, label }) => (
+              <li key={id}>
+                <a href={`#${id}`}>{label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
-      {entity.facts.length > 0 && (
-        <section aria-labelledby="knowledge-facts" className="knowledge-part">
-          <Heading level={headingLevel} id="knowledge-facts">
-            Facts
-          </Heading>
-          <DefinitionList
-            items={[...facts].map(([label, entries]) => [
-              label,
-              <VStack gap={2}>
-                {entries.map((fact, index) => (
-                  <Text as="p" key={`${fact.recordId ?? ""}:${index}`}>
-                    {fact.value}
-                    {fact.recordId && (
-                      <>
-                        {" "}
-                        <RecordLink
-                          id={fact.recordId}
-                          title="View source"
-                          label={`View source for ${label}`}
-                        />
-                      </>
-                    )}
-                  </Text>
-                ))}
-              </VStack>,
-            ])}
-          />
-        </section>
-      )}
-      {entity.timeline.length > 0 && (
-        <section
-          aria-labelledby="knowledge-timeline"
-          className="knowledge-part"
-        >
-          <Heading level={headingLevel} id="knowledge-timeline">
-            Timeline
-          </Heading>
-          <DataTable
-            tableId={`entity-${entity.id}-timeline`}
-            label="Entity timeline"
-            noun={["event", "events"]}
-            footer={false}
-            rows={timelineRows(entity.timeline)}
-            rowKey="key"
-            columns={[
-              {
-                key: "event",
-                priority: 0,
-                header: "Event",
-                render: (event) =>
-                  event.recordId ? (
-                    <RecordLink id={event.recordId} title={event.title} />
-                  ) : (
-                    <span>{event.title}</span>
-                  ),
-              },
-              {
-                key: "date",
-                compact: "trailing",
-                compactLabel: false,
-                priority: 1,
-                header: "Date",
-                width: CELL_WIDTHS.time,
-                render: (event) => <EventDate at={event.at} />,
-              },
-            ]}
-          />
-        </section>
-      )}
-      {entity.backlinks.length > 0 && (
-        <section
-          aria-labelledby="knowledge-backlinks"
-          className="knowledge-part"
-        >
-          <Heading level={headingLevel} id="knowledge-backlinks">
-            Records
-          </Heading>
-          <DataTable
-            tableId={`entity-${entity.id}-backlinks`}
-            label="Linked records"
-            noun={["record", "records"]}
-            footer={false}
-            rows={entity.backlinks.map((id) => ({ id }))}
-            rowKey="id"
-            columns={[
-              {
-                key: "record",
-                priority: 0,
-                header: "Record",
-                render: ({ id }) => (
-                  <RecordLink
-                    id={id}
-                    title={titles.get(id) ?? "Linked record"}
-                  />
-                ),
-              },
-            ]}
-          />
-        </section>
-      )}
-    </VStack>
+      <VStack gap={6} className="knowledge-prose">
+        {entity.summary && (
+          <p className="knowledge-lead">
+            {entity.summary}
+            {cite(summarySource)}
+          </p>
+        )}
+        {sections.map(({ id, label, facts }) => (
+          <VStack
+            as="section"
+            gap={2}
+            key={id}
+            aria-labelledby={id}
+            className="knowledge-part"
+          >
+            <Heading level={2} id={id}>
+              {label}
+            </Heading>
+            {facts.map((fact, index) => (
+              <p key={index}>
+                {fact.value}
+                {cite(fact.recordId)}
+              </p>
+            ))}
+          </VStack>
+        ))}
+        {entity.timeline.length > 0 && (
+          <VStack
+            as="section"
+            gap={2}
+            aria-labelledby="wiki-timeline"
+            className="knowledge-part"
+          >
+            <Heading level={2} id="wiki-timeline">
+              Timeline
+            </Heading>
+            <ul className="knowledge-timeline">
+              {entity.timeline.map((event, index) => (
+                <li key={index}>
+                  <EventDate at={event.at} />
+                  <span>
+                    {event.title}
+                    {cite(event.recordId)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </VStack>
+        )}
+        {related.length > 0 && (
+          <VStack
+            as="section"
+            gap={2}
+            aria-labelledby="wiki-related"
+            className="knowledge-part"
+          >
+            <Heading level={2} id="wiki-related">
+              Related pages
+            </Heading>
+            <ul className="knowledge-related">
+              {related.map(({ id, name }) => (
+                <li key={id}>
+                  <a href={knowledgeEntityHref(id)}>{name}</a>
+                </li>
+              ))}
+            </ul>
+          </VStack>
+        )}
+        {sources.length > 0 && (
+          <VStack
+            as="section"
+            gap={2}
+            aria-labelledby="wiki-sources"
+            className="knowledge-part"
+          >
+            <Heading level={2} id="wiki-sources">
+              Sources
+            </Heading>
+            <ol className="knowledge-sources">
+              {sources.map(({ id, title, number }) => (
+                <li key={id} id={`wiki-source-${number}`}>
+                  <a href={dataRecordHref(id)}>{title}</a>
+                </li>
+              ))}
+            </ol>
+          </VStack>
+        )}
+        {!entity.summary && contents.length === 0 && (
+          <StateNotice kind="empty" title="This article is empty" />
+        )}
+      </VStack>
+    </HStack>
   );
 }
 
-function EntityPanel({
+function EntityArticle({
   reader,
   id,
   onClose,
+  badge,
+  actions,
 }: {
   reader: KnowledgeReader;
   id: string;
   onClose: () => void;
+  badge?: React.ReactNode;
+  actions?: React.ReactNode;
 }) {
-  const split = useSplitView();
-  const panel = useRef<HTMLElement>(null);
+  const article = useRef<HTMLElement>(null);
   const [attempt, setAttempt] = useState(0);
-  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
   const [entity, setEntity] = useState<Entity | null | undefined>(undefined);
   const [failure, setFailure] = useState<Failure | null>(null);
+  useEffect(() => article.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (entity && hash.startsWith("wiki-")) {
+      document.getElementById(hash)?.scrollIntoView();
+    }
+  }, [entity]);
   useEffect(() => {
     let current = true;
     setEntity(undefined);
@@ -542,69 +525,45 @@ function EntityPanel({
       current = false;
     };
   }, [reader, id, attempt]);
-  const close = (
-    <Button
-      label={split ? "Close page" : "Back to Wiki"}
-      tooltip={split ? "Close page" : "Back to Wiki"}
-      isIconOnly
-      size="sm"
-      variant="ghost"
-      icon={
-        split ? (
-          <XIcon weight="regular" aria-hidden="true" />
-        ) : (
-          <ArrowBendUpLeftIcon weight="regular" aria-hidden="true" />
-        )
-      }
-      onClick={onClose}
-      className="knowledge-panel-action"
-    />
-  );
-  const title = entity ? entity.name : "Wiki page";
-  const [Glyph] = kindGlyph(entity?.kind);
   return (
-    <SplitPanel
-      ref={panel}
-      id="wiki-page-panel"
+    <VStack
+      as="article"
+      gap={5}
+      className="knowledge-article"
+      aria-labelledby="wiki-article-title"
       tabIndex={-1}
+      ref={article}
       onKeyDown={(event) => {
         if (event.key === "Escape" && !event.defaultPrevented) {
           event.preventDefault();
           onClose();
         }
       }}
-      className="knowledge-panel"
-      data-split={split ? "true" : "false"}
-      aria-label={`${title} details`}
-      header={
-        <VStack gap={1} className="knowledge-panel-bar">
-          {!split && (
-            <HStack gap={3} vAlign="center" hAlign="between">
-              {close}
-              <EasternClock />
-            </HStack>
-          )}
-          <RecordHeader
-            title={title}
-            level={split ? 2 : 1}
-            className="knowledge-panel-header"
-            headingClassName="knowledge-title"
-            leading={
-              entity && (
-                <span
-                  className="workspace-row-mark knowledge-mark"
-                  title={kindName(entity.kind)}
-                >
-                  <Glyph weight="regular" aria-hidden="true" />
-                  <span className="sr-only">{kindName(entity.kind)}</span>
-                </span>
-              )
-            }
-            actions={split && close}
-          />
-        </VStack>
-      }
     >
+      <HStack gap={3} vAlign="center" hAlign="between">
+        <Button
+          label="Wiki"
+          size="sm"
+          variant="ghost"
+          icon={<ArrowBendUpLeftIcon weight="regular" aria-hidden="true" />}
+          onClick={onClose}
+        />
+        <HStack gap={3} vAlign="center">
+          {badge}
+          {actions}
+          <EasternClock />
+        </HStack>
+      </HStack>
+      <header className="knowledge-article-header">
+        {entity && (
+          <Text as="p" type="supporting" color="secondary">
+            {kindName(entity.kind)}
+          </Text>
+        )}
+        <Heading level={1} id="wiki-article-title">
+          {entity?.name ?? "Wiki page"}
+        </Heading>
+      </header>
       {failure ? (
         <StateNotice
           kind="error"
@@ -613,7 +572,7 @@ function EntityPanel({
             <Button
               label="Retry page"
               size="sm"
-              onClick={() => setAttempt((previous) => previous + 1)}
+              onClick={() => setAttempt((n) => n + 1)}
             />
           }
         />
@@ -622,9 +581,9 @@ function EntityPanel({
       ) : entity === null ? (
         <StateNotice kind="empty" title="Page unavailable" />
       ) : (
-        <EntityBody entity={entity} headingLevel={split ? 3 : 2} />
+        <EntityBody entity={entity} />
       )}
-    </SplitPanel>
+    </VStack>
   );
 }
 
@@ -666,15 +625,14 @@ function KnowledgeWorkspace({
   actions?: React.ReactNode;
 }) {
   const [count, setCount] = useState<number | undefined>(undefined);
-  const lastTrigger = useRef<HTMLElement | null>(null);
+  const [q, setQ] = useState("");
   const hadPage = useRef(false);
   useEffect(() => {
     if (!route.id && hadPage.current) {
-      const trigger = lastTrigger.current;
       const search = document.querySelector<HTMLElement>(
         ".knowledge-list input",
       );
-      (trigger?.isConnected ? trigger : search)?.focus({ preventScroll: true });
+      search?.focus({ preventScroll: true });
     }
     hadPage.current = Boolean(route.id);
   }, [route.id]);
@@ -684,38 +642,28 @@ function KnowledgeWorkspace({
       data-view="knowledge"
       data-entity-open={route.id ? "true" : "false"}
     >
-      {/* The page's title line spans the list and the open entity, so its
-          clock ends the line at the page's edge, as on Records. */}
-      <Page count={count} badge={badge} actions={actions}>
-        <SplitView
-          list={
-            <EntityList
-              reader={reader}
-              route={route}
-              navigate={navigate}
-              onCount={setCount}
-              onOpen={(id, trigger) => {
-                if (!route.id) lastTrigger.current = trigger;
-                navigate(knowledgeEntityHref(id, route.kind), {
-                  replace: Boolean(route.id),
-                });
-              }}
-            />
-          }
-          panel={
-            route.id ? (
-              <EntityPanel
-                key={route.id}
-                reader={reader}
-                id={route.id}
-                onClose={() =>
-                  navigate(knowledgeHref(route.kind), { replace: true })
-                }
-              />
-            ) : null
-          }
+      {route.id ? (
+        <EntityArticle
+          key={route.id}
+          reader={reader}
+          id={route.id}
+          badge={badge}
+          actions={actions}
+          onClose={() => navigate(knowledgeHref(route.kind), { replace: true })}
         />
-      </Page>
+      ) : (
+        <Page count={count} badge={badge} actions={actions}>
+          <EntityList
+            reader={reader}
+            route={route}
+            navigate={navigate}
+            q={q}
+            onSearch={setQ}
+            onCount={setCount}
+            onOpen={(id) => navigate(knowledgeEntityHref(id, route.kind))}
+          />
+        </Page>
+      )}
     </div>
   );
 }
