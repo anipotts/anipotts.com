@@ -856,13 +856,13 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--spacing-1);
-  font-size: var(--text-supporting-size, 13px);
+  font-size: var(--text-supporting-size);
 }
 .ops-filter select {
   min-block-size: var(--spacing-9);
   max-inline-size: 100%;
   padding-inline: var(--spacing-2);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   background: var(--color-background-secondary);
   color: var(--color-text-primary);
 }
