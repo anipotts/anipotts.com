@@ -27,6 +27,37 @@ function panel(record: DataRecord) {
 }
 
 describe("the record panel", () => {
+  it("renders captured messages as literal text and offers the remaining body", () => {
+    const body =
+      "  subject: exact\n\n- keep the dash\n<script>example</script>  ";
+    const host = panel({ ...byKind("message"), body, nextBodyOffset: 64 });
+    expect(host.querySelector(".data-record-message")?.textContent).toBe(body);
+    expect(host.querySelector("script")).toBeNull();
+    expect(host.textContent).toContain("Read more");
+  });
+
+  it("distinguishes an empty capture, a decode failure, and a retracted message", () => {
+    const message = byKind("message");
+    expect(panel({ ...message, body: null }).textContent).toContain(
+      "No message text was captured.",
+    );
+    expect(
+      panel({
+        ...message,
+        body: null,
+        metadata: { decoder_status: "unavailable" },
+      }).textContent,
+    ).toContain("Message text could not be decoded during capture.");
+    const retracted = panel({
+      ...message,
+      kind: "message_retracted",
+      body: "Stale fixture body",
+      nextBodyOffset: 64,
+    });
+    expect(retracted.textContent).toContain("This message was retracted.");
+    expect(retracted.textContent).not.toContain("Stale fixture body");
+    expect(retracted.textContent).not.toContain("Read more");
+  });
   it("leads with the body as lists, then one row of facts", () => {
     const host = panel(byKind("browsing_day"));
     expect(host.querySelector("h1")?.textContent).toBe("Browsing, Sep 21");

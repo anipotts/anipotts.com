@@ -373,9 +373,14 @@ function Body({
   moreFailed: boolean;
   onMore: () => void;
 }) {
+  const isMessage =
+    record.kind === "message" || record.kind === "message_retracted";
+  const retracted =
+    record.kind === "message_retracted" ||
+    record.metadata?.is_retracted === true;
   const blocks = useMemo(
-    () => readableBlocks(summaryBlocks(record.body)),
-    [record.body],
+    () => (isMessage ? [] : readableBlocks(summaryBlocks(record.body))),
+    [isMessage, record.body],
   );
   const { details, technical } = useMemo(
     () => recordDetails(record.raw),
@@ -383,8 +388,27 @@ function Body({
   );
   return (
     <VStack gap={5}>
-      <Summary blocks={blocks} />
-      {record.nextBodyOffset !== null && (
+      {isMessage ? (
+        retracted ? (
+          <Text as="p" color="secondary">
+            This message was retracted.
+          </Text>
+        ) : record.body?.trim() ? (
+          <Text as="p" className="data-record-message">
+            {record.body}
+          </Text>
+        ) : (
+          <Text as="p" color="secondary">
+            {record.metadata?.decoder_status === "unavailable" ||
+            record.metadata?.decoder_status === "not_configured"
+              ? "Message text could not be decoded during capture."
+              : "No message text was captured."}
+          </Text>
+        )
+      ) : (
+        <Summary blocks={blocks} />
+      )}
+      {!retracted && record.nextBodyOffset !== null && (
         <HStack>
           <Button
             label="Read more"

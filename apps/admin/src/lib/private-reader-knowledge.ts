@@ -73,6 +73,8 @@ export type Entity = {
   facts: EntityFact[];
   timeline: EntityEvent[];
   backlinks: string[];
+  /** Related pages in the local article fixture. */
+  relatedPages?: Pick<EntitySummary, "id" | "name">[];
 };
 
 export type EntityPage = {
@@ -302,6 +304,7 @@ export function createPrivateKnowledgeReader(
 export type KnowledgeFixture = {
   entities: unknown[];
   pages: Record<string, unknown>;
+  relations?: Record<string, string[]>;
 };
 
 const envelope = (data: unknown) => ({
@@ -333,7 +336,14 @@ export function createFixtureKnowledgeReader(
     },
     async get(id) {
       const raw = Object.hasOwn(fixture.pages, id) ? fixture.pages[id] : null;
-      return raw ? parseEntity(envelope(raw), id) : null;
+      if (!raw) return null;
+      const entity = parseEntity(envelope(raw), id);
+      const relatedIds = new Set(fixture.relations?.[id]);
+      const relatedPages = fixture.entities
+        .map(parseSummary)
+        .filter(({ id }) => relatedIds.has(id))
+        .map(({ id, name }) => ({ id, name }));
+      return relatedPages.length ? { ...entity, relatedPages } : entity;
     },
   };
 }

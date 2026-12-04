@@ -51,7 +51,7 @@
       "revision_id": "rev-4a86ea42de85da00c073d496673353ea",
       "kind": "project",
       "title": "Sample project: garden planner",
-      "body": "Synthetic fixture text for the project preview. It is not a real record.",
+      "body": "Garden planner is a shared planting plan for two raised beds at the neighborhood garden.\n\nThe north bed gets salad greens, and the sunny south bed gets herbs and tomatoes. Robin Example drafted the first planting map after the August walkthrough.\n\nThe September revision added a watering rota and moved the October planting date to the first weekend.",
       "source_id": "synthetic-notes",
       "status": "observed",
       "tier": "restricted",
@@ -1567,6 +1567,10 @@
     }
   },
   "knowledge": {
+    "relations": {
+      "ent-garden-planner": ["ent-robin-example"],
+      "ent-robin-example": ["ent-garden-planner", "ent-corner-cafe"]
+    },
     "entities": [
       {
         "id": "ent-robin-example",
@@ -1588,7 +1592,7 @@
         "id": "ent-garden-planner",
         "kind": "project",
         "name": "Garden planner",
-        "summary": "Sample project tracked in synthetic notes.",
+        "summary": "Garden planner is a shared planting plan for two raised beds at the neighborhood garden.",
         "record_count": 2,
         "last_seen_at": "2026-09-21T15:06:00Z"
       },
@@ -1705,18 +1709,33 @@
         "id": "ent-garden-planner",
         "kind": "project",
         "name": "Garden planner",
-        "summary": "Sample project tracked in synthetic notes.",
+        "summary": "Garden planner is a shared planting plan for two raised beds at the neighborhood garden.",
         "facts": [
           {
-            "label": "Status",
-            "value": "Sample status: planning",
+            "label": "summary",
+            "value": "Garden planner is a shared planting plan for two raised beds at the neighborhood garden.",
+            "record_id": "rec-028c284009a43940832082f91e93be2b"
+          },
+          {
+            "label": "Planting plan",
+            "value": "The north bed gets salad greens, and the sunny south bed gets herbs and tomatoes. Robin Example drafted the first planting map after the August walkthrough.",
+            "record_id": "rec-028c284009a43940832082f91e93be2b"
+          },
+          {
+            "label": "Watering and schedule",
+            "value": "The September revision added a watering rota and moved the October planting date to the first weekend.",
             "record_id": "rec-028c284009a43940832082f91e93be2b"
           }
         ],
         "timeline": [
           {
             "at": "2026-09-21T15:06:00Z",
-            "title": "Planner note revised",
+            "title": "Garden planner project note",
+            "record_id": "rec-028c284009a43940832082f91e93be2b"
+          },
+          {
+            "at": "2026-08-14",
+            "title": "First garden walkthrough",
             "record_id": "rec-028c284009a43940832082f91e93be2b"
           }
         ],

@@ -1,153 +1,205 @@
-/* Data Knowledge, the life wiki. The list, chips and split come from the
-   workspace kit and components/astryx/SplitView.tsx; this sets the entity
-   page's reading measure and its record links. No rules: parts are set
-   apart by space alone. */
-
-/* The list is the toolbar's container, as Records' is, so from 760px the
-   search and the kind chips share one row (data-workspace.css). */
 .knowledge-list {
   container: workspace-list / inline-size;
   min-width: 0;
 }
 
-.knowledge-panel-bar {
+.knowledge-directory {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-6);
+  max-width: 78rem;
+}
+
+.knowledge-group {
   min-width: 0;
-}
-.knowledge-panel-header:not(#\#) {
-  align-items: flex-start;
-}
-.knowledge-title {
-  overflow-wrap: anywhere;
-}
-.knowledge-panel-header > .knowledge-mark {
-  margin-block-start: calc((var(--spacing-8) - var(--spacing-7)) / 2);
-}
-.knowledge-panel[data-split="true"] .workspace-record-heading {
-  padding-block: calc((var(--spacing-9) - var(--spacing-7)) / 2);
-}
-.knowledge-panel[data-split="true"] .knowledge-mark {
-  margin-block-start: calc((var(--spacing-9) - var(--spacing-7)) / 2);
-}
-.knowledge-panel[data-split="false"] .knowledge-panel-action {
-  margin-inline-start: 0;
-}
-.knowledge-mark {
-  --row-mark-size: var(--spacing-7);
-  --row-mark-glyph: calc(var(--spacing-4) + 2px);
-  --row-mark-radius: calc(var(--row-mark-size) * 0.3);
+  padding: var(--spacing-5);
+  border-radius: var(--radius-container);
+  background: var(--color-background-surface);
 }
 
-.knowledge-summary {
-  max-width: 68ch;
-  white-space: pre-line;
-}
-.knowledge-part {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  min-width: 0;
-}
-
-/* Every fact, entry and backlink opens its record: the link reads as text
-   with the accent, an underline and a visible keyboard focus ring. */
-.knowledge-record-link {
-  color: var(--color-text-accent, var(--color-accent));
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  border-radius: var(--radius-inner);
-  overflow-wrap: anywhere;
-}
-@media (hover: hover) {
-  .knowledge-record-link:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-}
-.knowledge-record-link:focus-visible {
-  outline: var(--spacing-0-5, var(--spacing-1)) solid
-    var(--color-text-accent, var(--color-accent));
-  background-color: var(--color-accent-muted);
-}
-
-.knowledge-timeline,
-.knowledge-backlinks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
+.knowledge-pages,
+.knowledge-contents ul,
+.knowledge-related,
+.knowledge-timeline {
+  list-style: none;
   margin: 0;
   padding: 0;
-  list-style: none;
+}
+
+.knowledge-pages {
+  display: grid;
+  gap: var(--spacing-4);
+  margin-block-start: var(--spacing-4);
+}
+
+.knowledge-group[aria-label="Pages"] .knowledge-pages {
+  margin-block-start: 0;
+}
+
+.knowledge-page-summary {
+  color: var(--color-text-secondary);
+  margin: var(--spacing-1) 0 0 var(--spacing-7);
+  max-width: 53ch;
+  overflow-wrap: anywhere;
+}
+
+.knowledge-article {
+  display: grid;
+  gap: var(--spacing-5);
+  outline: none;
+}
+
+.knowledge-article-header {
+  display: grid;
+  gap: var(--spacing-1);
+  overflow-wrap: anywhere;
+}
+
+.knowledge-article-header h1 {
+  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+}
+
+.knowledge-article-header p,
+.knowledge-prose p,
+.knowledge-contents p {
+  margin: 0;
+}
+
+.knowledge-article-layout {
+  display: grid;
+  grid-template-areas: "contents" "prose";
+  gap: var(--spacing-5);
   min-width: 0;
 }
-.knowledge-timeline > li {
+
+.knowledge-prose {
+  display: grid;
+  grid-area: prose;
+  gap: var(--spacing-6);
+  min-width: 0;
+  max-width: 68ch;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.knowledge-lead {
+  font-size: var(--font-size-lg, 1.125rem);
+  white-space: pre-line;
+}
+
+.knowledge-contents {
+  grid-area: contents;
+}
+
+.knowledge-contents ul,
+.knowledge-related {
+  display: grid;
+  gap: var(--spacing-1);
+}
+
+.knowledge-contents a,
+.knowledge-related a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.knowledge-part {
+  display: grid;
+  gap: var(--spacing-2);
+}
+
+.knowledge-part p {
+  white-space: pre-line;
+}
+
+.knowledge-timeline {
+  display: grid;
+  gap: var(--spacing-2);
+}
+
+.knowledge-timeline li {
   display: grid;
   grid-template-columns: 7.5rem minmax(0, 1fr);
   column-gap: var(--spacing-4);
   align-items: baseline;
 }
-.knowledge-timeline .workspace-time {
+
+.knowledge-timeline time,
+.knowledge-sources li::marker {
   color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-.knowledge-backlinks > li {
-  display: flex;
-  align-items: baseline;
-  gap: var(--spacing-2);
-  min-width: 0;
-}
-.knowledge-record-id {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm, 0.8125rem);
-  white-space: nowrap;
 }
 
-/* On its own an entity is the page: the page header steps aside with the
-   list, and the entity's title line carries the clock. */
-@container workspace (max-width: 959px) {
-  .knowledge-view[data-entity-open="true"] .workspace-page-header {
-    display: none;
-  }
-}
-.knowledge-panel-header .workspace-clock {
-  flex: none;
-  margin-inline-start: auto;
+.knowledge-sources {
+  margin: 0;
+  padding-inline-start: var(--spacing-6);
 }
 
-/* An entity on its own is the page: no surface of its own, and on phones
-   it sits on the gutter like every list. */
-@container admin-split (max-width: 959px) {
-  .knowledge-view .knowledge-panel {
-    background: transparent;
-    border-radius: 0;
-  }
-  .knowledge-view .knowledge-panel > .admin-split-panel-header,
-  .knowledge-view .knowledge-panel > .admin-split-panel-body {
-    padding-inline: 0;
-    background: transparent;
-  }
-  .knowledge-view .knowledge-panel > .admin-split-panel-header {
-    padding-block-start: 0;
+.knowledge-sources li {
+  list-style: decimal;
+  padding: var(--spacing-1) var(--spacing-2);
+  border-radius: var(--radius-inner);
+}
+
+.knowledge-sources li:target {
+  background: var(--color-accent-muted);
+}
+
+.knowledge-part h2,
+.knowledge-sources li {
+  scroll-margin-block-start: var(--spacing-4);
+}
+
+.knowledge-article-layout a {
+  color: var(--color-text-accent, var(--color-accent));
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.knowledge-cite {
+  margin-inline-start: 0.25em;
+  line-height: 0;
+}
+
+@container workspace (min-width: 600px) {
+  .knowledge-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+@container workspace (min-width: 1200px) {
+  .knowledge-directory:not(:has(> :only-child)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container workspace (min-width: 900px) {
+  .knowledge-article-layout:has(.knowledge-contents) {
+    grid-template-columns: minmax(0, 68ch) minmax(10rem, 14rem);
+    grid-template-areas: "prose contents";
+    gap: var(--spacing-7);
+  }
+
+  .knowledge-contents {
+    position: sticky;
+    top: var(--spacing-4);
+    align-self: start;
+  }
+}
+
 @media (max-width: 640px) {
-  .knowledge-panel[data-split="false"] .knowledge-panel-action {
-    margin-inline-start: 0;
+  .knowledge-contents ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-1) var(--spacing-4);
   }
-  .knowledge-timeline > li {
+
+  .knowledge-contents a,
+  .knowledge-related a {
+    min-height: 44px;
+  }
+
+  .knowledge-timeline li {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 0;
-  }
-}
-
-@media (max-width: 640px) {
-  .knowledge-list .admin-data-table[data-responsive="fit"] .workspace-row-meta {
-    display: block !important;
-  }
-  .wiki-row-summary {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    white-space: normal;
   }
 }

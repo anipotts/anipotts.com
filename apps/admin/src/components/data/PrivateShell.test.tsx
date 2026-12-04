@@ -675,7 +675,7 @@ describe("Health and Knowledge", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("lists the wiki by kind and opens an entity whose facts open records", async () => {
+  it("browses the wiki by kind and opens an article with citations", async () => {
     const fetcher = network();
     vi.stubGlobal("fetch", fetcher);
     await render("/wiki", {
@@ -687,8 +687,8 @@ describe("Health and Knowledge", () => {
       },
     });
     expect(host.querySelector(".workspace-count")?.textContent).toBe("8 pages");
-    const table = () => host.querySelector('table[aria-label="Wiki pages"]')!;
-    expect(table().textContent).toContain("Robin Example");
+    const directory = () => host.querySelector(".knowledge-directory")!;
+    expect(directory().textContent).toContain("Robin Example");
     const more = host.querySelector<HTMLButtonElement>(
       '[aria-label="More types: All kinds"]',
     )!;
@@ -699,7 +699,7 @@ describe("Health and Knowledge", () => {
     await act(async () => places.click());
     await settle();
     expect(window.location.search).toBe("?kind=place");
-    expect(table().querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(directory().querySelectorAll(".knowledge-pages li")).toHaveLength(2);
     window.history.replaceState(null, "", "/wiki");
     await act(async () => window.dispatchEvent(new PopStateEvent("popstate")));
     await settle();
@@ -709,17 +709,20 @@ describe("Health and Knowledge", () => {
     await act(async () => robin.click());
     await settle();
     expect(window.location.pathname).toBe("/wiki/ent-robin-example");
-    const panel = host.querySelector('[aria-label="Robin Example details"]')!;
-    expect(panel.querySelector("h1")?.textContent).toBe("Robin Example");
-    const fact = panel.querySelector<HTMLAnchorElement>(
-      ".workspace-definitions a",
+    const panel = host.querySelector(
+      'article[aria-labelledby="wiki-article-title"]',
     )!;
-    expect(fact.getAttribute("href")).toMatch(
+    expect(panel.querySelector("h1")?.textContent).toBe("Robin Example");
+    const citation =
+      panel.querySelector<HTMLAnchorElement>(".knowledge-cite a")!;
+    const target = citation.getAttribute("href");
+    expect(target).toMatch(/^#wiki-source-\d+$/);
+    expect(clientNavigate(target!)).toBe(false);
+    expect(panel.querySelector(`${target} > a`)?.getAttribute("href")).toMatch(
       /^\/data\/records\/rec-[0-9a-f]{32}$/,
     );
     expect(panel.textContent).toContain("Timeline");
     expect(panel.textContent).toContain("Coffee at the corner cafe");
-    expect(fact.textContent).toBe("View source");
     expect(document.activeElement).toBe(panel);
     await act(async () =>
       panel.dispatchEvent(
@@ -727,7 +730,9 @@ describe("Health and Knowledge", () => {
       ),
     );
     expect(window.location.pathname).toBe("/wiki");
-    expect(document.activeElement).toBe(robin);
+    expect(document.activeElement).toBe(
+      host.querySelector(".knowledge-list input"),
+    );
 
     expect(fetcher).not.toHaveBeenCalled();
   });
