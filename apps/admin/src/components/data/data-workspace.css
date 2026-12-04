@@ -95,20 +95,19 @@
 }
 .data-records-list .data-records-toolbar > .workspace-filter-bar {
   flex: none;
-  width: min(100%, 34rem);
+  width: min(100%, calc(var(--spacing-12) * 11 + var(--spacing-4)));
+}
+.data-records-list .data-records-toolbar .workspace-filter-bar > .astryx-field {
+  flex: 1 1 auto;
 }
 .data-records-toolbar .data-chips > [role="group"] {
   flex: 0 1 auto;
 }
 .data-workspace[data-view="records"][data-record-open="false"] .data-records {
-  max-inline-size: 72rem;
+  max-inline-size: calc(var(--spacing-12) * 24);
 }
 .records-row-context {
-  display: flex;
   min-inline-size: 0;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--spacing-1) var(--spacing-2);
   color: var(--color-text-secondary);
 }
 .data-records-list

@@ -211,11 +211,21 @@ export function recordColumns({
             controls={controls}
             secondary={
               explorer ? (
-                <span className="records-row-context">
+                <HStack
+                  as="span"
+                  gap={2}
+                  vAlign="center"
+                  wrap="wrap"
+                  className="records-row-context"
+                >
                   {!hideSource && <RecordSource record={record} />}
                   <StateBadge domain="record" state={record.status} />
                   <TierMark tier={record.tier} />
-                  {record.tier === "intimate" && <span>Private content</span>}
+                  {record.tier === "intimate" && (
+                    <Text as="span" type="supporting" color="secondary">
+                      Private content
+                    </Text>
+                  )}
                   {record.tier !== "intimate" &&
                     record.excerpt &&
                     record.excerpt !== mark.name && (
@@ -223,7 +233,7 @@ export function recordColumns({
                         {record.excerpt}
                       </span>
                     )}
-                </span>
+                </HStack>
               ) : record.excerpt ? (
                 <span className="data-record-excerpt">{record.excerpt}</span>
               ) : undefined
@@ -339,9 +349,22 @@ export function RecordsToolbar({
   };
   const source = useNamedSource(route.source);
   const sources = useContext(SourceNamesContext);
-  const sourceOptions = [...sources.entries()].sort(([, a], [, b]) =>
-    a.name.localeCompare(b.name),
-  );
+  const registeredSources = [...sources.entries()];
+  const sourceOptions = registeredSources
+    .map(([id, entry]) => {
+      const sameName = registeredSources.filter(
+        ([otherId, other]) => otherId !== id && other.name === entry.name,
+      );
+      const label =
+        sameName.length === 0
+          ? entry.name
+          : entry.device &&
+              sameName.every(([, other]) => other.device !== entry.device)
+            ? `${entry.name} on ${deviceName(entry.device)}`
+            : `${entry.name} (${id})`;
+      return { id, label };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label));
   return (
     <div className="data-toolbar data-records-toolbar">
       <FilterBar
@@ -382,7 +405,12 @@ export function RecordsToolbar({
           <div inert={disabled || undefined}>
             <FilterMenu
               label="Source"
-              value={source?.name ?? "All"}
+              value={
+                sourceOptions.find((option) => option.id === route.source)
+                  ?.label ??
+                source?.name ??
+                "All"
+              }
               icon={FunnelSimpleIcon}
               showLabel
               isActive={Boolean(source)}
@@ -393,12 +421,8 @@ export function RecordsToolbar({
                 onChange={(value) => filter({ source: value || null })}
               >
                 <DropdownMenuRadioItem value="" label="All sources" />
-                {sourceOptions.map(([id, option]) => (
-                  <DropdownMenuRadioItem
-                    key={id}
-                    value={id}
-                    label={option.name}
-                  />
+                {sourceOptions.map(({ id, label }) => (
+                  <DropdownMenuRadioItem key={id} value={id} label={label} />
                 ))}
               </DropdownMenuRadioGroup>
             </FilterMenu>
@@ -761,7 +785,6 @@ export function RecordsExplorer({
     hideSource: Boolean(source),
     beside,
     explorer: true,
-    tiersOnly: recordTiersOnly(list?.items ?? []),
   });
   const continueSearch = () => {
     if (busy) return;
