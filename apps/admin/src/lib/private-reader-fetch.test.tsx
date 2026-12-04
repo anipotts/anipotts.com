@@ -1087,6 +1087,31 @@ describe("private Data workspace", () => {
     ]);
   });
 
+  it("resets a draft query before its debounce fires", async () => {
+    const { fetcher, calls } = network();
+    await openWorkspace(
+      makeSession(fetcher),
+      fetcher,
+      "/data/records?kind=note",
+    );
+    await act(async () => {
+      const input = container.querySelector("input")!;
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(input, "pending search");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click("Reset filters");
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 250)));
+    expect(container.querySelector("input")?.value).toBe("");
+    expect(document.activeElement).toBe(container.querySelector("input"));
+    expect(window.location.search).toBe("");
+    expect(
+      calls.some((call) => call.url.searchParams.get("q") === "pending search"),
+    ).toBe(false);
+  });
+
   it("clears a search from the field and reads the full list at once", async () => {
     const { fetcher, calls } = network();
     await openWorkspace(makeSession(fetcher), fetcher);

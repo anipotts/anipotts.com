@@ -662,6 +662,8 @@ export type Column<T> = {
   /** Omit a repeated visual label for a self-describing badge or timestamp.
    * Semantic table headers remain available to assistive technology. */
   compactLabel?: boolean;
+  /** Show a lead-cell element marked with this column's key when the column yields. */
+  inlineFallback?: boolean;
   render: (row: T) => ReactNode;
 };
 

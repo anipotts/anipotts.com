@@ -281,7 +281,10 @@ export function tableFitRules<T>(
             : flexible.some((item) => item.index === index)
               ? `calc(${size(column, index)}px + ${extra} * ${column.share! / normalization})`
               : `min(${size(column, index)}px, max(0px, 100cqw - ${selectionWidth + 80}px))`;
-        return `${at} [data-column="${column.key}"] { display: ${visible ? "table-cell" : "none"} !important; width: ${width} !important; min-width: 0 !important; max-width: none !important; }`;
+        const fallback = column.inlineFallback
+          ? ` ${at} [data-column-fallback="${column.key}"] { display: ${visible ? "none" : "inline-flex"} !important; }`
+          : "";
+        return `${at} [data-column="${column.key}"] { display: ${visible ? "table-cell" : "none"} !important; width: ${width} !important; min-width: 0 !important; max-width: none !important; }${fallback}`;
       })
       .join("\n");
   };

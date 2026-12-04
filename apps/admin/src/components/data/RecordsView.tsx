@@ -113,7 +113,13 @@ function RecordState({ record }: { record: DataRecord }) {
  * (lib/data-record.ts occurredText), or, for a record System holds no
  * occurred date for, its observed time, muted and labelled as observed.
  */
-function OccurredTime({ record }: { record: DataRecord }) {
+function OccurredTime({
+  record,
+  fallback = false,
+}: {
+  record: DataRecord;
+  fallback?: boolean;
+}) {
   const occurred = Boolean(
     occurredText(record.occurredAt, record.datePrecision, Date.now()),
   );
@@ -127,7 +133,11 @@ function OccurredTime({ record }: { record: DataRecord }) {
   );
   if (!text)
     return (
-      <Text color="secondary" className="workspace-time">
+      <Text
+        color="secondary"
+        className="workspace-time"
+        data-column-fallback={fallback ? "occurred" : undefined}
+      >
         Not recorded
       </Text>
     );
@@ -137,6 +147,7 @@ function OccurredTime({ record }: { record: DataRecord }) {
   return (
     <time
       className="workspace-time"
+      data-column-fallback={fallback ? "occurred" : undefined}
       data-observed={occurred ? undefined : ""}
       dateTime={value ?? undefined}
       title={full}
@@ -219,6 +230,7 @@ export function recordColumns({
                   className="records-row-context"
                 >
                   {!hideSource && <RecordSource record={record} />}
+                  <OccurredTime record={record} fallback />
                   <StateBadge domain="record" state={record.status} />
                   <TierMark tier={record.tier} />
                   {record.tier === "intimate" && (
@@ -297,6 +309,7 @@ export function recordColumns({
     priority: 1,
     header: "Occurred",
     width: CELL_WIDTHS.time,
+    inlineFallback: explorer,
     render: (record) => <OccurredTime record={record} />,
   });
   return columns;
@@ -332,6 +345,7 @@ export function RecordsToolbar({
   busy = false,
   disabled = false,
   onReset,
+  searchKey = 0,
 }: {
   route: RecordsRoute;
   navigate: DataNavigate;
@@ -341,6 +355,7 @@ export function RecordsToolbar({
   busy?: boolean;
   disabled?: boolean;
   onReset?: () => void;
+  searchKey?: number;
 }) {
   const filter = (next: { kind?: DataKind; source?: string | null }) => {
     const value = {
@@ -373,6 +388,7 @@ export function RecordsToolbar({
   return (
     <VStack className="data-records-toolbar" gap={3}>
       <FilterBar
+        key={searchKey}
         search={{
           label: "Search records",
           value: query,
@@ -488,6 +504,7 @@ export function RecordsExplorer({
   const { id, kind, source } = route;
   const detailId = useId();
   const [search, setSearch] = useState({ q: "", n: 0 });
+  const [searchKey, setSearchKey] = useState(0);
   const key = `${kind}|${source}|${search.n}`;
   const [resultList, setList] = useState<List | null>(null);
   const list =
@@ -775,10 +792,14 @@ export function RecordsExplorer({
     navigate(dataRecordHref(item.id, filter), { replace });
   };
   const reset = () => {
+    setSearchKey((key) => key + 1);
     setSearch(({ n }) => ({ q: "", n: n + 1 }));
     if (kind !== "all" || source)
       navigate(dataRecordsHref(), { replace: true });
   };
+  useEffect(() => {
+    if (searchKey) listRef.current?.querySelector("input")?.focus();
+  }, [searchKey]);
   const filtered = Boolean(search.q || kind !== "all" || source);
 
   const beside = split && id !== null;
@@ -807,6 +828,7 @@ export function RecordsExplorer({
             <RecordsToolbar
               route={route}
               navigate={navigate}
+              searchKey={searchKey}
               query={search.q}
               onSearch={(q) => setSearch(({ n }) => ({ q, n: n + 1 }))}
               onClear={() => setSearch(({ n }) => ({ q: "", n: n + 1 }))}
