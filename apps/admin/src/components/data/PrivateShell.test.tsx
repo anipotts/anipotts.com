@@ -124,12 +124,12 @@ describe("the overview and Data shell", () => {
     expect(route("/data/sources?view=health")).toEqual({ view: "sources" });
     // Every Data view reads in the browser, so each is drawn in place.
     expect(route("/data/health")).toEqual({ view: "health" });
-    expect(route("/data/knowledge?kind=place")).toEqual({
+    expect(route("/wiki?kind=place")).toEqual({
       view: "knowledge",
       id: null,
       kind: "place",
     });
-    expect(route("/data/knowledge/ent-robin")).toEqual({
+    expect(route("/wiki/ent-robin")).toEqual({
       view: "knowledge",
       id: "ent-robin",
       kind: null,
@@ -476,7 +476,7 @@ describe("Health and Knowledge", () => {
   it.each([
     ["/data/records", "sample"],
     ["/data/health", "sample"],
-    ["/data/knowledge", "sample"],
+    ["/wiki", "sample"],
     ["/data/sources", "replay"],
   ] as const)("marks %s as %s for its own payload", async (path, expected) => {
     await render(path, {
@@ -609,7 +609,7 @@ describe("Health and Knowledge", () => {
   it("hands the overview and Data pages the same reader switches", () => {
     for (const page of [
       "../../pages/index.astro",
-      "../../pages/data/[...path].astro",
+      "../../layouts/PrivateDataLayout.astro",
     ])
       expect(
         readFileSync(new URL(page, import.meta.url), "utf8"),
@@ -663,9 +663,9 @@ describe("Health and Knowledge", () => {
   it("A-1: keeps Knowledge to one notice and no request while its flag is off", async () => {
     const fetcher = network();
     vi.stubGlobal("fetch", fetcher);
-    await render("/data/knowledge");
-    expect(host.querySelector("h1")?.textContent).toBe("Knowledge");
-    expect(host.textContent).toContain("Knowledge is unavailable");
+    await render("/wiki");
+    expect(host.querySelector("h1")?.textContent).toBe("Wiki");
+    expect(host.textContent).toContain("Wiki is unavailable");
     // No count beside the title: nothing was measured.
     expect(host.querySelector(".workspace-page-header .workspace-count")).toBe(
       null,
@@ -678,7 +678,7 @@ describe("Health and Knowledge", () => {
   it("lists the wiki by kind and opens an entity whose facts open records", async () => {
     const fetcher = network();
     vi.stubGlobal("fetch", fetcher);
-    await render("/data/knowledge", {
+    await render("/wiki", {
       dataFixture: {
         status: {},
         records: [],
@@ -686,10 +686,8 @@ describe("Health and Knowledge", () => {
         knowledge: dataFixture.knowledge,
       },
     });
-    expect(host.querySelector(".workspace-count")?.textContent).toBe(
-      "8 entities",
-    );
-    const table = () => host.querySelector('table[aria-label="Entities"]')!;
+    expect(host.querySelector(".workspace-count")?.textContent).toBe("8 pages");
+    const table = () => host.querySelector('table[aria-label="Wiki pages"]')!;
     expect(table().textContent).toContain("Robin Example");
     const more = host.querySelector<HTMLButtonElement>(
       '[aria-label="More types: All kinds"]',
@@ -702,15 +700,15 @@ describe("Health and Knowledge", () => {
     await settle();
     expect(window.location.search).toBe("?kind=place");
     expect(table().querySelectorAll("tbody tr")).toHaveLength(2);
-    window.history.replaceState(null, "", "/data/knowledge");
+    window.history.replaceState(null, "", "/wiki");
     await act(async () => window.dispatchEvent(new PopStateEvent("popstate")));
     await settle();
     const robin = host.querySelector<HTMLAnchorElement>(
-      'a[href="/data/knowledge/ent-robin-example"]',
+      'a[href="/wiki/ent-robin-example"]',
     )!;
     await act(async () => robin.click());
     await settle();
-    expect(window.location.pathname).toBe("/data/knowledge/ent-robin-example");
+    expect(window.location.pathname).toBe("/wiki/ent-robin-example");
     const panel = host.querySelector('[aria-label="Robin Example details"]')!;
     expect(panel.querySelector("h1")?.textContent).toBe("Robin Example");
     const fact = panel.querySelector<HTMLAnchorElement>(
@@ -721,6 +719,16 @@ describe("Health and Knowledge", () => {
     );
     expect(panel.textContent).toContain("Timeline");
     expect(panel.textContent).toContain("Coffee at the corner cafe");
+    expect(fact.textContent).toBe("View source");
+    expect(document.activeElement).toBe(panel);
+    await act(async () =>
+      panel.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      ),
+    );
+    expect(window.location.pathname).toBe("/wiki");
+    expect(document.activeElement).toBe(robin);
+
     expect(fetcher).not.toHaveBeenCalled();
   });
 });

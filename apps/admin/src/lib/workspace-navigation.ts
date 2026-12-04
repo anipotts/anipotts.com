@@ -1,4 +1,10 @@
-import { dataKind, dataRecordsHref } from "./data-routes";
+import {
+  dataKind,
+  dataRecordsHref,
+  entityKind,
+  knowledgeHref,
+  WIKI_PATH,
+} from "./data-routes";
 import { safeReturnPath } from "./editorial-return-path";
 
 export const workspaces = {
@@ -19,8 +25,13 @@ export function workspaceReturnPath(
   if (!url) return fallback;
   const path = url.pathname;
   if (workspace === "data") {
-    if (!/^\/data\/(?:records|sources|health|knowledge)$/.test(path))
-      return fallback;
+    if (
+      path === WIKI_PATH ||
+      path.startsWith(`${WIKI_PATH}/`) ||
+      path === "/data/knowledge"
+    )
+      return knowledgeHref(entityKind(url.searchParams.get("kind")));
+    if (!/^\/data\/(?:records|sources|health)$/.test(path)) return fallback;
     // The kind filter is a view, not a record identity.
     return path === "/data/records"
       ? dataRecordsHref(dataKind(url.searchParams.get("kind")))

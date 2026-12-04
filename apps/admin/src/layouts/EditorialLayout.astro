@@ -50,7 +50,8 @@ const inventory =
 const appProps = {
   searchEntries: inventory.searchEntries,
   ...pageProps,
-  knowledgeEnabled: privateShellFlags(runtimeEnv()).knowledgeEnabled,
+  knowledgeEnabled:
+    import.meta.env.DEV || privateShellFlags(runtimeEnv()).knowledgeEnabled,
   inventoryStatus: inventory.status,
   homepageWritingOptions:
     pageProps.editHome ||

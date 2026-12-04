@@ -200,6 +200,7 @@ describe("sidebar selection and search", () => {
     expect(hrefs).toEqual([
       "/",
       "/career",
+      "/wiki",
       "/content/pages",
       "/content/writing",
       "/content/projects",
@@ -207,7 +208,6 @@ describe("sidebar selection and search", () => {
       "/data/records",
       "/data/sources",
       "/data/health",
-      "/data/knowledge",
       "/observability/status",
       "/observability/activity",
       "/observability/alerts",

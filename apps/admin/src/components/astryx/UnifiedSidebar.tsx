@@ -63,6 +63,13 @@ const careerDestination: Destination = {
   icon: BriefcaseIcon,
 };
 
+export const wikiDestination: Destination = {
+  id: "wiki",
+  label: "Wiki",
+  href: "/wiki",
+  icon: BrainIcon,
+};
+
 export const sidebarGroups: ReadonlyArray<{
   id: SidebarGroupId;
   label: string;
@@ -120,12 +127,6 @@ export const sidebarGroups: ReadonlyArray<{
         href: "/data/health",
         icon: HeartbeatIcon,
       },
-      {
-        id: "knowledge",
-        label: "Knowledge",
-        href: "/data/knowledge",
-        icon: BrainIcon,
-      },
     ],
   },
   {
@@ -159,6 +160,7 @@ export const sidebarGroups: ReadonlyArray<{
 export const sidebarSearchEntries: AdminSearchResult[] = [
   { ...overviewDestination, group: "Admin" },
   { ...careerDestination, group: "Admin" },
+  { ...wikiDestination, group: "Admin" },
   ...sidebarGroups.flatMap((group) =>
     group.items.map((item) => ({ ...item, group: group.label })),
   ),
@@ -181,6 +183,11 @@ export function selectedSidebarItem(route: string): string | undefined {
   const path = route.split("?")[0] ?? "";
   if (path === "/") return overviewDestination.id;
   if (path === careerDestination.href) return careerDestination.id;
+  if (
+    path === wikiDestination.href ||
+    path.startsWith(`${wikiDestination.href}/`)
+  )
+    return wikiDestination.id;
   for (const group of sidebarGroups.slice(1))
     for (const item of group.items)
       if (path === item.href || path.startsWith(`${item.href}/`))
@@ -373,13 +380,19 @@ export function UnifiedNavigation({
         data-sidebar-focus="item"
         data-sidebar-id={careerDestination.id}
       />
+      {knowledgeEnabled && (
+        <SideNavItem
+          label={wikiDestination.label}
+          href={wikiDestination.href}
+          isSelected={selected === wikiDestination.id}
+          icon={<BrainIcon size={18} aria-hidden="true" />}
+          data-sidebar-focus="item"
+          data-sidebar-id={wikiDestination.id}
+        />
+      )}
       {sidebarGroups.map((group) => {
         const items = group.items
-          .filter(
-            (item) =>
-              item.id !== "newsletter" &&
-              (item.id !== "knowledge" || knowledgeEnabled),
-          )
+          .filter((item) => item.id !== "newsletter")
           .map(({ id, label, href, icon: ItemIcon }) => {
             const count =
               group.id === "content" ? groupCounts?.[id] : undefined;

@@ -55,7 +55,7 @@ export const ALL_GROUPS_OPEN: SidebarGroupsCollapsed = {
  * forced open and the accent is the editorial theme's own. */
 export function workspaceForPath(pathname: string): SidebarGroupId | null {
   if (/^\/(?:content|newsletter)(?:\/|$)/.test(pathname)) return "content";
-  if (/^\/data(?:\/|$)/.test(pathname)) return "data";
+  if (/^\/(?:data|wiki)(?:\/|$)/.test(pathname)) return "data";
   if (/^\/observability(?:\/|$)/.test(pathname)) return "observability";
   return null;
 }
