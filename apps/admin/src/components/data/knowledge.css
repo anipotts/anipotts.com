@@ -29,6 +29,10 @@
   margin-block-start: var(--spacing-4);
 }
 
+.knowledge-pages > li {
+  position: relative;
+}
+
 .knowledge-group[aria-label="Pages"] .knowledge-pages {
   margin-block-start: 0;
 }
