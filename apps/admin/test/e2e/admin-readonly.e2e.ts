@@ -55,9 +55,24 @@ test("project library shows a real no-match state", async ({
       { timeout: 20_000 },
     )
     .toBe(true);
-  await screen
-    .getByRole("searchbox", { name: "Search projects" })
-    .fill("no-such-project-7f4e9a");
+  // React can finish hydrating after Astro clears the island marker, which
+  // resets text typed before it. Type again only when the text was lost.
+  const query = "no-such-project-7f4e9a";
+  const search = screen.getByRole("searchbox", { name: "Search projects" });
+  await expect
+    .poll(
+      async () => {
+        const page = await browser.evaluate(() => ({
+          text: document.querySelector<HTMLInputElement>('input[type="search"]')
+            ?.value,
+          applied: new URLSearchParams(window.location.search).get("q"),
+        }));
+        if (page.text !== query) await search.fill(query);
+        return page.applied;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(query);
 
   await expect(
     screen.getByRole("heading", { name: "No matching records" }),
@@ -93,7 +108,10 @@ test("operations and data distinguish synthetic samples from disconnected reader
   await app.open("/data/records?fixture=synthetic");
   await expect(screen.getByText("Sample data", { exact: true })).toBeVisible();
   await expect(
-    screen.getByText("Sample person: Robin Example", { exact: true }),
+    screen.getByRole("link", {
+      name: "Sample person: Robin Example",
+      exact: true,
+    }),
   ).toBeVisible();
 
   await app.open("/data/records?fixture=none");

@@ -139,6 +139,9 @@ export type EditorialAppProps = {
   newWriting?: boolean;
   newProject?: boolean;
   recoveryScope?: string;
+  /** The document was opened with `?legacyRecovery=1`. The server reads it, so
+   * the first client render matches and later URL changes cannot flip it. */
+  legacyRecovery?: boolean;
   editHome?: boolean;
   editorRecord?: import("@anipotts/content/editorial/record").EditorialRecord;
   /** The slotted page content supplies its own primary heading. */
@@ -209,6 +212,7 @@ export function EditorialApp({
   newWriting,
   newProject,
   recoveryScope,
+  legacyRecovery = false,
   inventoryError,
   inventoryStatus,
   homepageWritingOptions,
@@ -344,6 +348,8 @@ export function EditorialApp({
     [newWriting, newProject, created],
   );
   const openRecord = editorRecord ?? created ?? undefined;
+  // A draft created in this document is new writing, never a rescued record.
+  const rescueRecord = legacyRecovery && !created;
   const recordKind =
     openRecord?.kind ??
     (newProject
@@ -445,22 +451,9 @@ export function EditorialApp({
               />
             )}
             {(newWriting || newProject) && !created && (
-              <RecoveryUnlock
-                scope={recoveryScope}
-                enabled={
-                  typeof window !== "undefined" &&
-                  new URLSearchParams(window.location.search).get(
-                    "legacyRecovery",
-                  ) === "1"
-                }
-              >
+              <RecoveryUnlock scope={recoveryScope} enabled={legacyRecovery}>
                 <NewWriting
-                  legacyRecovery={
-                    typeof window !== "undefined" &&
-                    new URLSearchParams(window.location.search).get(
-                      "legacyRecovery",
-                    ) === "1"
-                  }
+                  legacyRecovery={legacyRecovery}
                   recoveryScope={recoveryScope}
                   recordKind={newProject ? "work" : "writing"}
                   back={back}
@@ -488,15 +481,7 @@ export function EditorialApp({
               />
             )}
             {(editHome || openRecord) && (
-              <RecoveryUnlock
-                scope={recoveryScope}
-                enabled={
-                  typeof window !== "undefined" &&
-                  new URLSearchParams(window.location.search).get(
-                    "legacyRecovery",
-                  ) === "1"
-                }
-              >
+              <RecoveryUnlock scope={recoveryScope} enabled={rescueRecord}>
                 <EditorLoadingBoundary
                   key={`${openRecord?.kind ?? "page"}:${openRecord?.id ?? "home"}`}
                 >
@@ -517,12 +502,7 @@ export function EditorialApp({
                       onReady={() => {
                         editorReady.current = true;
                       }}
-                      legacyRecovery={
-                        typeof window !== "undefined" &&
-                        new URLSearchParams(window.location.search).get(
-                          "legacyRecovery",
-                        ) === "1"
-                      }
+                      legacyRecovery={rescueRecord}
                       pageTitle={
                         openRecord?.kind === "writing" ||
                         openRecord?.kind === "work"

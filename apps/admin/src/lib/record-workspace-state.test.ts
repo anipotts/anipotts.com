@@ -76,6 +76,12 @@ describe("record workspace URLs", () => {
       ).toBe("/content/pages");
     }
   });
+  it("keeps only the exact recovery opt-in so a reload still asks for the key", () => {
+    const url = (query: string) =>
+      recordWorkspaceUrl(path, query, { view: "edit", panel: null });
+    expect(url("?legacyRecovery=1")).toBe(`${path}?legacyRecovery=1`);
+    expect(url("?legacyRecovery=evil")).toBe(path);
+  });
   it("round-trips stored Back/Forward entries without mutation or dropping library context", () => {
     const transitions: RecordWorkspaceState[] = [
       { view: "edit", panel: null },
