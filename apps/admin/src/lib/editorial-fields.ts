@@ -8,7 +8,10 @@ import {
 export type EditorialField = {
   label: string;
   defaultValue?: string;
+  /** Starts a titled section with this field. */
   group?: string;
+  /** One short line of text, which can share a row with the next one. */
+  short?: boolean;
   path: string[];
   rich?: boolean;
   /** Explicit per-field markdown marker for source-preserving rich edits. */
@@ -83,7 +86,11 @@ export function editorialFields(
   }
   if (record.id === "home")
     return [
-      { label: "Heading", path: ["sections", "intro", "heading"] },
+      {
+        label: "Heading",
+        path: ["sections", "intro", "heading"],
+        group: "Introduction",
+      },
       {
         label: "Subheading",
         path: ["sections", "intro", "subheading"],
@@ -97,15 +104,22 @@ export function editorialFields(
         formatPath: ["sections", "intro", "subheading_compact_format"],
         rich: true,
       },
-      { label: "Work section label", path: ["sections", "past_work", "label"] },
+      {
+        label: "Work section label",
+        path: ["sections", "past_work", "label"],
+        group: "Section labels",
+        short: true,
+      },
       {
         label: "Writing section label",
         path: ["sections", "latest_thoughts", "label"],
+        short: true,
       },
       ...navItems.map((item, index) => ({
         label: `${item.name[0]!.toUpperCase()}${item.name.slice(1)} navigation label`,
         path: ["site_settings", "navigation", item.name],
         defaultValue: item.name,
+        short: true,
         ...(index === 0 ? { group: "Shared navigation" } : {}),
       })),
       {
@@ -119,22 +133,26 @@ export function editorialFields(
           label: `${link.title} label`,
           path: ["site_settings", "footer", "profiles", key, "label"],
           defaultValue: link.label,
+          short: true,
         },
         {
           label: `${link.title} URL`,
           path: ["site_settings", "footer", "profiles", key, "href"],
           defaultValue: link.href,
+          short: true,
         },
       ]),
       {
         label: "RSS label",
         path: ["site_settings", "footer", "rss_label"],
         defaultValue: siteLinks.rss.label,
+        short: true,
       },
       {
         label: "Admin link label",
         path: ["site_settings", "footer", "admin_label"],
         defaultValue: siteLinks.admin.label,
+        short: true,
       },
       {
         label: "Homepage search title",

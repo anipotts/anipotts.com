@@ -36,6 +36,7 @@ import {
   type ReviewedDraft,
 } from "../../lib/reviewed-draft";
 import { DocumentTitle } from "./DocumentTitle";
+import { EditorOutline } from "./EditorOutline";
 import {
   encryptedDraftRecovery,
   recoveryKey,
@@ -2228,6 +2229,7 @@ function HomeEditorImpl({
     />
   );
   const showFields = tab === "edit" || tab === "publish";
+  const isHome = record.kind === "page" && record.id === "home";
   return (
     <VStack
       gap={3}
@@ -2700,6 +2702,7 @@ function HomeEditorImpl({
           {(showFields || record.kind === "writing") && (
             <VStack
               gap={0}
+              className={isHome ? "editor-outlined" : undefined}
               hidden={!showFields}
               style={!showFields ? { display: "none" } : undefined}
               onFocusCapture={(event) => {
@@ -2708,39 +2711,33 @@ function HomeEditorImpl({
                   lastEditingFocus.current = target;
               }}
             >
-              {record.kind === "page" && record.id === "home" && (
-                <nav
-                  aria-label="Homepage sections"
-                  className="editor-home-jumps"
-                >
-                  {fields
-                    .filter(
-                      (field, index) =>
-                        index === 0 ||
-                        field.group ||
-                        fieldKey(field) === "sections.past_work.label",
-                    )
-                    .map((field) => {
-                      const key = fieldKey(field);
-                      const label =
-                        field.group ??
-                        (key === "sections.past_work.label"
-                          ? "Section labels"
-                          : "Introduction");
-                      return (
-                        <a key={key} href={`#home-field-${key}`}>
-                          {label}
-                        </a>
-                      );
-                    })}
-                  <a href="#home-featured-writing">Featured writing</a>
-                </nav>
+              {isHome && (
+                <EditorOutline
+                  label="Homepage sections"
+                  items={[
+                    ...fields.flatMap((field) =>
+                      field.group
+                        ? [
+                            {
+                              id: `home-field-${fieldKey(field)}`,
+                              label: field.group,
+                            },
+                          ]
+                        : [],
+                    ),
+                    { id: "home-featured-writing", label: "Featured writing" },
+                  ]}
+                />
               )}
-              <FormLayout>
+              <FormLayout className="editor-fields">
                 {fields.map((field, index) => (
                   <VStack
                     gap={2}
                     key={fieldKey(field)}
+                    // The homepage's one-line labels pair up; a section starts
+                    // its own row (styles/editor.css).
+                    data-section-start={field.group ? "" : undefined}
+                    data-short={field.short ? "" : undefined}
                     id={
                       record.kind === "page" && record.id === "home"
                         ? `home-field-${fieldKey(field)}`
@@ -2763,21 +2760,15 @@ function HomeEditorImpl({
                       else fieldElements.current.delete(fieldKey(field));
                     }}
                   >
-                    {record.kind === "page" &&
-                      record.id === "home" &&
-                      (index === 0 ||
-                        fieldKey(field) === "sections.past_work.label") && (
-                        <Text weight="semibold">
-                          {index === 0 ? "Introduction" : "Section labels"}
-                        </Text>
-                      )}
                     {field.group && (
-                      <Text weight="semibold">
+                      <Heading level={2} className="editor-sections-title">
                         {field.group}
-                        {field.group.startsWith("Shared ")
-                          ? " (site-wide)"
-                          : ""}
-                      </Text>
+                        {field.group.startsWith("Shared ") && (
+                          <span className="workspace-count">
+                            used on every page
+                          </span>
+                        )}
+                      </Heading>
                     )}
                     {record.kind === "work" && parseable && (
                       <ProjectFieldControls
