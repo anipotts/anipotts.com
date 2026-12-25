@@ -791,7 +791,7 @@ or browser and does not push or update the PR.
 still always rejects; migration `0003` is unapplied. No production capture route,
 artifact provider, operational key custody, external copy or restore drill is
 established. The local browser key-file acceptance does not grant operational
-backup custody. The [offline recovery contract](design/admin-workspace/offline-recovery-contract.md)
+backup custody. The [offline recovery contract](https://github.com/anipotts/anipotts.com/blob/e26528c4/docs/design/admin-workspace/offline-recovery-contract.md)
 retains the qualified v3 evidence and those release gates. #542 remains a
 separate tooling draft undergoing refreshed owner qualification; it selects no
 runtime targets. No approval for #541 is inferred from the approved #539 release.
@@ -836,7 +836,7 @@ Operational recovery admission still always rejects. Migration 0003 is unapplied
 no production capture route, artifact provider, key custody, external copy or
 restore drill is established. Browser recovery's accepted local key file does
 not authorize operational backup custody. The full source/native evidence and
-remaining gates are in the [offline recovery contract](design/admin-workspace/offline-recovery-contract.md).
+remaining gates are in the [offline recovery contract](https://github.com/anipotts/anipotts.com/blob/e26528c4/docs/design/admin-workspace/offline-recovery-contract.md).
 Keep #540, #541 and #542 draft until their respective gates are met.
 
 ## October 19 archive and lock-mapping repair (historical checkpoint)
@@ -1397,7 +1397,7 @@ Ani accepted local key-file custody and manual unlock for browser recovery.
 Its separate `codex/browser-recovery-encryption` foundation has 19 native Web
 Crypto tests; storage/UI migration and browser qualification remain separate.
 Current production browser recovery remains plaintext. The
-[private Images proposal](editorial-media-processing.md) preserves upload and
+[private Images proposal](https://github.com/anipotts/anipotts.com/blob/e26528c4/docs/editorial-media-processing.md) preserves upload and
 publication limits and does not configure a provider or activate decoding.
 
 Per-article social imagery is superseded by the approved canonical brand card,
@@ -1699,7 +1699,7 @@ receipts and suspended pending intents. Caller-key AES-GCM envelopes reject
 tampering.27 tests, two meaningful reference/table mutations and independent
 review pass. A discovered dependency on518's layout helper was removed;
 standalone522 also passes without that helper or installed dependencies.
-See [the offline contract](design/admin-workspace/offline-recovery-contract.md).
+See [the offline contract](https://github.com/anipotts/anipotts.com/blob/e26528c4/docs/design/admin-workspace/offline-recovery-contract.md).
 This implements supplied-snapshot validation and synthetic restore, not live
 consistent capture, provider export/import, key custody or operational backups.
 Media decoding remains isolated under qualification; the current10MiB/16MP

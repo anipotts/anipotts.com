@@ -33,6 +33,25 @@ describe("private SQLite drafts", () => {
     expect((await reopened.get(record))?.source).toBe("unfinished: [");
     expect(await reopened.history(record)).toHaveLength(1);
   });
+  it("refuses writes while the store is fenced and keeps the saved draft", async () => {
+    const instance = store();
+    await instance.save(request());
+    const setPhase = (phase: string) =>
+      runInDurableObject(instance, (_object, state) => {
+        state.storage.sql.exec(
+          "UPDATE editorial_recovery_control SET phase = ? WHERE singleton = 1",
+          phase,
+        );
+      });
+    const next = { ...request("edited"), expectedRevision: 1 };
+    await setPhase("blocked");
+    await runInDurableObject(instance, async (object: EditorialDraftStore) => {
+      await expect(object.save(next)).rejects.toThrow("recovery_write_fenced");
+    });
+    expect((await instance.get(record))?.revision).toBe(1);
+    await setPhase("open");
+    expect((await instance.save(next)).ok).toBe(true);
+  });
   it("reconciles repeated saves to one revision", async () => {
     const instance = store();
     const input = request();

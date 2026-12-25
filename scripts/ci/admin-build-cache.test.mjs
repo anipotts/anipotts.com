@@ -1,5 +1,5 @@
 /** Actual Turbo hash proof on disposable source, never an app build or a
- * mutation of a repository helper. Root-imported recovery changes must not
+ * mutation of a repository helper. Root-imported helper changes must not
  * restore an Admin bundle cached against older executable helper bytes. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -21,13 +21,7 @@ const require = createRequire(join(root, "package.json"));
 const turbo = join(dirname(require.resolve("turbo/package.json")), "bin/turbo");
 const actual = JSON.parse(readFileSync(join(root, "turbo.json"), "utf8"));
 const temporary = mkdtempSync(join(tmpdir(), "admin-build-cache-proof-"));
-const helpers = [
-  "editorial-recovery.mjs",
-  "editorial-recovery-capture.mjs",
-  "recovery-capture-v3.mjs",
-  "recovery-media-container.mjs",
-  "recovery-media-encryption.mjs",
-];
+const helpers = ["preview-public-assets.mjs"];
 const write = (path, value) => {
   const target = join(temporary, path);
   mkdirSync(dirname(target), { recursive: true });
@@ -133,7 +127,7 @@ try {
     "positive control: actual app source changes the build hash",
   );
   console.log(
-    `Admin build cache: actual Turbo dry-run hashes track all ${helpers.length} recovery helpers; app positive and unrelated-doc negative controls passed; no build executed`,
+    `Admin build cache: actual Turbo dry-run hashes track the root-imported admin helper; app positive and unrelated-doc negative controls passed; no build executed`,
   );
 } finally {
   rmSync(temporary, { recursive: true, force: true });
