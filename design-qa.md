@@ -6,11 +6,11 @@ scope: fixture-backed Inbox and Work prototype on the managed local preview
 
 ## reviewed
 
-| surface              | desktop                                                                                                                                                                                 | mobile                                                                                                                                                                            | status |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Inbox                | [inbox-desktop-1440x1024.png](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/qa/inbox-desktop-1440x1024.png) | [inbox-mobile-390x844.png](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/qa/inbox-mobile-390x844.png) | pass   |
-| Work                 | [work-desktop-1440x1024.png](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/qa/work-desktop-1440x1024.png)   | [work-mobile-390x844.png](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/qa/work-mobile-390x844.png)   | pass   |
-| Work compact desktop | [work-desktop-1040x939.png](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/qa/work-desktop-1040x939.png)     | n/a                                                                                                                                                                               | pass   |
+| surface              | desktop                                                             | mobile                                                           | status |
+| -------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- | ------ |
+| Inbox                | `docs/design/admin-operator-console/qa/inbox-desktop-1440x1024.png` | `docs/design/admin-operator-console/qa/inbox-mobile-390x844.png` | pass   |
+| Work                 | `docs/design/admin-operator-console/qa/work-desktop-1440x1024.png`  | `docs/design/admin-operator-console/qa/work-mobile-390x844.png`  | pass   |
+| Work compact desktop | `docs/design/admin-operator-console/qa/work-desktop-1040x939.png`   | n/a                                                              | pass   |
 
 ## verified
 
