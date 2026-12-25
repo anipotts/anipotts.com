@@ -38,7 +38,7 @@ editing a recorded file fails `verifyManifest` (`scripts/ci/migration-policy.mjs
 - `drizzle.config.ts` stays as a plain historical configuration without a CLI import. the unused drizzle-kit development dependency is removed; no script runs it. `drizzle/meta/_journal.json` stays and lists only 0001 and 0002. migrations are hand-written sql, and the manifest remains their deploy authority.
 - the manifest's 64 tables is the bootstrap's sqlite_master count, so it does not compare with the model.
 
-admin binds the database (`apps/admin/wrangler.toml:45-49`, the only config with `migrations_dir`) but reads nothing from it. www (`apps/www/wrangler.toml:40-43`), ingest, newsletter and weekly-email bind it too.
+admin binds the database (`apps/admin/wrangler.toml:45-49`, the only config with `migrations_dir`) but reads nothing from it. www (`apps/www/wrangler.toml:40-43`) and newsletter bind it too.
 
 `scripts/ci/d1-schema-docs.test.mjs` checks this file against the manifest, the migrations, schema.ts, deployed sql and the cited quarantine docs.
 
@@ -48,10 +48,10 @@ each schema.ts table has one class, taken in this order: live, quarantined, base
 
 | class        | count | meaning                                                                              |
 | ------------ | ----- | ------------------------------------------------------------------------------------ |
-| live         | 9     | deployed sql reads or writes it                                                      |
+| live         | 7     | deployed sql reads or writes it                                                      |
 | quarantined  | 11    | no deployed sql; a quarantine source marks it dead and holds drops                   |
-| baseline     | 9     | predates drizzle, with no `CREATE TABLE` in `drizzle/migrations` and no deployed sql |
-| unreferenced | 23    | a migration in this directory creates it; no deployed sql                            |
+| baseline     | 10    | predates drizzle, with no `CREATE TABLE` in `drizzle/migrations` and no deployed sql |
+| unreferenced | 24    | a migration in this directory creates it; no deployed sql                            |
 
 this classification proposes no drops. dropping any table is a destructive production change that waits for ani.
 
@@ -76,9 +76,9 @@ this classification proposes no drops. dropping any table is a destructive produ
 | `ops_snapshots`                | quarantined  | pre-drizzle | ledger A-21 (`docs/worker-inventory.md:204-208`)                                                                  |
 | `code_health`                  | quarantined  | pre-drizzle | ledger A-21 (`docs/worker-inventory.md:204-208`)                                                                  |
 | `daily_rollups`                | baseline     | pre-drizzle | none                                                                                                              |
-| `email_queue`                  | live         | pre-drizzle | `workers/weekly-email/src/index.ts:48`                                                                            |
+| `email_queue`                  | baseline     | pre-drizzle | none                                                                                                              |
 | `service_registry`             | unreferenced | 0001        | none                                                                                                              |
-| `brands_emails`                | live         | 0002        | `workers/ingest/src/index.ts:246`                                                                                 |
+| `brands_emails`                | unreferenced | 0002        | no deployed sql, but System's brand-deals-triage job reads it; keep                                               |
 | `rate_limits`                  | live         | pre-drizzle | `apps/www/src/lib/api.ts:85`                                                                                      |
 | `newsletter_subscribers`       | live         | 0005        | `apps/www/src/lib/newsletter.ts:174`, `workers/newsletter/src/index.ts:112`                                       |
 | `newsletter_preferences`       | unreferenced | 0005        | none                                                                                                              |

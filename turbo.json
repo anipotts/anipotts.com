@@ -47,12 +47,6 @@
       "outputs": ["dist/**"],
       "env": ["NODE_ENV", "PUBLIC_RELEASE_SHA", "PUBLIC_RELEASE_SCHEMA_VERSION"]
     },
-    "@anipotts/state#build": {
-      "dependsOn": ["^build"],
-      "inputs": ["src/**", "tsconfig.json", "package.json", "wrangler.toml"],
-      "outputs": [],
-      "env": ["NODE_ENV"]
-    },
     "dev": {
       "cache": false,
       "persistent": true

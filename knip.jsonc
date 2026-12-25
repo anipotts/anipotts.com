@@ -2,7 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/mini/commit-publisher.ts"],
       // The root holds CI and dev tooling only, so --production skips it.
       "project": ["**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}"],
       "ignoreDependencies": ["eslint"],
@@ -49,10 +48,6 @@
     "packages/lib": {
       // drizzle.config.ts reads the historical Drizzle model by path.
       "entry": ["src/db/schema.ts"],
-    },
-    "workers/state": {
-      "entry": ["src/test-harness.ts"],
-      "ignoreDependencies": ["cloudflare"],
     },
   },
 }
