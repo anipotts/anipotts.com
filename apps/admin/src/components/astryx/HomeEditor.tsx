@@ -80,7 +80,7 @@ import {
 import { Banner } from "./WritingControls";
 import { IconButton } from "./WritingControls";
 import { EditorActionBar } from "./EditorActionBar";
-import { DataTable, RelativeTime, StateNotice } from "../workspace/Workspace";
+import { HistoryList, RelativeTime, StateNotice } from "../workspace/Workspace";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { useToast } from "@astryxdesign/core/Toast";
@@ -3172,91 +3172,73 @@ function HomeEditorImpl({
                   <AdminSkeleton kind="history" />
                 )}
                 {snapshot.history.length > 0 && (
-                  <DataTable
-                    rows={snapshot.history}
-                    rowKey="revision"
-                    tableId={`editor-history:${record.kind}:${record.id}`}
+                  <HistoryList
                     label="Saved revisions"
-                    noun={["revision", "revisions"]}
-                    footer={false}
-                    interactive={false}
-                    columns={[
-                      {
-                        key: "revision",
-                        header: "Revision",
-                        render: (revision) => (
-                          <button
-                            type="button"
-                            className="editor-history-compare"
-                            aria-label={`Compare revision ${revision.revision}`}
-                            aria-expanded={
+                    items={snapshot.history.map((revision) => ({
+                      key: revision.revision,
+                      at: <RelativeTime value={revision.updatedAt} />,
+                      value: (
+                        <button
+                          type="button"
+                          className="editor-history-compare"
+                          aria-label={`Compare revision ${revision.revision}`}
+                          aria-expanded={comparedRevision === revision.revision}
+                          onClick={() =>
+                            setComparedRevision(
                               comparedRevision === revision.revision
+                                ? null
+                                : revision.revision,
+                            )
+                          }
+                        >
+                          Revision {revision.revision}
+                        </button>
+                      ),
+                      end: (
+                        <>
+                          <IconButton
+                            label={`Restore revision ${revision.revision}`}
+                            tooltip={`Restore revision ${revision.revision}`}
+                            variant="ghost"
+                            size="sm"
+                            icon={
+                              <ArrowCounterClockwiseIcon
+                                weight="regular"
+                                aria-hidden="true"
+                              />
+                            }
+                            isDisabled={discarded}
+                            onClick={() => {
+                              resetBuffers();
+                              editor.current!.edit(revision.source);
+                              setTab("edit");
+                              toast({
+                                body: `Revision ${revision.revision} restored as a draft.`,
+                                uniqueID: "draft-restore",
+                              });
+                            }}
+                          />
+                          <IconButton
+                            label={`Download revision ${revision.revision} as Markdown (plaintext)`}
+                            tooltip={`Download revision ${revision.revision} as Markdown (plaintext)`}
+                            variant="ghost"
+                            size="sm"
+                            icon={
+                              <DownloadSimpleIcon
+                                weight="regular"
+                                aria-hidden="true"
+                              />
                             }
                             onClick={() =>
-                              setComparedRevision(
-                                comparedRevision === revision.revision
-                                  ? null
-                                  : revision.revision,
+                              downloadSource(
+                                revision.source,
+                                `${record.id}-revision-${revision.revision}.md`,
                               )
                             }
-                          >
-                            <Text weight="semibold">r{revision.revision}</Text>
-                            <RelativeTime value={revision.updatedAt} />
-                          </button>
-                        ),
-                      },
-                      {
-                        key: "actions",
-                        header: "Actions",
-                        width: 104,
-                        render: (revision) => (
-                          <HStack gap={2} vAlign="center">
-                            <IconButton
-                              label={`Restore revision ${revision.revision}`}
-                              tooltip={`Restore revision ${revision.revision}`}
-                              variant="ghost"
-                              size="sm"
-                              icon={
-                                <ArrowCounterClockwiseIcon
-                                  weight="regular"
-                                  aria-hidden="true"
-                                />
-                              }
-                              isDisabled={discarded}
-                              onClick={() => {
-                                resetBuffers();
-                                editor.current!.edit(revision.source);
-                                setTab("edit");
-                                toast({
-                                  body: `Revision ${revision.revision} restored as a draft.`,
-                                  uniqueID: "draft-restore",
-                                });
-                              }}
-                            />
-                            <IconButton
-                              label={`Download revision ${revision.revision} as Markdown (plaintext)`}
-                              tooltip={`Download revision ${revision.revision} as Markdown (plaintext)`}
-                              variant="ghost"
-                              size="sm"
-                              icon={
-                                <DownloadSimpleIcon
-                                  weight="regular"
-                                  aria-hidden="true"
-                                />
-                              }
-                              onClick={() =>
-                                downloadSource(
-                                  revision.source,
-                                  `${record.id}-revision-${revision.revision}.md`,
-                                )
-                              }
-                            />
-                          </HStack>
-                        ),
-                      },
-                    ]}
-                    renderExpanded={(revision) =>
-                      comparedRevision === revision.revision ? (
+                          />
+                        </>
+                      ),
+                      expanded: comparedRevision === revision.revision && (
                         <ReviewChanges
                           label={`Revision ${revision.revision} against your draft`}
                           destination={`Revision ${revision.revision}`}
@@ -3270,8 +3252,8 @@ function HomeEditorImpl({
                             },
                           ]}
                         />
-                      ) : null
-                    }
+                      ),
+                    }))}
                   />
                 )}
                 {snapshot.nextBeforeRevision != null && (

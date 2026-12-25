@@ -331,10 +331,6 @@
     visibility: hidden;
   }
   :root[data-admin-sidebar="rail"]
-    .editorial-workspace-shell[data-sidebar-ready="false"] {
-    --admin-main-block-size: 100dvh;
-  }
-  :root[data-admin-sidebar="rail"]
     .editorial-workspace-shell[data-sidebar-ready="false"]
     #astryx-app-shell-main {
     height: 100%;

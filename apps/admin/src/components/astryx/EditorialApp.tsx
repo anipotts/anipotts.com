@@ -13,6 +13,7 @@ import {
 } from "../../lib/content-library-state";
 import { registerClientRoutes } from "../../lib/client-routes";
 import {
+  DefinitionList,
   InlineNotice,
   RelativeTime,
   WorkspacePage,
@@ -47,10 +48,6 @@ import { Card } from "@astryxdesign/core/Card";
 import { Collapsible, CollapsibleGroup } from "@astryxdesign/core/Collapsible";
 import { EditorActionBar } from "./EditorActionBar";
 import { Timestamp } from "@astryxdesign/core/Timestamp";
-import {
-  MetadataList,
-  MetadataListItem,
-} from "@astryxdesign/core/MetadataList";
 import { editorialFields } from "../../lib/editorial-fields";
 import { AdminSkeleton, EditorLoadingBoundary } from "./AdminFeedback";
 import type { AdminSearchResult } from "../../data/admin-search";
@@ -718,15 +715,17 @@ function Fields({ value }: { value: unknown }): ReactNode {
                 </VStack>
               </Collapsible>
             ) : (
-              <MetadataList key={key}>
-                <MetadataListItem
-                  label={key
-                    .replaceAll("_", " ")
-                    .replace(/^./, (letter) => letter.toUpperCase())}
-                >
-                  <Fields value={item} />
-                </MetadataListItem>
-              </MetadataList>
+              <DefinitionList
+                key={key}
+                items={[
+                  [
+                    key
+                      .replaceAll("_", " ")
+                      .replace(/^./, (letter) => letter.toUpperCase()),
+                    <Fields key="value" value={item} />,
+                  ],
+                ]}
+              />
             ),
           )}
       </CollapsibleGroup>

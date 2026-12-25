@@ -783,24 +783,19 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   min-width: 0;
 }
 
-/* A record's own surface, beside its list on wide screens. It takes focus
-   for assistive technology only, so it shows none. */
+/* Facts on a page rather than in a panel sit on the tables' own surface. */
 .workspace-detail {
   min-width: 0;
   padding: var(--spacing-5);
   background: var(--color-background-surface);
   border-radius: var(--radius-container);
 }
-.workspace-detail-body {
-  max-width: 68ch;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: var(--line-height-relaxed, 1.65);
-}
 
 /* Classification glyph. The name is its tooltip and accessible name. */
 .workspace-tier {
   display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
   flex: 0 0 auto;
   color: var(--color-text-secondary);
   vertical-align: middle;
@@ -971,21 +966,21 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   .workspace-skeleton-cell {
     display: none;
   }
-  .workspace-notice,
-  .workspace-detail {
+  .workspace-notice {
     background: transparent;
     border-radius: 0;
     padding-inline: 0;
   }
-  .workspace-detail {
-    padding-block: 0;
-  }
 }
 
 /* Label and value pairs: a fixed label column so every row's values start
-   on one line, stacking label over value in a narrow panel or on a phone. */
+   on one line on every screen, stacking only where two columns cannot fit. */
+:root {
+  --workspace-fact-label: 7rem;
+}
 .workspace-definitions {
   container: workspace-definitions / inline-size;
+  font-size: var(--text-body-size);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
@@ -994,8 +989,8 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
 }
 .workspace-definition {
   display: grid;
-  grid-template-columns: var(--workspace-definition-label, 9rem) minmax(0, 1fr);
-  column-gap: var(--spacing-4);
+  grid-template-columns: var(--workspace-fact-label) minmax(0, 1fr);
+  column-gap: var(--spacing-3);
   align-items: start;
   min-width: 0;
   line-height: var(--spacing-6);
@@ -1021,11 +1016,88 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   min-height: var(--spacing-6);
   align-items: center;
 }
-@container workspace-definitions (max-width: 22rem) {
+@container workspace-definitions (max-width: 15rem) {
   .workspace-definition {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 2px;
   }
+}
+
+/* The titles in an open item: its sections and its collapsed fields share the
+   facts' size, so only weight sets a title apart. */
+.workspace-fact-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+.workspace-fact-heading:not(#\#) {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+.workspace-fact-heading:not(#\#),
+:is(.workspace-record-details, .workspace-technical)
+  .astryx-collapsible-trigger:not(#\#) {
+  font-size: var(--text-body-size);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--spacing-6);
+}
+.workspace-fact-heading > .workspace-count {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-normal, 400);
+}
+
+/* One record's history (HistoryList), on the facts' two columns. */
+.workspace-history {
+  font-size: var(--text-body-size);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.workspace-history-item {
+  display: grid;
+  grid-template-columns: var(--workspace-fact-label) minmax(0, 1fr) auto;
+  column-gap: var(--spacing-3);
+  align-items: center;
+  min-width: 0;
+  min-height: var(--spacing-7);
+  line-height: var(--spacing-6);
+}
+.workspace-history-at,
+.workspace-history-at .workspace-time:not(#\#) {
+  color: var(--color-text-secondary);
+  font-size: inherit;
+}
+.workspace-history-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1) var(--spacing-2);
+  min-width: 0;
+}
+.workspace-history-end {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+}
+.workspace-history-detail {
+  grid-column: 2 / -1;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.workspace-history-detail .workspace-detail-text:not(#\#) {
+  white-space: normal;
+}
+.workspace-history-expanded {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 /* A shortened id or hash and its copy button. The value truncates; the
@@ -1139,10 +1211,6 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .workspace-definition {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 2px;
-  }
   .workspace-group-toggle {
     min-height: var(--spacing-11);
   }

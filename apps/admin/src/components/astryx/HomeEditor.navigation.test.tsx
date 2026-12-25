@@ -1148,12 +1148,12 @@ it("loads older revisions with the server cursor and retains history through a f
   ).value;
   await click("Load older revisions");
   expect(host.textContent).toContain("Couldn’t load history");
-  expect(host.textContent).toContain("r3");
+  expect(host.textContent).toContain("Revision 3");
   failOlder = false;
   await click("Try again");
-  expect(host.textContent).toContain("r3");
-  expect(host.textContent).toContain("r2");
-  expect(host.textContent).toContain("r1");
+  expect(host.textContent).toContain("Revision 3");
+  expect(host.textContent).toContain("Revision 2");
+  expect(host.textContent).toContain("Revision 1");
   expect(host.textContent).not.toContain("Load older revisions");
   expect(
     requested.filter((url) => url.includes("beforeRevision=3")),
@@ -1199,8 +1199,8 @@ it("opens a valid record and history whose encoded responses exceed 2MiB", async
   await mount("?panel=history");
   expect(host.textContent).not.toContain("Couldn’t load history");
   expect(host.textContent).not.toContain("Couldn’t load this record");
-  expect(host.textContent).toContain("r5");
-  expect(host.textContent).toContain("r1");
+  expect(host.textContent).toContain("Revision 5");
+  expect(host.textContent).toContain("Revision 1");
   expect(
     (
       host.querySelector(
@@ -1267,7 +1267,7 @@ it.each(["record", "history"] as const)(
           ) as HTMLTextAreaElement
         ).value,
       ).toBe("\nOriginal body.");
-      expect(host.textContent).toContain("r1");
+      expect(host.textContent).toContain("Revision 1");
     }
     expect(
       fetcher.mock.calls.filter(([url]) =>

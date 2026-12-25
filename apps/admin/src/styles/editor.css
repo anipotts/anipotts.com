@@ -132,12 +132,6 @@
   max-width: 45rem;
   margin-inline: auto;
 }
-/* The inline inspector widens the column around the writing, never into it. */
-.editorial-workspace-shell
-  .editorial-content.writing-content:has(.record-inspector) {
-  max-width: calc(45rem + 16rem + 3 * var(--spacing-6));
-}
-
 /* Writing surfaces are borderless: the title, the subtitle and the body sit
    on the page. Metadata fields keep their borders. */
 .document-title {
@@ -677,16 +671,18 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   display: contents;
 }
 .record-inspector {
-  position: sticky;
-  top: 0;
-  align-self: flex-start;
-  max-height: 100dvh;
-  background-color: var(--color-background-surface);
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.record-inspector .astryx-heading {
-  font-size: var(--text-body-size);
+/* The title and close stay pinned, on the line a list's panel gives its
+   previous, next and close. */
+.record-inspector-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding-block: var(--spacing-3);
+  margin-inline-end: calc(-1 * var(--spacing-2));
+  background: var(--color-workspace-sidebar, var(--color-background-body));
 }
 .record-panel-dialog:not(.record-review-dialog) {
   height: 100dvh;

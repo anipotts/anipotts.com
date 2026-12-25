@@ -20,6 +20,7 @@
  * | StateCell       | a state column's cell: never empty                     |
  * | StateBadge      | `domain` and `state`; default states render no chip    |
  * | StateTransition | `from` and `to` badges, for a change of state          |
+ * | HistoryList | one record's changes, runs or revisions, newest first     |
  * | badgeFor        | the one state table: label, tone, isDefault, glyph     |
  * | DetailText      | a short detail that truncates, full text on hover      |
  * | Figure          | a count, with its noun when it has one                 |
@@ -81,10 +82,6 @@ import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
-import {
-  MetadataList,
-  MetadataListItem,
-} from "@astryxdesign/core/MetadataList";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
@@ -1758,58 +1755,36 @@ export function LoadingSkeleton<T extends Record<string, unknown>>({
   );
 }
 
-/** One record, beside or in place of its list: a way back, the title with
- * its badge, a metadata grid, then the body. */
-export function DetailPanel({
+/**
+ * A titled part of an open item: its runs, its changes, its history. The
+ * title is the facts' own size, semibold, with the count muted beside it, so
+ * every section in a panel reads as one list of parts.
+ */
+export function FactSection({
   title,
-  badge,
-  back,
-  fields,
+  count,
+  countTitle,
+  level = 3,
   children,
-  id,
-  panelRef,
 }: {
   title: string;
-  badge?: ReactNode;
-  back?: ReactNode;
-  fields?: Array<[label: string, value: ReactNode]>;
-  children?: ReactNode;
-  id?: string;
-  panelRef?: React.Ref<HTMLElement>;
+  count?: ReactNode;
+  countTitle?: string;
+  level?: 2 | 3;
+  children: ReactNode;
 }) {
+  const id = useId();
   return (
-    <section
-      id={id}
-      ref={panelRef}
-      tabIndex={-1}
-      aria-label={`${title} details`}
-      className="workspace-detail"
-    >
-      <VStack gap={5}>
-        {back}
-        <HStack gap={3} vAlign="center" wrap="wrap">
-          <Heading level={2}>{title}</Heading>
-          {badge}
-        </HStack>
-        {fields && fields.length > 0 && (
-          <MetadataList
-            className="workspace-detail-fields"
-            columns="multi"
-            label={{ position: "top" }}
-          >
-            {fields.map(([name, value]) => (
-              <MetadataListItem key={name} label={name}>
-                {typeof value === "string" ? (
-                  <Text wordBreak="break-word">{value}</Text>
-                ) : (
-                  value
-                )}
-              </MetadataListItem>
-            ))}
-          </MetadataList>
+    <section aria-labelledby={id} className="workspace-fact-section">
+      <Heading level={level} id={id} className="workspace-fact-heading">
+        {title}
+        {count !== undefined && (
+          <span className="workspace-count" title={countTitle}>
+            {count}
+          </span>
         )}
-        {children}
-      </VStack>
+      </Heading>
+      {children}
     </section>
   );
 }
@@ -1909,12 +1884,25 @@ const TIER_GLYPHS: Record<string, Icon> = {
 };
 
 /** A record's classification as a glyph: a globe when open, a shield when
- * restricted, a lock when private. The name is its accessible name and
- * tooltip, never visible text. */
-export function TierMark({ tier }: { tier: string | null | undefined }) {
+ * restricted, a lock when private. In a row the name is its accessible name
+ * and tooltip; as a fact (`named`) the word is written beside the glyph. */
+export function TierMark({
+  tier,
+  named = false,
+}: {
+  tier: string | null | undefined;
+  named?: boolean;
+}) {
   if (!tier) return null;
   const name = `${sentenceCase(tier)} tier`;
   const Glyph = TIER_GLYPHS[tier.toLowerCase()] ?? CircleDashedIcon;
+  if (named)
+    return (
+      <span className="workspace-tier" data-tier={tier.toLowerCase()}>
+        <Glyph weight="regular" aria-hidden="true" />
+        {sentenceCase(tier)}
+      </span>
+    );
   return (
     <span
       className="workspace-tier"
@@ -2067,6 +2055,48 @@ export function DefinitionList({
   );
 }
 
+/** What happened to one record, newest first: a change of state, a run, a
+ * saved revision. The time shares the facts' label column, what happened
+ * lines up with their values, and a figure or the row's actions end the
+ * line. Every panel draws its history with this, never a small table. */
+export function HistoryList({
+  items,
+  label,
+}: {
+  items: ReadonlyArray<{
+    key: string | number;
+    at: ReactNode;
+    value: ReactNode;
+    /** A sentence about the event, under what happened. */
+    detail?: ReactNode;
+    /** A figure or icon buttons, at the line's end. */
+    end?: ReactNode;
+    /** Opened under the whole row, such as a comparison. */
+    expanded?: ReactNode;
+  }>;
+  label: string;
+}) {
+  return (
+    <ol className="workspace-history" aria-label={label}>
+      {items.map((item) => (
+        <li key={item.key} className="workspace-history-item">
+          <span className="workspace-history-at">{item.at}</span>
+          <span className="workspace-history-value">{item.value}</span>
+          {item.end && (
+            <span className="workspace-history-end">{item.end}</span>
+          )}
+          {item.detail && (
+            <span className="workspace-history-detail">{item.detail}</span>
+          )}
+          {item.expanded && (
+            <div className="workspace-history-expanded">{item.expanded}</div>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Essential facts remain visible. Optional populated attributes share one
  * disclosure across Content, Data and Observability. Empty optional fields
  * do not create a control; missing essential observations stay explicit. */
@@ -2185,7 +2215,7 @@ export function TechnicalSection({
   if (!shown.length) return null;
   return (
     <Collapsible
-      trigger={<Text>{title}</Text>}
+      trigger={title}
       defaultIsOpen={false}
       className="workspace-technical"
     >

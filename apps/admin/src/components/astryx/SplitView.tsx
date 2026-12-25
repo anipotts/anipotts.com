@@ -10,27 +10,47 @@ import React, {
   type ReactNode,
 } from "react";
 
-import { COMPACT_MAX_WIDTH } from "../../lib/admin-sidebar";
+import { Button } from "@astryxdesign/core/Button";
+import {
+  ArrowBendUpLeftIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 
 /**
- * A list and its open item side by side: a Data record, an alert, a job's
- * run history. Data and Observability pages put a list and a SplitPanel in
- * it; the geometry lives in styles/shell.css ("Split view").
+ * A list and its open item: a Data record, an alert, a job's run history.
+ * Data and Observability pages put a list and a SplitPanel in it; the
+ * geometry lives in styles/shell.css ("Right panel").
  *
- * - From SPLIT_VIEW_MIN_WIDTH of its own width, an open panel sits beside
- *   the list, sticks to the top of the main panel as the list scrolls, and
- *   scrolls its own content, so the sidebar, the list and the panel each
- *   scroll on their own. Its header stays pinned while its body scrolls, and
- *   its height is the room below its own top (useFitPanel), so its end is
- *   always in view.
- * - Narrower (tablets with the full sidebar, phones), an open panel is the
- *   page: the list steps aside and the panel scrolls with the page, under
- *   the phone's sticky top bar.
+ * - From PANEL_MIN_WIDTH an open panel is a sidebar on the right that mirrors
+ *   the one on the left: full height, on the same ground, with the page's
+ *   inset sheet between them. The page and the panel scroll on their own,
+ *   and the panel's bar and title stay pinned.
+ * - Narrower (tablets, phones), an open panel is the page: the list steps
+ *   aside and the panel scrolls with the page, under the sticky top bar.
  *
  * `useSplitView()` tells the parts CSS cannot decide, such as the panel
  * heading's level, whether the panel is beside the list.
  */
-export const SPLIT_VIEW_MIN_WIDTH = 960;
+export const PANEL_MIN_WIDTH = 1160;
+const PANEL_QUERY = `(min-width: ${PANEL_MIN_WIDTH}px)`;
+
+/** What opens a row or a card in the list, in the order it is shown. */
+const OPENERS = "[data-row-link], .ops-card-link";
+const isOpenRow = (node: Element) =>
+  node.getAttribute("aria-current") === "true" ||
+  node.getAttribute("aria-pressed") === "true";
+/** Controls that use the up and down arrows themselves. */
+const OWNS_ARROWS =
+  "input, textarea, select, [contenteditable='true'], [role='menu'], [role='listbox'], [role='radiogroup'], dialog";
+
+type Place = { index: number; total: number };
+type PanelNav = {
+  place: Place | null;
+  step: (by: 1 | -1) => void;
+};
+const NavContext = createContext<PanelNav | null>(null);
 
 const SplitContext = createContext(false);
 
@@ -41,6 +61,22 @@ export function useSplitView(): boolean {
 
 const useIsomorphicLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** Whether the window is wide enough to hold a panel beside its page. False
+ * on the server and at first paint; CSS lays the panel out at the same width
+ * on its own, so nothing moves when this settles. */
+export function usePanelBeside(): boolean {
+  const [beside, setBeside] = useState(false);
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(PANEL_QUERY);
+    const measure = () => setBeside(query.matches);
+    measure();
+    query.addEventListener?.("change", measure);
+    return () => query.removeEventListener?.("change", measure);
+  }, []);
+  return beside;
+}
 
 export function SplitView({
   list,
@@ -56,112 +92,178 @@ export function SplitView({
   listClassName?: string;
 }) {
   const frame = useRef<HTMLDivElement>(null);
-  const [split, setSplit] = useState(false);
-  useIsomorphicLayoutEffect(() => {
-    const node = frame.current;
-    if (!node) return;
-    const measure = () =>
-      setSplit(node.getBoundingClientRect().width >= SPLIT_VIEW_MIN_WIDTH);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  const split = usePanelBeside();
+  const [place, setPlace] = useState<Place | null>(null);
   const open = panel !== null && panel !== undefined && panel !== false;
-  useFitPanel(frame, split && open);
+  const rows = () => [
+    ...(frame.current?.querySelectorAll<HTMLElement>(
+      `:scope > .admin-split-grid > .admin-split-list :is(${OPENERS})`,
+    ) ?? []),
+  ];
+  // The list decides the order: whatever it shows, sorted, filtered or
+  // grouped, is what previous and next step through.
+  useIsomorphicLayoutEffect(() => {
+    const all = open ? rows() : [];
+    const index = all.findIndex(isOpenRow);
+    const next = index < 0 ? null : { index, total: all.length };
+    setPlace((now) =>
+      now?.index === next?.index && now?.total === next?.total ? now : next,
+    );
+  });
+  const step = (by: 1 | -1) => {
+    const all = rows();
+    const index = all.findIndex(isOpenRow);
+    if (index < 0) return;
+    const target = all[index + by];
+    target?.click();
+    target?.scrollIntoView?.({ block: "nearest" });
+  };
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const by =
+      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : null;
+    if (!open || !by || event.defaultPrevented) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+      return;
+    const target = event.target as Element;
+    if (target.closest(OWNS_ARROWS)) return;
+    // From a row, the panel itself or its bar. Inside the panel's body the
+    // arrows keep scrolling what is being read.
+    if (
+      !target.matches(`${OPENERS}, .admin-split-panel`) &&
+      !target.closest(".admin-split-panel-bar")
+    )
+      return;
+    event.preventDefault();
+    step(by);
+  };
   return (
     <SplitContext value={split}>
-      <div
-        ref={frame}
-        className={className ? `admin-split ${className}` : "admin-split"}
-      >
-        <div className="admin-split-grid" data-panel-open={open}>
-          <div
-            className={
-              listClassName
-                ? `admin-split-list ${listClassName}`
-                : "admin-split-list"
-            }
-          >
-            {list}
+      <NavContext value={{ place, step }}>
+        <div
+          ref={frame}
+          onKeyDown={onKeyDown}
+          className={className ? `admin-split ${className}` : "admin-split"}
+        >
+          <div className="admin-split-grid" data-panel-open={open}>
+            <div
+              className={
+                listClassName
+                  ? `admin-split-list ${listClassName}`
+                  : "admin-split-list"
+              }
+            >
+              {list}
+            </div>
+            {open && panel}
           </div>
-          {open && panel}
         </div>
-      </div>
+      </NavContext>
     </SplitContext>
   );
 }
 
-/**
- * Beside the list the panel sticks under the top of main, but it starts
- * lower, under the page's title and filters. Sized to main's height it would
- * hang past the viewport until main scrolled, hiding its last lines. This
- * sizes it to the room left below its own top instead, following main's
- * scroll, so its bottom always rests on the viewport's edge.
- */
-function useFitPanel(
-  frame: React.RefObject<HTMLDivElement | null>,
-  active: boolean,
-) {
-  useIsomorphicLayoutEffect(() => {
-    const node = frame.current;
-    const panel = node?.querySelector<HTMLElement>(
-      ":scope > .admin-split-grid > .admin-split-panel",
-    );
-    if (!node || !panel || !active) return;
-    const scroller = node.closest<HTMLElement>("#astryx-app-shell-main");
-    let frameId = 0;
-    const fit = () => {
-      frameId = 0;
-      const gap = parseFloat(getComputedStyle(panel).insetBlockStart) || 0;
-      const view = (window.innerWidth > COMPACT_MAX_WIDTH
-        ? scroller?.getBoundingClientRect()
-        : null) ?? {
-        top: 0,
-        bottom: window.innerHeight,
-      };
-      const bottom = Math.min(view.bottom, window.innerHeight);
-      const bottomGap =
-        parseFloat(getComputedStyle(panel.parentElement!).rowGap) || 0;
-      const top = Math.max(panel.getBoundingClientRect().top, view.top + gap);
-      panel.style.setProperty(
-        "--admin-split-panel-room",
-        `${Math.max(Math.floor(bottom - top - bottomGap), 160)}px`,
-      );
-    };
-    const schedule = () => {
-      if (!frameId) frameId = requestAnimationFrame(fit);
-    };
-    fit();
-    scroller?.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(schedule);
-    observer?.observe(node);
-    return () => {
-      if (frameId) cancelAnimationFrame(frameId);
-      scroller?.removeEventListener("scroll", schedule);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      observer?.disconnect();
-      panel.style.removeProperty("--admin-split-panel-room");
-    };
-  }, [active]);
+/** The panel's first line, the same on every screen: the row before and
+ * after, where it sits in the list, and the way out. As the page the way out
+ * leads the line, as a way back. Both are written and the width shows one
+ * (styles/shell.css), so the server's first paint is the browser's. */
+function PanelBar({
+  onClose,
+  closeLabel,
+  backLabel,
+  end,
+}: {
+  onClose: () => void;
+  closeLabel: string;
+  backLabel: string;
+  end?: ReactNode;
+}) {
+  const nav = useContext(NavContext);
+  const place = nav?.place;
+  const control = (
+    label: string,
+    icon: ReactNode,
+    onClick: () => void,
+    isDisabled = false,
+  ) => (
+    <Button
+      label={label}
+      tooltip={label}
+      isIconOnly
+      size="sm"
+      variant="ghost"
+      icon={icon}
+      onClick={onClick}
+      isDisabled={isDisabled}
+    />
+  );
+  return (
+    <div className="admin-split-panel-bar">
+      <span className="admin-split-page-only">
+        {control(
+          backLabel,
+          <ArrowBendUpLeftIcon weight="regular" aria-hidden="true" />,
+          onClose,
+        )}
+      </span>
+      {nav && place && place.total > 1 && (
+        <>
+          {control(
+            "Previous",
+            <CaretUpIcon weight="regular" aria-hidden="true" />,
+            () => nav.step(-1),
+            place.index === 0,
+          )}
+          {control(
+            "Next",
+            <CaretDownIcon weight="regular" aria-hidden="true" />,
+            () => nav.step(1),
+            place.index === place.total - 1,
+          )}
+          <span className="admin-split-panel-place">
+            {place.index + 1} of {place.total}
+          </span>
+        </>
+      )}
+      <span className="admin-split-panel-end">
+        <span className="admin-split-page-only">{end}</span>
+        <span className="admin-split-beside-only">
+          {control(
+            closeLabel,
+            <XIcon weight="regular" aria-hidden="true" />,
+            onClose,
+          )}
+        </span>
+      </span>
+    </div>
+  );
 }
 
-/** The open item: a surface whose header stays pinned while its body
- * scrolls. Extra props (aria-label, tabIndex, id) reach the section. */
+/** The open item: its bar and title stay pinned while its body scrolls.
+ * Extra props (aria-label, tabIndex, id) reach the section. */
 export const SplitPanel = forwardRef<
   HTMLElement,
-  { header?: ReactNode; children: ReactNode } & Omit<
-    HTMLAttributes<HTMLElement>,
-    "children"
-  >
->(function SplitPanel({ header, children, className, ...rest }, ref) {
+  {
+    header?: ReactNode;
+    onClose?: () => void;
+    closeLabel?: string;
+    backLabel?: string;
+    /** Ends the bar when the panel is the page, such as the clock. */
+    barEnd?: ReactNode;
+    children: ReactNode;
+  } & Omit<HTMLAttributes<HTMLElement>, "children">
+>(function SplitPanel(
+  {
+    header,
+    onClose,
+    closeLabel = "Close",
+    backLabel = "Back",
+    barEnd,
+    children,
+    className,
+    ...rest
+  },
+  ref,
+) {
   return (
     <section
       ref={ref}
@@ -170,8 +272,18 @@ export const SplitPanel = forwardRef<
       }
       {...rest}
     >
-      {header !== undefined && (
-        <div className="admin-split-panel-header">{header}</div>
+      {(header !== undefined || onClose) && (
+        <div className="admin-split-panel-header">
+          {onClose && (
+            <PanelBar
+              onClose={onClose}
+              closeLabel={closeLabel}
+              backLabel={backLabel}
+              end={barEnd}
+            />
+          )}
+          {header}
+        </div>
       )}
       <div className="admin-split-panel-body">{children}</div>
     </section>
