@@ -91,7 +91,7 @@ describe("responsive workspace navigation", () => {
       ).toBeTruthy();
       if (collapsed) {
         expect(
-          machine.parentElement?.classList.contains("admin-unified-nav"),
+          machine.parentElement?.classList.contains("admin-unified-nav-pages"),
         ).toBe(true);
         expect(machine.previousElementSibling?.contains(overview)).toBe(true);
         expect(

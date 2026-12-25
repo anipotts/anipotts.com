@@ -446,13 +446,13 @@ body [data-astryx-theme]:not([data-astryx-media]) {
 .editorial-workspace-nav .admin-unified-nav[data-rail="true"] {
   gap: var(--spacing-0-5);
 }
-.admin-unified-nav[data-rail="true"] > .admin-local-owner {
+.admin-unified-nav[data-rail="true"] .admin-local-owner {
   width: var(--spacing-9);
   height: var(--spacing-9);
   align-self: center;
 }
 @media (pointer: coarse) {
-  .admin-unified-nav[data-rail="true"] > .admin-local-owner {
+  .admin-unified-nav[data-rail="true"] .admin-local-owner {
     width: var(--spacing-11);
     height: var(--spacing-11);
   }

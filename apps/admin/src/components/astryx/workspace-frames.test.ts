@@ -89,6 +89,10 @@ describe("workspace page frames", () => {
     expect(header).toContain(
       '.admin-unified-nav [data-sidebar-group] + [role="group"] > div { display: flex; flex-direction: column; gap: var(--spacing-0-5); padding-inline-start: 0; }',
     );
+    // Overview, Career and Wiki sit as close together as the pages in a group.
+    expect(header).toContain(
+      ".admin-unified-nav-pages { display: flex; flex-direction: column; gap: var(--spacing-0-5); }",
+    );
   });
 
   it("keeps each table row one control tall, the whole row the target", () => {
