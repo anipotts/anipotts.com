@@ -1,1 +1,8 @@
+# Husky replaces the machine's global git hooks, so run the global pre-commit
+# (secret scan) first when one is configured. Cloud and CI checkouts have none.
+hooks_dir="$(git config --global --type=path --get core.hooksPath || true)"
+if [ -n "$hooks_dir" ] && [ -x "$hooks_dir/pre-commit" ]; then
+  "$hooks_dir/pre-commit" "$@" || exit 1
+fi
+
 pnpm lint-staged

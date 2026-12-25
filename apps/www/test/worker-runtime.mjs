@@ -1,5 +1,11 @@
-import { readFileSync, existsSync, statSync } from "node:fs";
-import { join, extname } from "node:path";
+import {
+  existsSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { withWorkerEnv } from "./cloudflare-workers.mjs";
 
@@ -59,20 +65,30 @@ export function serve(path, env = {}, init) {
 
 /** Start the emitted Worker again over a manifest carrying stale assets, as
  * a future code deployment could still bundle media referenced by an
- * unpublished Git record. The manifest is a shared module; a fresh instance of
- * the entry reruns its startup against it. */
+ * unpublished Git record. The build inlines the manifest in the entry, so a
+ * short-lived copy beside it seeds the assets before the Worker's own startup
+ * filter runs. */
 let fresh = 0;
 export async function workerWithManifestAssets(paths) {
   const entry = readFileSync(workerEntry, "utf8");
-  const chunk = entry.match(
-    /import \{[^}]*\b(\w+) as manifest\b[^}]*\} from "([^"]+)"/,
+  const assignment = /^var manifest = Object\.assign\(_manifest, \{$/m;
+  if (!assignment.test(entry))
+    throw new Error("built_worker_manifest_not_found");
+  const copy = join(
+    dirname(workerEntry),
+    `entry.stale-assets-${process.pid}-${++fresh}.mjs`,
   );
-  if (!chunk) throw new Error("built_worker_manifest_not_found");
-  const { [chunk[1]]: manifest } = await import(
-    new URL(chunk[2], pathToFileURL(workerEntry)).href
+  writeFileSync(
+    copy,
+    entry.replace(
+      assignment,
+      (line) =>
+        `for (const path of ${JSON.stringify(paths)}) _manifest.assets.add(path);\n${line}`,
+    ),
   );
-  for (const path of paths) manifest.assets.add(path);
-  const url = pathToFileURL(workerEntry);
-  url.searchParams.set("stale-assets", String(++fresh));
-  return withWorkerEnv((await import(url.href)).default);
+  try {
+    return withWorkerEnv((await import(pathToFileURL(copy).href)).default);
+  } finally {
+    rmSync(copy, { force: true });
+  }
 }
