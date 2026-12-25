@@ -23,6 +23,7 @@ import {
   relatedCategories,
 } from "../../lib/wiki-front";
 import type { KnowledgeRoute } from "../../lib/data-routes";
+import { setHidePrivate } from "../../lib/hide-private";
 import { WikiView } from "./WikiView";
 
 const article = (
@@ -261,11 +262,11 @@ describe("the pages", () => {
       await draw(id);
       const listed = () => host.querySelector(".wiki-dir-index")!.textContent!;
       expect(listed()).toContain("Jordan Placeholder");
-      await press("Hide private");
+      await act(async () => setHidePrivate(true));
       expect(listed()).toContain("Robin Example");
       expect(host.innerHTML).not.toContain("Jordan Placeholder");
       expect(host.textContent).toContain("1 private article hidden");
-      await press("Hide private");
+      await act(async () => setHidePrivate(false));
       expect(listed()).toContain("Jordan Placeholder");
     }
   });

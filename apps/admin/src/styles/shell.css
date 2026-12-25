@@ -99,6 +99,10 @@ body [data-astryx-theme]:not([data-astryx-media]) {
 .editorial-prose ul,
 .editorial-prose ol {
   padding-left: var(--spacing-6);
+  line-height: var(--line-height-relaxed, 1.65);
+}
+.editorial-prose ul {
+  list-style: disc;
 }
 .editorial-prose astro-slot > * + * {
   margin-top: var(--spacing-4);
@@ -126,17 +130,12 @@ body [data-astryx-theme]:not([data-astryx-media]) {
 
 /* From 1024px the sidebar and main are fixed panels that each scroll on
    their own (the sidebar's list in WorkspaceHeader.css), so the document
-   stays still and neither chains its scroll into the other.
-   --admin-main-block-size is main's height, for panels
-   that stick inside it (Split view, below). */
+   stays still and neither chains its scroll into the other. */
 @media (min-width: 1024px) {
   html:has(.editorial-workspace-shell),
   body:has(.editorial-workspace-shell) {
     overflow: hidden;
     overscroll-behavior: none;
-  }
-  .editorial-workspace-shell {
-    --admin-main-block-size: 100dvh;
   }
 }
 
@@ -162,9 +161,6 @@ body [data-astryx-theme]:not([data-astryx-media]) {
     border-bottom: 0;
     border-inline-end: 0;
   }
-  .editorial-workspace-shell[data-sidebar-collapsed="false"] {
-    --admin-main-block-size: calc(100dvh - var(--spacing-3));
-  }
   .editorial-workspace-shell[data-sidebar-collapsed="false"]
     #astryx-app-shell-main {
     height: calc(100% - var(--spacing-3));
@@ -173,22 +169,16 @@ body [data-astryx-theme]:not([data-astryx-media]) {
   }
 }
 
-/* Split view (components/astryx/SplitView.tsx): a list and its open panel.
-   One column until the view is 960px wide (SPLIT_VIEW_MIN_WIDTH); then the
-   panel sits beside the list, sticks inside main as the list scrolls and
-   scrolls its own body under a pinned header. Narrower, an open panel is
-   the page and the list steps aside. The panel is a surface, set apart by
-   tint and space, never a rule. */
-.admin-split {
-  container: admin-split / inline-size;
-  min-width: 0;
+/* Right panel (components/astryx/SplitView.tsx, and the editor's inspector
+   in components/astryx/RecordPanel.tsx). From 1160px (PANEL_MIN_WIDTH) an
+   open panel mirrors the left sidebar: full height on the shell's ground,
+   one width on every screen, with main as the inset sheet between the two.
+   Narrower, a split view's open panel is the page and its list steps aside.
+   Main makes room by :has, so the server's first paint is the final one. */
+.editorial-workspace-shell {
+  --admin-panel-size: 24rem;
 }
-.admin-split-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-5);
-  align-items: start;
-}
+.admin-split,
 .admin-split-list,
 .admin-split-panel,
 .admin-split-panel-body {
@@ -196,64 +186,88 @@ body [data-astryx-theme]:not([data-astryx-media]) {
 }
 .admin-split-panel {
   box-sizing: border-box;
-  background: var(--color-background-surface);
-  border-radius: var(--radius-container);
+  outline: none;
 }
 .admin-split-panel-header {
-  padding: var(--spacing-5) var(--spacing-5) var(--spacing-3);
-  background: var(--color-background-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-block-end: var(--spacing-4);
 }
 .admin-split-panel-body {
-  padding: 0 var(--spacing-5) var(--spacing-5);
   overflow-wrap: anywhere;
 }
-.admin-split-panel:not(:has(> .admin-split-panel-header))
-  > .admin-split-panel-body {
-  padding-block-start: var(--spacing-5);
+/* The glyphs, not their 36px targets, sit on the panel's edges. */
+.admin-split-panel-bar {
+  display: flex;
+  align-items: center;
+  min-height: var(--spacing-9);
+  margin-inline: calc(-1 * var(--spacing-2));
 }
-@container admin-split (min-width: 960px) {
-  .admin-split-grid[data-panel-open="true"] {
-    grid-template-columns: minmax(0, 1fr) minmax(
-        0,
-        var(--admin-split-panel-size, 28rem)
-      );
-  }
-  .admin-split-grid[data-panel-open="true"] > .admin-split-panel {
-    position: sticky;
-    inset-block-start: calc(var(--admin-appbar-height, 0px) + var(--spacing-5));
-    /* SplitView measures the room below the panel's own top as main
-       scrolls; before it does, main's height less the insets. */
-    max-block-size: var(
-      --admin-split-panel-room,
-      calc(var(--admin-main-block-size, 100dvh) - 2 * var(--spacing-5))
-    );
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .admin-split-grid[data-panel-open="true"] .admin-split-panel-header {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 1;
-  }
+.admin-split-panel-place {
+  padding-inline-start: var(--spacing-1);
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  font-variant-numeric: tabular-nums;
 }
-@container admin-split (max-width: 959px) {
-  .admin-split-grid[data-panel-open="true"] > .admin-split-list {
-    display: none;
-  }
+.admin-split-panel-end {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
 }
 /* A panel's parts that differ beside the list and as the page (its close
-   or back control): both are written, and the view's width shows one, so
-   the server's render is the layout the browser keeps. */
+   or back control). */
 .admin-split-beside-only,
 .admin-split-page-only {
   display: contents;
 }
-@container admin-split (min-width: 960px) {
+@media (min-width: 1160px) {
+  .editorial-workspace-shell:has(
+      .admin-split-grid[data-panel-open="true"],
+      .record-inspector
+    )
+    #astryx-app-shell-main {
+    margin-inline-end: var(--admin-panel-size);
+    border-inline-end: var(--border-width) solid var(--color-border);
+  }
+  .editorial-workspace-shell[data-sidebar-collapsed="false"]:has(
+      .admin-split-grid[data-panel-open="true"],
+      .record-inspector
+    )
+    #astryx-app-shell-main {
+    border-start-end-radius: var(--radius-container);
+  }
+  .admin-split-panel,
+  .record-inspector:not(#\#) {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: env(safe-area-inset-right);
+    /* No z-index: a menu opened from the panel is drawn after it, on top. */
+    box-sizing: border-box;
+    inline-size: var(--admin-panel-size);
+    max-block-size: none;
+    padding: 0 var(--spacing-5) var(--spacing-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: 0;
+    background: var(--color-workspace-sidebar, var(--color-background-body));
+  }
+  .admin-split-panel-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    padding-block-start: var(--spacing-3);
+    background: var(--color-workspace-sidebar, var(--color-background-body));
+  }
   .admin-split-page-only {
     display: none;
   }
 }
-@container admin-split (max-width: 959px) {
+@media (max-width: 1159px) {
+  .workspace-page:has(.admin-split-grid[data-panel-open="true"])
+    .workspace-page-header,
+  .admin-split-grid[data-panel-open="true"] > .admin-split-list,
   .admin-split-beside-only {
     display: none;
   }
@@ -415,10 +429,9 @@ body [data-astryx-theme]:not([data-astryx-media]) {
   min-height: var(--spacing-11);
 }
 
-/* Not found sits on the page frame like any other page. */
+/* Not found starts where every page's title does. */
 .admin-not-found {
   display: grid;
-  padding-block: var(--spacing-6);
 }
 
 /* Text for assistive technology only. Content and standalone pages do not

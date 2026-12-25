@@ -17,6 +17,7 @@ import {
   ClockCounterClockwiseIcon,
   EnvelopeSimpleIcon,
   HeartbeatIcon,
+  IdentificationBadgeIcon,
   ArticleIcon,
   PulseIcon,
   RowsIcon,
@@ -60,7 +61,7 @@ const careerDestination: Destination = {
   id: "career",
   label: "Career",
   href: "/career",
-  icon: BriefcaseIcon,
+  icon: IdentificationBadgeIcon,
 };
 
 export const wikiDestination: Destination = {
@@ -376,7 +377,7 @@ export function UnifiedNavigation({
           label={careerDestination.label}
           href={careerDestination.href}
           isSelected={selected === careerDestination.id}
-          icon={<BriefcaseIcon size={18} aria-hidden="true" />}
+          icon={<IdentificationBadgeIcon size={18} aria-hidden="true" />}
           data-sidebar-focus="item"
           data-sidebar-id={careerDestination.id}
         />

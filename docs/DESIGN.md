@@ -29,6 +29,14 @@ documents and in the components, which win if they disagree with this page.
 - No divider lines, decorative borders or emoji.
 - Phosphor is the only generic icon set. Icon-only controls need a tooltip, an
   accessible label and a target of at least 36px on desktop or 44px on mobile.
+- The page is one inset sheet beside the sidebar. Whatever a row opens sits in
+  one right panel that mirrors the sidebar: full height, 24rem, on the sidebar's
+  ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list and
+  close share its first line. Below 1160px the open item is the page; the
+  editor's panel is a drawer there, and a bottom sheet on phones.
+- Facts are a label column and a value column at body size (`DefinitionList`).
+  History rows share those columns and have no header (`HistoryList`). Section
+  titles in a panel are body size and semibold (`FactSection`).
 - Saved, reviewed, published and live are separate states with separate labels.
 
 ## Read next

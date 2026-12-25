@@ -1,14 +1,8 @@
 import React, { useMemo } from "react";
 import { Button } from "@astryxdesign/core/Button";
-import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import {
-  ArrowBendUpLeftIcon,
-  CalendarBlankIcon,
-  XIcon,
-} from "@phosphor-icons/react";
 import { brandMark } from "@anipotts/brand/marks";
 import type { DataResult } from "../../data/personal-context";
 import {
@@ -20,13 +14,15 @@ import {
   type SummaryBlock,
   type Technical,
 } from "../../lib/data-record";
+import { useHidePrivate } from "../../lib/hide-private";
 import { deviceName, hostDevice } from "../../lib/naming";
 import { useNamedSource } from "./source-catalog";
 import { BrandTile } from "../BrandTile";
 import { SplitPanel, useSplitView } from "../astryx/SplitView";
 import { ADMIN_TIME_ZONE, clockText, durationText } from "../workspace/format";
 import {
-  DataTable,
+  FactSection,
+  HistoryList,
   CopyValue,
   DefinitionList,
   RecordDetails,
@@ -36,13 +32,14 @@ import {
   RelativeTime,
   StateBadge,
   TechnicalSection,
-  badgeFor,
   TierMark,
   ValueChips,
 } from "../workspace/Workspace";
 import { RecordHeader } from "../workspace/Workspace";
 import {
   effectiveDate,
+  coverRecord,
+  isPrivateRecord,
   recordMark,
   type DataRecord,
   type RecordMark,
@@ -251,52 +248,50 @@ function Summary({ blocks }: { blocks: SummaryBlock[] }) {
   );
 }
 
-/** One row of facts: where it came from, the device, its date and tier, and
- * a state other than the default. */
-function Facts({ record, mark }: { record: DataRecord; mark: RecordMark }) {
+/** Where a record came from, as facts: the source, the device, its date and
+ * who may read it. Its state is the panel title's chip. */
+function useOriginFacts(record: DataRecord, mark: RecordMark) {
   const source = useNamedSource(record.source, record.host);
   const tile = mark.tile ?? source?.tile ?? null;
   const occurred = effectiveDate(record.occurredAt, record.datePrecision);
-  const date =
-    occurred ??
-    (Number.isFinite(Date.parse(record.observedAt ?? ""))
-      ? effectiveDate(record.observedAt, "day")
-      : null);
-  return (
-    <ul className="data-facts" aria-label="Record facts">
-      {source && (
-        <li title={source.tooltip}>
+  return [
+    [
+      "Source",
+      source && (
+        <span key="source" className="data-inline" title={source.tooltip}>
           {tile ? (
             <BrandTile id={tile.id} kind={tile.kind} size={20} />
           ) : (
             <mark.glyph weight="regular" aria-hidden="true" />
           )}
           <span className="data-inline-text">{source.name}</span>
-        </li>
-      )}
-      {mark.device && record.host && (
-        <li title={record.host}>
+        </span>
+      ),
+    ],
+    [
+      "Device",
+      mark.device && record.host && (
+        <span key="device" className="data-inline" title={record.host}>
           <BrandTile id={mark.device.id} kind="device" size={20} />
           <span className="data-inline-text">{deviceName(record.host)}</span>
-        </li>
-      )}
-      {date && (
-        <li title={occurred ? "Date" : "Observed"}>
-          <CalendarBlankIcon weight="regular" aria-hidden="true" />
-          <span className="data-inline-text">{date}</span>
-        </li>
-      )}
-      {record.tier && (
-        <li>
-          <TierMark tier={record.tier} />
-        </li>
-      )}
-      {!badgeFor("record", record.status).isDefault && (
-        <li>
-          <StateBadge domain="record" state={record.status} />
-        </li>
-      )}
-    </ul>
+        </span>
+      ),
+    ],
+    ["Date", occurred],
+    ["Access", record.tier && <TierMark key="tier" named tier={record.tier} />],
+  ] as const;
+}
+
+/** The record's tile before its title, as an alert's or a job's is. */
+function PanelTile({ record, mark }: { record: DataRecord; mark: RecordMark }) {
+  const source = useNamedSource(record.source, record.host);
+  const tile = mark.tile ?? source?.tile ?? null;
+  return tile ? (
+    <BrandTile id={tile.id} kind={tile.kind} size={28} />
+  ) : (
+    <span className="data-record-glyph">
+      <mark.glyph weight="regular" aria-hidden="true" />
+    </span>
   );
 }
 
@@ -306,57 +301,35 @@ function History({ record }: { record: DataRecord }) {
   if (!revisions.length) return null;
   const capped = historyLimit !== null && revisions.length >= historyLimit;
   return (
-    <VStack gap={2} as="section" aria-label="History">
-      <Heading level={split ? 3 : 2} className="data-record-section">
-        History
-        <span
-          className="workspace-count data-record-count"
-          title={
-            capped
-              ? `Latest ${historyLimit} revisions; older ones are kept`
-              : undefined
-          }
-        >
-          {capped ? `${historyLimit}+` : revisions.length}
-        </span>
-      </Heading>
-      <DataTable
-        rows={historyEntries(revisions, record.revisionId, capped)}
-        rowKey="id"
-        tableId={`data-history:${record.id}`}
+    <FactSection
+      title="History"
+      level={split ? 3 : 2}
+      count={capped ? `${historyLimit}+` : revisions.length}
+      countTitle={
+        capped
+          ? `Latest ${historyLimit} revisions; older ones are kept`
+          : undefined
+      }
+    >
+      <HistoryList
         label="Revision history"
-        noun={["revision", "revisions"]}
-        footer={false}
-        interactive={false}
-        columns={[
-          {
-            key: "title",
-            header: "Revision",
-            render: (entry) => (
-              <span>
+        items={historyEntries(revisions, record.revisionId, capped).map(
+          (entry) => ({
+            key: entry.id,
+            at: <RelativeTime value={entry.at} />,
+            value: (
+              <>
                 {entry.title}
-                {entry.current && <span aria-label="Current"> (Current)</span>}
-              </span>
+                {entry.current && <Text color="secondary">Current</Text>}
+              </>
             ),
-          },
-          {
-            key: "at",
-            compact: "trailing",
-            compactLabel: false,
-            header: "Saved",
-            render: (entry) => <RelativeTime value={entry.at} />,
-          },
-          {
-            key: "hash",
-            header: "Source version",
-            render: (entry) =>
-              entry.hash ? (
-                <CopyValue value={entry.hash} label="Source version" />
-              ) : null,
-          },
-        ]}
+            detail: entry.hash && (
+              <CopyValue value={entry.hash} label="Source version" />
+            ),
+          }),
+        )}
       />
-    </VStack>
+    </FactSection>
   );
 }
 
@@ -382,6 +355,7 @@ function Body({
     () => (isMessage ? [] : readableBlocks(summaryBlocks(record.body))),
     [isMessage, record.body],
   );
+  const origin = useOriginFacts(record, mark);
   const { details, technical } = useMemo(
     () => recordDetails(record.raw),
     [record.raw],
@@ -422,10 +396,10 @@ function Body({
       {moreFailed && (
         <InlineNotice tone="warning" title="Next part unreadable" />
       )}
-      <Facts record={record} mark={mark} />
       <RecordDetails
         key={record.id}
         summary={[
+          ...origin,
           [
             "Kind",
             <span key="kind" className="data-inline">
@@ -461,15 +435,12 @@ function Body({
 }
 
 /**
- * One record, readable first: the body as prose and lists, one row of facts
- * (source, device, date, tier), the details under human labels, the
- * technical fields collapsed, then the history. On its own it is the page:
- * an icon back and the title as the H1. Beside the list it is a SplitPanel
- * whose header (the title and a close icon) stays pinned while its body
- * scrolls on its own.
+ * One record, readable first: the body as prose and lists, its facts, the
+ * technical fields collapsed, then the history. On its own it is the page and
+ * the title is the H1; beside the list it is the right panel.
  */
 export function RecordPanel({
-  record,
+  record: read,
   busy,
   failure,
   moreFailed = false,
@@ -491,27 +462,14 @@ export function RecordPanel({
   id?: string;
 }) {
   const split = useSplitView();
+  const hidePrivate = useHidePrivate();
+  const covered = hidePrivate && read !== null && isPrivateRecord(read);
+  const record = useMemo(
+    () => (covered ? coverRecord(read) : read),
+    [covered, read],
+  );
   const mark = useMemo(() => (record ? recordMark(record) : null), [record]);
   const title = mark?.name ?? "Record";
-  const action = split ? "Close record" : "Back to records";
-  const close = onClose && (
-    <Button
-      label={action}
-      tooltip={action}
-      isIconOnly
-      size="sm"
-      variant="ghost"
-      icon={
-        split ? (
-          <XIcon weight="regular" aria-hidden="true" />
-        ) : (
-          <ArrowBendUpLeftIcon weight="regular" aria-hidden="true" />
-        )
-      }
-      onClick={onClose}
-      className="data-record-action"
-    />
-  );
   return (
     <SplitPanel
       id={id}
@@ -520,26 +478,24 @@ export function RecordPanel({
       aria-label={`${title} details`}
       className="data-record"
       data-split={split ? "true" : "false"}
+      onClose={onClose}
+      closeLabel="Close record"
+      backLabel="Back to records"
+      // On its own the record is the page, so its first line ends with the
+      // live Eastern clock, as every workspace page's title line does.
+      barEnd={<EasternClock />}
       header={
-        <div className="data-record-bar">
-          {/* On its own the record is the page, so its first line carries
-              the way back and the live Eastern clock, as every workspace
-              page's title line does. */}
-          {!split && (
-            <div className="data-record-line">
-              {close}
-              <EasternClock />
-            </div>
-          )}
-          <RecordHeader
-            title={record?.title ?? title}
-            titleContent={title}
-            level={split ? 2 : 1}
-            titleClassName="data-record-heading"
-            headingClassName="data-record-title"
-            actions={split && close}
-          />
-        </div>
+        <RecordHeader
+          title={record?.title ?? title}
+          titleContent={title}
+          level={split ? 2 : 1}
+          leading={mark && <PanelTile record={record!} mark={mark} />}
+          titleClassName="data-record-heading"
+          headingClassName="data-record-title"
+          status={
+            record && <StateBadge domain="record" state={record.status} />
+          }
+        />
       }
     >
       {!record || !mark ? (
@@ -548,6 +504,10 @@ export function RecordPanel({
         ) : (
           busy && <LoadingSkeleton label="record" rows={3} columns={2} />
         )
+      ) : covered ? (
+        <Text color="secondary">
+          Turn off Hide private in the sidebar to read it.
+        </Text>
       ) : (
         <Body
           record={record}

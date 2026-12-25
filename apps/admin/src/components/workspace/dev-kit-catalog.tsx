@@ -29,7 +29,6 @@ import {
   DataTable,
   DayLabel,
   DefinitionList,
-  DetailPanel,
   DetailText,
   DueTime,
   Duration,
@@ -442,7 +441,7 @@ export function DevKitCatalog({
         />
       </WorkspaceSection>
       <WorkspaceSection title="Record">
-        <DetailPanel title="Browsing, Sep 22">
+        <VStack gap={5}>
           <DefinitionList
             items={[
               ["Local date", "Sep 22, 2026"],
@@ -484,7 +483,7 @@ export function DevKitCatalog({
               { label: "Aggregation", value: "browser-day-rollup-v1" },
             ]}
           />
-        </DetailPanel>
+        </VStack>
       </WorkspaceSection>
     </VStack>
   );

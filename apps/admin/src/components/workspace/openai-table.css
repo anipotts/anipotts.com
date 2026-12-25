@@ -232,6 +232,7 @@
   -webkit-line-clamp: 2;
 }
 .editorial-pending-label {
+  margin-inline-start: var(--spacing-2);
   color: var(--color-text-secondary);
   font-size: var(--text-supporting-size);
 }
@@ -375,13 +376,16 @@
   .admin-data-table[data-table-id="data-records"][data-responsive="fit"]
     .workspace-row-meta,
   .admin-data-table[data-table-id="data-sources"][data-responsive="fit"]
+    .workspace-row-meta,
+  .admin-data-table[data-table-id="career-actions"][data-responsive="fit"]
     .workspace-row-meta {
     display: flex !important;
     min-width: 0;
   }
   .ops-alerts .workspace-row-meta > .workspace-row-detail,
   .admin-data-table[data-table-id="data-records"] .workspace-row-detail,
-  .admin-data-table[data-table-id="data-sources"] .workspace-row-detail {
+  .admin-data-table[data-table-id="data-sources"] .workspace-row-detail,
+  .admin-data-table[data-table-id="career-actions"] .workspace-row-detail {
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-1);
