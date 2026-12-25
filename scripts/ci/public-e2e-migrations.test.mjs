@@ -8,10 +8,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -59,22 +60,16 @@ test("an empty migration inventory fails before starting the browser server", (t
 
 // Exercise the installed runner's real resolution/ownership code. These tests
 // start synthetic loopback fixtures only, with no browser, model or Wrangler.
-const runnerRoot = new URL("./", import.meta.resolve("e2e"));
-const { loadConfigModule } = await import(
-  new URL("config/load.js", runnerRoot)
-);
-const { resolveConfig } = await import(
-  new URL("config/resolve.js", runnerRoot)
-);
-const { allocateAppPorts } = await import(
-  new URL("run/app-ports.js", runnerRoot)
-);
-const { declaredCommands } = await import(
-  new URL("run/declared-processes.js", runnerRoot)
-);
-const { ManagedProcess } = await import(
-  new URL("run/managed-process.js", runnerRoot)
-);
+const runnerEntry = import.meta.resolve("e2e");
+const runnerModule = (path) => import(new URL(path, runnerEntry));
+const { resolve: resolveFromRunner } = createRequire(runnerEntry);
+const coreModule = (path) =>
+  import(pathToFileURL(resolveFromRunner(`@e2e-dev/core/lib/${path}`)));
+const { loadConfigModule } = await runnerModule("config/load.js");
+const { resolveConfig } = await runnerModule("config/resolve-run.js");
+const { allocateAppPorts } = await runnerModule("run/app-ports.js");
+const { declaredCommands } = await coreModule("run/declared-processes");
+const { ManagedProcess } = await coreModule("run/managed-process");
 const { publicE2EWorkerArgs } = await import("./public-e2e-server.mjs");
 const projectRoot = fileURLToPath(new URL("../../", import.meta.url));
 const configPath = join(projectRoot, "e2e.www.config.ts");

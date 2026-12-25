@@ -19,6 +19,7 @@ type Props = Omit<
   | "siteUrl"
   | "initialMode"
   | "recoveryScope"
+  | "legacyRecovery"
   | "inventoryStatus"
 > & {
   inventoryProjection?: Awaited<ReturnType<typeof loadEditorialInventory>>;
@@ -75,6 +76,7 @@ const appProps = {
     __LOCAL_OWNER_BUILD__ &&
     Astro.locals.adminPrincipal?.authMethod === "local_owner",
   recoveryScope: EDITORIAL_OWNER_EMAIL,
+  legacyRecovery: Astro.url.searchParams.get("legacyRecovery") === "1",
   librarySearch: Astro.url.search,
 } satisfies EditorialAppProps;
 ---

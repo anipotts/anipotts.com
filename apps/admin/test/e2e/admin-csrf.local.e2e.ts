@@ -7,12 +7,14 @@ import { expect } from "e2e";
 test("local owner CSRF cookie accompanies a same-origin mutation", async ({
   app,
   browser,
+  screen,
 }) => {
   await app.open("/content/new");
   // Navigation load does not imply that the owner gate has hydrated. Wait
   // before the one-shot mutation; never retry a request that may have run.
+  // The title stays disabled in server markup until the form is restored.
   await expect(
-    browser.locator('input[type="file"][accept="application/json,.json"]'),
+    screen.getByRole("textbox", { name: "Title", exact: true }),
   ).toBeEnabled({ timeout: 20_000 });
   const result = await browser.evaluate(async () => {
     if (

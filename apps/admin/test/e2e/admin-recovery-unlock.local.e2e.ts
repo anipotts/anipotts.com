@@ -205,8 +205,8 @@ async function inventoryDigest(browser: Browser) {
 test(
   "saved key file is required after reload and wrong keys preserve encrypted input",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const local = await localNewWriting(fixtures);
     const keyPath = await setupKey(fixtures);
     const marker = "Synthetic encrypted interrupted title";
@@ -255,8 +255,8 @@ test(
 test(
   "lost key exports exact opaque copies without clearing or unlocking authoring",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const local = await localNewWriting(fixtures);
     const keyPath = await setupKey(fixtures);
     const marker = "Synthetic lost key retained title";
@@ -326,8 +326,8 @@ test(
 test(
   "session expiry seals current input then requires navigation and key re-import",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const local = await localNewWriting(fixtures);
     const keyPath = await setupKey(fixtures);
     const marker = "Synthetic expiry current input";
