@@ -35,6 +35,8 @@ const structuralEdges = new Set([
   // Approved outer workspace inset. Interior sections still use spacing.
   ".editorial-workspace-shell #astryx-app-shell-main border-top",
   ".editorial-workspace-shell #astryx-app-shell-main border-inline-start",
+  // The same inset edge against the right panel, which mirrors the sidebar.
+  '.editorial-workspace-shell:has( .admin-split-grid[data-panel-open="true"], .record-inspector ) #astryx-app-shell-main border-inline-end',
   // The phone appbar's approved outer edge; content has no surrounding frame.
   ".admin-phone-bar border-bottom",
   // markers on a single element
