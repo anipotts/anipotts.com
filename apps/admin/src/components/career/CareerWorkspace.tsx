@@ -1,7 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
+import { BuildingsIcon, ClockIcon } from "@phosphor-icons/react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@astryxdesign/core/Button";
-import { WorkspacePage, WorkspaceSection } from "../workspace/Workspace";
+import {
+  DataTable,
+  DayLabel,
+  DefinitionList,
+  DetailText,
+  InlineNotice,
+  LoadingSkeleton,
+  RelativeTime,
+  RowTitle,
+  StateNotice,
+  WorkspacePage,
+  WorkspaceSection,
+  type Column,
+} from "../workspace/Workspace";
+import { dayKey } from "../workspace/format";
 import {
   PRIVATE_READER_CAREER_PATH,
   PRIVATE_READER_CAREER_SCOPES,
@@ -39,12 +54,65 @@ type Snapshot = {
 
 const timeout = 10_000;
 const date = /^\d{4}-\d{2}-\d{2}$/;
-const dateInNewYork = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/New_York",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+/** Applications to send in a day. */
+const DAILY_TARGET = 15;
+
+type ActionRow = Action & { id: string };
+
+function DueDay({ day }: { day: string | null }) {
+  if (!day) return <DetailText>No date</DetailText>;
+  const overdue = day < dayKey(Date.now());
+  return (
+    <span className="workspace-due" data-overdue={overdue ? "true" : undefined}>
+      {overdue && <span className="sr-only">Overdue, </span>}
+      <DayLabel day={day} />
+    </span>
+  );
+}
+
+const ACTION_COLUMNS: Column<ActionRow>[] = [
+  {
+    key: "company",
+    header: "Company",
+    priority: 0,
+    render: (row) => (
+      <RowTitle
+        icon={BuildingsIcon}
+        kind="Application"
+        title={row.company}
+        mobile={
+          <DetailText lines={2}>
+            {row.role ? `${row.role}, ${row.action}` : row.action}
+          </DetailText>
+        }
+      />
+    ),
+  },
+  {
+    key: "role",
+    header: "Role",
+    width: 180,
+    priority: 2,
+    compact: "inline",
+    render: (row) => <DetailText>{row.role || "Not recorded"}</DetailText>,
+  },
+  {
+    key: "action",
+    header: "Next step",
+    priority: 3,
+    compact: "detail",
+    share: 0.5,
+    render: (row) => <DetailText lines={2}>{row.action}</DetailText>,
+  },
+  {
+    key: "due",
+    header: "Due",
+    width: 132,
+    priority: 1,
+    compact: "trailing",
+    render: (row) => <DueDay day={row.due} />,
+  },
+];
 
 function parseSnapshot(value: Snapshot): Snapshot {
   if (
@@ -205,95 +273,115 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
     snapshot &&
     `https://docs.google.com/spreadsheets/d/${snapshot.tracker}/edit`;
 
+  const rows = snapshot?.attention.map((row) => ({
+    ...row,
+    id: JSON.stringify(row),
+  }));
+
   return (
     <WorkspacePage
       title="Career"
+      meta={
+        snapshot && (
+          <>
+            Updated <RelativeTime value={snapshot.updatedAt} />
+          </>
+        )
+      }
       actions={
         enabled && (
-          <Button
-            label="Refresh"
-            onClick={() => {
-              const state = session.getState();
-              if (state.status === "cleared" && state.reason === "denied") {
-                void session.start();
-              }
-              setStatus("loading");
-              setRefresh((value) => value + 1);
-            }}
-          />
+          <>
+            <Button
+              label="Refresh"
+              onClick={() => {
+                const state = session.getState();
+                if (state.status === "cleared" && state.reason === "denied") {
+                  void session.start();
+                }
+                setStatus("loading");
+                setRefresh((value) => value + 1);
+              }}
+            />
+            {tracker && (
+              <Button
+                label="Open tracker"
+                href={`${tracker}#gid=26031203`}
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            )}
+          </>
         )
       }
     >
       <VStack gap={8}>
-        {!snapshot && (
-          <p role="status">
-            {!enabled
-              ? "Tracker connection is off."
-              : status === "loading"
-                ? "Loading the tracker…"
-                : "The tracker is unavailable."}
-          </p>
+        {stale && (
+          <InlineNotice
+            tone="warning"
+            icon={ClockIcon}
+            title="These details may be out of date"
+          />
         )}
-        {snapshot && (
-          <>
-            <p role="status">
-              {stale ? "Tracker may be out of date. " : ""}Last updated{" "}
-              {new Date(snapshot.updatedAt).toLocaleString("en-US", {
-                timeZone: "America/New_York",
-                timeZoneName: "short",
-              })}
-              .
-            </p>
-            <WorkspaceSection title="Due">
-              {snapshot.attention.length === 0 ? (
-                <p>No actions queued.</p>
-              ) : (
-                <VStack as="ul" gap={3}>
-                  {snapshot.attention.map((item) => (
-                    <li key={JSON.stringify(item)}>
-                      <p>
-                        <strong>{item.company}</strong>
-                        {item.role && ` / ${item.role}`}
-                      </p>
-                      <p>
-                        {item.action} ({item.due ?? "no date given"})
-                      </p>
-                    </li>
-                  ))}
-                </VStack>
-              )}
-              {tracker && (
-                <a
-                  style={{ textDecoration: "underline" }}
-                  href={`${tracker}#gid=26031203`}
-                >
-                  Open tracker
-                </a>
-              )}
-            </WorkspaceSection>
-          </>
-        )}
-        <WorkspaceSection title="Practice suggestion">
-          <p>{practice}</p>
+        <WorkspaceSection title="Due">
+          {rows?.length ? (
+            <DataTable
+              rows={rows}
+              columns={ACTION_COLUMNS}
+              rowKey="id"
+              tableId="career-actions"
+              label="Career actions due"
+              noun={["action", "actions"]}
+              footer={false}
+            />
+          ) : rows ? (
+            <StateNotice kind="empty" title="No actions due" />
+          ) : !enabled ? (
+            <StateNotice
+              kind="not-connected"
+              title="The tracker is not connected"
+            />
+          ) : status === "loading" ? (
+            <LoadingSkeleton
+              rows={3}
+              columns={ACTION_COLUMNS}
+              label="career actions"
+              footer={false}
+            />
+          ) : (
+            <StateNotice kind="error" title="The tracker is unavailable" />
+          )}
         </WorkspaceSection>
-        {tracker && (
-          <>
-            <WorkspaceSection title="Progress">
-              {snapshot?.day === dateInNewYork.format(new Date()) ? (
-                <p>{snapshot?.submitted} of 15 verified submissions today</p>
-              ) : (
-                <p>Today’s submission count is unavailable.</p>
-              )}
-              <a
-                style={{ textDecoration: "underline" }}
+        <WorkspaceSection
+          title="Today"
+          actions={
+            tracker && (
+              <Button
+                label="Past opportunities"
+                size="sm"
+                variant="ghost"
                 href={`${tracker}#gid=26031204`}
-              >
-                Search past opportunities
-              </a>
-            </WorkspaceSection>
-          </>
-        )}
-        <a href="/">Back to overview</a>
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            )
+          }
+        >
+          <div className="workspace-detail">
+            <DefinitionList
+              label="Today"
+              items={[
+                [
+                  "Applications",
+                  snapshot &&
+                    (snapshot.day === dayKey(Date.now())
+                      ? `${snapshot.submitted} of ${DAILY_TARGET} submitted`
+                      : "Not counted yet today"),
+                ],
+                ["Practice", practice],
+              ]}
+            />
+          </div>
+        </WorkspaceSection>
       </VStack>
     </WorkspacePage>
   );

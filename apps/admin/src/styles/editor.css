@@ -164,6 +164,10 @@
   resize: none;
   overflow-wrap: anywhere;
 }
+/* Every bordered field shares one fill, plain or rich. */
+.document-auto-textarea:not(#\#) {
+  background: var(--color-background-surface);
+}
 .document-auto-textarea textarea {
   resize: none;
   overflow: hidden;
@@ -176,6 +180,10 @@
 @media (max-width: 640px), (pointer: coarse) {
   .document-auto-textarea textarea {
     min-height: var(--spacing-11);
+  }
+  /* One line of text sits in the middle of the taller touch field. */
+  .document-auto-textarea:not(.document-title *) textarea {
+    padding-block: var(--spacing-3);
   }
 }
 .editor-address {
@@ -936,7 +944,13 @@ html[data-theme="light"] .editor-rendered-value .inline-image-white {
   margin-block-end: var(--spacing-5);
 }
 .editor-home-jumps > a {
-  text-decoration: underline;
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+}
+@media (hover: hover) {
+  .editor-home-jumps > a:hover {
+    color: var(--color-text-primary);
+  }
 }
 [id^="home-field-"],
 #home-featured-writing {

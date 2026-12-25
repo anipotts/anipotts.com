@@ -271,17 +271,6 @@ function PanelHeader({
       headingClassName="ops-panel-title"
       leading={
         <>
-          <HStack className="admin-split-beside-only">
-            <Button
-              label="Close"
-              tooltip="Close"
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              icon={<XIcon weight="regular" aria-hidden="true" />}
-              onClick={onClose}
-            />
-          </HStack>
           <HStack className="admin-split-page-only">
             <Button
               label={backLabel}
@@ -297,6 +286,19 @@ function PanelHeader({
         </>
       }
       status={badge && <HStack className="ops-panel-badge">{badge}</HStack>}
+      actions={
+        <HStack className="admin-split-beside-only">
+          <Button
+            label="Close"
+            tooltip="Close"
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            icon={<XIcon weight="regular" aria-hidden="true" />}
+            onClick={onClose}
+          />
+        </HStack>
+      }
     />
   );
 }

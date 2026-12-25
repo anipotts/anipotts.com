@@ -123,19 +123,37 @@
   white-space: nowrap;
 }
 
-/* Filter bar: one row. The search flexes; icon-only menus hold their size
-   (36px, 44px on touch through the shared interaction targets). */
+/* A missing time reads at the size of the times around it. */
+:is(.workspace-table, .admin-data-table) .workspace-time:not(#\#) {
+  font-size: inherit;
+}
+
+/* Filter bar: the same on every list. The search flexes up to one width and
+   stands as tall as the menus beside it (36px, 44px on touch through the
+   shared interaction targets). A menu that names its choice can wrap. */
 .workspace-filter-bar {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   width: 100%;
   min-width: 0;
 }
-.workspace-filter-bar > .astryx-field {
-  flex: 0 1 calc(var(--spacing-12) * 5);
+.workspace-filter-bar > :is(.astryx-field, .openai-search) {
+  flex: 1 1 calc(var(--spacing-12) * 3);
   min-width: 0;
+  max-width: calc(var(--spacing-12) * 7);
+}
+.workspace-filter-bar .workspace-search:not(#\#) {
+  min-height: var(--spacing-9);
+}
+.workspace-filter-bar .workspace-search:not(#\#):not(:focus-within) {
+  border-color: var(--color-border);
+}
+.workspace-filter-bar > .openai-search > div {
+  background: var(--color-background-surface);
 }
 .workspace-filters {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .workspace-filter-menu {
   display: inline-flex;
@@ -909,8 +927,12 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   .workspace-table-footer {
     display: none;
   }
-  .workspace-filter-bar > .astryx-field {
-    flex: 1 1 auto;
+  /* The search fills its line and stands as tall as the menus. */
+  .workspace-filter-bar > :is(.astryx-field, .openai-search) {
+    max-width: none;
+  }
+  .workspace-filter-bar .workspace-search:not(#\#) {
+    min-height: var(--spacing-11);
   }
   .workspace-row,
   .workspace-skeleton-row {

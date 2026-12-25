@@ -92,13 +92,12 @@ fields as data-contract gaps rather than inventing them or adding inference
 calls. Use synthetic examples in the catalog; the supplied personal screenshots
 and their private values are not fixtures or committed assets.
 
-| next surface               | reuse                                                 | acceptance before opting in                                             |
-| -------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------- |
-| Content projects and pages | fields, editor controls, save status and record lists | structured field round trips, homepage ordering and preview parity      |
-| Data records and sources   | tables, rows, detail panels and notices               | session expiry, provenance, paging, search and read-only boundaries     |
-| Knowledge and Health       | text, metadata, filters and status                    | existing reader gates and sensitive-data boundaries                     |
-| Observability              | tables, status, dates and activity                    | observed timestamps, stale data, unavailable sources and event ordering |
-| remaining shell surfaces   | controls, menus and tokens                            | keyboard navigation, overlay placement and theme persistence            |
+| next surface             | reuse                                   | acceptance before opting in                                             |
+| ------------------------ | --------------------------------------- | ----------------------------------------------------------------------- |
+| Data records and sources | tables, rows, detail panels and notices | session expiry, provenance, paging, search and read-only boundaries     |
+| Knowledge and Health     | text, metadata, filters and status      | existing reader gates and sensitive-data boundaries                     |
+| Observability            | tables, status, dates and activity      | observed timestamps, stale data, unavailable sources and event ordering |
+| remaining shell surfaces | controls, menus and tokens              | keyboard navigation, overlay placement and theme persistence            |
 
 New workspace UI should use the shared kit. Extend it once when a capability is
 missing rather than building page-specific variants. Opt-in of a remaining

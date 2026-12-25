@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -7,8 +8,11 @@ import {
 import { VStack } from "@astryxdesign/core/VStack";
 import {
   BroadcastIcon,
+  CalendarBlankIcon,
+  FunnelSimpleIcon,
   ListBulletsIcon,
   PipeIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import {
   humanize,
@@ -62,6 +66,13 @@ import { BrandTile } from "../BrandTile";
 
 /** Rows per step of Activity; "Show more" adds another step. */
 const ACTIVITY_STEP = 100;
+
+/** Days back from now; zero is everything the reader still holds. */
+const TIME_RANGES: readonly (readonly [number, string])[] = [
+  [0, "All retained events"],
+  [1, "Last 24 hours"],
+  [7, "Last 7 days"],
+];
 
 type Row = OpsActivityRow;
 
@@ -538,6 +549,12 @@ export function ActivityView({ data }: { data: OpsData }) {
     setSource(next);
     setLimit(ACTIVITY_STEP);
   };
+  const reset = () => {
+    choose("all");
+    setQuery("");
+    setDays(0);
+    setProblems(false);
+  };
   return (
     <OpsPage
       data={data}
@@ -556,37 +573,6 @@ export function ActivityView({ data }: { data: OpsData }) {
               }}
             />
           )}
-          <FilterMenu
-            label="Source"
-            showLabel
-            icon={BroadcastIcon}
-            value={
-              source === "all"
-                ? "All"
-                : (sources.find(([id]) => id === source)?.[1].label ?? "Source")
-            }
-            isActive={source !== "all"}
-          >
-            <DropdownMenuRadioGroup
-              label="Event source"
-              value={source}
-              onChange={choose}
-            >
-              <DropdownMenuRadioItem
-                value="all"
-                label="All sources"
-                endContent={<MenuCount value={rows.length} />}
-              />
-              {sources.map(([id, { label, count }]) => (
-                <DropdownMenuRadioItem
-                  key={id}
-                  value={id}
-                  label={label}
-                  endContent={<MenuCount value={count} />}
-                />
-              ))}
-            </DropdownMenuRadioGroup>
-          </FilterMenu>
         </>
       }
     >
@@ -600,31 +586,87 @@ export function ActivityView({ data }: { data: OpsData }) {
           },
         }}
       >
-        <label className="ops-filter">
-          Time range
-          <select
-            value={days}
-            onChange={(event) => {
-              setDays(Number(event.target.value));
+        <FilterMenu
+          label="Time range"
+          icon={CalendarBlankIcon}
+          value={TIME_RANGES.find(([value]) => value === days)![1]}
+          isActive={days !== 0}
+        >
+          <DropdownMenuRadioGroup
+            label="Time range"
+            value={String(days)}
+            onChange={(next) => {
+              setDays(Number(next));
               setLimit(ACTIVITY_STEP);
             }}
           >
-            <option value="0">All retained events</option>
-            <option value="1">Last 24 hours</option>
-            <option value="7">Last 7 days</option>
-          </select>
-        </label>
-        <label className="ops-filter">
-          <input
-            type="checkbox"
-            checked={problems}
-            onChange={(event) => {
-              setProblems(event.target.checked);
+            {TIME_RANGES.map(([value, label]) => (
+              <DropdownMenuRadioItem
+                key={value}
+                value={String(value)}
+                label={label}
+              />
+            ))}
+          </DropdownMenuRadioGroup>
+        </FilterMenu>
+        <FilterMenu
+          label="Show"
+          icon={FunnelSimpleIcon}
+          value={problems ? "Problems only" : "All events"}
+          isActive={problems}
+        >
+          <DropdownMenuRadioGroup
+            label="Show"
+            value={problems ? "problems" : "all"}
+            onChange={(next) => {
+              setProblems(next === "problems");
               setLimit(ACTIVITY_STEP);
             }}
+          >
+            <DropdownMenuRadioItem value="all" label="All events" />
+            <DropdownMenuRadioItem value="problems" label="Problems only" />
+          </DropdownMenuRadioGroup>
+        </FilterMenu>
+        <FilterMenu
+          label="Source"
+          icon={BroadcastIcon}
+          value={
+            source === "all"
+              ? "All"
+              : (sources.find(([id]) => id === source)?.[1].label ?? "Source")
+          }
+          isActive={source !== "all"}
+        >
+          <DropdownMenuRadioGroup
+            label="Event source"
+            value={source}
+            onChange={choose}
+          >
+            <DropdownMenuRadioItem
+              value="all"
+              label="All sources"
+              endContent={<MenuCount value={rows.length} />}
+            />
+            {sources.map(([id, { label, count }]) => (
+              <DropdownMenuRadioItem
+                key={id}
+                value={id}
+                label={label}
+                endContent={<MenuCount value={count} />}
+              />
+            ))}
+          </DropdownMenuRadioGroup>
+        </FilterMenu>
+        {filtered && (
+          <IconButton
+            label="Reset filters"
+            tooltip="Reset filters"
+            variant="ghost"
+            size="sm"
+            icon={<XIcon weight="regular" aria-hidden="true" />}
+            onClick={reset}
           />
-          Problems only
-        </label>
+        )}
       </FilterBar>
       {visible.length ? (
         <VStack gap={4}>
@@ -660,12 +702,7 @@ export function ActivityView({ data }: { data: OpsData }) {
                 type="button"
                 label="Reset filters"
                 size="sm"
-                onClick={() => {
-                  choose("all");
-                  setQuery("");
-                  setDays(0);
-                  setProblems(false);
-                }}
+                onClick={reset}
               />
             ) : undefined
           }

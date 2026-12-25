@@ -1883,21 +1883,19 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     )!;
     const heads = (table: Element) =>
       [...table.querySelectorAll("thead th")].map((th) => th.textContent);
-    const incidentColumns = [
+    // The same columns in the same places: only the time's meaning differs.
+    const incidentColumns = (time: string) => [
       "Alert",
       "Device",
       "State",
-      "Started",
-      "Resolved",
+      time,
       "Duration",
-      "Recorded incidents",
+      "Incidents",
       "Detail",
       "Runbook",
     ];
-    expect(heads(firingTable)).toEqual(
-      incidentColumns.filter((column) => column !== "Resolved"),
-    );
-    expect(heads(resolvedTable)).toEqual(incidentColumns);
+    expect(heads(firingTable)).toEqual(incidentColumns("Started"));
+    expect(heads(resolvedTable)).toEqual(incidentColumns("Resolved"));
     const firing = rows(host, firingTable);
     expect(firing).toHaveLength(3);
     expect(firing[1]).toContain("keepalive.onepassword-connect");
@@ -1914,7 +1912,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(resolved[0]).toContain("agents.sync");
     expect(resolved[1]).toContain("pc.writer");
     // A resolved incident reads the state it was in, muted, never as a
-    // current chip; then when it started, resolved and lasted. A firing one
+    // current chip; then when it resolved and how long it lasted. A firing one
     // has no resolved time yet.
     const [sync] = [
       ...resolvedTable.querySelectorAll("tbody tr:not([data-group-row])"),
@@ -1950,7 +1948,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       expect(link.getAttribute("href")).toMatch(
         /^https:\/\/github\.com\/anipotts\/system\/blob\/main\//,
       );
-    expect(host.querySelectorAll("button")).toHaveLength(0);
+    expect(host.querySelectorAll("table button")).toHaveLength(0);
     const variants = [...firingTable.querySelectorAll("[data-variant]")].map(
       (element) => element.getAttribute("data-variant"),
     );
@@ -2091,7 +2089,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     const heads = [...table.querySelectorAll("thead th")] as HTMLElement[];
     expect(
       heads.find((th) => th.dataset.column === "runbook")?.style.width,
-    ).toBe("112px");
+    ).toBe("88px");
     const name = "Declared credential expiries";
     expect(table.textContent).toContain(name);
     expect(heads.map((head) => head.textContent)).toContain("State");

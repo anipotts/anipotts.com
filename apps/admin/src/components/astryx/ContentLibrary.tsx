@@ -88,11 +88,8 @@ function UpdatedCell({
   updated: CatalogRecord["updated"];
   column?: boolean;
 }) {
-  if (!updated)
-    return column ? <Text color="secondary">Not recorded</Text> : null;
-  const date = new Date(updated.at);
-  if (!Number.isFinite(date.getTime()))
-    return column ? <Text color="secondary">Not recorded</Text> : null;
+  if (!updated || !Number.isFinite(Date.parse(updated.at)))
+    return column ? <RelativeTime value={null} /> : null;
   return (
     <HStack gap={2} wrap="wrap">
       <RelativeTime value={updated.at} label={UPDATE_LABELS[updated.source]} />

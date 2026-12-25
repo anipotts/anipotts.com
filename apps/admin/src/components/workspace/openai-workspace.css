@@ -59,6 +59,12 @@ html[data-astryx-theme="editorial"] {
   width: 100%;
   background: var(--color-surface);
 }
+/* Following the system, the server cannot know the scheme and writes light.
+   The page root already carries it, so the first paint inherits it instead of
+   flashing white in dark mode. */
+[data-admin-ui="openai"][data-follows-system]:not(#\#) {
+  color-scheme: inherit;
+}
 [data-admin-ui="openai"][data-theme="light"] {
   color-scheme: light;
 }
@@ -74,11 +80,6 @@ html[data-astryx-theme="editorial"] {
   outline: var(--spacing-0-5) solid var(--color-accent);
   outline-offset: var(--spacing-0-5);
 }
-[data-admin-ui="openai"] .openai-search {
-  flex: 1;
-  min-width: 0;
-  max-width: 28rem;
-}
 [data-admin-ui="openai"]
   :is(.openai-field, .openai-control-stack, .writing-control-field) {
   display: flex;
@@ -87,6 +88,12 @@ html[data-astryx-theme="editorial"] {
   min-width: 0;
 }
 [data-admin-ui="openai"] :is(.openai-field label, .writing-control-label) {
+  font-size: var(--text-supporting-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
+/* A rich field's label reads like every other label in the editor. */
+[data-admin-ui="openai"] .rich-field .astryx-field-label:not(#\#) {
   font-size: var(--text-supporting-size);
   font-weight: var(--font-weight-medium);
   color: var(--color-text);

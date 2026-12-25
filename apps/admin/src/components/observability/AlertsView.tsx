@@ -1,8 +1,18 @@
 import React, { useMemo, useState } from "react";
-import { Button } from "@astryxdesign/core/Button";
+import {
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@astryxdesign/core/DropdownMenu";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { deviceName } from "../../lib/naming";
 import { VStack } from "@astryxdesign/core/VStack";
-import { BellSimpleIcon } from "@phosphor-icons/react";
+import {
+  BellSimpleIcon,
+  DesktopIcon,
+  FunnelSimpleIcon,
+  SortAscendingIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import {
   OPS_PROBLEM_STATES,
   deriveOpsAlerts,
@@ -24,6 +34,7 @@ import {
   DetailText,
   Figure,
   FilterBar,
+  FilterMenu,
   RelativeTime,
   RowTitle,
   StateBadge,
@@ -60,6 +71,12 @@ import {
 } from "./selection";
 
 const ALERTS_PATH = "/observability/alerts";
+
+const SORTS: Readonly<Record<string, string>> = {
+  severity: "Severity",
+  oldest: "Oldest first",
+  name: "Name",
+};
 
 export type AlertRow = OpsAlert & {
   name: string;
@@ -284,9 +301,8 @@ const SEEN_WIDTH = Math.ceil(
   28 + Math.max(figureWidth("Seen just now"), figureWidth("Seen 999d ago")),
 );
 
-/** The runbook column: its 36px glyph button and an 8px end inset, so the
- * glyph ends on the table's 16px edge. */
-const RUNBOOK_WIDTH = 112;
+/** The runbook column: its header, wider than the 36px glyph button. */
+const RUNBOOK_WIDTH = 88;
 
 export function AlertsTable({
   rows,
@@ -491,8 +507,9 @@ export function AlertsTable({
         ) : null,
     },
     state,
-    since,
-    ...(resolved ? [{ ...resolvedAt, hideBelow: "large" as const }] : []),
+    // One time each, so the two tables hold the same columns and line up. A
+    // resolved alert's start is in its panel.
+    resolved ? { ...resolvedAt, width: widths.start, yieldOrder: 2 } : since,
     {
       key: "lasted",
       // A firing alert has not ended: it has fired "For" so long, and only
@@ -505,7 +522,7 @@ export function AlertsTable({
     {
       key: "incidents",
       priority: 1,
-      header: "Recorded incidents",
+      header: "Incidents",
       width: OPS_WIDTHS.figure + 16,
       numeric: true,
       hideBelow: "wide",
@@ -534,7 +551,7 @@ export function AlertsTable({
       width: RUNBOOK_WIDTH,
       render: (row) =>
         row.runbook ? (
-          <RunbookButton path={row.runbook} name={row.name} />
+          <RunbookButton path={row.runbook} name={row.name} iconOnly />
         ) : null,
     },
   ]);
@@ -643,50 +660,75 @@ export function AlertsView({
                   onChange: setQuery,
                 }}
               >
-                <label className="ops-filter">
-                  Host
-                  <select
+                <FilterMenu
+                  label="Host"
+                  icon={DesktopIcon}
+                  value={host ? deviceName(host) : "All"}
+                  isActive={Boolean(host)}
+                >
+                  <DropdownMenuRadioGroup
+                    label="Host"
                     value={host}
-                    onChange={(event) => setHost(event.target.value)}
+                    onChange={setHost}
                   >
-                    <option value="">All hosts</option>
+                    <DropdownMenuRadioItem value="" label="All hosts" />
                     {hosts.map((item) => (
-                      <option key={item} value={item}>
-                        {deviceName(item)}
-                      </option>
+                      <DropdownMenuRadioItem
+                        key={item}
+                        value={item}
+                        label={deviceName(item)}
+                      />
                     ))}
-                  </select>
-                </label>
-                <label className="ops-filter">
-                  Severity
-                  <select
+                  </DropdownMenuRadioGroup>
+                </FilterMenu>
+                <FilterMenu
+                  label="State"
+                  icon={FunnelSimpleIcon}
+                  value={severity ? badgeFor("ops", severity).label : "All"}
+                  isActive={Boolean(severity)}
+                >
+                  <DropdownMenuRadioGroup
+                    label="State"
                     value={severity}
-                    onChange={(event) => setSeverity(event.target.value)}
+                    onChange={setSeverity}
                   >
-                    <option value="">All states</option>
+                    <DropdownMenuRadioItem value="" label="All states" />
                     {ranks.map((state) => (
-                      <option key={state} value={state}>
-                        {badgeFor("ops", state).label}
-                      </option>
+                      <DropdownMenuRadioItem
+                        key={state}
+                        value={state}
+                        label={badgeFor("ops", state).label}
+                      />
                     ))}
-                  </select>
-                </label>
-                <label className="ops-filter">
-                  Sort
-                  <select
+                  </DropdownMenuRadioGroup>
+                </FilterMenu>
+                <FilterMenu
+                  label="Sort"
+                  icon={SortAscendingIcon}
+                  value={SORTS[sort]!}
+                  isActive={sort !== "severity"}
+                >
+                  <DropdownMenuRadioGroup
+                    label="Sort"
                     value={sort}
-                    onChange={(event) => setSort(event.target.value)}
+                    onChange={setSort}
                   >
-                    <option value="severity">Severity</option>
-                    <option value="oldest">Oldest first</option>
-                    <option value="name">Name</option>
-                  </select>
-                </label>
+                    {Object.entries(SORTS).map(([value, label]) => (
+                      <DropdownMenuRadioItem
+                        key={value}
+                        value={value}
+                        label={label}
+                      />
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </FilterMenu>
                 {filtered && (
-                  <Button
+                  <IconButton
                     label="Reset filters"
-                    type="button"
+                    tooltip="Reset filters"
+                    variant="ghost"
                     size="sm"
+                    icon={<XIcon weight="regular" aria-hidden="true" />}
                     onClick={() => {
                       setQuery("");
                       setHost("");

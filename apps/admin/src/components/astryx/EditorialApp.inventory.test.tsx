@@ -456,7 +456,7 @@ it.each([
     editorRecord: { kind: "work" as const, id: "synthetic-project" },
     enabled: true,
   },
-  { name: "Pages", selectedGroup: "website", enabled: false },
+  { name: "Pages", selectedGroup: "website", enabled: true },
   { name: "Newsletter", area: "newsletter" as const, enabled: false },
 ])(
   "keeps the shared UI scoped to the authorized $name surface",

@@ -1010,7 +1010,7 @@ describe("private Data workspace", () => {
       calls.filter((call) => !isCatalog(call)).map((call) => call.url.search),
     ).toEqual(["?q=&limit=30&offset=0&kind=contact"]);
     const entries = window.history.length;
-    await click("More types: Contacts");
+    await click("Type: Contacts");
     const notes = [
       ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
     ].find((item) => item.textContent?.trim() === "Notes");

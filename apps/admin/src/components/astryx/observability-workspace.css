@@ -652,12 +652,21 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   gap: var(--spacing-3);
   min-width: 0;
 }
-.ops-panel-header > .astryx-button,
-.ops-panel-header
-  > :is(.admin-split-beside-only, .admin-split-page-only)
-  > .astryx-button {
+/* The way back starts the page's line. Beside the list the close button ends
+   it, as in a record's panel. */
+.ops-panel-header > .admin-split-page-only > .astryx-button {
   flex: none;
   margin-inline-start: calc(-1 * var(--spacing-2));
+}
+.ops-panel-header > .admin-split-beside-only > .astryx-button {
+  flex: none;
+  margin-inline-start: auto;
+  margin-inline-end: calc((var(--spacing-4) - var(--spacing-9)) / 2);
+}
+@media (pointer: coarse) {
+  .ops-panel-header > .admin-split-beside-only > .astryx-button {
+    margin-inline-end: calc((var(--spacing-4) - var(--spacing-11)) / 2);
+  }
 }
 .ops-panel-title:not(#\#) {
   flex: 1 1 auto;
@@ -851,24 +860,6 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   }
 }
 
-.ops-filter {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--spacing-1);
-  font-size: var(--text-supporting-size);
-}
-.ops-filter select {
-  min-block-size: var(--spacing-9);
-  max-inline-size: 100%;
-  padding-inline: var(--spacing-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-background-secondary);
-  color: var(--color-text-primary);
-}
-.observability-workspace .workspace-filters {
-  flex-wrap: wrap;
-}
 .ops-panel .workspace-transition {
   flex-wrap: wrap;
 }
@@ -881,21 +872,5 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
     display: flex;
     flex-wrap: wrap;
     white-space: normal;
-  }
-  .ops-filter select {
-    min-block-size: var(--spacing-11);
-  }
-}
-
-@media (max-width: 760px) {
-  .observability-workspace .workspace-filter-bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .observability-workspace .workspace-filter-bar > .astryx-field {
-    flex: none;
-  }
-  .observability-workspace .workspace-filters {
-    gap: var(--spacing-2);
   }
 }

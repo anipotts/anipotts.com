@@ -99,6 +99,10 @@ body [data-astryx-theme]:not([data-astryx-media]) {
 .editorial-prose ul,
 .editorial-prose ol {
   padding-left: var(--spacing-6);
+  line-height: var(--line-height-relaxed, 1.65);
+}
+.editorial-prose ul {
+  list-style: disc;
 }
 .editorial-prose astro-slot > * + * {
   margin-top: var(--spacing-4);
@@ -415,10 +419,9 @@ body [data-astryx-theme]:not([data-astryx-media]) {
   min-height: var(--spacing-11);
 }
 
-/* Not found sits on the page frame like any other page. */
+/* Not found starts where every page's title does. */
 .admin-not-found {
   display: grid;
-  padding-block: var(--spacing-6);
 }
 
 /* Text for assistive technology only. Content and standalone pages do not

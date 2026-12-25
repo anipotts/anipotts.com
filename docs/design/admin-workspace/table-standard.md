@@ -97,6 +97,8 @@ Exact changed paths at this checkpoint:
 
 Content libraries retain a single-line title, with summary and last activity in their own columns when space permits. Narrow tables yield secondary columns without stacking. Full titles remain available on the record control and complete records open through their links. Touch targets remain at least 44px.
 
+Every list filters through one `FilterBar`: the search, then one `FilterMenu` per choice and a reset. A menu is an icon at its default and spells out its name and value once it narrows the list. Do not add chip rows, native selects or checkboxes beside it. Tables that sit together, such as firing and resolved alerts, keep the same columns in the same places.
+
 Library headers name their record type (articles, projects, pages or newsletter issues). Shared page headers accept a singular/plural `countNoun`; Data and Observability adapters supply source, entity, service, alert or event terminology. On phones, header actions and filter actions keep their complete 44px targets inside the same page gutter, aligning their trailing icon centers without negative margins.
 
 ## October 5 refinement

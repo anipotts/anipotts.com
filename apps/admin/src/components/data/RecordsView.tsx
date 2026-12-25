@@ -12,9 +12,15 @@ import {
   DropdownMenuRadioItem,
 } from "@astryxdesign/core/DropdownMenu";
 import { HStack } from "@astryxdesign/core/HStack";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import { FunnelSimpleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import {
+  FunnelSimpleIcon,
+  MagnifyingGlassIcon,
+  ShapesIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { nextDataOffset, type DataResult } from "../../data/personal-context";
 import {
   DataReadSession,
@@ -32,7 +38,6 @@ import {
 import { deviceName } from "../../lib/naming";
 import { effectiveDate, occurredText } from "../../lib/data-record";
 import { useLiveText } from "../../lib/live-clock";
-import { KindFilters } from "../workspace/KindFilters";
 import { dayKey } from "../workspace/format";
 import { BrandTile } from "../BrandTile";
 import { SplitView, useSplitView } from "../astryx/SplitView";
@@ -340,11 +345,16 @@ function recordDay(record: DataRecord) {
     : dayKey(record.occurredAt) || "undated";
 }
 
-const KIND_CHIPS = (Object.keys(DATA_KINDS) as DataKind[]).filter(
-  (kind) => kind !== "all",
-);
+/** Messages and browsing first, as the kinds opened most. */
+const KIND_CHOICES = [
+  "message",
+  "browsing_day",
+  ...(Object.keys(DATA_KINDS) as DataKind[]).filter(
+    (kind) => !["all", "message", "browsing_day"].includes(kind),
+  ),
+] as DataKind[];
 
-/** The search, then a scrolling row of kind chips and the source filter. */
+/** The search, then the type and source filters. */
 export function RecordsToolbar({
   route,
   navigate,
@@ -397,79 +407,75 @@ export function RecordsToolbar({
     })
     .sort((a, b) => a.label.localeCompare(b.label));
   return (
-    <VStack className="data-records-toolbar" gap={3}>
-      <FilterBar
-        key={searchKey}
-        search={{
-          label: "Search records",
-          value: query,
-          onChange: (value) => onSearch(value.slice(0, 2048)),
-          onClear,
-          isBusy: busy,
-          isDisabled: disabled,
-        }}
-      />
-      <HStack className="data-chips" wrap="wrap" gap={2} vAlign="center">
-        <KindFilters
+    <FilterBar
+      key={searchKey}
+      search={{
+        label: "Search records",
+        value: query,
+        onChange: (value) => onSearch(value.slice(0, 2048)),
+        onClear,
+        isBusy: busy,
+        isDisabled: disabled,
+      }}
+    >
+      <HStack inert={disabled || undefined} gap={1} wrap="wrap">
+        <FilterMenu
           label="Type"
-          showMenuLabel
-          disabled={disabled}
-          value={route.kind === "all" ? null : route.kind}
-          onChange={(value) => filter({ kind: dataKind(value) })}
-          options={(
-            [
-              "message",
-              "browsing_day",
-              ...KIND_CHIPS.filter(
-                (kind) => !["message", "browsing_day"].includes(kind),
-              ),
-            ] as DataKind[]
-          ).map((kind) => {
-            const [Glyph] = kindGlyph(DATA_KINDS[kind].reader);
-            return {
-              value: kind,
-              label: DATA_KINDS[kind].label,
-              icon: <Glyph weight="regular" aria-hidden="true" />,
-            };
-          })}
-        />
+          value={route.kind === "all" ? "All" : DATA_KINDS[route.kind].label}
+          icon={ShapesIcon}
+          isActive={route.kind !== "all"}
+        >
+          <DropdownMenuRadioGroup
+            label="Type"
+            value={route.kind}
+            onChange={(value) => filter({ kind: dataKind(value) })}
+          >
+            <DropdownMenuRadioItem value="all" label="All types" />
+            {KIND_CHOICES.map((kind) => (
+              <DropdownMenuRadioItem
+                key={kind}
+                value={kind}
+                label={DATA_KINDS[kind].label}
+              />
+            ))}
+          </DropdownMenuRadioGroup>
+        </FilterMenu>
         {(source || sourceOptions.length > 0) && (
-          <HStack inert={disabled || undefined}>
-            <FilterMenu
+          <FilterMenu
+            label="Source"
+            value={
+              sourceOptions.find((option) => option.id === route.source)
+                ?.label ??
+              source?.name ??
+              (sourceCatalogComplete ? "All" : "Loaded records")
+            }
+            icon={FunnelSimpleIcon}
+            isActive={Boolean(source)}
+          >
+            <DropdownMenuRadioGroup
               label="Source"
-              value={
-                sourceOptions.find((option) => option.id === route.source)
-                  ?.label ??
-                source?.name ??
-                (sourceCatalogComplete ? "All" : "Loaded records")
-              }
-              icon={FunnelSimpleIcon}
-              showLabel
-              isActive={Boolean(source)}
+              value={route.source ?? ""}
+              onChange={(value) => filter({ source: value || null })}
             >
-              <DropdownMenuRadioGroup
-                label="Source"
-                value={route.source ?? ""}
-                onChange={(value) => filter({ source: value || null })}
-              >
-                <DropdownMenuRadioItem value="" label="All sources" />
-                {sourceOptions.map(({ id, label }) => (
-                  <DropdownMenuRadioItem key={id} value={id} label={label} />
-                ))}
-              </DropdownMenuRadioGroup>
-            </FilterMenu>
-          </HStack>
+              <DropdownMenuRadioItem value="" label="All sources" />
+              {sourceOptions.map(({ id, label }) => (
+                <DropdownMenuRadioItem key={id} value={id} label={label} />
+              ))}
+            </DropdownMenuRadioGroup>
+          </FilterMenu>
         )}
         {onReset && (
-          <Button
-            size="sm"
-            variant="ghost"
+          <IconButton
             label="Reset filters"
+            tooltip="Reset filters"
+            variant="ghost"
+            size="sm"
+            icon={<XIcon weight="regular" aria-hidden="true" />}
             onClick={onReset}
           />
         )}
       </HStack>
-    </VStack>
+    </FilterBar>
   );
 }
 

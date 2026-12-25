@@ -102,6 +102,7 @@ import {
   GlobeSimpleIcon,
   LinkBreakIcon,
   LockSimpleIcon,
+  MagnifyingGlassIcon,
   MoonIcon,
   ShieldIcon,
   WarningCircleIcon,
@@ -396,8 +397,8 @@ type SearchProps = {
 };
 
 /**
- * One row: a live search that flexes, then the page's icon-only
- * FilterMenus. The field shows keystrokes at once and hands the query on
+ * One row on every list: a live search that flexes, then the page's
+ * FilterMenus, which wrap under it only when their names need the room. The field shows keystrokes at once and hands the query on
  * after SEARCH_DEBOUNCE_MS, or immediately on Enter or clear.
  */
 export function FilterBar({
@@ -485,6 +486,9 @@ function LiveSearch({
         <OpenAIInput
           pill={false}
           type="search"
+          startAdornment={
+            <MagnifyingGlassIcon weight="regular" aria-hidden="true" />
+          }
           aria-label={label}
           placeholder={label}
           value={draft}
@@ -544,8 +548,9 @@ function LiveSearch({
 }
 
 /**
- * An icon-only filter or sort menu for the FilterBar. Its name and tooltip
- * read "Status: Draft"; `isActive` marks a choice other than the default.
+ * A filter or sort menu for the FilterBar. At its default it is an icon whose
+ * name and tooltip read "Status: All". `isActive` marks any other choice,
+ * which also spells the name out, so a narrowed list says what narrows it.
  */
 export function FilterMenu({
   label,
@@ -565,6 +570,7 @@ export function FilterMenu({
 }) {
   const openai = useOpenAIUI();
   const name = `${label}: ${value}`;
+  const labelled = showLabel || isActive;
   if (openai)
     return (
       <div className="workspace-filter-menu" data-active={isActive}>
@@ -575,13 +581,13 @@ export function FilterMenu({
               color="secondary"
               variant="ghost"
               size="lg"
-              uniform={!showLabel}
+              uniform={!labelled}
               aria-label={name}
               title={name}
               selected={isActive}
             >
               <Glyph weight="regular" aria-hidden="true" />
-              {showLabel && name}
+              {labelled && name}
             </OpenAIButton>
           </OpenAIMenu.Trigger>
           <AdminMenuContent align="end">{children}</AdminMenuContent>
@@ -594,7 +600,7 @@ export function FilterMenu({
         button={{
           label: name,
           tooltip: name,
-          isIconOnly: !showLabel,
+          isIconOnly: !labelled,
           icon: <Glyph weight="regular" aria-hidden="true" />,
           size: "sm",
           variant: "ghost",
