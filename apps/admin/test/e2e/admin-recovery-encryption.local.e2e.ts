@@ -28,7 +28,8 @@ async function localEnginePage({ app, browser }: Fixtures) {
 test(
   "native recovery key re-import protects exact opaque input and ciphertext-only export bytes",
   { timeout: 120_000 },
-  async (fixtures) => {
+  async ({ app, browser }) => {
+    const fixtures = { app, browser };
     const page = await localEnginePage(fixtures);
     const result = await fixtures.browser.evaluate(async () => {
       const failed = {
@@ -163,7 +164,8 @@ test(
 test(
   "native recovery authentication rejects wrong keys and tampering while lock invalidates pending encryption",
   { timeout: 120_000 },
-  async (fixtures) => {
+  async ({ app, browser }) => {
+    const fixtures = { app, browser };
     const page = await localEnginePage(fixtures);
     const result = await fixtures.browser.evaluate(async () => {
       const failed = {
@@ -305,7 +307,8 @@ test(
 test(
   "native recovery coalesces held-lock snapshots without acknowledging superseded durability",
   { timeout: 120_000 },
-  async (fixtures) => {
+  async ({ app, browser }) => {
+    const fixtures = { app, browser };
     const page = await localEnginePage(fixtures);
     const result = await fixtures.browser.evaluate(async () => {
       const result = {
@@ -515,7 +518,8 @@ test(
 test(
   "native contested expiry preserves a discoverable encrypted copy and explicit recovery acknowledgment survives a tombstone",
   { timeout: 120_000 },
-  async (fixtures) => {
+  async ({ app, browser }) => {
+    const fixtures = { app, browser };
     const page = await localEnginePage(fixtures);
     const result = await fixtures.browser.evaluate(async () => {
       const result = {

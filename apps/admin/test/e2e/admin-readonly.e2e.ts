@@ -63,8 +63,9 @@ test("project library shows a real no-match state", async ({
     .poll(
       async () => {
         const page = await browser.evaluate(() => ({
-          text: document.querySelector<HTMLInputElement>('input[type="search"]')
-            ?.value,
+          text:
+            document.querySelector<HTMLInputElement>('input[type="search"]')
+              ?.value ?? null,
           applied: new URLSearchParams(window.location.search).get("q"),
         }));
         if (page.text !== query) await search.fill(query);

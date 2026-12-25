@@ -223,8 +223,8 @@ async function chooseShape(
 test(
   "real crop output is stored losslessly while its original remains retrievable",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { app, browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     await newArticle(fixtures);
     let uploads = 0;
     await browser.route(mediaRoute, async (route) => {
@@ -337,8 +337,8 @@ test(
 test(
   "canceling a pending upload cannot overwrite a replacement or insert late media",
   { timeout: 90_000 },
-  async (fixtures) => {
-    const { browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     await newArticle(fixtures);
     let release!: () => void;
     const held = new Promise<void>((resolve) => {

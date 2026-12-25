@@ -53,7 +53,9 @@ it("installs its message receiver before starting each frame navigation", () => 
   );
   render();
   render("/preview/home?kind=page&id=home&revision=2");
-  expect(observed).toEqual([null, null]);
+  // The second receiver is ready while the frame still shows the first
+  // address, which never empties in between.
+  expect(observed).toEqual([null, expect.stringContaining("revision=1")]);
   expect(host.querySelector("iframe")?.getAttribute("src")).toContain(
     "revision=2",
   );

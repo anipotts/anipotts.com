@@ -74,8 +74,10 @@ export function SavedArticlePreview({
   const status = result.request === request ? result.status : "loading";
   const [height, setHeight] = useState(800);
   // Start navigation only after the receiver is installed. A cached frame can
-  // report readiness before React flushes passive effects.
-  const [listeningRequest, setListeningRequest] = useState<string | null>(null);
+  // report readiness before React flushes passive effects. The frame keeps its
+  // previous address until then: clearing it mid-load makes WebKit drop the
+  // next navigation.
+  const [navigatedSrc, setNavigatedSrc] = useState<string | undefined>();
   useEffect(() => {
     setHeight(800);
     setResult({ request, status: "loading" });
@@ -115,7 +117,7 @@ export function SavedArticlePreview({
       }
     };
     window.addEventListener("message", receive);
-    setListeningRequest(request);
+    setNavigatedSrc(frameSrc);
     return () => {
       window.clearTimeout(timeout);
       window.removeEventListener("message", receive);
@@ -142,7 +144,7 @@ export function SavedArticlePreview({
       )}
       <iframe
         ref={frame}
-        src={listeningRequest === request ? frameSrc : undefined}
+        src={navigatedSrc}
         title={title}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"

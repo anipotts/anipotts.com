@@ -152,8 +152,8 @@ async function chooseType({ screen }: Fixtures, label: string) {
 test(
   "article proof-link properties round trip through source and review without publication",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { app, browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
     await screen
       .getByRole("button", { name: "Properties", exact: true })
@@ -328,8 +328,8 @@ async function loadingEvidence(browser: Browser) {
 test(
   "one loading owner survives a delayed record read, failure and retry, then clears on auth lock",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { app, browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
     // Flush the synthetic subtitle through the ordinary guarded save before a
     // full document navigation, preserving the application's leave lifecycle.
@@ -445,8 +445,8 @@ test(
 test(
   "overflowing source and article text keep native scroll rules and keyboard progress",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { app, browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
     const source = await viewSource(fixtures, browser);
     // Reference definitions intentionally use the existing Markdown-preserving
@@ -697,8 +697,8 @@ async function titleGeometry(browser: Browser) {
 test(
   "Astryx migration preserves Writing typography, autosize, tooltip Escape and SDK selectors in sheets",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { app, browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
     await assertMigrationTypography(browser, ["Title", "Subtitle"], true);
     const title = screen.getByRole("textbox", { name: "Title", exact: true });
@@ -1157,8 +1157,8 @@ async function projectStoredImage(browser: Browser, id: string) {
 test(
   "Projects shared kit saves and reloads properties, section and media order, preview and review without publication",
   { timeout: 180_000 },
-  async (fixtures) => {
-    const { app, browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const project = await syntheticProject(fixtures);
     await projectAppearance(fixtures, "light");
     await assertMigrationTypography(browser, ["Title"], true);
@@ -1482,8 +1482,8 @@ test(
 test(
   "Projects retain a failed private edit in the current tab and retry the save",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const project = await syntheticProject(fixtures);
     const original = await readSyntheticProject(browser, project.path);
     project.refuseSaves(true);

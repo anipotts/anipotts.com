@@ -272,8 +272,8 @@ async function settleLocalRecovery(browser: Browser) {
 test(
   "two documents unlock independently, retain a CAS conflict, and native logout storage events revoke the old document",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { browser, screen } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const mutations = await localOnly(fixtures);
     await unlockSyntheticBrowserRecovery(browser);
     const baseline = "Synthetic first tab preserved title";
@@ -409,8 +409,8 @@ test(
 test(
   "actual pagehide and history return require a fresh recovery unlock or retain the locked document fence",
   { timeout: 120_000 },
-  async (fixtures) => {
-    const { browser } = fixtures;
+  async ({ app, browser, screen }) => {
+    const fixtures = { app, browser, screen };
     const mutations = await localOnly(fixtures);
     const offDialog = await browser.onDialog("accept");
     try {
