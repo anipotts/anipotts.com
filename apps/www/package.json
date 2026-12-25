@@ -20,7 +20,7 @@
     "@anipotts/brand": "workspace:*",
     "@anipotts/runtime-contract": "workspace:*",
     "@astrojs/cloudflare": "14.4.9",
-    "@astrojs/rss": "^4.0.19",
+    "@astrojs/rss": "^4.0.20",
     "@fontsource-variable/instrument-sans": "^5.3.0",
     "astro": "7.4.13",
     "astro-icon": "^1.2.0",

@@ -53,7 +53,7 @@
     "astro": "7.4.13",
     "astro-icon": "^1.2.0",
     "github-slugger": "^2.0.0",
-    "hast-util-from-html": "2.0.3",
+    "hast-util-from-html": "2.1.0",
     "jose": "^6.2.15",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
