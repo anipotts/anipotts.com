@@ -10,7 +10,6 @@ import { Button } from "@astryxdesign/core/Button";
 import {
   ArrowClockwiseIcon,
   ClockCounterClockwiseIcon,
-  EyeIcon,
   EyeSlashIcon,
   GraphIcon,
   HouseIcon,
@@ -19,6 +18,7 @@ import {
   TimerIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import { setHidePrivate, useHidePrivate } from "../../lib/hide-private";
 import { WIKI_PATH, type KnowledgeRoute } from "../../lib/data-routes";
 import {
   type WikiIndex,
@@ -151,7 +151,7 @@ export function WikiView({
   const [index, setIndex] = useState<WikiIndex | null>(null);
   const [error, setError] = useState<{ cause: unknown } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [revealed, setRevealed] = useState(false);
+  const revealed = !useHidePrivate();
   const pendingAnchor = useRef<string | null>(null);
   useEffect(() => {
     const abort = new AbortController();
@@ -176,7 +176,6 @@ export function WikiView({
       reader,
       navigate,
       revealed,
-      setRevealed,
       shows,
       articles: index.articles.filter(({ tier }) => shows(tier)),
       events: index.events.filter(
@@ -210,23 +209,17 @@ export function WikiView({
           <div className="wiki-bar-end">
             {badge}
             <Button
-              label={revealed ? "Hide private" : "Show private"}
+              label="Hide private"
               tooltip={
                 revealed
-                  ? "Cover private articles and sections"
-                  : "Show private articles and sections until you leave"
+                  ? "Hide private articles while you share your screen"
+                  : "Private articles are hidden. Show them again"
               }
               size="sm"
-              variant="ghost"
-              aria-pressed={revealed}
-              icon={
-                revealed ? (
-                  <EyeSlashIcon weight="regular" aria-hidden="true" />
-                ) : (
-                  <EyeIcon weight="regular" aria-hidden="true" />
-                )
-              }
-              onClick={() => setRevealed(!revealed)}
+              variant={revealed ? "ghost" : "secondary"}
+              aria-pressed={!revealed}
+              icon={<EyeSlashIcon weight="regular" aria-hidden="true" />}
+              onClick={() => setHidePrivate(revealed)}
             />
             {actions}
           </div>

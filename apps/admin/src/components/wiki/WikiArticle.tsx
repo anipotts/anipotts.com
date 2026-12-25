@@ -528,7 +528,7 @@ export function WikiArticle({ slug }: { slug: string }) {
     <div className="wiki-article" data-missing={page === null || undefined}>
       <Header slug={slug} article={article} covered={covered} />
       {covered ? (
-        <Cover what="article" focus={TITLE_ID} />
+        <Cover what="article" />
       ) : failed ? (
         <StateNotice
           kind="error"
