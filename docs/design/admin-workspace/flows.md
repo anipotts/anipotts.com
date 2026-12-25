@@ -73,9 +73,8 @@ D1 record to a Git record unless an explicit identity mapping exists.
 ## Desktop layout
 
 At 1280px and above: 200px persistent sidebar, compact 52px contextual header,
-flexible main region. Optional Properties inspector is 256px. The writing column
-is at most 720px; with the inspector open it may shrink to approximately 600px.
-At narrower widths, Properties becomes a drawer instead of squeezing prose.
+flexible main region. Properties and history open in the 24rem right panel from
+1160px. The writing column is at most 720px. At narrower widths, Properties becomes a drawer instead of squeezing prose.
 The library uses one table, subtle separators, approximately 48px rows and 12–16px
 cell padding. Title is the flexible column; status and update metadata are compact.
 

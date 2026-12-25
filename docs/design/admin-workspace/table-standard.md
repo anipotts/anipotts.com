@@ -8,24 +8,23 @@ Admin retains Instrument Sans and its existing theme, spacing and control tokens
 
 ## Inventory
 
-| Adapter                  | Routes or context                               | Existing interactions                                        |
-| ------------------------ | ----------------------------------------------- | ------------------------------------------------------------ |
-| ContentLibrary           | Content Pages, Writing, Projects, Newsletter    | Search, filter, sort and editorial links                     |
-| AdminOverview            | Overview recent content and records             | Bounded subsets, detail navigation                           |
-| RecordsView              | Data Records and selected detail                | Server filters, append pagination, split view, partial reads |
-| SourcesView              | Data Sources                                    | Lifecycle groups, family expansion, discovered group         |
-| HealthView               | Data Health                                     | Date range, missing versus zero, metric comparisons          |
-| KnowledgeView            | Data Knowledge, entity timeline and backlinks   | Search, kinds, pagination, detail navigation                 |
-| StatusView               | Observability Status services and syncs         | Groups, detail selection, status evidence                    |
-| ActivityView             | Observability Activity                          | Day groups, source filter, show more                         |
-| AlertsView               | Observability Alerts and overview alert section | Incident selection, evidence and runbooks                    |
-| EntryPanel               | Service detail histories and state changes      | Bounded runs, timestamps, results and duration               |
-| RecordPanel              | Record revisions                                | Current marker, timestamp and hash copy                      |
-| HomeEditor               | Editorial revision history                      | Pagination, compare, restore and download                    |
-| HomepageWritingSelection | Homepage article order                          | Move, remove, limit and unresolved status                    |
-| Development catalogs     | Kit and OpenAI fixtures                         | Shared contracts, sorting, selection and pagination          |
+| Adapter                  | Routes or context                               | Existing interactions                                         |
+| ------------------------ | ----------------------------------------------- | ------------------------------------------------------------- |
+| ContentLibrary           | Content Pages, Writing, Projects, Newsletter    | Search, filter, sort and editorial links                      |
+| AdminOverview            | Overview recent content and records             | Bounded subsets, detail navigation                            |
+| RecordsView              | Data Records and selected detail                | Server filters, append pagination, right panel, partial reads |
+| SourcesView              | Data Sources                                    | Lifecycle groups, family expansion, discovered group          |
+| HealthView               | Data Health                                     | Date range, missing versus zero, metric comparisons           |
+| KnowledgeView            | Data Knowledge, entity timeline and backlinks   | Search, kinds, pagination, detail navigation                  |
+| StatusView               | Observability Status services and syncs         | Groups, detail selection, status evidence                     |
+| ActivityView             | Observability Activity                          | Day groups, source filter, show more                          |
+| AlertsView               | Observability Alerts and overview alert section | Incident selection, evidence and runbooks                     |
+| HomepageWritingSelection | Homepage article order                          | Move, remove, limit and unresolved status                     |
+| Development catalogs     | Kit and OpenAI fixtures                         | Shared contracts, sorting, selection and pagination           |
 
 ## Exceptions
+
+One item's history (a job's runs and state changes, a record's revisions, a draft's revisions) is a `HistoryList`, not a table: it has one time, one value and at most one action per row, and it lines up with the facts above it.
 
 Keep narrative authored lists, facts/definition lists, navigation, menus, chips, editable project/story sections, media controls, publication issue messages and source recovery comparisons in their appropriate semantics. Publication before/after previews describe content, rather than record datasets. Host health summaries include disk meters and related facts and remain status summaries. Health comparisons use the same aligned adaptive columns.
 
