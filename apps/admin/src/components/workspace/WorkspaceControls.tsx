@@ -454,6 +454,7 @@ import {
   DropdownMenuRadioItem as LegacyRadioItem,
 } from "@astryxdesign/core/DropdownMenu";
 import { Menu } from "@openai/apps-sdk-ui/components/Menu";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { AdminMenuContent } from "./AdminUI";
 
 export function Selector(props: ComponentProps<typeof LegacySelector>) {
@@ -479,7 +480,7 @@ export function Selector(props: ComponentProps<typeof LegacySelector>) {
       <Menu>
         <Menu.Trigger disabled={props.isDisabled}>
           <SDKButton
-            className={props.controlClassName}
+            className={`writing-select ${props.controlClassName ?? ""}`}
             style={props.controlStyle}
             pill={false}
             color="secondary"
@@ -492,6 +493,7 @@ export function Selector(props: ComponentProps<typeof LegacySelector>) {
             disabled={props.isDisabled}
           >
             {selected?.label ?? props.placeholder ?? "Choose"}
+            <CaretDownIcon weight="regular" aria-hidden="true" />
           </SDKButton>
         </Menu.Trigger>
         <AdminMenuContent>

@@ -5,12 +5,11 @@ import { recordPanelMode } from "./RecordPanel";
 import { ArticleSettings } from "./ArticleSettings";
 
 describe("record inspector budgets", () => {
-  it("measures the main region, not the capped writing column", () => {
-    expect(recordPanelMode(1600, 1039)).toBe("drawer");
-    expect(recordPanelMode(1280, 1040)).toBe("inspector");
-    expect(recordPanelMode(1100, 1060)).toBe("inspector");
-    expect(recordPanelMode(640, 640)).toBe("sheet");
-    expect(recordPanelMode(641, 641)).toBe("drawer");
+  it("opens beside the editor from the width a right panel does", () => {
+    expect(recordPanelMode(1160)).toBe("inspector");
+    expect(recordPanelMode(1159)).toBe("drawer");
+    expect(recordPanelMode(641)).toBe("drawer");
+    expect(recordPanelMode(640)).toBe("sheet");
   });
 });
 

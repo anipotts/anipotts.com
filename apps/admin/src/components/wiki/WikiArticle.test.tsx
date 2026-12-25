@@ -46,6 +46,10 @@ const click = async (node: HTMLElement) => {
   await act(async () => node.click());
   await settle();
 };
+const hidePrivate = async (on: boolean) => {
+  await act(async () => setHidePrivate(on));
+  await settle();
+};
 const pointer = (node: HTMLElement, type: string, pointerType = "mouse") =>
   act(async () => {
     const event = new MouseEvent(type, { bubbles: true });
@@ -108,7 +112,7 @@ describe("an article", () => {
     await open(robin);
     expect(host.innerHTML).toContain(secret);
     expect(host.querySelector("#jordan")).not.toBeNull();
-    await click(button("Hide private", ".wiki-bar"));
+    await hidePrivate(true);
     expect(host.innerHTML).not.toContain(secret);
     expect(host.querySelector("#friends-and-family")).not.toBeNull();
     expect(host.querySelector("#jordan")).toBeNull();
@@ -117,7 +121,7 @@ describe("an article", () => {
     )!;
     expect(line.querySelector('[aria-label="Private section"]')).not.toBeNull();
     expect(host.textContent).toContain("Private section, hidden");
-    await click(button("Hide private", ".wiki-bar"));
+    await hidePrivate(false);
     expect(host.innerHTML).toContain(secret);
   });
 
@@ -140,7 +144,7 @@ describe("an article", () => {
     expect(host.innerHTML).not.toContain("Covered source title");
     expect(host.textContent).toContain("Private source");
     expect(host.textContent).toContain("1 private event left out");
-    await click(button("Hide private", ".wiki-bar"));
+    await hidePrivate(false);
     expect(host.textContent).toContain("Covered source title");
     expect(host.textContent).not.toContain("left out");
   });
@@ -154,7 +158,7 @@ describe("an article", () => {
     expect(host.querySelector("h1")!.textContent).toBe("Jordan Placeholder");
     expect(host.textContent).toContain("Private article");
     expect(host.textContent).not.toContain("Synthetic friend");
-    await click(button("Hide private", ".wiki-bar"));
+    await hidePrivate(false);
     expect(read).toHaveBeenCalledOnce();
     expect(host.querySelector(".wiki-article-lead")).not.toBeNull();
   });

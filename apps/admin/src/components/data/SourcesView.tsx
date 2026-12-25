@@ -131,17 +131,10 @@ const DOTS: Record<
 };
 
 /** A source's state: a quiet dot for its group's ordinary state, else its
- * chip. With `exceptionsOnly` (a phone's line 2) the dot is left out. */
-export function SourceStateMark({
-  state,
-  exceptionsOnly = false,
-}: {
-  state: SourceState;
-  exceptionsOnly?: boolean;
-}) {
+ * chip. */
+export function SourceStateMark({ state }: { state: SourceState }) {
   const badge = STATES[state];
   if (badge.quiet) {
-    if (exceptionsOnly) return null;
     return (
       <span
         className="workspace-state-quiet"
@@ -228,12 +221,12 @@ function newestRecord(row: SourceRow) {
   );
 }
 
-/** A phone's line 2: an exception's chip and the figures. */
+/** A phone's line 2: the figures and the last sync. The State column beside
+ * it already shows the state at every width. */
 function PhoneDetail({ row }: { row: SourceRow }) {
   if (STATES[row.state].quiet && row.group === "discovered") return null;
   return (
     <>
-      <SourceStateMark state={row.state} exceptionsOnly />
       <Figures row={row} />
       {row.lastSync && (
         <span>

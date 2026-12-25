@@ -830,10 +830,14 @@ describe("Records paging and the split", () => {
     ).toBe(false);
   });
 
-  it("opens a record beside its list once the content area holds both", async () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      width: 1100,
-    } as DOMRect);
+  it("opens a record in the right panel once the window holds both", async () => {
+    const original = window.matchMedia;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...original?.(query),
+      matches: query === "(min-width: 1160px)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     const id = many[3]!.record_id;
     await act(async () =>
       root.render(
@@ -855,6 +859,6 @@ describe("Records paging and the split", () => {
     expect(detail.querySelector("h2")?.textContent).toBe("Synthetic record 3");
     expect(detail.querySelector('[aria-label="Close record"]')).not.toBeNull();
     expect(host.querySelectorAll("tbody tr").length).toBeGreaterThan(0);
-    vi.restoreAllMocks();
+    vi.stubGlobal("matchMedia", original);
   });
 });

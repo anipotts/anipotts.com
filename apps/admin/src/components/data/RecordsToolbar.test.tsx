@@ -12,8 +12,8 @@ document.body.appendChild(host);
 const root = createRoot(host);
 afterEach(() => act(() => root.render(null)));
 
-describe("record filter overflow", () => {
-  it("keeps two shortcuts and opens the remaining kinds in an accessible menu", async () => {
+describe("record filters", () => {
+  it("offers every kind in one accessible Type menu", async () => {
     const navigate = vi.fn();
     await act(() =>
       root.render(
@@ -23,26 +23,29 @@ describe("record filter overflow", () => {
         />,
       ),
     );
-    expect(
-      [...host.querySelectorAll("[aria-pressed]")].map(
-        (button) => button.getAttribute("aria-label") ?? button.textContent,
-      ),
-    ).toEqual(["Messages", "Browsing"]);
     const trigger = host.querySelector<HTMLButtonElement>(
-      '[aria-label="More types: All kinds"]',
+      '[aria-label="Type: All"]',
     )!;
     expect(trigger).not.toBeNull();
     await act(() => trigger.click());
-    const contacts = [
+    const kinds = [
       ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
-    ].find((item) => item.textContent?.includes("Contacts"));
+    ];
+    expect(kinds.slice(0, 3).map((item) => item.textContent)).toEqual([
+      "All types",
+      "Messages",
+      "Browsing",
+    ]);
+    const contacts = kinds.find((item) =>
+      item.textContent?.includes("Contacts"),
+    );
     expect(contacts).toBeDefined();
     await act(() => contacts!.click());
     expect(navigate).toHaveBeenCalledWith("/data/records?kind=contact", {
       replace: true,
     });
   });
-  it("names an active overflow kind and prevents interaction when disabled", async () => {
+  it("names an active kind and prevents interaction when disabled", async () => {
     await act(() =>
       root.render(
         <RecordsToolbar
@@ -52,9 +55,8 @@ describe("record filter overflow", () => {
         />,
       ),
     );
-    expect(
-      host.querySelector('[aria-label="More types: Contacts"]'),
-    ).not.toBeNull();
+    expect(host.querySelector('[aria-label="Type: Contacts"]')).not.toBeNull();
+    expect(host.textContent).toContain("Type: Contacts");
     expect(host.querySelector("[inert]")).not.toBeNull();
   });
   it("distinguishes identical source names by device and filters the exact source", async () => {

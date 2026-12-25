@@ -45,9 +45,5 @@
         "@fontsource-variable/jetbrains-mono",
       ],
     },
-    "packages/lib": {
-      // drizzle.config.ts reads the historical Drizzle model by path.
-      "entry": ["src/db/schema.ts"],
-    },
   },
 }

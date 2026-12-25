@@ -18,7 +18,7 @@ import {
   TimerIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { setHidePrivate, useHidePrivate } from "../../lib/hide-private";
+import { useHidePrivate } from "../../lib/hide-private";
 import { WIKI_PATH, type KnowledgeRoute } from "../../lib/data-routes";
 import {
   type WikiIndex,
@@ -208,19 +208,6 @@ export function WikiView({
           </nav>
           <div className="wiki-bar-end">
             {badge}
-            <Button
-              label="Hide private"
-              tooltip={
-                revealed
-                  ? "Hide private articles while you share your screen"
-                  : "Private articles are hidden. Show them again"
-              }
-              size="sm"
-              variant={revealed ? "ghost" : "secondary"}
-              aria-pressed={!revealed}
-              icon={<EyeSlashIcon weight="regular" aria-hidden="true" />}
-              onClick={() => setHidePrivate(revealed)}
-            />
             {actions}
           </div>
         </div>

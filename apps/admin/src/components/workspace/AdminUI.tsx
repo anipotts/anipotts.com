@@ -53,6 +53,7 @@ export function AdminUIProvider({
           <div
             data-admin-ui="openai"
             data-theme={resolved}
+            data-follows-system={mode === "system" ? "" : undefined}
             className="admin-openai-boundary"
           >
             {children}

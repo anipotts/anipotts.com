@@ -51,6 +51,16 @@ describe("OpenAI workspace opt-in", () => {
     expect(migrated).toContain('scope="col"');
     expect(migrated).toContain('data-record-id="a"');
   });
+  it("marks a boundary that follows the system, so the first paint never forces light", () => {
+    const html = (mode: "system" | "light") =>
+      renderToStaticMarkup(
+        <AdminUIProvider enabled mode={mode}>
+          Text
+        </AdminUIProvider>,
+      );
+    expect(html("system")).toContain("data-follows-system");
+    expect(html("light")).not.toContain("data-follows-system");
+  });
   it("keeps table sorting, selection and paging controlled without losing other page selection", async () => {
     const host = document.createElement("div");
     document.body.append(host);

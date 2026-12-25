@@ -58,7 +58,7 @@ describe("the record panel", () => {
     expect(retracted.textContent).not.toContain("Stale fixture body");
     expect(retracted.textContent).not.toContain("Read more");
   });
-  it("leads with the body as lists, then one row of facts", () => {
+  it("leads with the body as lists, then its facts", () => {
     const host = panel(byKind("browsing_day"));
     expect(host.querySelector("h1")?.textContent).toBe("Browsing, Sep 21");
     const summary = host.querySelector(".data-record-summary")!;
@@ -66,12 +66,12 @@ describe("the record panel", () => {
       /^Browsing on Sep 21/,
     );
     expect(summary.querySelectorAll("ul li")).toHaveLength(7);
-    const facts = host.querySelector('[aria-label="Record facts"]')!;
+    const facts = host.querySelector('[aria-label="Details"]')!;
     // Source app, device, date and tier.
     expect(facts.querySelector('[data-mark="chrome"]')).not.toBeNull();
     expect(facts.querySelector('[data-mark="ap-pro"]')).not.toBeNull();
     expect(facts.textContent).toContain("Sep 21, 2026");
-    expect(facts.querySelector('[aria-label="Intimate tier"]')).not.toBeNull();
+    expect(facts.textContent).toContain("AccessIntimate");
   });
 
   it("shows browser visits as app tiles with visit counts", () => {
@@ -164,10 +164,10 @@ describe("the record panel", () => {
     ).not.toBeNull();
     const history = host.querySelector('[aria-label="Revision history"]')!;
     expect(
-      [...history.querySelectorAll('tbody td[data-column="title"]')].map(
-        (title) => title.textContent?.replace(" (Current)", ""),
+      [...history.querySelectorAll(".workspace-history-value")].map(
+        (title) => title.textContent,
       ),
-    ).toEqual(["Revision 3", "Revision 2", "Revision 1"]);
+    ).toEqual(["Revision 3Current", "Revision 2", "Revision 1"]);
     expect(
       history.querySelectorAll('[aria-label="Copy source version"]'),
     ).toHaveLength(3);

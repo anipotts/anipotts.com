@@ -132,12 +132,6 @@
   max-width: 45rem;
   margin-inline: auto;
 }
-/* The inline inspector widens the column around the writing, never into it. */
-.editorial-workspace-shell
-  .editorial-content.writing-content:has(.record-inspector) {
-  max-width: calc(45rem + 16rem + 3 * var(--spacing-6));
-}
-
 /* Writing surfaces are borderless: the title, the subtitle and the body sit
    on the page. Metadata fields keep their borders. */
 .document-title {
@@ -164,6 +158,10 @@
   resize: none;
   overflow-wrap: anywhere;
 }
+/* Every bordered field shares one fill, plain or rich. */
+.document-auto-textarea:not(#\#) {
+  background: var(--color-background-surface);
+}
 .document-auto-textarea textarea {
   resize: none;
   overflow: hidden;
@@ -173,9 +171,16 @@
   border-radius: inherit;
   background: transparent;
 }
+/* One line of text sits in the middle of its field. */
+.document-auto-textarea:not(.document-title *) textarea {
+  padding-block: var(--spacing-2);
+}
 @media (max-width: 640px), (pointer: coarse) {
   .document-auto-textarea textarea {
     min-height: var(--spacing-11);
+  }
+  .document-auto-textarea:not(.document-title *) textarea {
+    padding-block: var(--spacing-3);
   }
 }
 .editor-address {
@@ -666,16 +671,18 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   display: contents;
 }
 .record-inspector {
-  position: sticky;
-  top: 0;
-  align-self: flex-start;
-  max-height: 100dvh;
-  background-color: var(--color-background-surface);
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.record-inspector .astryx-heading {
-  font-size: var(--text-body-size);
+/* The title and close stay pinned, on the line a list's panel gives its
+   previous, next and close. */
+.record-inspector-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding-block: var(--spacing-3);
+  margin-inline-end: calc(-1 * var(--spacing-2));
+  background: var(--color-workspace-sidebar, var(--color-background-body));
 }
 .record-panel-dialog:not(.record-review-dialog) {
   height: 100dvh;
@@ -929,14 +936,85 @@ html[data-theme="light"] .editor-rendered-value .inline-image-white {
   background: var(--color-background-surface);
 }
 
-.editor-home-jumps {
+/* The homepage's sections (EditorOutline): one row of links above the fields,
+   or a column that stays beside them once the page holds both. */
+.editorial-workspace-shell
+  .editorial-content.writing-content:has(.editor-outline) {
+  max-width: 59.5rem;
+}
+.record-workspace-main:has(.editor-outline) {
+  container: editor-page / inline-size;
+  max-width: none;
+}
+.editor-outline {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-2) var(--spacing-4);
   margin-block-end: var(--spacing-5);
+  font-size: var(--text-supporting-size);
 }
-.editor-home-jumps > a {
-  text-decoration: underline;
+.editor-outline > a {
+  color: var(--color-text-secondary);
+}
+.editor-outline > a[aria-current] {
+  color: var(--color-text-primary);
+}
+@media (hover: hover) {
+  .editor-outline > a:hover {
+    color: var(--color-text-primary);
+  }
+}
+@container editor-page (min-width: 47rem) {
+  .editor-outlined:not([hidden]) {
+    display: grid;
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    column-gap: var(--spacing-8);
+    align-items: start;
+  }
+  .editor-outline {
+    position: sticky;
+    inset-block-start: calc(var(--spacing-12) + var(--spacing-6));
+    flex-direction: column;
+    gap: var(--spacing-0-5);
+    margin: 0;
+    font-size: var(--text-body-size);
+  }
+  /* The same rows as the sidebar's. */
+  .editor-outline > a {
+    display: flex;
+    align-items: center;
+    min-height: var(--spacing-9);
+    padding-inline: var(--spacing-3);
+    border-radius: var(--radius-element);
+  }
+  .editor-outline > a[aria-current] {
+    background: var(--color-neutral);
+    font-weight: var(--font-weight-medium);
+  }
+}
+/* A section's title sits closer to its own fields than to the last one's. */
+.editor-fields > [data-section-start]:not(:first-child),
+#home-featured-writing {
+  margin-block-start: var(--spacing-5);
+}
+.editor-sections-title > .workspace-count {
+  margin-inline-start: var(--spacing-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  font-weight: var(--font-weight-normal, 400);
+}
+@container editor-page (min-width: 34rem) {
+  .editor-outlined > .editor-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  .editor-fields > :not([data-short]) {
+    grid-column: 1 / -1;
+  }
+  .editor-fields > [data-section-start] {
+    grid-column-start: 1;
+  }
 }
 [id^="home-field-"],
 #home-featured-writing {

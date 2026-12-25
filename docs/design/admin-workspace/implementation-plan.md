@@ -100,20 +100,21 @@ Carousels remains outside Website navigation; no record deletion accompanies thi
 
 ## 4. Layout contract
 
-| Element     | Desktop, at least 1280px                                            | Tablet, 768–1279px                   | Mobile, below 768px                                           |
-| ----------- | ------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------- |
-| Navigation  | 200px sidebar                                                       | 64px rail with labeled tooltips      | Header menu opens labeled drawer                              |
-| Context bar | 52px minimum, one row when it fits                                  | Same hierarchy, compact spacing      | One sticky toolbar, naturally taller if needed                |
-| Library     | Table with 48px minimum rows, 12–16px cell padding                  | Drop optional metadata columns first | List rows; title plus status/date; no horizontal table scroll |
-| Writing     | Centered max 720px, 24–32px gutters                                 | Centered comfortable width           | 16px gutters, full-width flowing document                     |
-| Properties  | Optional 256px inspector only when at least 600px remains for prose | Drawer                               | Full-height sheet                                             |
-| History     | Record-side panel                                                   | Drawer                               | Full-height sheet                                             |
-| Newsletter  | List/detail when the reader can remain comfortable                  | Separate list and reader as needed   | Full-page reader with Back                                    |
-| Review      | Unified prose diff; optional split view if both columns fit         | Unified diff                         | Unified diff and one approval action                          |
+| Element     | Desktop, at least 1280px                                    | Tablet, 768–1279px                   | Mobile, below 768px                                           |
+| ----------- | ----------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------- |
+| Navigation  | 200px sidebar                                               | 64px rail with labeled tooltips      | Header menu opens labeled drawer                              |
+| Context bar | 52px minimum, one row when it fits                          | Same hierarchy, compact spacing      | One sticky toolbar, naturally taller if needed                |
+| Library     | Table with 48px minimum rows, 12–16px cell padding          | Drop optional metadata columns first | List rows; title plus status/date; no horizontal table scroll |
+| Writing     | Centered max 720px, 24–32px gutters                         | Centered comfortable width           | 16px gutters, full-width flowing document                     |
+| Properties  | The 24rem right panel, from 1160px                          | Drawer                               | Bottom sheet                                                  |
+| History     | The 24rem right panel, from 1160px                          | Drawer                               | Bottom sheet                                                  |
+| Newsletter  | List/detail when the reader can remain comfortable          | Separate list and reader as needed   | Full-page reader with Back                                    |
+| Review      | Unified prose diff; optional split view if both columns fit | Unified diff                         | Unified diff and one approval action                          |
 
-Breakpoints are behavior defaults, not permission to squeeze content. Measure the
-actual available width after navigation and inspector. When space is insufficient,
-promote the inspector to a drawer instead of shrinking the document below its floor.
+Breakpoints are behavior defaults, not permission to squeeze content. Every right
+panel opens beside the page from one window width (`PANEL_MIN_WIDTH`), so the
+editor, alerts, status and records change at the same point. Narrower, the editor's
+panel is a drawer and the document keeps its width.
 
 Use the base surface and spacing instead of wrapping every region in a card.
 Desktop actions are at least 36px; touch targets at least 44px. Long titles wrap,
@@ -127,19 +128,19 @@ hierarchy. Respect an existing saved theme; do not force dark mode over it.
 
 Refactor by responsibility while preserving stable draft ownership:
 
-| Component/pattern         | Responsibility                                                        | Existing integration                                            |
-| ------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `EditorialWorkspaceShell` | Astryx AppShell, SideNav, workspace navigation, mobile drawer, footer | Extract from `EditorialApp.tsx`; use installed SideNav APIs     |
-| `ContentLibrary`          | URL filters, table/list rendering, empty/error/loading states         | Extract current Catalog; reuse inventory types where practical  |
-| `RecordWorkspace`         | Record loading, mode/panel navigation and stable draft controller     | Decompose `HomeEditor.tsx` incrementally                        |
-| `RecordActionBar`         | Back, quiet save status, Preview, Review changes, Properties, More    | Reuse Toolbar, Button, Tooltip and MoreMenu                     |
-| `WritingDocument`         | Title, subtitle, body; no save/network ownership                      | Reuse DocumentTitle, RichTextField, ArticleBody                 |
-| `StructuredRecordEditor`  | Schema-specific page/project fields                                   | Reuse editorialFields, Field, FieldStatus, FormLayout           |
-| `RecordInspector`         | Properties and validation                                             | Reuse ArticleSettings and date controls                         |
-| `RecordHistory`           | Revision selection, compare, restore                                  | Extract existing history behavior; reuse Timestamp/MetadataList |
-| `RecordReview`            | Exact source/revision, destination and diff                           | Reuse ReviewChanges and PublicationProgress                     |
-| `NewsletterWorkspace`     | Library/reader with optional evidence panels                          | Preserve current newsletter collection/review sources           |
-| Shared feedback           | Skeleton, Spinner, Banner, EmptyState, Toast                          | Reuse existing AdminFeedback patterns                           |
+| Component/pattern         | Responsibility                                                        | Existing integration                                           |
+| ------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `EditorialWorkspaceShell` | Astryx AppShell, SideNav, workspace navigation, mobile drawer, footer | Extract from `EditorialApp.tsx`; use installed SideNav APIs    |
+| `ContentLibrary`          | URL filters, table/list rendering, empty/error/loading states         | Extract current Catalog; reuse inventory types where practical |
+| `RecordWorkspace`         | Record loading, mode/panel navigation and stable draft controller     | Decompose `HomeEditor.tsx` incrementally                       |
+| `RecordActionBar`         | Back, quiet save status, Preview, Review changes, Properties, More    | Reuse Toolbar, Button, Tooltip and MoreMenu                    |
+| `WritingDocument`         | Title, subtitle, body; no save/network ownership                      | Reuse DocumentTitle, RichTextField, ArticleBody                |
+| `StructuredRecordEditor`  | Schema-specific page/project fields                                   | Reuse editorialFields, Field, FieldStatus, FormLayout          |
+| `RecordInspector`         | Properties and validation                                             | Reuse ArticleSettings and date controls                        |
+| `RecordHistory`           | Revision selection, compare, restore                                  | Extract existing history behavior; reuse HistoryList           |
+| `RecordReview`            | Exact source/revision, destination and diff                           | Reuse ReviewChanges and PublicationProgress                    |
+| `NewsletterWorkspace`     | Library/reader with optional evidence panels                          | Preserve current newsletter collection/review sources          |
+| Shared feedback           | Skeleton, Spinner, Banner, EmptyState, Toast                          | Reuse existing AdminFeedback patterns                          |
 
 Names describe intended ownership, not a requirement to introduce a component for
 every wrapper. Keep the controller stable as views change. Avoid creating a second

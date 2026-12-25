@@ -6,7 +6,6 @@ import React, {
   useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -17,28 +16,20 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { IconButton } from "./WritingControls";
 import { XIcon } from "@phosphor-icons/react";
 import { BREAKPOINT_MIN } from "../../lib/breakpoints";
+import { PANEL_MIN_WIDTH } from "./SplitView";
 
 export type RecordPanelMode = "inspector" | "drawer" | "sheet";
-/** The inline inspector needs the 45rem writing measure, its own 16rem and
- * the gap between them. */
-const INSPECTOR_BUDGET = 1040;
-/** Phones get a sheet. Wider screens get the inline inspector when the main
- * region, not the capped document column, has room for it beside the
- * writing; otherwise a drawer. */
-export function recordPanelMode(
-  viewportWidth: number,
-  availableWidth: number,
-): RecordPanelMode {
+/** Phones get a sheet, desktops the right panel every list uses
+ * (styles/shell.css, "Right panel"), and the widths between a drawer. */
+export function recordPanelMode(viewportWidth: number): RecordPanelMode {
   if (viewportWidth < BREAKPOINT_MIN.medium) return "sheet";
-  return availableWidth >= INSPECTOR_BUDGET ? "inspector" : "drawer";
+  return viewportWidth >= PANEL_MIN_WIDTH ? "inspector" : "drawer";
 }
 
 type Props = {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /** The region to measure. Defaults to the page's main region. */
-  containerRef?: RefObject<HTMLElement | null>;
   /** `review` never sits inline: a wide dialog, and a tall sheet on phones.
    * Properties and History are half-height sheets on phones. */
   form?: "panel" | "review";
@@ -49,7 +40,6 @@ export function RecordPanel({
   title,
   onClose,
   children,
-  containerRef,
   form = "panel",
 }: Props) {
   const marker = useRef<HTMLDivElement>(null);
@@ -82,27 +72,14 @@ export function RecordPanel({
     };
   }, []);
   useEffect(() => {
-    const container =
-      containerRef?.current ??
-      marker.current?.closest<HTMLElement>("#astryx-app-shell-main, main") ??
-      marker.current?.closest<HTMLElement>("[data-record-workspace]") ??
-      marker.current?.parentElement;
     const measure = () => {
-      const next = recordPanelMode(
-        window.innerWidth,
-        container?.clientWidth ?? window.innerWidth,
-      );
+      const next = recordPanelMode(window.innerWidth);
       setMode(form === "review" && next === "inspector" ? "drawer" : next);
     };
     measure();
-    const observer = new ResizeObserver(measure);
-    if (container) observer.observe(container);
     window.addEventListener("resize", measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [containerRef, form]);
+    return () => window.removeEventListener("resize", measure);
+  }, [form]);
   useEffect(() => {
     if (mode === "inspector") heading.current?.focus({ preventScroll: true });
   }, [mode, title]);
@@ -121,7 +98,7 @@ export function RecordPanel({
       {mode === "inspector" ? (
         <LayoutPanel
           className="record-inspector"
-          width="calc(var(--spacing-8) * 8)"
+          width="var(--admin-panel-size)"
           padding={0}
           role="complementary"
           label={title}
@@ -137,8 +114,13 @@ export function RecordPanel({
             }
           }}
         >
-          <VStack gap={4} padding={4}>
-            <HStack gap={2} hAlign="between" vAlign="center">
+          <VStack gap={4}>
+            <HStack
+              gap={2}
+              hAlign="between"
+              vAlign="center"
+              className="record-inspector-bar"
+            >
               <Heading ref={heading} id={titleId} level={2} tabIndex={-1}>
                 {title}
               </Heading>

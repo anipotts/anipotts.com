@@ -1,15 +1,12 @@
 import React, { useMemo } from "react";
 import { Button } from "@astryxdesign/core/Button";
-import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
-  ArrowBendUpLeftIcon,
   BellSimpleRingingIcon,
   PulseIcon,
   RepeatIcon,
   WarningCircleIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import { opsFreshness, opsIsHost, type OpsServiceView } from "../../lib/ops-v1";
 import type { OpsAlert, OpsTransitionEvent } from "../../lib/ops-events";
@@ -27,12 +24,13 @@ import {
 } from "../../lib/ops-view";
 import { deviceName } from "../../lib/naming";
 import { sentenceCase } from "../../lib/sentence-case";
-import { SplitPanel } from "../astryx/SplitView";
+import { SplitPanel, useSplitView } from "../astryx/SplitView";
 import {
-  DataTable,
   DefinitionList,
   RecordDetails,
   DetailText,
+  FactSection,
+  HistoryList,
   Duration,
   Figure,
   RelativeTime,
@@ -130,12 +128,12 @@ export function EntryPanel({
       tabIndex={-1}
       aria-label={`${name} details`}
       className="ops-panel"
+      onClose={onClose}
+      backLabel={backLabel}
       header={
         <PanelHeader
           naming={naming}
           name={name}
-          onClose={onClose}
-          backLabel={backLabel}
           badge={
             alert ? (
               alert.status === "firing" ? (
@@ -190,43 +188,29 @@ export function EntryPanel({
         {alert && earlierIncidents.length > 0 && (
           <details>
             <summary>Earlier incidents ({earlierIncidents.length})</summary>
-            <ol
-              className="ops-list"
-              aria-label={`${name} incidents`}
-              // A start known only as a bound reads "Before Sep 22, 17:26",
-              // wider than a clock time: every row's first column widens.
-              data-bounded={
-                earlierIncidents.some((incident) => !incident.since)
-                  ? ""
-                  : undefined
-              }
-            >
-              {earlierIncidents.map((incident) => (
-                <li
-                  key={opsAlertStartBound(incident)}
-                  className="ops-list-item"
-                >
-                  <AlertStart alert={incident} now={now} clock />
-                  <span className="ops-list-state">
-                    {incident.status === "firing" ? (
-                      <StateBadge domain="ops" state={incident.state} />
-                    ) : (
-                      <PastState state={incident.peak} />
-                    )}
-                  </span>
-                  <span className="ops-list-figure">
-                    <AlertFor
-                      alert={incident}
-                      now={now}
-                      serverNow={data.serverNow}
-                    />
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <HistoryList
+              label={`${name} incidents`}
+              items={earlierIncidents.map((incident) => ({
+                key: String(opsAlertStartBound(incident)),
+                at: <AlertStart alert={incident} now={now} clock />,
+                value:
+                  incident.status === "firing" ? (
+                    <StateBadge domain="ops" state={incident.state} />
+                  ) : (
+                    <PastState state={incident.peak} />
+                  ),
+                end: (
+                  <AlertFor
+                    alert={incident}
+                    now={now}
+                    serverNow={data.serverNow}
+                  />
+                ),
+              }))}
+            />
           </details>
         )}
-        <PanelSection title="Changes">
+        <FactSection title="Changes">
           {gap && <EventsGap text={gap} />}
           {transitions.length ? (
             <ChangeList events={transitions} now={now} label={name} />
@@ -235,7 +219,7 @@ export function EntryPanel({
               <p className="ops-muted ops-panel-empty">No changes recorded</p>
             )
           )}
-        </PanelSection>
+        </FactSection>
         <TechnicalSection
           items={[
             { label: "Catalog ID", value: subject },
@@ -251,71 +235,23 @@ function PanelHeader({
   naming,
   name,
   badge,
-  onClose,
-  backLabel,
 }: {
   naming: ReturnType<typeof entryNaming>;
   name: string;
   badge: React.ReactNode;
-  onClose: () => void;
-  backLabel: string;
 }) {
-  // Beside the list the panel closes; as the page it goes back. Both are
-  // written and the split view's container query shows one (styles/
-  // shell.css), so the server's first paint is the browser's.
+  const split = useSplitView();
   return (
     <RecordHeader
+      // As the page the entry is its H1; the page header steps aside.
+      level={split ? 2 : 1}
       title={`${name}\n${naming.tooltip}`}
       titleContent={<WordSafeText lines={2}>{name}</WordSafeText>}
       className="ops-panel-header"
       headingClassName="ops-panel-title"
-      leading={
-        <>
-          <HStack className="admin-split-beside-only">
-            <Button
-              label="Close"
-              tooltip="Close"
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              icon={<XIcon weight="regular" aria-hidden="true" />}
-              onClick={onClose}
-            />
-          </HStack>
-          <HStack className="admin-split-page-only">
-            <Button
-              label={backLabel}
-              tooltip={backLabel}
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              icon={<ArrowBendUpLeftIcon weight="regular" aria-hidden="true" />}
-              onClick={onClose}
-            />
-          </HStack>
-          <EntryTile naming={naming} size={28} />
-        </>
-      }
+      leading={<EntryTile naming={naming} size={28} />}
       status={badge && <HStack className="ops-panel-badge">{badge}</HStack>}
     />
-  );
-}
-
-function PanelSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  const id = React.useId();
-  return (
-    <section aria-labelledby={id} className="ops-panel-section">
-      <Heading level={3} id={id} className="ops-panel-heading">
-        {title}
-      </Heading>
-      {children}
-    </section>
   );
 }
 
@@ -513,7 +449,7 @@ function RunHistory({
   const now = data.fixedNow;
   const interval = service.status.interval_s;
   return (
-    <PanelSection title="Runs">
+    <FactSection title="Runs">
       {!opsRecordsRuns(service.status) && interval !== null ? (
         <p className="ops-inline ops-panel-empty">
           <RepeatIcon
@@ -526,45 +462,27 @@ function RunHistory({
       ) : runs.length ? (
         <>
           {gap && <EventsGap text={gap} />}
-          <DataTable
-            rows={runs}
-            rowKey="key"
-            tableId={`ops-runs:${service.id}`}
+          <HistoryList
             label={`${service.name} runs`}
-            noun={["run", "runs"]}
-            footer={false}
-            interactive={false}
-            columns={[
-              {
-                key: "at",
-                header: "Time",
-                render: (run) => <ClockTime at={run.at} now={now} />,
-              },
-              {
-                key: "result",
-                header: "Result",
-                render: (run) => (
-                  <span className="ops-list-state">
-                    <RunResult
-                      exit={run.exit}
-                      trigger={service.trigger}
-                      labelled
-                    />
-                    {run.runs > 1 && (
-                      <span className="ops-muted workspace-figure">
-                        {run.runs} runs
-                      </span>
-                    )}
-                  </span>
-                ),
-              },
-              {
-                key: "duration",
-                header: "Duration",
-                numeric: true,
-                render: (run) => <Duration ms={run.ms} />,
-              },
-            ]}
+            items={runs.map((run) => ({
+              key: run.key,
+              at: <ClockTime at={run.at} now={now} />,
+              value: (
+                <>
+                  <RunResult
+                    exit={run.exit}
+                    trigger={service.trigger}
+                    labelled
+                  />
+                  {run.runs > 1 && (
+                    <span className="ops-muted workspace-figure">
+                      {run.runs} runs
+                    </span>
+                  )}
+                </>
+              ),
+              end: <Duration ms={run.ms} />,
+            }))}
           />
         </>
       ) : gap ? (
@@ -572,7 +490,7 @@ function RunHistory({
       ) : (
         <p className="ops-muted ops-panel-empty">No runs recorded</p>
       )}
-    </PanelSection>
+    </FactSection>
   );
 }
 
@@ -587,35 +505,14 @@ export function ChangeList({
   label: string;
 }) {
   return (
-    <DataTable
-      rows={[...events]}
-      rowKey="seq"
-      tableId={`ops-changes:${label}`}
+    <HistoryList
       label={`${label} changes`}
-      noun={["change", "changes"]}
-      footer={false}
-      interactive={false}
-      columns={[
-        {
-          key: "at",
-          header: "Time",
-          render: (event) => <ClockTime at={event.at} now={now} />,
-        },
-        {
-          key: "state",
-          header: "State",
-          share: 0.68,
-          render: (event) => (
-            <StateTransition domain="ops" from={event.from} to={event.to} />
-          ),
-        },
-        {
-          key: "detail",
-          header: "Detail",
-          render: (event) =>
-            event.detail ? <DetailText>{event.detail}</DetailText> : null,
-        },
-      ]}
+      items={events.map((event) => ({
+        key: event.seq,
+        at: <ClockTime at={event.at} now={now} />,
+        value: <StateTransition domain="ops" from={event.from} to={event.to} />,
+        detail: event.detail && <DetailText>{event.detail}</DetailText>,
+      }))}
     />
   );
 }

@@ -94,15 +94,15 @@ it("clears due items after access is refused", async () => {
   rejected = true;
   await refresh();
   expect(host.textContent).not.toContain("Check the invite");
-  expect(host.textContent).not.toContain("Open the tracker");
-  expect(host.textContent).toContain("The tracker is unavailable.");
+  expect(host.textContent).not.toContain("Open tracker");
+  expect(host.textContent).toContain("The tracker is unavailable");
 });
 
 it("retries after credential issuance reaches its deadline", async () => {
   stall = true;
   await render();
   await act(async () => vi.advanceTimersByTimeAsync(10_001));
-  expect(host.textContent).toContain("The tracker is unavailable.");
+  expect(host.textContent).toContain("The tracker is unavailable");
   stall = false;
   await refresh();
   expect(host.textContent).toContain("Check the invite");

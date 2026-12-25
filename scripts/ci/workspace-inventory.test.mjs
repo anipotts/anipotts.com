@@ -10,13 +10,7 @@ import { join } from "node:path";
 import { classifiedWorkers } from "./workspace-inventory-parser.test.mjs";
 
 const EXPECTED_APPS = ["admin", "www"];
-const EXPECTED_PACKAGES = [
-  "brand",
-  "content",
-  "lib",
-  "runtime-contract",
-  "types",
-];
+const EXPECTED_PACKAGES = ["brand", "content", "runtime-contract", "types"];
 const EXPECTED_WORKERS = ["newsletter"];
 const EXPECTED_WORKSPACE_GLOBS = ['"apps/*"', '"packages/*"', '"workers/*"'];
 const FORBIDDEN_PATHS = [

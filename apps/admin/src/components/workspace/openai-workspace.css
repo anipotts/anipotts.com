@@ -59,6 +59,12 @@ html[data-astryx-theme="editorial"] {
   width: 100%;
   background: var(--color-surface);
 }
+/* Following the system, the server cannot know the scheme and writes light.
+   The page root already carries it, so the first paint inherits it instead of
+   flashing white in dark mode. */
+[data-admin-ui="openai"][data-follows-system]:not(#\#) {
+  color-scheme: inherit;
+}
 [data-admin-ui="openai"][data-theme="light"] {
   color-scheme: light;
 }
@@ -74,11 +80,6 @@ html[data-astryx-theme="editorial"] {
   outline: var(--spacing-0-5) solid var(--color-accent);
   outline-offset: var(--spacing-0-5);
 }
-[data-admin-ui="openai"] .openai-search {
-  flex: 1;
-  min-width: 0;
-  max-width: 28rem;
-}
 [data-admin-ui="openai"]
   :is(.openai-field, .openai-control-stack, .writing-control-field) {
   display: flex;
@@ -91,9 +92,34 @@ html[data-astryx-theme="editorial"] {
   font-weight: var(--font-weight-medium);
   color: var(--color-text);
 }
+/* A rich field's or a date's label reads like every other label here. */
+[data-admin-ui="openai"] .astryx-field-label:not(#\#) {
+  font-size: var(--text-supporting-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
+/* One box for every one-line field: text, a choice, a date and a time. */
+[data-admin-ui="openai"] .writing-control-field > :has(> input),
+[data-admin-ui="openai"] .writing-select:not(#\#),
+[data-admin-ui="openai"] :is(.astryx-date-input, .astryx-time-input):not(#\#) {
+  background-color: var(--admin-ui-surface);
+}
+[data-admin-ui="openai"] :is(.astryx-date-input, .astryx-time-input):not(#\#) {
+  border-color: var(--admin-ui-border);
+  min-height: var(--spacing-9);
+}
+/* A choice reads as the value it is, from the start, with its caret last. */
+[data-admin-ui="openai"] .writing-select:not(#\#) {
+  color: var(--color-text);
+  font-weight: var(--font-weight-normal, 400);
+}
+[data-admin-ui="openai"] .writing-select:not(#\#) > span {
+  width: 100%;
+  justify-content: space-between;
+}
 [data-admin-ui="openai"] :is(.openai-field-hint, .writing-control-help) {
   color: var(--color-text-secondary);
-  font-size: var(--text-label-size);
+  font-size: var(--text-supporting-size);
 }
 [data-admin-ui="openai"] .writing-control-help[data-status="error"] {
   color: var(--color-error);

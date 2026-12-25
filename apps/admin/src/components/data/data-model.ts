@@ -212,6 +212,28 @@ export function recordMark(record: DataRecord, now?: number): RecordMark {
   };
 }
 
+/** The tiers TierMark draws a lock for: what "Hide private" covers. */
+const PRIVATE_TIERS = new Set(["private", "intimate", "closed"]);
+export const isPrivateRecord = ({ tier }: DataRecord) =>
+  tier !== null && PRIVATE_TIERS.has(tier.toLowerCase());
+
+/** A private record as it stands while "Hide private" is on: its kind,
+ * source and time, and none of its own words. */
+export function coverRecord(record: DataRecord): DataRecord {
+  if (!isPrivateRecord(record)) return record;
+  const kind = kindGlyph(record.kind)[1]
+    .toLowerCase()
+    .replace(/^private /, "");
+  return {
+    ...record,
+    title: `Private ${kind}, hidden`,
+    excerpt: null,
+    body: null,
+    metadata: null,
+    assertion: null,
+  };
+}
+
 /** System's source catalog vocabulary. Each optional field is read only
  * when its value is one of these; anything else reads as absent, so the
  * row falls back to what its id and counts say. */
