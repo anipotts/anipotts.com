@@ -14,6 +14,10 @@ review branch: `codex/pro/admin-operator-console-design-2026-07-23`
 
 ## audit evidence
 
+The `audit/`, `directions/` and `qa/` images were removed from the working
+tree on 2026-12-25. They remain in Git history:
+[packet at the last commit that held them](https://github.com/anipotts/anipotts.com/tree/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console).
+
 The `audit/` folder contains fresh local Browser captures from
 `http://127.0.0.1:4311/` at an `834 x 939` viewport.
 

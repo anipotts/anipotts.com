@@ -5,7 +5,7 @@ Measured September 14, 2026 on commit
 `claude/admin-perf-baseline`, two commits on `origin/main` `64c0ff4b`). This is
 phase 1 of the approved speed overhaul. It measures today's Admin and changes no
 user-facing behavior. The raw report is
-[`speed-baseline.json`](speed-baseline.json): counts, durations, byte sizes,
+[`speed-baseline.json`](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-workspace/speed-baseline.json): counts, durations, byte sizes,
 generic labels and route shapes only.
 
 Later slices cite the S1 re-baseline in

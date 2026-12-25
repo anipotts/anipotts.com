@@ -131,18 +131,18 @@ surfaces.
 
 Fresh captures:
 
-1. [Inbox viewport](design/admin-operator-console/audit/01-inbox-viewport-834x939.png)
-   and [full page](design/admin-operator-console/audit/01-inbox-834x939.png)
-2. [Work viewport](design/admin-operator-console/audit/02-work-viewport-834x939.png)
-   and [full page](design/admin-operator-console/audit/02-work-834x939.png)
-3. [Knowledge viewport](design/admin-operator-console/audit/03-knowledge-viewport-834x939.png)
-   and [full page](design/admin-operator-console/audit/03-knowledge-834x939.png)
-4. [Life viewport](design/admin-operator-console/audit/04-life-viewport-834x939.png)
-   and [full page](design/admin-operator-console/audit/04-life-834x939.png)
-5. [Fleet viewport](design/admin-operator-console/audit/05-fleet-viewport-834x939.png)
-   and [full page](design/admin-operator-console/audit/05-fleet-834x939.png)
-6. [Content viewport](design/admin-operator-console/audit/06-content-viewport-834x939.png)
-   and [full page](design/admin-operator-console/audit/06-content-834x939.jpg)
+1. [Inbox viewport](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/01-inbox-viewport-834x939.png)
+   and [full page](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/01-inbox-834x939.png)
+2. [Work viewport](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/02-work-viewport-834x939.png)
+   and [full page](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/02-work-834x939.png)
+3. [Knowledge viewport](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/03-knowledge-viewport-834x939.png)
+   and [full page](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/03-knowledge-834x939.png)
+4. [Life viewport](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/04-life-viewport-834x939.png)
+   and [full page](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/04-life-834x939.png)
+5. [Fleet viewport](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/05-fleet-viewport-834x939.png)
+   and [full page](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/05-fleet-834x939.png)
+6. [Content viewport](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/06-content-viewport-834x939.png)
+   and [full page](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-operator-console/audit/06-content-834x939.jpg)
 
 Observed document heights:
 
