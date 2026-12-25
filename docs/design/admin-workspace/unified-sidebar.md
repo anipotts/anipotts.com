@@ -34,7 +34,7 @@ Screenshots (desktop 1280 in Chromium, tablet 768 in Chromium, iPhone 15 profile
 
 ## measured, before and after
 
-Method: `scripts/admin/perf-measure.mjs` against local-owner production builds
+Method: the since-removed speed harness (`scripts/admin/perf-measure.mjs` at `e26528c4`) against local-owner production builds
 served by wrangler dev on loopback, origin/main `e4381f3d4` on one port and
 this branch on another, Chromium 153 with browser defaults (paint holding and
 bfcache on), counting proxy on, 5 runs after 1 warm-up, interleaved, light
@@ -126,14 +126,3 @@ emphasis that these measurements support:
 - `/work`, `/fleet`, `/proof`, `/deploys`, `/repos`, `/handoffs`, `/system`,
   `/mutations`, `/knowledge` and the Content review pages stay search-only
   until the System IA redesign decides where they go.
-
-## rerun
-
-```bash
-export PATH="$HOME/.nvm/versions/node/v24.19.0/bin:$PATH"
-pnpm build:admin:owner   # per build under test, served on loopback
-node scripts/admin/perf-measure.mjs .local/perf/after.json \
-  --base http://127.0.0.1:<port> --runs 5 --warmup 1 --interleave \
-  --widths 390,1024,1280 --themes light --browser-modes browser-defaults \
-  --proxy --cells load:content,load:operations,load:life,switch:content-nav,switch:operations,switch:life,switch:workspaces
-```

@@ -1,6 +1,6 @@
 # Platform architecture
 
-Updated: 2026-09-28. Release completion evidence lives in [the site release review](site-release-review-2026-09-07.md).
+Updated: 2026-09-28. Release completion evidence lives in [the site release review](https://github.com/anipotts/anipotts.com/blob/e26528c496064c2ff926d5ad2cdcc2ce4b145e17/docs/site-release-review-2026-09-07.md).
 
 ## Active surfaces
 
