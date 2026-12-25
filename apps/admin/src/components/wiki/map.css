@@ -1,0 +1,259 @@
+.wiki-map {
+  display: grid;
+  gap: var(--spacing-4);
+  min-width: 0;
+}
+
+.wiki-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+
+.wiki-map-sum {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.wiki-map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.wiki-map-tools .wiki-search-box {
+  width: 17rem;
+  max-width: 100%;
+}
+
+.wiki-map-tools .wiki-search-list {
+  inset-inline: auto 0;
+  width: min(100cqi, 24rem);
+}
+
+.wiki-map-stage {
+  position: relative;
+  height: clamp(26rem, 100svh - 21rem, 56rem);
+  overflow: hidden;
+  border-radius: var(--radius-container);
+  background: var(--color-background-surface);
+}
+
+.wiki-map-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wiki-map-stage canvas:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.wiki-map-zoom {
+  position: absolute;
+  inset-block-end: var(--spacing-3);
+  inset-inline-end: var(--spacing-3);
+  display: grid;
+  gap: var(--spacing-2);
+}
+
+.wiki-map-zoom button {
+  width: var(--spacing-9);
+  height: var(--spacing-9);
+  /* Solid, so nodes do not show through. */
+  background-color: var(--color-background-muted);
+}
+
+.wiki-map-card,
+.wiki-map-chosen {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-background-popover);
+  box-shadow: 0 0.75rem 2rem light-dark(#1b233326, #00000099);
+}
+
+.wiki-map-card {
+  --away: 1.75rem;
+  width: 17rem;
+  padding: var(--spacing-3) var(--spacing-4);
+  pointer-events: none;
+  translate: var(--away) var(--away);
+  animation: wiki-map-appear var(--duration-fast) var(--ease-standard);
+}
+
+.wiki-map-card[data-left] {
+  translate: calc(-100% - var(--away)) var(--away);
+}
+
+.wiki-map-card[data-up] {
+  translate: var(--away) calc(-100% - var(--away));
+}
+
+.wiki-map-card[data-left][data-up] {
+  translate: calc(-100% - var(--away)) calc(-100% - var(--away));
+}
+
+@keyframes wiki-map-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.wiki-map-chosen {
+  inset-block-start: var(--spacing-3);
+  inset-inline-start: var(--spacing-3);
+  display: grid;
+  gap: var(--spacing-1);
+  width: 20rem;
+  max-width: calc(100% - var(--spacing-6));
+  max-height: calc(100% - var(--spacing-6));
+  padding: var(--spacing-4);
+  overflow-y: auto;
+}
+
+.wiki-map-close {
+  position: absolute;
+  inset-block-start: var(--spacing-2);
+  inset-inline-end: var(--spacing-2);
+}
+
+.wiki-map-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.wiki-map-name {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--wiki-serif);
+  font-size: var(--font-size-xl);
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.wiki-map-chosen .wiki-map-name {
+  padding-inline-end: var(--spacing-8);
+}
+
+.wiki-map-about {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.wiki-map-counts {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.wiki-map-near {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing-3);
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.wiki-map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin-block-start: var(--spacing-3);
+}
+
+.wiki-map-connected {
+  display: grid;
+  gap: var(--spacing-3);
+  margin-block-start: var(--spacing-6);
+}
+
+.wiki-map-connected ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--spacing-1) var(--spacing-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wiki-map-connected li {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-height: var(--spacing-12);
+}
+
+.wiki-map-row {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wiki-map-row > span:last-child {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+@container wiki (max-width: 640px) {
+  .wiki-map-tools,
+  .wiki-map-tools .wiki-search-box {
+    width: 100%;
+  }
+
+  .wiki-map-tools .wiki-search-box {
+    max-width: none;
+  }
+
+  /* Short enough that the page can still be scrolled past the map. */
+  .wiki-map-stage {
+    height: 60svh;
+    min-height: 22rem;
+  }
+
+  .wiki-map-chosen {
+    inset: auto var(--spacing-2) var(--spacing-2);
+    width: auto;
+    max-width: none;
+    max-height: 60%;
+  }
+
+  .wiki-map-near {
+    display: none;
+  }
+
+  .wiki-map-stage:has(.wiki-map-chosen) .wiki-map-zoom {
+    inset-block: var(--spacing-3) auto;
+  }
+
+  .wiki-map-zoom button,
+  .wiki-map-close,
+  .wiki-map-connected button {
+    width: var(--spacing-11);
+    height: var(--spacing-11);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wiki-map-card {
+    animation: none;
+  }
+}

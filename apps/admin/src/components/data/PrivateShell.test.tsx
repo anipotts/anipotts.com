@@ -18,6 +18,7 @@ import { createPrivateReaderSession } from "../../lib/private-reader-client";
 import { providedSearchEntries } from "../../lib/admin-search-index";
 import { HEALTH_CREDENTIAL_ENDPOINT } from "../../lib/private-reader-health";
 import dataFixture from "../../fixtures/data_v1.synthetic.json";
+import wikiFixture from "../../fixtures/wiki_v1.synthetic.json";
 import opsSample from "../../fixtures/ops_v1.sample.json";
 import type { DataFixture } from "../../lib/data-fixture-reader";
 
@@ -673,6 +674,27 @@ describe("Health and Knowledge", () => {
     expect(host.textContent).not.toContain("No knowledge cards");
     expect(host.querySelector("table")).toBeNull();
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the record pages while the reader serves no articles", async () => {
+    const fetcher = network();
+    vi.stubGlobal("fetch", fetcher);
+    await render("/wiki", { dataEnabled: true, knowledgeEnabled: true });
+    const paths = fetcher.mock.calls.map(
+      ([input]) => new URL(String(input), "https://admin.invalid").pathname,
+    );
+    expect(paths).toContain(PRIVATE_READER_ROUTES.wiki);
+    expect(paths).toContain(PRIVATE_READER_ROUTES.entities);
+    expect(host.querySelector(".knowledge-list")).not.toBeNull();
+  });
+
+  it("opens the encyclopedia when the preview has one", async () => {
+    vi.stubGlobal("fetch", network());
+    await render("/wiki", {
+      dataFixture: { ...dataFixture, wiki: wikiFixture },
+    });
+    expect(host.querySelector(".wiki-main h1")).not.toBeNull();
+    expect(host.querySelector(".knowledge-list")).toBeNull();
   });
 
   it("browses the wiki by kind and opens an article with citations", async () => {

@@ -1,0 +1,92 @@
+/* One color for each kind. Neighbors in this order stay apart for color-blind
+   readers; a name, icon or legend always goes with the color. */
+.wiki {
+  --wiki-kind-person: light-dark(#257de0, #338ced);
+  --wiki-kind-organization: light-dark(#f47230, #e76624);
+  --wiki-kind-project: light-dark(#00b894, #00a888);
+  --wiki-kind-work: light-dark(#f2a600, #d28e05);
+  --wiki-kind-place: light-dark(#ee7fac, #e24d8b);
+  --wiki-kind-event: light-dark(#008a17, #0aac23);
+  --wiki-kind-era: light-dark(#8b93a1, #7d8696);
+  --wiki-kind-topic: light-dark(#6a4ce2, #9887ef);
+  --wiki-kind-system: light-dark(#ec4647, #eb6263);
+}
+
+.wiki-kind-dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--wiki-kind);
+}
+
+.wiki-kind-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.wiki-kind-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: var(--spacing-9);
+  padding-inline: var(--spacing-3);
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-base);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wiki-kind-chip > svg {
+  color: var(--color-text-secondary);
+}
+
+.wiki-kind-chip:hover {
+  background: var(--color-background-muted);
+}
+
+.wiki-kind-chip[aria-pressed="true"] {
+  background: var(--color-accent-muted);
+  color: var(--color-text-accent);
+}
+
+.wiki-kind-chip[data-dim] {
+  color: var(--color-text-secondary);
+}
+
+.wiki-kind-chip[data-dim] .wiki-kind-dot {
+  opacity: 0.4;
+}
+
+.wiki-kind-chip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.wiki-kind-count {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .wiki-kind-chips {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--spacing-3) * -1);
+    padding-inline: var(--spacing-3);
+    padding-block: var(--spacing-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .wiki-kind-chip {
+    min-height: var(--spacing-11);
+  }
+}
