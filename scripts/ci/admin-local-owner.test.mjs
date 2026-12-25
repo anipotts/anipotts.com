@@ -98,16 +98,14 @@ test("every release job refuses the flag and admin scans its exact bundle", () =
     assert.match(job.steps[0].run, /ADMIN_LOCAL_OWNER\+x/);
     assert.match(job.steps[0].run, /exit 1/);
   }
-  const admin = deploy.jobs["deploy-admin"].steps;
+  const admin = deploy.jobs.production.steps;
   const verify = admin.findIndex(
     (step) => step.name === "Verify the exact admin build",
   );
   const scan = admin.findIndex(
     (step) => step.name === "Verify the admin bundle excludes the local owner",
   );
-  const release = admin.findIndex(
-    (step) => step.name === "Deploy to Cloudflare Workers",
-  );
+  const release = admin.findIndex((step) => step.name === "Deploy admin");
   assert.ok(verify >= 0 && verify < scan && scan < release);
   assert.equal(
     admin[scan].run,

@@ -253,7 +253,7 @@ assert.equal(
 assert.ok(
   deployWorkflow.includes(
     'admin_enabled=${policy.authenticated_admin_smoke === "enabled" || policy.editorial_admin_release === "enabled"}',
-  ) && deployWorkflow.includes("needs.release.outputs.admin_enabled == 'true'"),
+  ) && deployWorkflow.includes('[ "$ADMIN_ENABLED" != true ]'),
   "Admin deployment must retain its independently approved identity or editorial boundary gate",
 );
 assert.ok(
@@ -285,16 +285,10 @@ assert.ok(
   deployWorkflow.includes("d1 time-travel info"),
   "migration releases must capture a Time Travel bookmark",
 );
-const releasePreflight = deployWorkflow
+const [releasePreflight, shipping] = deployWorkflow
   .split("  release:\n")[1]
-  ?.split("  production-gate:\n")[0];
-const gatedMigration = deployWorkflow
-  .split("  production-gate:\n")[1]
-  ?.split("  deploy-www:\n")[0];
-assert.ok(
-  releasePreflight && gatedMigration,
-  "production gate must follow release preflight",
-);
+  .split("  production:\n");
+assert.ok(shipping, "the production job must follow release preflight");
 assert.equal(
   releasePreflight.includes("secrets."),
   false,
@@ -306,25 +300,14 @@ assert.equal(
   "preflight must not touch remote D1",
 );
 assert.ok(
-  gatedMigration.includes("environment: Production") &&
-    gatedMigration.includes("d1 migrations apply"),
+  shipping.includes("environment: Production") &&
+    shipping.includes("d1 migrations apply"),
   "remote migrations require the Production environment",
 );
-for (const job of ["deploy-www", "deploy-admin", "deploy-newsletter"]) {
-  const block = deployWorkflow.split(`  ${job}:\n`)[1]?.split("\n  deploy-")[0];
-  assert.ok(
-    block?.includes("production-gate"),
-    `${job} must depend on the production gate`,
-  );
-}
 assert.equal(
   /d1\s+time-travel\s+restore/.test(deployWorkflow),
   false,
   "migration failures must never restore D1 automatically",
-);
-assert.ok(
-  deployWorkflow.includes("needs.release.outputs.d1_changed != 'true'"),
-  "automatic Worker rollback must be limited to app-only releases",
 );
 for (const workflow of [deployWorkflow, smokeWorkflow]) {
   assert.ok(
@@ -354,43 +337,58 @@ for (const [file, workflow] of [
   }
 }
 const deployJobs = parse(deployWorkflow).jobs;
-assert.equal(
-  deployJobs["production-gate"].environment,
-  "Production",
-  "the first production effect must wait for the protected environment",
+// GitHub asks for one approval per job that names the environment, so exactly
+// one job may name it, and every production secret stays inside that job.
+assert.deepEqual(
+  Object.entries(deployJobs)
+    .filter(([, job]) => job.environment !== undefined)
+    .map(([name, job]) => [name, job.environment]),
+  [["production", "Production"]],
+  "one release must ask for exactly one approval",
 );
 for (const [name, job] of Object.entries(deployJobs)) {
-  if (!JSON.stringify(job).includes("${{ secrets.")) continue;
+  if (name === "production") continue;
   assert.equal(
-    job.environment,
-    "Production",
+    /secrets\s*[.[]|secrets:\s*inherit/.test(JSON.stringify(job)),
+    false,
     `${name} must keep production credentials behind the protected environment`,
   );
-  if (name === "production-gate") continue;
-  assert.ok(
-    job.needs?.includes("production-gate"),
-    `${name} must wait for the approved production gate`,
-  );
 }
+assert.equal(
+  JSON.stringify({ ...parse(deployWorkflow), jobs: null }).includes("secrets."),
+  false,
+  "workflow-wide settings must not read production secrets",
+);
+for (const step of deployJobs.production.steps)
+  assert.equal(
+    step["continue-on-error"],
+    undefined,
+    `${step.name || step.uses} must stop the release when it fails`,
+  );
 assert.equal(
   smokeJob.environment,
   "Production",
   "manual smoke credentials must wait for the protected environment",
 );
-for (const job of ["deploy-www", "deploy-admin"]) {
-  const forward = deployJobs[job].steps.filter(
+const shipSteps = deployJobs.production.steps;
+const shipStep = (name) => {
+  const index = shipSteps.findIndex((step) => step.name === name);
+  assert.ok(index >= 0, `the production job must have a step named ${name}`);
+  return { ...shipSteps[index], index };
+};
+for (const target of ["www", "admin"]) {
+  const forward = shipSteps.filter(
     (step) =>
-      typeof step.run === "string" &&
-      step.run.includes("release-smoke.mjs") &&
+      step.run?.includes(`release-smoke.mjs --target ${target}`) &&
       step.run.includes('--expected-sha "${{ github.sha }}"'),
   );
-  assert.ok(forward.length > 0, `${job} must smoke its exact release`);
+  assert.ok(forward.length > 0, `${target} must smoke its exact release`);
   for (const step of forward) {
     assert.ok(
       step.run.includes(
         '--expected-schema "${{ needs.release.outputs.database_schema_version }}"',
       ),
-      `${job} ${step.name} must expect the release job's schema version`,
+      `${step.name} must expect the release job's schema version`,
     );
   }
 }
@@ -399,18 +397,13 @@ for (const job of ["deploy-www", "deploy-admin"]) {
 // human owner), so the deployed version's message names the release's schema
 // and the editorial verify step compares it with the release job's output.
 {
-  const steps = deployJobs["deploy-admin"].steps;
-  const deploy = steps.find(
-    (step) => step.name === "Deploy to Cloudflare Workers",
-  );
+  const deploy = shipStep("Deploy admin");
   assert.match(
     deploy.with.command,
     /--message "release:\$\{\{ github\.sha \}\} schema:\$\{\{ needs\.release\.outputs\.database_schema_version \}\}"$/,
     "the admin version message must carry the release's schema version",
   );
-  const verify = steps.find(
-    (step) => step.name === "Verify editorial release and owner boundary",
-  );
+  const verify = shipStep("Verify editorial release and owner boundary");
   assert.ok(
     verify.run.includes(
       'editorial-release-smoke.mjs verify "${{ github.sha }}" "${{ needs.release.outputs.database_schema_version }}"',
@@ -419,45 +412,84 @@ for (const job of ["deploy-www", "deploy-admin"]) {
   );
 }
 
-// Every deploy requires the approved production gate. Admin also waits for the public
-// reader, allowing a skipped reader only when www was not selected.
-for (const [name, job] of Object.entries(deployJobs)) {
-  if (!name.startsWith("deploy-")) continue;
-  if (name === "deploy-admin") {
-    assert.deepEqual(job.needs, ["release", "production-gate", "deploy-www"]);
-    assert.match(
-      job.if,
-      /^always\(\) &&\s*needs\.release\.result == 'success' &&/,
-    );
-    assert.match(job.if, /needs\.deploy-www\.result == 'success' \|\|/);
-    assert.match(job.if, /needs\.production-gate\.result == 'success'/);
-    assert.match(job.if, /needs\.deploy-www\.result == 'skipped' &&/);
-    assert.match(
-      job.if,
-      /github\.event_name == 'push' && needs\.release\.outputs\.www != 'true'/,
-    );
-    assert.match(
-      job.if,
-      /github\.event_name == 'workflow_dispatch' && inputs\.www != 'true'/,
-    );
-    assert.doesNotMatch(job.if, /\b(?:failure|cancelled)\(\)/);
-    continue;
-  }
+// The order is the safety property: verify the builds, record the live
+// versions, migrate, then deploy each target and check www before admin.
+{
+  const order = [
+    "Refuse a release older than production",
+    "Verify the exact www build",
+    "Verify the exact admin build",
+    "Verify the admin bundle excludes the local owner",
+    "Prepare newsletter secrets",
+    "Capture the live versions",
+    "Reject production schema drift",
+    "Capture D1 Time Travel bookmark",
+    "Apply eligible D1 migrations",
+    "Verify migrated schema fingerprint",
+    "Deploy newsletter",
+    "Deploy www",
+    "Smoke exact www release",
+    "Deploy admin",
+    "Verify editorial release and owner boundary",
+    "Restore every Worker this release changed",
+  ].map((name) => shipStep(name).index);
   assert.deepEqual(
-    job.needs,
-    ["release", "production-gate"],
-    `${name} depends on the approved release`,
+    order,
+    [...order].sort((a, b) => a - b),
+    "production steps must keep their order",
   );
-  assert.equal(
-    /\b(?:always|failure|cancelled)\(\)/.test(job.if),
-    false,
-    `${name} must not run after a failed or cancelled release`,
+  assert.equal(order.at(-1), shipSteps.length - 1, "restore must run last");
+
+  const restore = shipStep("Restore every Worker this release changed");
+  assert.match(
+    restore.if,
+    /^\(failure\(\) \|\| cancelled\(\)\) && steps\.capture\.outcome == 'success' && needs\.release\.outputs\.app_rollback_enabled == 'true'$/,
+    "any failed or cancelled step after capture must restore production",
   );
+  for (const step of shipSteps) {
+    if (step.name === restore.name) continue;
+    assert.doesNotMatch(
+      step.if ?? "",
+      /\b(?:always|failure|cancelled)\(\)/,
+      `${step.name || step.uses} must not run after a failure`,
+    );
+  }
+  for (const target of ["newsletter", "www", "admin"]) {
+    const deploy = shipStep(`Deploy ${target}`);
+    assert.equal(deploy.id, `deploy_${target}`);
+    assert.equal(deploy.if, `needs.release.outputs.${target} == 'true'`);
+    assert.equal(
+      shipStep("Capture the live versions").env[target.toUpperCase()],
+      `\${{ needs.release.outputs.${target} }}`,
+    );
+    assert.equal(
+      restore.env[target.toUpperCase()],
+      `\${{ steps.deploy_${target}.outcome }}`,
+      `a failed release must restore ${target}`,
+    );
+  }
 }
+assert.deepEqual(deployJobs.production.needs, ["release"]);
+assert.equal(
+  deployJobs.production.if,
+  "needs.release.outputs.ship == 'true'",
+  "production must not run after a failed or cancelled release job",
+);
+
+// A finished run is the next release's baseline, so changes from a cancelled
+// or failed release carry forward, and a held release may not finish green.
+assert.equal(
+  deployWorkflow.includes("github.event.before"),
+  false,
+  "a release must cover every change since the last one that shipped",
+);
+assert.match(deployWorkflow, /git diff --name-status "\$BASELINE_SHA"/);
 assert.match(
-  deployJobs["deploy-admin"].if,
-  /^always\(\) &&\s*needs\.release\.result == 'success' &&/,
-  "deploy-admin must require a successful release job",
+  deployJobs["release-summary"].steps.find(
+    (step) => step.if === "needs.release.outputs.held != ''",
+  )?.run ?? "",
+  /exit 1/,
+  "a held release must not count as shipped",
 );
 
 // The one approved merge automation may hold write permissions, but only in
