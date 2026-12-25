@@ -161,7 +161,7 @@ export const PATH_RULES = Object.freeze(
       "approval.credential-names",
       /(?:^|\/)(?:credentials?|secrets?)(?:\.|\/)/i,
     ),
-    // state and weekly-email are retired; their rule still classifies the
+    // ingest, state and weekly-email are retired; the rule still classifies the
     // deletion and any attempt to bring them back.
     approval(
       "approval.workers",
@@ -443,10 +443,8 @@ export const PATH_RULES = Object.freeze(
       { prefix: "packages/runtime-contract/" },
       "www",
       "admin",
-      "ingest",
       "newsletter",
     ),
-    target("target.ingest", { prefix: "workers/ingest/" }, "ingest"),
     target(
       "target.newsletter",
       { prefix: "workers/newsletter/" },

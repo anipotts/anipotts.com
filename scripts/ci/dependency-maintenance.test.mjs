@@ -227,7 +227,7 @@ for (const name of ["astro", "@astrojs/cloudflare"]) {
 }
 const rootManifest = JSON.parse(readFileSync("package.json", "utf8"));
 assert.match(rootManifest.devDependencies.wrangler, /^\d+\.\d+\.\d+$/);
-for (const name of ["ingest", "newsletter"]) {
+for (const name of ["newsletter"]) {
   const manifest = JSON.parse(
     readFileSync(`workers/${name}/package.json`, "utf8"),
   );

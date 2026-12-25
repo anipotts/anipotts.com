@@ -17,7 +17,7 @@ const EXPECTED_PACKAGES = [
   "runtime-contract",
   "types",
 ];
-const EXPECTED_WORKERS = ["ingest", "newsletter"];
+const EXPECTED_WORKERS = ["newsletter"];
 const EXPECTED_WORKSPACE_GLOBS = ['"apps/*"', '"packages/*"', '"workers/*"'];
 const FORBIDDEN_PATHS = [
   ["apps/labs", "apps/labs must stay archived"],

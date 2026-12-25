@@ -310,12 +310,7 @@ assert.ok(
     gatedMigration.includes("d1 migrations apply"),
   "remote migrations require the Production environment",
 );
-for (const job of [
-  "deploy-www",
-  "deploy-admin",
-  "deploy-ingest",
-  "deploy-newsletter",
-]) {
+for (const job of ["deploy-www", "deploy-admin", "deploy-newsletter"]) {
   const block = deployWorkflow.split(`  ${job}:\n`)[1]?.split("\n  deploy-")[0];
   assert.ok(
     block?.includes("production-gate"),

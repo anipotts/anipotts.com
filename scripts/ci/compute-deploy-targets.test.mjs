@@ -9,7 +9,6 @@ import "./changed-files.test.mjs";
 const empty = {
   www: false,
   admin: false,
-  ingest: false,
   newsletter: false,
 };
 

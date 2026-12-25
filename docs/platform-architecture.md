@@ -8,14 +8,13 @@ Updated: 2026-09-28. Release completion evidence lives in [the site release revi
 | ------------------ | -------------------- | ------------------------------------------------------------------------------------ |
 | anipotts.com       | `apps/www`           | Public Astro pages served from the `anipotts-content` D1 store, newsletter endpoints |
 | admin.anipotts.com | `apps/admin`         | Astro admin behind Cloudflare Access, editor, previews, operations state             |
-| Ingest             | `workers/ingest`     | `brands_email` receiver for the Apps Script capture, no schedule                     |
 | Newsletter         | `workers/newsletter` | Subscription and issue queue consumer                                                |
 
-The state worker behind `api.anipotts.com` and the weekly email worker left this repo on 2026-12-25 because nothing used them. Both still run on Cloudflare until Ani approves deleting them; see [worker inventory](worker-inventory.md). Their source is at `e26528c4`.
+The state worker behind `api.anipotts.com`, the brand email ingest worker and the weekly email worker left this repo on 2026-12-25 because nothing used them. All three still run on Cloudflare until Ani approves deleting them; see [worker inventory](worker-inventory.md). Their source is at `e26528c4`.
 
 The legacy Solid app's source and deploy target are removed from this repo. Historical source is recoverable through Git at the parent of `26a6b98c`. Its production worker is gone too: the `legacy-admin-solid.anipotts.com` domain was removed on 2026-09-23 and the `anipotts-admin-solid` worker was deleted on 2026-09-24 (ledger A-36.7). `anipotts-db` was shared and is untouched. Active Astro route and authentication tests remain independent of retirement.
 
-The two retained workers keep an explicit route or queue binding. None has a cron schedule since 2026-09-22; see [worker inventory](worker-inventory.md). They are operational functionality, not public-page rendering dependencies. Their remaining outbound and data-mutation boundaries are unchanged.
+The retained newsletter worker keeps its queue binding and has no cron schedule; see [worker inventory](worker-inventory.md). It is operational functionality, not a public-page rendering dependency. Its outbound and data-mutation boundaries are unchanged.
 
 ## Public content ownership
 
