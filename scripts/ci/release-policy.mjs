@@ -5,14 +5,7 @@ import { basename } from "node:path";
 import { inspectMigrationChanges } from "./migration-policy.mjs";
 import { firstRule, matchingRules } from "./path-manifest.mjs";
 
-export const DEPLOY_TARGETS = [
-  "www",
-  "admin",
-  "ingest",
-  "newsletter",
-  "state",
-  "weekly_email",
-];
+export const DEPLOY_TARGETS = ["www", "admin", "ingest", "newsletter"];
 
 function parseChange(line) {
   const parts = line.split("\t");

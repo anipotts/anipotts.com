@@ -57,18 +57,6 @@ on:
         default: "false"
         type: choice
         options: ["false", "true"]
-      state:
-        description: "deploy state worker"
-        required: true
-        default: "false"
-        type: choice
-        options: ["false", "true"]
-      weekly_email:
-        description: "deploy weekly email worker"
-        required: true
-        default: "false"
-        type: choice
-        options: ["false", "true"]
 
 concurrency:
   group: production-release
@@ -87,8 +75,6 @@ jobs:
       admin: ${{ steps.release.outputs.admin || 'false' }}
       ingest: ${{ steps.release.outputs.ingest || 'false' }}
       newsletter: ${{ steps.release.outputs.newsletter || 'false' }}
-      state: ${{ steps.release.outputs.state || 'false' }}
-      weekly_email: ${{ steps.release.outputs.weekly_email || 'false' }}
       d1_changed: ${{ steps.release.outputs.d1_changed || 'false' }}
       migration_risk: ${{ steps.release.outputs.migration_risk || 'none' }}
       remote_migration_allowed: ${{ steps.release.outputs.remote_migration_allowed || 'false' }}
@@ -684,98 +670,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-  deploy-weekly-email:
-    name: Deploy weekly email worker
-    needs: [release, production-gate]
-    if: >
-      needs.release.outputs.production_enabled == 'true' &&
-      (
-        (github.event_name == 'workflow_dispatch' && inputs.weekly_email == 'true') ||
-        (github.event_name == 'push' && needs.release.outputs.weekly_email == 'true')
-      )
-    runs-on: ubuntu-latest
-    environment: Production
-    timeout-minutes: 10
-    steps:
-      - name: Refuse the local owner build flag
-        run: |
-          if [ -n "${ADMIN_LOCAL_OWNER+x}" ]; then
-            echo "::error::ADMIN_LOCAL_OWNER is a local development flag and must not reach a release job"
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck weekly email worker
-        run: pnpm --filter anipotts-weekly-email typecheck
-
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v4
-        with:
-          workingDirectory: workers/weekly-email
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  deploy-state:
-    name: Deploy state worker
-    needs: [release, production-gate]
-    if: >
-      needs.release.outputs.production_enabled == 'true' &&
-      (
-        (github.event_name == 'workflow_dispatch' && inputs.state == 'true') ||
-        (github.event_name == 'push' && needs.release.outputs.state == 'true')
-      )
-    runs-on: ubuntu-latest
-    environment: Production
-    timeout-minutes: 10
-    steps:
-      - name: Refuse the local owner build flag
-        run: |
-          if [ -n "${ADMIN_LOCAL_OWNER+x}" ]; then
-            echo "::error::ADMIN_LOCAL_OWNER is a local development flag and must not reach a release job"
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck state worker
-        run: pnpm turbo typecheck --filter=@anipotts/state
-
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v4
-        with:
-          workingDirectory: workers/state
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
   deploy-newsletter:
     name: Deploy newsletter worker
     needs: [release, production-gate]
@@ -854,8 +748,6 @@ jobs:
       - deploy-www
       - deploy-admin
       - deploy-ingest
-      - deploy-weekly-email
-      - deploy-state
       - deploy-newsletter
     runs-on: ubuntu-latest
     permissions:
@@ -881,8 +773,6 @@ jobs:
             echo "- admin: \`${{ needs.deploy-admin.result }}\`"
             echo "- admin build digest: \`${{ needs.release.outputs.admin_artifact_digest }}\`"
             echo "- ingest: \`${{ needs.deploy-ingest.result }}\`"
-            echo "- weekly email: \`${{ needs.deploy-weekly-email.result }}\`"
-            echo "- state: \`${{ needs.deploy-state.result }}\`"
             echo "- newsletter: \`${{ needs.deploy-newsletter.result }}\`"
             echo
             echo "automatic D1 restore is disabled. migration failures stop the train."

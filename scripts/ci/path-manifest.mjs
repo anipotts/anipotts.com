@@ -161,6 +161,8 @@ export const PATH_RULES = Object.freeze(
       "approval.credential-names",
       /(?:^|\/)(?:credentials?|secrets?)(?:\.|\/)/i,
     ),
+    // state and weekly-email are retired; their rule still classifies the
+    // deletion and any attempt to bring them back.
     approval(
       "approval.workers",
       /^workers\/(?:ingest|newsletter|state|weekly-email)\//,
@@ -433,7 +435,7 @@ export const PATH_RULES = Object.freeze(
     // target.lib does not select admin for these paths.
     finalTarget("target.lib-db", { prefix: "packages/lib/src/db/" }),
     target("target.lib", { prefix: "packages/lib/" }, "admin"),
-    target("target.types", { prefix: "packages/types/" }, "admin", "state"),
+    target("target.types", { prefix: "packages/types/" }, "admin"),
     // Every workspace that depends on @anipotts/runtime-contract. The
     // manifest test keeps this list equal to the package's dependents.
     target(
@@ -443,20 +445,12 @@ export const PATH_RULES = Object.freeze(
       "admin",
       "ingest",
       "newsletter",
-      "state",
-      "weekly_email",
     ),
     target("target.ingest", { prefix: "workers/ingest/" }, "ingest"),
     target(
       "target.newsletter",
       { prefix: "workers/newsletter/" },
       "newsletter",
-    ),
-    target("target.state", { prefix: "workers/state/" }, "state"),
-    target(
-      "target.weekly-email",
-      { prefix: "workers/weekly-email/" },
-      "weekly_email",
     ),
 
     // Security Review scans these files. Markdown is never scanned.

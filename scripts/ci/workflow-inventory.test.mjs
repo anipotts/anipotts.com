@@ -212,10 +212,6 @@ assert.equal(
   "deployment must not reinstall Bun after required PR validation",
 );
 assert.ok(
-  deployWorkflow.includes("pnpm turbo typecheck --filter=@anipotts/state"),
-  "state deployment must build workspace dependencies before typechecking",
-);
-assert.ok(
   securityWorkflow.includes("name: Security Review"),
   "security-review.yml must report the required security check",
 );
@@ -318,8 +314,6 @@ for (const job of [
   "deploy-www",
   "deploy-admin",
   "deploy-ingest",
-  "deploy-weekly-email",
-  "deploy-state",
   "deploy-newsletter",
 ]) {
   const block = deployWorkflow.split(`  ${job}:\n`)[1]?.split("\n  deploy-")[0];
