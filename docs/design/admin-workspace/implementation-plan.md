@@ -1,6 +1,6 @@
 # Admin workspace implementation plan
 
-Current approved refinement: [Content / Operations / Life checklist](three-workspace-checklist.md).
+Current approved refinement: [Content / Operations / Life checklist](https://github.com/anipotts/anipotts.com/blob/e26528c496064c2ff926d5ad2cdcc2ce4b145e17/docs/design/admin-workspace/three-workspace-checklist.md).
 Its September 12 user decisions supersede conflicting earlier navigation/branding
 proposals below. Completion evidence remains separately tracked.
 
