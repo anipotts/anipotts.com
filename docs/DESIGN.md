@@ -1,0 +1,38 @@
+# Design
+
+How the site and admin should look and behave. Detail lives in the linked
+documents and in the components, which win if they disagree with this page.
+
+## Shared principles
+
+1. **Reuse before inventing.** Start from an existing component and its tokens.
+   A new pattern needs a reason the current ones cannot meet.
+2. **Quiet by default.** Hierarchy comes from type, spacing and alignment.
+3. **Motion has a job.** It stays subtle, and
+   `prefers-reduced-motion` turns non-essential motion off.
+4. **Small screens are real screens.** Check 390px as carefully as desktop.
+5. **Everyone can use it.** Keyboard access, visible focus, readable contrast
+   and labelled controls are part of done.
+
+## Public site
+
+- `#61abea` is the brand color. Colors, spacing, radius and type sizes come from
+  `packages/brand/src/tokens.css`; fonts from `packages/brand/src/typography.css`.
+- The moving blue bands follow [public currents](design/public-currents.md).
+- Copy is lowercase where the surrounding page is, direct and specific.
+  `pnpm test:public-copy` checks the evergreen pages.
+
+## Admin
+
+- Quiet Precision is the approved direction: neutral surfaces, compact controls
+  and restrained accents, built from the existing Astryx components.
+- No divider lines, decorative borders or emoji.
+- Phosphor is the only generic icon set. Icon-only controls need a tooltip, an
+  accessible label and a target of at least 36px on desktop or 44px on mobile.
+- Saved, reviewed, published and live are separate states with separate labels.
+
+## Read next
+
+- [Quiet Precision component catalog](design/quiet-precision-catalog.md)
+- [Quiet Precision delivery contract](design/admin-workspace/quiet-precision-delivery.md)
+- [Hybrid web QA](testing/hybrid-qa.md): browser checks and widths
