@@ -4,7 +4,7 @@ Slice S1 of the [speed design](speed-design.md) (section 9, round A). It
 extends `scripts/admin/perf-measure.mjs`, adds `scripts/admin/perf-proxy.mjs`,
 and publishes the `--browser-defaults` table that S2 to S19 cite instead of
 the original [`speed-baseline.md`](speed-baseline.md). The raw report is
-[`speed-rebaseline.json`](speed-rebaseline.json): counts, durations, byte
+[`speed-rebaseline.json`](https://github.com/anipotts/anipotts.com/blob/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/admin-workspace/speed-rebaseline.json): counts, durations, byte
 sizes, browser feature flags and generic route labels only.
 
 Measured September 15, 2026 against `origin/main` `4d8d05a9b` with the harness

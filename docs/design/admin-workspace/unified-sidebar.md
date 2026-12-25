@@ -30,7 +30,7 @@ prototype, what was measured, and how to make page switching fast.
 | opening the drawer   | the current page is scrolled to the middle of the drawer                                                                                                                                                                                                                                                                                                                                   | `UnifiedNavigation` effect on `isMobileNavOpen`           |
 | group contents       | held. Data and Observability items stay as they are while the IA is redesigned (Data to Records and Sources, Observability to Status, Activity and Alerts, one overview at `/`). All groups and items live in one list, `sidebarGroups` in `UnifiedSidebar.tsx`, so the change is an edit to that list plus the routes                                                                     | `UnifiedSidebar.tsx`                                      |
 
-Screenshots (desktop 1280 in Chromium, tablet 768 in Chromium, iPhone 15 profile at 390 in Playwright WebKit, light and dark, page and open drawer) are in [`docs/design/screenshots/unified-sidebar/`](../screenshots/unified-sidebar/).
+Screenshots (desktop 1280 in Chromium, tablet 768 in Chromium, iPhone 15 profile at 390 in Playwright WebKit, light and dark, page and open drawer) are in [`docs/design/screenshots/unified-sidebar/`](https://github.com/anipotts/anipotts.com/tree/9ceebfee2e0fb9e07189288e68765577c7cbd146/docs/design/screenshots/unified-sidebar).
 
 ## measured, before and after
 
