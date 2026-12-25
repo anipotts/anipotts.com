@@ -366,7 +366,7 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
             )
           }
         >
-          <div className="workspace-detail">
+          <VStack className="workspace-detail">
             <DefinitionList
               label="Today"
               items={[
@@ -380,7 +380,7 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
                 ["Practice", practice],
               ]}
             />
-          </div>
+          </VStack>
         </WorkspaceSection>
       </VStack>
     </WorkspacePage>

@@ -1074,6 +1074,10 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   color: var(--color-text-secondary);
   font-size: inherit;
 }
+/* A start known only as a bound ("Before Sep 22, 17:26") takes two lines. */
+.workspace-history-at .workspace-time:not(#\#) {
+  white-space: normal;
+}
 .workspace-history-value {
   display: flex;
   flex-wrap: wrap;
