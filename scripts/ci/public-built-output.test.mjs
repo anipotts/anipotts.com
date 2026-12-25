@@ -153,6 +153,11 @@ for (const [path, card] of cards) {
     `${path} must use the canonical card`,
   );
 }
+assert.deepEqual(
+  readdirSync(join(dist, "social")),
+  ["site.png"],
+  "the canonical card is the only social card built",
+);
 
 // House style bans dividers. Spacing carries section breaks, so built pages
 // must not paint one-sided rules, hairline pseudo elements or <hr>.

@@ -282,7 +282,6 @@ test("every runtime mode but cms fails closed, even when the database is healthy
   const db = database();
   try {
     db.publish();
-    const card = "/social/writing-awareness-is-alpha.png";
     for (const CONTENT_RUNTIME of [
       undefined,
       "legacy",
@@ -304,7 +303,6 @@ test("every runtime mode but cms fails closed, even when the database is healthy
         "/search-index.json",
         "/api/content-version",
         `/images/editorial/${"a".repeat(64)}.png`,
-        card,
       ]) {
         const response = await serve(path, {
           ...cms(db),
@@ -855,10 +853,7 @@ test("media requires an active visible reference before either asset or bucket a
   }
 });
 
-test("the adapter image endpoint cannot serve a gated card or editorial media", async () => {
-  // Without the content store the card itself fails closed.
-  const card = "/social/writing-awareness-is-alpha.png";
-  assert.equal((await serve(card)).status, 503);
+test("the adapter image endpoint cannot serve editorial media", async () => {
   let reads = 0;
   const assets = {
     async fetch() {
@@ -869,8 +864,8 @@ test("the adapter image endpoint cannot serve a gated card or editorial media", 
     },
   };
   for (const path of [
-    `/_image?href=${encodeURIComponent(card)}`,
-    `/_image?href=${card}&w=1200`,
+    `/_image?href=%2Fimages%2Feditorial%2F${"d".repeat(64)}.png`,
+    `/_image?href=/images/editorial/${"d".repeat(64)}.png&w=1200`,
     `/_image?href=/images/editorial/${"d".repeat(64)}.png`,
     "/_image/",
   ]) {
@@ -925,27 +920,7 @@ test("Markdown text mentioning a private image is not a public media reference",
 
 test("healthy empty CMS and partial CMS never resurrect bundled publications", async () => {
   const db = emptyDatabase();
-  const card = "/social/writing-awareness-is-alpha.png";
-  let assetReads = 0;
-  const oldCardAssets = {
-    async fetch() {
-      assetReads++;
-      return new Response("old bundled social card");
-    },
-  };
-  const hiddenCard = async (inventoryVersion) => {
-    for (const method of ["GET", "HEAD"]) {
-      const response = await serve(card, cms(db, { ASSETS: oldCardAssets }), {
-        method,
-        headers: { "if-none-match": "*" },
-      });
-      assert.equal(response.status, 404, method);
-      version(response, inventoryVersion);
-    }
-    assert.equal(assetReads, 0, "hidden cards never reach the old asset");
-  };
   try {
-    await hiddenCard(0);
     for (const path of ["/", "/work", "/writing", "/systems"]) {
       const response = await serve(path, cms(db, { ASSETS: staleAssets }));
       assert.equal(response.status, 503, path);
@@ -990,23 +965,6 @@ test("healthy empty CMS and partial CMS never resurrect bundled publications", a
     }
     for (const path of ["/writing/awareness-is-alpha", "/work/chainedchat"])
       assert.equal((await serve(path, cms(db))).status, 404, path);
-    await hiddenCard(
-      seedFixture.records.filter((row) => row.record.kind === "page").length,
-    );
-    // Activating this article alone admits its card. Drafting it hides the
-    // card again without reading the still-deployed asset or honoring '*'.
-    db.publish({ text: original });
-    assert.equal(
-      (await serve(card, cms(db, { ASSETS: oldCardAssets }))).status,
-      200,
-    );
-    assert.equal(assetReads, 1);
-    assetReads = 0;
-    db.publish({ text: edit(original, { status: "draft" }) });
-    await hiddenCard(
-      seedFixture.records.filter((row) => row.record.kind === "page").length +
-        2,
-    );
   } finally {
     db.close();
   }

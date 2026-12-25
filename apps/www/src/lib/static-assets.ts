@@ -27,8 +27,8 @@ export function isStaticAssetPath(pathname: string): boolean {
  * (public, max-age=0, must-revalidate). Build output under /_astro is content
  * hashed, so it never changes under its name. Public images and brand marks
  * keep their names across edits, so they stay fresh for a day and then
- * revalidate in the background, and the built social cards ride the same
- * policy because a card is rebuilt under its own name when its title changes.
+ * revalidate in the background, and the built social card rides the same
+ * policy because it is rebuilt under its own name.
  * The feed, sitemap, favicons and the rest keep revalidating on every use. */
 export function staticCacheControl(pathname: string): string | null {
   if (pathname.startsWith("/_astro/"))

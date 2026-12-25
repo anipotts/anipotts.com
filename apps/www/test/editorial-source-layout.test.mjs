@@ -50,13 +50,3 @@ test("public collection loaders cover the editorial layout without other roots",
     EDITORIAL_DIRECTORIES.map(([name]) => name).sort(),
   );
 });
-
-test("public social-card availability stays in the active CMS inventory", () => {
-  const gate = fs.readFileSync(
-    new URL("src/lib/social-card/gate.ts", app),
-    "utf8",
-  );
-  assert.doesNotMatch(gate, /import\.meta\.glob|bundledWritingSources/u);
-  assert.match(gate, /await getPublishedInventory\(db\)/u);
-  assert.match(gate, /publicWritingSlugs\(publications\)\.has\(slug\)/u);
-});

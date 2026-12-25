@@ -159,9 +159,8 @@ const DISCOVERY = [
 ];
 const NAMED =
   /\/writing\/awareness-is-alpha(?![a-z0-9-])|"slug":"awareness-is-alpha"/u;
-const CARD = "/social/writing-awareness-is-alpha.png";
 
-/** The article is public at `version`: detail, card and every discovery route. */
+/** The article is public at `version`: detail and every discovery route. */
 async function assertPublic(origin, version, body) {
   const detail = await fetch(`${origin}/writing/awareness-is-alpha`);
   assert.equal(detail.status, 200);
@@ -174,15 +173,6 @@ async function assertPublic(origin, version, body) {
     if (path !== "/") assert.match(await response.text(), NAMED, path);
     else await response.body?.cancel();
   }
-  const card = await fetch(`${origin}${CARD}`);
-  assert.equal(card.status, 200);
-  assert.equal(card.headers.get("content-type"), "image/png");
-  // The card follows its article, so it revalidates on every use.
-  assert.equal(
-    card.headers.get("cache-control"),
-    "public, max-age=0, must-revalidate",
-  );
-  await card.body?.cancel();
 }
 
 try {
@@ -310,17 +300,6 @@ try {
     assert.match(response.headers.get("etag") ?? "", /^"cms1-v3-/u, path);
     assert.doesNotMatch(await response.text(), NAMED, path);
   }
-  const hiddenCard = await fetch(`${origin}${CARD}`);
-  assert.equal(hiddenCard.status, 404);
-  assert.equal(hiddenCard.headers.get("x-content-version"), "3");
-  assert.equal(hiddenCard.headers.get("cache-control"), "no-store");
-  await hiddenCard.body?.cancel();
-  // Another article's card is unaffected.
-  const otherCard = await fetch(
-    `${origin}/social/writing-saturdays-are-for-claude-code.png`,
-  );
-  assert.equal(otherCard.status, 200);
-  await otherCard.body?.cancel();
   const hiddenProof = await (
     await fetch(
       `${origin}/api/content-version?kind=writing&id=awareness-is-alpha`,
@@ -362,7 +341,7 @@ try {
   );
   await assertPublic(origin, 2, /A second local workerd publication/);
   console.log(
-    "Real local workerd + D1: runtime CMS Markdown, sanitization, coherent version headers, discovery, proof, private-media denial, 304 revalidation, colo copy, publish freshness, unpublish (detail and card 404, absent from discovery at the new version), publish again and restore from an export bookmark passed.",
+    "Real local workerd + D1: runtime CMS Markdown, sanitization, coherent version headers, discovery, proof, private-media denial, 304 revalidation, colo copy, publish freshness, unpublish (detail 404, absent from discovery at the new version), publish again and restore from an export bookmark passed.",
   );
 } finally {
   await stopWorker();

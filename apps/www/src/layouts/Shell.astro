@@ -19,8 +19,7 @@ import { personId, websiteId } from "../lib/identity";
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
-  SITE_CARD,
-  cardPath,
+  SITE_CARD_PATH,
 } from "../lib/social-card/routes";
 
 interface Props {
@@ -62,7 +61,7 @@ const canonical =
 const fullTitle =
   path === "/" ? title : `${title} / ${settings.seo.titleSuffix}`;
 // Every route uses the approved canonical brand card.
-const cardUrl = `${siteConfig.url}${cardPath(SITE_CARD)}?v=corner-1`;
+const cardUrl = `${siteConfig.url}${SITE_CARD_PATH}?v=corner-1`;
 
 const siteLd = {
   "@context": "https://schema.org",
