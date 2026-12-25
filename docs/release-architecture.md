@@ -61,15 +61,38 @@ be a no-op.
 
 ## production sequence
 
-Production releases queue in one concurrency group. They verify the exact
-`main` SHA, compare the desired source with each known deployed source, classify
-targets, apply eligible migrations when present, deploy affected consumers,
-and run the shared smoke implementation. Health responses report the expected
-commit and schema version. Deployment does not repeat the full PR suite.
+One approval ships a whole release. `deploy.yml` has two working jobs:
 
-Application rollback is limited to releases without a migration. A failed
-migration release stops and keeps D1 unchanged after the failed file rollback.
-The workflow never invokes Time Travel restore automatically.
+1. `release` holds no secrets. It verifies the exact `main` SHA, classifies the
+   targets, builds them and lists what the release ships in its run summary.
+2. `production` waits for approval, then verifies the builds, records the live
+   Worker versions, applies eligible migrations and deploys the newsletter, www
+   and admin in that order. Admin deploys only after www passes its live check.
+
+GitHub asks for approval once per job that names the `Production` environment.
+Keep exactly one such job, and keep every production secret inside it.
+`workflow-inventory.test.mjs` enforces both.
+
+Releases queue in one concurrency group. A release covers every change since the
+last push release that finished, so a queued run that a newer merge replaces, a
+rejected run or a rolled back run loses nothing: the next release includes it. To
+combine a waiting release with a newer one, cancel the waiting run and approve
+the newer one. A run whose source lacks the last shipped release stops.
+
+If any step fails or the run is cancelled after the live versions are recorded,
+the job restores every Worker the release changed, newest first, and checks www
+health and the admin boundary again. The run stays red and its summary lists each
+result. A Worker that could not be restored is named there and needs a restore by
+hand. Cloudflare refuses a rollback across a Durable Object class change.
+
+Migrations stay applied after a rollback. Only additive migrations are eligible,
+so the previous Workers run on the new schema, as they do between the migration
+and the deploy of every release. The next release reads Wrangler's ledger and
+skips what is already applied. A failed migration stops the release before any
+deploy, and the workflow never invokes Time Travel restore automatically.
+
+Health responses report the expected commit and schema version. Deployment does
+not repeat the full PR suite.
 
 Admin deployment is also held until the Production environment contains a
 least-privileged Access identity and app-native read-only capability. The smoke
@@ -78,9 +101,9 @@ routes. Secret values stay outside the repository and logs.
 
 ## current rollout state
 
-Ordinary application promotion and application-only rollback are enabled.
-Deployments still revalidate the exact `main` SHA, use serialized production
-jobs, deploy only classified targets, and smoke the resulting release.
+Ordinary application promotion and automatic Worker rollback are enabled.
+Deployments still revalidate the exact `main` SHA, ship from one serialized
+production job, deploy only classified targets, and smoke the resulting release.
 
 Database and authenticated Admin gates remain independent:
 
