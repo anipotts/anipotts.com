@@ -157,7 +157,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
   const host = context.url.hostname.toLowerCase();
-  // Newsletter delivery endpoints remain available; its editorial pages are unpublished.
+  // The newsletter is retired and its old pages stay unpublished.
   if (
     pathname === "/newsletter" ||
     pathname === "/newsletter/archive" ||

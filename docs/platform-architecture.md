@@ -4,11 +4,11 @@ Updated: 2026-09-28. Release completion evidence lives in [the site release revi
 
 ## Active surfaces
 
-| Surface            | Source               | Role                                                                                 |
-| ------------------ | -------------------- | ------------------------------------------------------------------------------------ |
-| anipotts.com       | `apps/www`           | Public Astro pages served from the `anipotts-content` D1 store, newsletter endpoints |
-| admin.anipotts.com | `apps/admin`         | Astro admin behind Cloudflare Access, editor, previews, operations state             |
-| Newsletter         | `workers/newsletter` | Subscription and issue queue consumer                                                |
+| Surface            | Source               | Role                                                                     |
+| ------------------ | -------------------- | ------------------------------------------------------------------------ |
+| anipotts.com       | `apps/www`           | Public Astro pages served from the `anipotts-content` D1 store           |
+| admin.anipotts.com | `apps/admin`         | Astro admin behind Cloudflare Access, editor, previews, operations state |
+| Newsletter         | `workers/newsletter` | Subscription and issue queue consumer                                    |
 
 The state worker behind `api.anipotts.com`, the brand email ingest worker and the weekly email worker left this repo on 2026-12-25 because nothing used them. All three still run on Cloudflare until Ani approves deleting them; see [worker inventory](worker-inventory.md). Their source is at `e26528c4`.
 

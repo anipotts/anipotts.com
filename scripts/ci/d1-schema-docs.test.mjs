@@ -763,17 +763,16 @@ const mutations = [
 
   // F3: each row's class agrees with deployed sql and quarantine sources.
   [
-    "readme swaps rate_limits and newsletter_preferences classes",
+    "readme swaps newsletter_issues and newsletter_preferences classes",
     {
       readme: setRow(
-        setRow(real.readme, "rate_limits", "unreferenced"),
+        setRow(real.readme, "newsletter_issues", "unreferenced"),
         "newsletter_preferences",
         "live",
       ),
     },
     [
-      /rate_limits is unreferenced but deployed sql references it at apps\/www\/src\//,
-      /rate_limits is unreferenced but predates drizzle/,
+      /newsletter_issues is unreferenced but deployed sql references it at workers\/newsletter\/src\//,
       /newsletter_preferences is live but no deployed sql references it/,
     ],
   ],
