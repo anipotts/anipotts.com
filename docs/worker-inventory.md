@@ -237,7 +237,7 @@ producers and consumers are live workers.
 
 Tables in `anipotts-db` that nothing reads or writes once this PR lands:
 `ops_snapshots`, `analytics_events` and `code_health` (only
-`packages/lib/src/db/schema.ts` names them), and `page_content`, the target of
+`drizzle/README.md` lists them), and `page_content`, the target of
 migration 0044, which no code reads. They stay in place, quarantined; each
 drop waits for Ani (ledger A-21).
 

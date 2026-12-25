@@ -1205,34 +1205,6 @@ function assertCoverage(tracked) {
     );
   else assert.deepEqual(contractUsers, []);
 
-  // packages/lib/src/db/ selects no deploy target only while no deployed
-  // code depends on the package or imports the drizzle model.
-  assert.equal(targetRule("target.lib-db").final, true);
-  assert.deepEqual(targetRule("target.lib-db").targets, []);
-  assert.deepEqual(
-    dependentsOf("@anipotts/lib", workspaces),
-    [],
-    "target.lib-db assumes no workspace depends on @anipotts/lib",
-  );
-  const modelImporters = tracked.filter(
-    (path) =>
-      /^(?:apps|packages|workers)\//.test(path) &&
-      !path.startsWith("packages/lib/") &&
-      CODE_FILE.test(path) &&
-      [...readRoot(path).matchAll(IMPORT_SPECIFIER)].some(
-        ([, , specifier]) =>
-          specifier.startsWith("@anipotts/lib") ||
-          resolveImport(path, specifier, trackedSet, workspaces)?.startsWith(
-            "packages/lib/",
-          ),
-      ),
-  );
-  assert.deepEqual(
-    modelImporters,
-    [],
-    "target.lib-db assumes no deployed code imports packages/lib",
-  );
-
   // CI runs this suite only when ci_policy_changed is set, so the import walk
   // below cannot fail the www or admin change that adds an uncovered import.
   // Content source therefore fails safe on its own: every file selects both

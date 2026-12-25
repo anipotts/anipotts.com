@@ -227,28 +227,13 @@ expiry, denial, page hide or a document reload, and after 15 minutes without
 interaction or 15 minutes with the tab hidden; the next interaction opens it
 again. Nothing is written to storage.
 
-## performance baseline
+## server timing
 
 Admin responses carry a `Server-Timing` header with durations and counts only,
 under fixed generic names: `app`, `inventory`, `record`, `newsletter`,
 `operations`, `life`, `d1` and `d1q`. Worker clocks advance across I/O, so a
 loader's pure CPU time can read as 0; compare `app` with the browser's
 `responseStart`.
-
-With `pnpm preview:admin:owner` running, measure initial loads and
-in-workspace switches at 390, 768 and 1280 widths in light and dark:
-
-```bash
-node scripts/admin/perf-measure.mjs .local/perf/baseline.json
-node scripts/admin/perf-measure.mjs .local/perf/smoke.json --runs 2 --cells load:content,switch:content-nav
-```
-
-The harness starts nothing, accepts only a loopback `--base`, and writes JSON
-plus a markdown summary of medians and p90s. It reports route shapes such as
-`/content/:collection/:id` and never collects page text or record identities.
-`--list` prints the cells. Local wrangler dev answers asset revalidation with
-full responses and has no editorial secrets, so every document switch refetches
-its scripts and record editors show `editor_not_configured`.
 
 ## worktrees and HMR
 

@@ -201,7 +201,7 @@ const ci = parse(readFileSync(".github/workflows/ci.yml", "utf8"));
 const runtime = ci.jobs.ci.steps
   .find((step) => step.name === "Setup Node")
   .with["node-version"].split(".")[0];
-for (const file of ["apps/admin/package.json", "packages/lib/package.json"]) {
+for (const file of ["apps/admin/package.json"]) {
   const manifest = JSON.parse(readFileSync(file, "utf8"));
   assert.equal(
     manifest.devDependencies["@types/node"].replace(/^[~^]/, "").split(".")[0],

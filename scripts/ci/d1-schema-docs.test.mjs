@@ -8,7 +8,6 @@ import { parse } from "yaml";
 import { loadManifest } from "./migration-policy.mjs";
 
 const README_PATH = "drizzle/README.md";
-const SCHEMA_PATH = "packages/lib/src/db/schema.ts";
 const MIGRATION_DIR = "drizzle/migrations";
 const MANIFEST_POINTER = "drizzle/migrations/manifest.json";
 const SOURCE_ROOTS = ["apps", "workers"];
@@ -58,12 +57,7 @@ const README_FORBIDDEN = [
   [/not applied|unapplied/i, "claims a recorded migration is unapplied"],
   [/wrangler d1 execute[^\n]*--remote/, "gives a manual remote D1 command"],
   [/session 2b/i, "hands applies to a session instead of deploy.yml"],
-  [/canonical schema source/i, "calls schema.ts the canonical source"],
-];
-
-const HEADER_FORBIDDEN = [
-  [/THE canonical|canonical schema source/i, "reclaims canonical authority"],
-  [/never auto-run|applied manually/i, "says migrations are applied by hand"],
+  [/canonical schema source/i, "claims to be the canonical source"],
 ];
 
 const namesTable = (text, name) => new RegExp(`\\b${name}\\b`).test(text);
@@ -236,14 +230,12 @@ function manifestFindings(readme, manifest) {
   return problems;
 }
 
-function classFindings({ rows, modeled, migrationSql, sources, docs }) {
+function classFindings({ rows, classified, migrationSql, sources, docs }) {
   const problems = [];
-  const referenced = deployedReferences(sources, modeled);
+  const referenced = deployedReferences(sources, classified);
   const quarantine = quarantineSources({ migrationSql, docs });
 
   for (const [name, { kind, origin, evidence }] of rows) {
-    if (!modeled.has(name)) continue;
-
     for (const [, file, from, to] of evidence.matchAll(MIGRATION_CITATION)) {
       const lines = (migrationSql[file] ?? "")
         .split(/\r?\n/)
@@ -291,22 +283,8 @@ function classFindings({ rows, modeled, migrationSql, sources, docs }) {
   return problems;
 }
 
-function findings({
-  readme,
-  schema,
-  manifest,
-  migrationSql,
-  sources,
-  docs,
-  knip,
-}) {
+function findings({ readme, manifest, migrationSql, sources, docs }) {
   const problems = [];
-  const tables = [...schema.matchAll(/sqliteTable\(\s*"([a-z0-9_]+)"/g)].map(
-    (match) => match[1],
-  );
-  const modeled = new Set(tables);
-  const headerEnd = schema.startsWith("/**") ? schema.indexOf("*/") : -1;
-  const header = headerEnd === -1 ? "" : schema.slice(0, headerEnd + 2);
   const created = createdTables(migrationSql);
   const recorded = new Set([
     ...manifest.historical.map(([file]) => file),
@@ -317,23 +295,16 @@ function findings({
     if (!readme.includes(pointer))
       problems.push(`readme: missing pointer to ${pointer}`);
   }
-  if (!readme.includes(`models ${tables.length} tables`))
-    problems.push(`readme: missing "models ${tables.length} tables"`);
-
   const rows = new Map();
   for (const [, name, kind, origin, evidence] of readme.matchAll(ROW)) {
     if (rows.has(name)) problems.push(`readme: duplicate row for ${name}`);
     rows.set(name, { kind, origin, evidence: evidence.trim() });
   }
-  for (const name of tables) {
-    if (!rows.has(name))
-      problems.push(`readme: no classification row for ${name}`);
-  }
+  const tables = [...rows.keys()];
+  const classified = new Set(tables);
+  if (!readme.includes(`covers ${tables.length} tables`))
+    problems.push(`readme: missing "covers ${tables.length} tables"`);
   for (const [name, { origin }] of rows) {
-    if (!modeled.has(name)) {
-      problems.push(`readme: classification row for unmodeled table ${name}`);
-      continue;
-    }
     const file = created.get(name);
     if (origin === PRE_DRIZZLE) {
       if (file) problems.push(`readme: ${name} is created by ${file}`);
@@ -343,8 +314,6 @@ function findings({
       );
     }
   }
-  if (rows.size !== tables.length)
-    problems.push(`readme: ${rows.size} rows for ${tables.length} tables`);
 
   const classCounts = Object.fromEntries(CLASSES.map((kind) => [kind, 0]));
   for (const { kind } of rows.values()) classCounts[kind] += 1;
@@ -358,7 +327,7 @@ function findings({
       );
   }
   problems.push(
-    ...classFindings({ rows, modeled, migrationSql, sources, docs }),
+    ...classFindings({ rows, classified, migrationSql, sources, docs }),
   );
 
   const preDrizzle = tables.filter((name) => !created.has(name)).length;
@@ -389,7 +358,9 @@ function findings({
   ]);
   for (const [phrase, count] of readme.matchAll(TABLE_COUNT)) {
     if (!allowedCounts.has(Number(count)))
-      problems.push(`readme: "${phrase}" matches no schema or manifest count`);
+      problems.push(
+        `readme: "${phrase}" matches no classification or manifest count`,
+      );
   }
 
   for (const [pattern, reason] of README_FORBIDDEN) {
@@ -401,39 +372,10 @@ function findings({
   }
   problems.push(...manifestFindings(readme, manifest));
 
-  if (!header) problems.push("schema: missing header block comment");
-  for (const [pattern, reason] of HEADER_FORBIDDEN) {
-    if (pattern.test(header)) problems.push(`schema header: ${reason}`);
-  }
-  if (!header.includes("manifest.json"))
-    problems.push("schema header: missing pointer to manifest.json");
-  if (/canonical schema/i.test(knip))
-    problems.push("knip: still claims canonical schema authority");
-  if (/services-platform/.test(schema))
-    problems.push("schema: credits the removed services-platform package");
-  const unmodeledEntries = header.split(/^\s*\*\s+-\s+/m).slice(1);
+  // Every migration-created table has a row or is named as left out.
   for (const [name, file] of created) {
-    if (modeled.has(name)) continue;
-    if (!namesTable(header, name))
-      problems.push(
-        `schema header: does not name unmodeled table ${name} (${file})`,
-      );
-    if (
-      !unmodeledEntries.some(
-        (entry) =>
-          namesTable(entry, name) &&
-          [
-            ...entry.matchAll(
-              /\bdrizzle\/migrations\/(\d{4}_[a-z0-9_]+\.sql)\b/g,
-            ),
-          ].some(([, origin]) => origin === file),
-      )
-    )
-      problems.push(
-        `schema header: unmodeled table ${name} must cite its creation migration ${file} in its own entry`,
-      );
-    if (!namesTable(readme, name))
-      problems.push(`readme: does not name unmodeled table ${name} (${file})`);
+    if (!classified.has(name) && !namesTable(readme, name))
+      problems.push(`readme: does not name table ${name} (${file})`);
   }
 
   return problems;
@@ -483,12 +425,10 @@ function readDocs(readme) {
 const readmeText = readFileSync(README_PATH, "utf8");
 const real = {
   readme: readmeText,
-  schema: readFileSync(SCHEMA_PATH, "utf8"),
   manifest: loadManifest(),
   migrationSql: readMigrationSql(),
   sources: readSources(),
   docs: readDocs(readmeText),
-  knip: readFileSync("knip.jsonc", "utf8"),
 };
 
 assert.deepEqual(findings(real), []);
@@ -578,15 +518,11 @@ assert.deepEqual(
 );
 assert.ok(Object.keys(real.docs).length > 0);
 
-const tableCount = [...real.schema.matchAll(/sqliteTable\(\s*"([a-z0-9_]+)"/g)]
-  .length;
-const countPhrase = `models ${tableCount} tables`;
+const tableCount = [...real.readme.matchAll(ROW)].length;
+const countPhrase = `covers ${tableCount} tables`;
 assert.ok(real.readme.includes(countPhrase));
 const firstRow = real.readme.match(/^\|\s*`[a-z0-9_]+`\s*\|.*\n/m);
 assert.ok(firstRow);
-const headerEnd = real.schema.indexOf("*/");
-const withHeader = (edit) =>
-  edit(real.schema.slice(0, headerEnd)) + real.schema.slice(headerEnd);
 const setRow = (readme, name, kind) => {
   const row = new RegExp(
     `^(\\|\\s*\`${name}\`\\s*\\|\\s*)[a-z]+(\\s*\\|)`,
@@ -624,8 +560,8 @@ const retireIssuesQuery = (wrap) => ({
 const mutations = [
   [
     "readme table count reverted",
-    { readme: real.readme.replace(countPhrase, "models 23 tables") },
-    /models \d+ tables|matches no schema/,
+    { readme: real.readme.replace(countPhrase, "covers 23 tables") },
+    /covers \d+ tables|matches no classification/,
   ],
   [
     "readme says a recorded migration is unapplied",
@@ -652,7 +588,7 @@ const mutations = [
   [
     "readme drops a classification row",
     { readme: real.readme.replace(firstRow[0], "") },
-    /no classification row/,
+    /covers \d+ tables|disagrees/,
   ],
   [
     "readme names a migration the manifest lacks",
@@ -679,46 +615,6 @@ const mutations = [
     },
     /live count/,
   ],
-  [
-    "schema header reclaims canonical authority",
-    {
-      schema: withHeader((head) => `${head} * THE canonical schema source.\n`),
-    },
-    /canonical authority/,
-  ],
-  [
-    "schema header says never auto-run",
-    {
-      schema: withHeader(
-        (head) =>
-          `${head} * Applied via wrangler d1 execute, never auto-run.\n`,
-      ),
-    },
-    /applied by hand/,
-  ],
-  [
-    "schema credits services-platform",
-    {
-      schema: `${real.schema}\n// First table authored via @anipotts/services-platform.\n`,
-    },
-    /services-platform/,
-  ],
-  [
-    "schema header forgets admin_proof_events",
-    {
-      schema: withHeader((head) =>
-        head.replaceAll("admin_proof_events", "a proof table"),
-      ),
-    },
-    /unmodeled table admin_proof_events/,
-  ],
-  [
-    "schema gains a table the readme does not classify",
-    {
-      schema: `${real.schema}\nexport const extra = sqliteTable("extra_table", {});\n`,
-    },
-    /no classification row for extra_table/,
-  ],
 
   [
     "readme swaps pre-drizzle and migration-created prose counts",
@@ -734,7 +630,7 @@ const mutations = [
     ],
   ],
   [
-    "readme uses the modeled total for the bootstrap count",
+    "readme uses the classified total for the bootstrap count",
     {
       readme: real.readme.replace(
         "manifest's 64 tables",
@@ -742,27 +638,6 @@ const mutations = [
       ),
     },
     /bootstrap prose count 52 disagrees with 64/,
-  ],
-  [
-    "schema header gives admin_proof_events another table's origin",
-    {
-      schema: withHeader((head) =>
-        head.replace(
-          "0012_admin_proof_events.sql",
-          "0001_service_registry.sql",
-        ),
-      ),
-    },
-    /unmodeled table admin_proof_events must cite its creation migration 0012_admin_proof_events\.sql/,
-  ],
-  [
-    "schema header gives the virtual table another table's origin",
-    {
-      schema: withHeader((head) =>
-        head.replace("0003_reconcile.sql", "0012_admin_proof_events.sql"),
-      ),
-    },
-    /unmodeled table thoughts_fts must cite its creation migration 0003_reconcile\.sql/,
   ],
 
   [
@@ -800,26 +675,11 @@ const mutations = [
     /newsletter_preferences is unreferenced but deployed sql references it/,
   ],
 
-  [
-    "knip reclaims canonical schema authority",
-    { knip: real.knip.replace("historical Drizzle model", "canonical schema") },
-    /knip: still claims canonical schema authority/,
-  ],
-
   // F1: CREATE VIRTUAL TABLE objects count as migration-created tables.
-  [
-    "schema header forgets the 0003 thoughts_fts virtual table",
-    {
-      schema: withHeader((head) =>
-        head.replace(/\bthoughts_fts\b/g, "the fts index"),
-      ),
-    },
-    /schema header: does not name unmodeled table thoughts_fts \(0003_reconcile\.sql\)/,
-  ],
   [
     "readme forgets the 0003 thoughts_fts virtual table",
     { readme: real.readme.replace(/\bthoughts_fts\b/g, "fts") },
-    /readme: does not name unmodeled table thoughts_fts/,
+    /readme: does not name table thoughts_fts/,
   ],
   [
     "a migration adds a virtual table nobody documents",
@@ -830,10 +690,7 @@ const mutations = [
           "CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(body);\n",
       },
     },
-    [
-      /schema header: does not name unmodeled table notes_fts/,
-      /readme: does not name unmodeled table notes_fts/,
-    ],
+    /readme: does not name table notes_fts/,
   ],
 
   // F2: every manifest record is documented, or its stated count holds.
