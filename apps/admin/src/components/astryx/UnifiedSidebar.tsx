@@ -362,34 +362,35 @@ export function UnifiedNavigation({
       onKeyDown={onKeyDown}
       onClickCapture={rememberKeyboardNavigation}
     >
-      <SideNavItem
-        label={overviewDestination.label}
-        href={overviewDestination.href}
-        isSelected={selected === overviewDestination.id}
-        icon={<SquaresFourIcon size={18} aria-hidden="true" />}
-        className="admin-unified-nav-root"
-        data-sidebar-focus="item"
-        data-sidebar-id={overviewDestination.id}
-      />
-      {afterOverview}
-      <SideNavItem
-        label={careerDestination.label}
-        href={careerDestination.href}
-        isSelected={selected === careerDestination.id}
-        icon={<BriefcaseIcon size={18} aria-hidden="true" />}
-        data-sidebar-focus="item"
-        data-sidebar-id={careerDestination.id}
-      />
-      {knowledgeEnabled && (
+      <div className="admin-unified-nav-pages">
         <SideNavItem
-          label={wikiDestination.label}
-          href={wikiDestination.href}
-          isSelected={selected === wikiDestination.id}
-          icon={<BrainIcon size={18} aria-hidden="true" />}
+          label={overviewDestination.label}
+          href={overviewDestination.href}
+          isSelected={selected === overviewDestination.id}
+          icon={<SquaresFourIcon size={18} aria-hidden="true" />}
           data-sidebar-focus="item"
-          data-sidebar-id={wikiDestination.id}
+          data-sidebar-id={overviewDestination.id}
         />
-      )}
+        {afterOverview}
+        <SideNavItem
+          label={careerDestination.label}
+          href={careerDestination.href}
+          isSelected={selected === careerDestination.id}
+          icon={<BriefcaseIcon size={18} aria-hidden="true" />}
+          data-sidebar-focus="item"
+          data-sidebar-id={careerDestination.id}
+        />
+        {knowledgeEnabled && (
+          <SideNavItem
+            label={wikiDestination.label}
+            href={wikiDestination.href}
+            isSelected={selected === wikiDestination.id}
+            icon={<BrainIcon size={18} aria-hidden="true" />}
+            data-sidebar-focus="item"
+            data-sidebar-id={wikiDestination.id}
+          />
+        )}
+      </div>
       {sidebarGroups.map((group) => {
         const items = group.items
           .filter((item) => item.id !== "newsletter")
