@@ -95,21 +95,44 @@ export function SplitView({
   const split = usePanelBeside();
   const [place, setPlace] = useState<Place | null>(null);
   const open = panel !== null && panel !== undefined && panel !== false;
-  const rows = () => [
-    ...(frame.current?.querySelectorAll<HTMLElement>(
+  // What the list opens, in its own order. An item listed twice, such as a
+  // sync on Status, counts once, where it comes first.
+  const rows = () => {
+    const seen = new Set<string>();
+    const found = frame.current?.querySelectorAll<HTMLElement>(
       `:scope > .admin-split-grid > .admin-split-list :is(${OPENERS})`,
-    ) ?? []),
-  ];
+    );
+    return [...(found ?? [])].filter((row) => {
+      const href = row.getAttribute("href");
+      if (!href) return true;
+      return !seen.has(href) && seen.add(href);
+    });
+  };
   // The list decides the order: whatever it shows, sorted, filtered or
   // grouped, is what previous and next step through.
-  useIsomorphicLayoutEffect(() => {
+  const locate = () => {
     const all = open ? rows() : [];
     const index = all.findIndex(isOpenRow);
     const next = index < 0 ? null : { index, total: all.length };
     setPlace((now) =>
       now?.index === next?.index && now?.total === next?.total ? now : next,
     );
+  };
+  useIsomorphicLayoutEffect(locate);
+  // A table folds its groups and loads rows without drawing this again.
+  const latest = useRef(locate);
+  useIsomorphicLayoutEffect(() => {
+    latest.current = locate;
   });
+  useEffect(() => {
+    const list = frame.current?.querySelector(
+      ":scope > .admin-split-grid > .admin-split-list",
+    );
+    if (!open || !list || typeof MutationObserver === "undefined") return;
+    const watch = new MutationObserver(() => latest.current());
+    watch.observe(list, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [open]);
   const step = (by: 1 | -1) => {
     const all = rows();
     const index = all.findIndex(isOpenRow);

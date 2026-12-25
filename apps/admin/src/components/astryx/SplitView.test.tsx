@@ -195,6 +195,95 @@ describe("SplitView", () => {
       view.end();
     });
 
+    it("counts an item listed twice once", () => {
+      function Twice() {
+        const [open, setOpen] = useState("a");
+        return (
+          <SplitView
+            list={["a", "b", "b", "a", "c"].map((id, index) => (
+              <a
+                key={index}
+                href={`#${id}`}
+                data-row-link=""
+                aria-current={open === id ? "true" : undefined}
+                onClick={() => setOpen(id)}
+              >
+                {id}
+              </a>
+            ))}
+            panel={
+              <SplitPanel header={<h2>{open}</h2>} onClose={() => {}}>
+                Body
+              </SplitPanel>
+            }
+          />
+        );
+      }
+      const host = document.body.appendChild(document.createElement("div"));
+      const root = createRoot(host);
+      act(() => root.render(<Twice />));
+      const seen = [];
+      for (let i = 0; i < 3; i++) {
+        seen.push(
+          `${host.querySelector("h2")!.textContent} ${host.querySelector(".admin-split-panel-place")!.textContent}`,
+        );
+        act(() =>
+          host
+            .querySelector<HTMLElement>(
+              '.admin-split-panel-bar button[aria-label="Next"]',
+            )!
+            .click(),
+        );
+      }
+      expect(seen).toEqual(["a 1 of 3", "b 2 of 3", "c 3 of 3"]);
+      act(() => root.unmount());
+      host.remove();
+    });
+
+    it("counts again when the list folds rows on its own", async () => {
+      let fold = () => {};
+      function Group() {
+        const [folded, setFolded] = useState(false);
+        fold = () => setFolded(true);
+        return folded ? null : (
+          <a href="#first" data-row-link="">
+            First
+          </a>
+        );
+      }
+      const host = document.body.appendChild(document.createElement("div"));
+      const root = createRoot(host);
+      act(() =>
+        root.render(
+          <SplitView
+            list={
+              <>
+                <Group />
+                <a href="#open" data-row-link="" aria-current="true">
+                  Open
+                </a>
+                <a href="#last" data-row-link="">
+                  Last
+                </a>
+              </>
+            }
+            panel={
+              <SplitPanel header={<h2>Open</h2>} onClose={() => {}}>
+                Body
+              </SplitPanel>
+            }
+          />,
+        ),
+      );
+      const place = () =>
+        host.querySelector(".admin-split-panel-place")!.textContent;
+      expect(place()).toBe("2 of 3");
+      await act(async () => fold());
+      expect(place()).toBe("1 of 2");
+      act(() => root.unmount());
+      host.remove();
+    });
+
     it("steps with the arrows, except where they already mean something", () => {
       const view = mount(1);
       view.press(".admin-split-panel", "ArrowDown");
