@@ -1332,7 +1332,7 @@ function HomeEditorImpl({
         fieldErrors.set(
           issue.path.join("."),
           issue.code === "too_small" &&
-            issue.type === "string" &&
+            issue.origin === "string" &&
             issue.minimum === 1
             ? "This field is required."
             : issue.message,
