@@ -38,11 +38,10 @@ Public pages serve published records from the `anipotts-content` D1 store. `CONT
 | --------------------------- | --------------------------------------------------------------------- |
 | `packages/content`          | Public contracts/settings, editorial source and publication contracts |
 | `packages/types`            | Shared app and operational contracts                                  |
-| `packages/lib`              | The Drizzle migration schema                                          |
 | `packages/brand`            | Marks, fonts, shared tokens and typography                            |
 | `packages/runtime-contract` | Shared runtime binding contract evaluator for www, admin and Workers  |
 
-The old database-first public readers, fallback datasets, Solid-only services and unused package exports are removed. The admin-control entrypoint is gone from `packages/lib`; Astro admin reads its own contracts, and root Drizzle tooling still consumes the database schema. Worker implementations remain in their own active packages.
+The old database-first public readers, fallback datasets, Solid-only services and unused package exports are removed. Astro admin reads its own contracts. Migrations are hand-written SQL in `drizzle/migrations`. Worker implementations remain in their own active packages.
 
 Admin still binds `anipotts-db` as `DB` so the deploy applies its migrations, but no admin page reads it, and the runtime contract reports no feature for it. The `admin_knowledge_cards` table and migration 0041 stay in place, quarantined rather than dropped.
 

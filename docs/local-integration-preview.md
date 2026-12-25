@@ -44,9 +44,7 @@ Preview identity and sync freshness are available through `pnpm review:status`.
 The identity endpoint is development-only. The on-page dropdown was removed
 at Ani's request.
 
-`pnpm review:queue` shows the maintained integration queue. See
-[integration-queue.md](integration-queue.md) for exact-revision transitions. Code
-approval happens here, article/page publication happens in production Content,
+Code approval happens here, article/page publication happens in production Content,
 and deployment approval applies to a checked code revision. None implies either
 of the others.
 
