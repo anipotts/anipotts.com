@@ -1,0 +1,337 @@
+.wiki-time {
+  --wiki-time-gutter: 12rem;
+  /* The density strip stays in view, and jumps land clear of it. */
+  --wiki-time-strip: 8.5rem;
+  display: grid;
+  gap: var(--spacing-5);
+  min-width: 0;
+}
+
+.wiki-time-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+
+.wiki-time-head p {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.wiki-time-density {
+  position: sticky;
+  z-index: 10;
+  inset-block-start: 0;
+  display: grid;
+  grid-template-columns:
+    calc(var(--wiki-time-gutter) - var(--spacing-8))
+    minmax(0, 1fr);
+  gap: var(--spacing-2) var(--spacing-8);
+  align-items: end;
+  padding-block: var(--spacing-3);
+  background: var(--color-background-body);
+}
+
+.wiki-time-now {
+  grid-row: 1 / span 2;
+  align-self: start;
+  display: grid;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.wiki-time-now strong {
+  color: var(--color-text-primary);
+  font-family: var(--wiki-serif);
+  font-size: 2.75rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.wiki-time-strip {
+  display: flex;
+  height: 4.5rem;
+  border-radius: var(--radius-inner);
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wiki-time-strip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.wiki-time-bar {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: end;
+  min-width: 0;
+  padding: 0 1px 1.25rem;
+}
+
+.wiki-time-bar i,
+.wiki-time-strip-months i {
+  display: block;
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: light-dark(#c3b7d6, #4c4063);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.wiki-time-bar i {
+  max-width: 2.5rem;
+  height: calc(4px + var(--wiki-time-share) * (100% - 4px));
+  margin-inline: auto;
+}
+
+.wiki-time-bar i[data-empty] {
+  height: 2px;
+  background: var(--color-background-muted);
+}
+
+.wiki-time-bar[data-current] i {
+  background: var(--color-accent);
+}
+
+.wiki-time-bar[data-aim]:not([data-current]) i {
+  background: light-dark(#9a83bd, #8a72b3);
+}
+
+.wiki-time-bar b {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+  translate: -50% 0;
+}
+
+.wiki-time-strip-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.wiki-time-strip-months button {
+  display: grid;
+  grid-template-rows: 1rem auto;
+  align-items: end;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.wiki-time-strip-months i {
+  height: calc(3px + var(--wiki-time-share) * (100% - 3px));
+}
+
+.wiki-time-strip-months button:hover {
+  color: var(--color-text-primary);
+}
+
+.wiki-time-strip-months button:hover i {
+  background: var(--color-accent);
+}
+
+.wiki-time-strip-months button:disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.wiki-time-strip-months button:disabled i {
+  height: 2px;
+  background: var(--color-background-muted);
+}
+
+.wiki-time-strip-months button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.wiki-time-years {
+  display: grid;
+  gap: var(--spacing-10);
+  min-width: 0;
+}
+
+.wiki-time-decade {
+  margin: var(--spacing-6) 0 calc(var(--spacing-6) * -1);
+  color: light-dark(#dcdfe6, #252b36);
+  font-family: var(--wiki-serif);
+  font-size: clamp(4.5rem, 14cqi, 9.5rem);
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+.wiki-time-year {
+  display: grid;
+  grid-template-columns:
+    calc(var(--wiki-time-gutter) - var(--spacing-8))
+    minmax(0, 1fr);
+  gap: var(--spacing-8);
+  min-width: 0;
+  scroll-margin-block-start: calc(var(--wiki-time-strip) + var(--spacing-4));
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto var(--wiki-time-tall);
+}
+
+.wiki-time-year h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--wiki-serif);
+  font-size: 2.25rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.wiki-time-year > header p {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.wiki-time-months {
+  display: grid;
+  gap: var(--spacing-6);
+  max-width: var(--wiki-measure);
+  min-width: 0;
+}
+
+.wiki-time-months > section {
+  scroll-margin-block-start: calc(var(--wiki-time-strip) + var(--spacing-4));
+}
+
+.wiki-time-months h3 {
+  margin: 0 0 var(--spacing-3);
+  color: var(--color-text-primary);
+  font-family: var(--wiki-serif);
+  font-size: var(--font-size-xl);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.8;
+}
+
+.wiki-time-months ol {
+  display: grid;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wiki-time-months li {
+  display: grid;
+  grid-template-columns: 0.5rem 6.5rem minmax(0, 1fr);
+  gap: var(--spacing-3);
+  align-items: baseline;
+}
+
+.wiki-time-months li::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--wiki-kind);
+  content: "";
+  translate: 0 -0.05em;
+}
+
+.wiki-time-months time {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.wiki-time-months li p {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.wiki-time-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--spacing-3);
+  font-size: var(--font-size-sm);
+}
+
+@container wiki (max-width: 700px) {
+  .wiki-time-density {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-2);
+  }
+
+  .wiki-time-now {
+    grid-row: auto;
+    display: flex;
+    gap: var(--spacing-3);
+    align-items: baseline;
+  }
+
+  .wiki-time-now strong {
+    font-size: 1.75rem;
+  }
+
+  .wiki-time-strip {
+    height: 3.75rem;
+  }
+
+  .wiki-time-strip-months button {
+    height: 2.75rem;
+  }
+
+  .wiki-time-strip-months button > span > span {
+    display: none;
+  }
+
+  .wiki-time-year {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-3);
+  }
+
+  .wiki-time-year > header {
+    display: flex;
+    gap: var(--spacing-3);
+    align-items: baseline;
+  }
+
+  .wiki-time-months li {
+    grid-template-columns: 0.5rem 4rem minmax(0, 1fr);
+  }
+}
+
+@container wiki (max-width: 700px) {
+  .wiki-time-year,
+  .wiki-time-months > section {
+    scroll-margin-block-start: 13rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wiki-time-bar i,
+  .wiki-time-strip-months i {
+    transition: none;
+  }
+}

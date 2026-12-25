@@ -32,7 +32,14 @@ import {
   type KnowledgeFixture,
   type KnowledgeReader,
 } from "../../lib/private-reader-knowledge";
+import {
+  WikiContractError,
+  createFixtureWikiReader,
+  createPrivateWikiReader,
+  type WikiFixture,
+} from "../../lib/private-reader-wiki";
 import { sharedPrivateSession } from "../../lib/private-session-store";
+import { wikiPlace } from "../../lib/wiki-routes";
 import {
   FilterBar,
   LoadingSkeleton,
@@ -50,13 +57,15 @@ import {
   type DataNavigate,
 } from "./DataNotices";
 import { useDataSession } from "./useDataSession";
+import { WikiView } from "../wiki/WikiView";
 import "./data-workspace.css";
 import "./knowledge.css";
 
 /**
- * Data Knowledge, the life wiki: one page per person, project, place or
- * topic, derived from records. The directory searches by kind, and entity
- * routes present an article with citations to its underlying records.
+ * The Wiki. Its pages are the encyclopedia's (components/wiki), read from the
+ * articles System publishes. An `ent-` id is a record page: one person,
+ * project, place or topic derived from records. The directory of those pages
+ * stands in while the reader serves no articles.
  *
  * The view makes no reader request when PRIVATE_READER_KNOWLEDGE_ENABLED
  * is off. Wiki has no independent freshness route.
@@ -65,7 +74,10 @@ import "./knowledge.css";
 type Failure = { title: string };
 
 function failureOf(error: unknown): Failure {
-  if (error instanceof KnowledgeContractError)
+  if (
+    error instanceof KnowledgeContractError ||
+    error instanceof WikiContractError
+  )
     return { title: "Unreadable response" };
   if (error instanceof PrivateReaderError) {
     if (error.failure === "forbidden" || error.failure === "unauthorized")
@@ -668,6 +680,13 @@ function KnowledgeWorkspace({
   );
 }
 
+/** A reader older than the encyclopedia refuses its routes. */
+const notServed = (error: unknown) =>
+  error instanceof PrivateReaderError &&
+  (error.failure === "not_found" || error.failure === "malformed");
+
+const failureTitle = (error: unknown) => failureOf(error).title;
+
 /** Production: entities through the Data session, once System serves them. */
 function LiveKnowledge({
   route,
@@ -700,8 +719,14 @@ function LiveKnowledge({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ready, base, fetcher, session.generation],
   );
+  const wiki = useMemo(
+    () =>
+      ready && base ? createPrivateWikiReader(base, { fetch: fetcher }) : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ready, base, fetcher, session.generation],
+  );
   const actions = <DataSessionControl session={session} />;
-  if (!reader)
+  if (!reader || !wiki)
     return (
       <div className="data-workspace knowledge-view" data-view="knowledge">
         <Page actions={actions}>
@@ -709,13 +734,27 @@ function LiveKnowledge({
         </Page>
       </div>
     );
-  return (
+  const directory = (
     <KnowledgeWorkspace
       key={session.generation}
       reader={reader}
       route={route}
       navigate={navigate}
       actions={actions}
+    />
+  );
+  if (wikiPlace(route).page === "record") return directory;
+  return (
+    <WikiView
+      key={session.generation}
+      reader={wiki}
+      route={route}
+      navigate={navigate}
+      actions={actions}
+      failureTitle={failureTitle}
+      fallback={(error) =>
+        notServed(error) && !route.id ? directory : undefined
+      }
     />
   );
 }
@@ -725,6 +764,7 @@ export function KnowledgeView({
   navigate,
   enabled,
   fixture,
+  wikiFixture,
   session,
   fetch: fetcher,
 }: {
@@ -735,6 +775,8 @@ export function KnowledgeView({
   enabled: boolean;
   /** Development only: a synthetic wiki in the target contract's shape. */
   fixture?: KnowledgeFixture;
+  /** Development only: the synthetic encyclopedia. */
+  wikiFixture?: WikiFixture;
   session?: PrivateReaderSession;
   fetch?: typeof fetch;
 }) {
@@ -742,6 +784,20 @@ export function KnowledgeView({
     () => (fixture ? createFixtureKnowledgeReader(fixture) : null),
     [fixture],
   );
+  const fixtureWiki = useMemo(
+    () => (wikiFixture ? createFixtureWikiReader(wikiFixture) : null),
+    [wikiFixture],
+  );
+  if (fixtureWiki && wikiPlace(route).page !== "record")
+    return (
+      <WikiView
+        reader={fixtureWiki}
+        route={route}
+        navigate={navigate}
+        badge={<SampleBadge />}
+        failureTitle={failureTitle}
+      />
+    );
   if (fixtureReader)
     return (
       <KnowledgeWorkspace
