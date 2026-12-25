@@ -255,18 +255,18 @@ describe("the pages", () => {
     );
   });
 
-  it("keeps covered articles out of every list until they are shown", async () => {
-    // Prose may name a covered article, so this looks at the lists alone.
+  it("lists private articles until Hide private is on", async () => {
+    // Prose may name a private article, so this looks at the lists alone.
     for (const id of ["special:all", "portal:person", "category:people"]) {
       await draw(id);
       const listed = () => host.querySelector(".wiki-dir-index")!.textContent!;
-      expect(listed()).toContain("Robin Example");
-      expect(host.innerHTML).not.toContain("Jordan Placeholder");
-      expect(host.textContent).toContain("1 private article is covered.");
-      await press("Show it");
       expect(listed()).toContain("Jordan Placeholder");
       await press("Hide private");
+      expect(listed()).toContain("Robin Example");
       expect(host.innerHTML).not.toContain("Jordan Placeholder");
+      expect(host.textContent).toContain("1 private article hidden");
+      await press("Hide private");
+      expect(listed()).toContain("Jordan Placeholder");
     }
   });
 
@@ -298,7 +298,7 @@ describe("the pages", () => {
       ),
     ).toEqual(["Corner Cafe", "Placeholder Bay"]);
     expect(host.querySelector(".wiki-dir-intro")!.textContent).toContain(
-      "2 of 10 articles",
+      "2 of 11 articles",
     );
   });
 

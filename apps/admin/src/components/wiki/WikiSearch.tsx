@@ -8,7 +8,6 @@ import React, {
 import { Button } from "@astryxdesign/core/Button";
 import {
   ArrowClockwiseIcon,
-  EyeIcon,
   LockSimpleIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
@@ -206,7 +205,7 @@ const plural = (count: number, one: string, many = `${one}s`) =>
 
 /** Full text search. Its field is the one in the bar. */
 export function WikiSearch() {
-  const { articles, bySlug, revealed, setRevealed } = useWiki();
+  const { articles, bySlug, revealed } = useWiki();
   const query = useSearch().query.trim().slice(0, 200).trim();
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<ReadonlySet<WikiKind>>(new Set());
@@ -285,17 +284,7 @@ export function WikiSearch() {
       {query && hidden > 0 && !busy && (
         <div className="wiki-search-note">
           <LockSimpleIcon weight="regular" aria-hidden="true" />
-          <p>
-            {plural(hidden, "match", "matches")} in private text{" "}
-            {hidden === 1 ? "is" : "are"} covered.
-          </p>
-          <Button
-            label="Show private"
-            size="sm"
-            variant="secondary"
-            icon={<EyeIcon weight="regular" aria-hidden="true" />}
-            onClick={() => setRevealed(true)}
-          />
+          <p>{plural(hidden, "match", "matches")} in private text hidden</p>
         </div>
       )}
       {query && shown.length > 0 && (

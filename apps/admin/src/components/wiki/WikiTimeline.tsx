@@ -366,7 +366,7 @@ export function WikiTimeline() {
           kind="empty"
           icon={TimerIcon}
           title={
-            covered ? "Every dated event is covered" : "No dated events yet"
+            covered ? "Every dated event is hidden" : "No dated events yet"
           }
         />
       </>
@@ -380,7 +380,7 @@ export function WikiTimeline() {
           <p>
             {eventCount(total)} in {years.length}{" "}
             {years.length === 1 ? "year" : "years"}
-            {covered > 0 && `, ${covered.toLocaleString("en-US")} covered`}
+            {covered > 0 && `, ${covered.toLocaleString("en-US")} hidden`}
           </p>
         </div>
         <SegmentedControl
