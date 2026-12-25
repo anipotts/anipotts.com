@@ -2,10 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "workspaces": {
     ".": {
-      "entry": [
-        "scripts/backfill-brands-emails.ts",
-        "scripts/mini/commit-publisher.ts",
-      ],
+      "entry": ["scripts/mini/commit-publisher.ts"],
       // The root holds CI and dev tooling only, so --production skips it.
       "project": ["**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}"],
       "ignoreDependencies": ["eslint"],
