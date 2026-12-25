@@ -1,7 +1,6 @@
 import React, { memo, useMemo, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import { Button } from "@astryxdesign/core/Button";
-import { EyeIcon, LinkSimpleIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { LinkSimpleIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { dataRecordHref } from "../../lib/data-routes";
 import {
   WIKI_KINDS,
@@ -32,46 +31,17 @@ export const REFERENCES_ID = "_references";
 const noteId = (id: string) => `_note-${id}`;
 const useIdOf = (id: string, use: number) => `_use-${id}-${use}`;
 
-/** Where covered text would be. Showing it hands focus to the heading, since
- * the button goes away. */
-export function Cover({
-  what,
-  focus,
-}: {
-  what: "article" | "section";
-  focus: string;
-}) {
-  const { setRevealed } = useWiki();
+/** Stands in for private text while "Hide private" is on. */
+export function Cover({ what }: { what: "article" | "section" }) {
   return (
-    <div className="wiki-article-cover">
+    <p className="wiki-article-cover">
       <LockSimpleIcon weight="regular" aria-hidden="true" />
-      <p>
-        <strong>Private {what}</strong>
-        <span>Covered until you show it. It is covered again on reload.</span>
-      </p>
-      <ShowPrivate
-        onShow={() => {
-          flushSync(() => setRevealed(true));
-          document.getElementById(focus)?.focus({ preventScroll: true });
-        }}
-      />
-    </div>
+      Private {what}, hidden
+    </p>
   );
 }
 
-function ShowPrivate({ onShow }: { onShow: () => void }) {
-  return (
-    <Button
-      label="Show private"
-      size="sm"
-      variant="secondary"
-      icon={<EyeIcon weight="regular" aria-hidden="true" />}
-      onClick={onShow}
-    />
-  );
-}
-
-/** How many rows a list leaves out while private text is covered. */
+/** How many rows a list leaves out while private text is hidden. */
 export function LeftOut({
   count,
   one,
@@ -401,7 +371,7 @@ function Section({ section, cite }: { section: WikiSection; cite: Cite }) {
         <WikiNodes nodes={section.heading} />
       </SectionHeading>
       {covered ? (
-        <Cover what="section" focus={section.id} />
+        <Cover what="section" />
       ) : (
         <>
           <Blocks blocks={section.blocks} cite={cite} />

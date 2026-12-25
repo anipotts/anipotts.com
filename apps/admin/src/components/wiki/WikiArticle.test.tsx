@@ -8,6 +8,7 @@ import {
   type WikiFixture,
   type WikiReader,
 } from "../../lib/private-reader-wiki";
+import { setHidePrivate } from "../../lib/hide-private";
 import { WikiView } from "./WikiView";
 
 const robin = "robin-example";
@@ -77,6 +78,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  setHidePrivate(false);
   vi.useRealTimers();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
@@ -102,8 +104,11 @@ describe("an article", () => {
     expect(all(".wiki-article-cite")[1]!.textContent).toBe("[2]");
   });
 
-  it("covers a private section until it is shown", async () => {
+  it("shows a private section until Hide private is on", async () => {
     await open(robin);
+    expect(host.innerHTML).toContain(secret);
+    expect(host.querySelector("#jordan")).not.toBeNull();
+    await click(button("Hide private", ".wiki-bar"));
     expect(host.innerHTML).not.toContain(secret);
     expect(host.querySelector("#friends-and-family")).not.toBeNull();
     expect(host.querySelector("#jordan")).toBeNull();
@@ -111,9 +116,9 @@ describe("an article", () => {
       '.wiki-article-contents a[href="#friends-and-family"]',
     )!;
     expect(line.querySelector('[aria-label="Private section"]')).not.toBeNull();
-    await click(button("Show private", ".wiki-article-cover"));
+    expect(host.textContent).toContain("Private section, hidden");
+    await click(button("Hide private", ".wiki-bar"));
     expect(host.innerHTML).toContain(secret);
-    expect(document.activeElement?.id).toBe("friends-and-family");
   });
 
   it("hides sources and events that only private text has", async () => {
@@ -130,16 +135,18 @@ describe("an article", () => {
     });
     page.body = page.body.replace("until it is revealed.", "$&[^hush]");
     page.timeline[0] = { ...page.timeline[0]!, tier: "intimate" };
+    setHidePrivate(true);
     await open(robin, createFixtureWikiReader(wiki));
     expect(host.innerHTML).not.toContain("Covered source title");
     expect(host.textContent).toContain("Private source");
     expect(host.textContent).toContain("1 private event left out");
-    await click(button("Show private", ".wiki-article-cover"));
+    await click(button("Hide private", ".wiki-bar"));
     expect(host.textContent).toContain("Covered source title");
     expect(host.textContent).not.toContain("left out");
   });
 
-  it("never reads a covered article", async () => {
+  it("never reads a hidden article", async () => {
+    setHidePrivate(true);
     const reader = createFixtureWikiReader(sample());
     const read = vi.spyOn(reader, "page");
     await open("jordan-placeholder", reader);
@@ -147,7 +154,7 @@ describe("an article", () => {
     expect(host.querySelector("h1")!.textContent).toBe("Jordan Placeholder");
     expect(host.textContent).toContain("Private article");
     expect(host.textContent).not.toContain("Synthetic friend");
-    await click(button("Show private", ".wiki-article-cover"));
+    await click(button("Hide private", ".wiki-bar"));
     expect(read).toHaveBeenCalledOnce();
     expect(host.querySelector(".wiki-article-lead")).not.toBeNull();
   });
@@ -172,7 +179,8 @@ describe("an article", () => {
     expect(card()).toBeNull();
   });
 
-  it("says only that a covered article is private in its preview", async () => {
+  it("says only that a hidden article is private in its preview", async () => {
+    setHidePrivate(true);
     const wiki = sample();
     const { articles } = wiki.index as {
       articles: { slug: string; tier: string }[];
@@ -190,7 +198,8 @@ describe("an article", () => {
     );
   });
 
-  it("shows history and what links here, without covered articles", async () => {
+  it("shows history and what links here, without hidden articles", async () => {
+    setHidePrivate(true);
     await open(robin);
     const tab = (name: string) =>
       all('[role="tab"]').find((node) => node.textContent?.includes(name))!;
@@ -221,8 +230,9 @@ describe("an article", () => {
 
   it("lands on the section in the address", async () => {
     window.history.replaceState(null, "", `/wiki/${robin}#jordan`);
+    setHidePrivate(true);
     await open(robin);
-    // The section is covered, so the page stops at the heading around it.
+    // The section is hidden, so the page stops at the heading around it.
     expect(window.location.hash).toBe("#friends-and-family");
   });
 });
