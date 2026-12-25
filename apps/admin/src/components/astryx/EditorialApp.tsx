@@ -419,7 +419,12 @@ export function EditorialApp({
       >
         <AdminUIProvider
           enabled={
-            library === "writing" || library === "work" || library === "website"
+            library === "writing" ||
+            library === "work" ||
+            // "website" is also the fallback for a surface that is no library.
+            (library === "website" &&
+              (selectedGroup === "website" ||
+                Boolean(groups || editHome || editorRecord)))
           }
           mode={mode}
         >

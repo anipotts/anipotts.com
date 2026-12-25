@@ -177,11 +177,14 @@
   border-radius: inherit;
   background: transparent;
 }
+/* One line of text sits in the middle of its field. */
+.document-auto-textarea:not(.document-title *) textarea {
+  padding-block: var(--spacing-2);
+}
 @media (max-width: 640px), (pointer: coarse) {
   .document-auto-textarea textarea {
     min-height: var(--spacing-11);
   }
-  /* One line of text sits in the middle of the taller touch field. */
   .document-auto-textarea:not(.document-title *) textarea {
     padding-block: var(--spacing-3);
   }
