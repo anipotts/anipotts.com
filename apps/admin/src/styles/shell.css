@@ -242,7 +242,7 @@ body [data-astryx-theme]:not([data-astryx-media]) {
     position: fixed;
     inset-block: 0;
     inset-inline-end: env(safe-area-inset-right);
-    z-index: 1;
+    /* No z-index: a menu opened from the panel is drawn after it, on top. */
     box-sizing: border-box;
     inline-size: var(--admin-panel-size);
     max-block-size: none;
