@@ -1,12 +1,12 @@
 import { z } from "astro/zod";
 
-// Adapt shared Zod 3 validators without changing their defaults or refinements.
+// Adapt shared content validators without changing their defaults or refinements.
 export function astroSchema<T>(schema: {
   safeParse(value: unknown):
     | { success: true; data: T }
     | {
         success: false;
-        error: { issues: { message: string; path: (string | number)[] }[] };
+        error: { issues: { message: string; path: PropertyKey[] }[] };
       };
 }) {
   return z.unknown().transform((value, ctx) => {
