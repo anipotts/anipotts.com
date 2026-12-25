@@ -27,6 +27,7 @@ import {
   appendDataBody,
   type DataReader,
 } from "../../lib/data-read-session";
+import { useHidePrivate } from "../../lib/hide-private";
 import {
   DATA_KINDS,
   dataKind,
@@ -60,6 +61,7 @@ import {
 import {
   kindGlyph,
   parseItems,
+  coverRecord,
   parseRecord,
   recordMark,
   type DataRecord,
@@ -245,25 +247,16 @@ export function recordColumns({
                   <OccurredTime record={record} fallback />
                   <StateBadge domain="record" state={record.status} />
                   <TierMark tier={record.tier} />
-                  {record.tier === "intimate" && (
-                    <Text as="span" type="supporting" color="secondary">
-                      {record.kind === "message"
-                        ? "Open to read"
-                        : "Private content"}
+                  {record.excerpt && record.excerpt !== mark.name && (
+                    <Text
+                      as="span"
+                      type="supporting"
+                      color="secondary"
+                      className="data-record-excerpt"
+                    >
+                      {record.excerpt}
                     </Text>
                   )}
-                  {record.tier !== "intimate" &&
-                    record.excerpt &&
-                    record.excerpt !== mark.name && (
-                      <Text
-                        as="span"
-                        type="supporting"
-                        color="secondary"
-                        className="data-record-excerpt"
-                      >
-                        {record.excerpt}
-                      </Text>
-                    )}
                 </HStack>
               ) : record.excerpt ? (
                 <span className="data-record-excerpt">{record.excerpt}</span>
@@ -527,7 +520,11 @@ export function RecordsExplorer({
   const list =
     resultList?.key === key && resultList.reader === reader ? resultList : null;
   const sourceCatalog = useSourceNamesState(reader);
-  const items = list?.items;
+  const hidePrivate = useHidePrivate();
+  const items = useMemo(
+    () => (hidePrivate ? list?.items.map(coverRecord) : list?.items),
+    [hidePrivate, list?.items],
+  );
   const names = useMemo(() => {
     const choices = new Map(sourceCatalog.names);
     for (const record of items ?? []) {
@@ -880,7 +877,7 @@ export function RecordsExplorer({
                   filteredCount={
                     filtered ? (list.total ?? undefined) : undefined
                   }
-                  rows={list.items}
+                  rows={items!}
                   rowKey="id"
                   columns={columns}
                   groupBy={search.q ? undefined : recordDay}

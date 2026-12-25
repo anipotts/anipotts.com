@@ -57,7 +57,8 @@ import { recordColumns } from "../data/RecordsView";
 import type { EditorialInventoryStatus } from "../../lib/editorial-inventory-projection";
 import { ContentActivity, PageRouteMark } from "./ContentActivity";
 import type { ActivityRecord } from "./content-activity";
-import { parseItems, parseRecord } from "../data/data-model";
+import { coverRecord, parseItems, parseRecord } from "../data/data-model";
+import { useHidePrivate } from "../../lib/hide-private";
 import {
   SourceNamesContext,
   useSourceNamesState,
@@ -419,9 +420,12 @@ function RecentRecords({
       );
     return () => current.invalidate();
   }, [session.reader]);
+  const hidePrivate = useHidePrivate();
   const items =
     result?.state === "ready"
-      ? parseItems(result.data, parseRecord).slice(0, RECENT)
+      ? parseItems(result.data, parseRecord)
+          .slice(0, RECENT)
+          .map((item) => (hidePrivate ? coverRecord(item) : item))
       : [];
   return (
     <WorkspaceSection title="Recent records" href="/data/records">

@@ -14,6 +14,7 @@ import {
   type SummaryBlock,
   type Technical,
 } from "../../lib/data-record";
+import { useHidePrivate } from "../../lib/hide-private";
 import { deviceName, hostDevice } from "../../lib/naming";
 import { useNamedSource } from "./source-catalog";
 import { BrandTile } from "../BrandTile";
@@ -37,6 +38,8 @@ import {
 import { RecordHeader } from "../workspace/Workspace";
 import {
   effectiveDate,
+  coverRecord,
+  isPrivateRecord,
   recordMark,
   type DataRecord,
   type RecordMark,
@@ -437,7 +440,7 @@ function Body({
  * the title is the H1; beside the list it is the right panel.
  */
 export function RecordPanel({
-  record,
+  record: read,
   busy,
   failure,
   moreFailed = false,
@@ -459,6 +462,12 @@ export function RecordPanel({
   id?: string;
 }) {
   const split = useSplitView();
+  const hidePrivate = useHidePrivate();
+  const covered = hidePrivate && read !== null && isPrivateRecord(read);
+  const record = useMemo(
+    () => (covered ? coverRecord(read) : read),
+    [covered, read],
+  );
   const mark = useMemo(() => (record ? recordMark(record) : null), [record]);
   const title = mark?.name ?? "Record";
   return (
@@ -495,6 +504,10 @@ export function RecordPanel({
         ) : (
           busy && <LoadingSkeleton label="record" rows={3} columns={2} />
         )
+      ) : covered ? (
+        <Text color="secondary">
+          Turn off Hide private in the sidebar to read it.
+        </Text>
       ) : (
         <Body
           record={record}

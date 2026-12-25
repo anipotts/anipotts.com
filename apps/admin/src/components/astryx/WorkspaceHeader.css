@@ -290,7 +290,9 @@
 .editorial-workspace-utility-controls > .admin-theme-cycle:not(:first-child) {
   margin-inline-start: auto;
 }
-.editorial-workspace-utilities .admin-theme-cycle svg {
+.editorial-workspace-utilities
+  :is(.admin-theme-cycle, .admin-hide-private[aria-pressed="false"])
+  svg {
   color: var(--color-text-secondary);
 }
 @media (min-width: 1024px) {

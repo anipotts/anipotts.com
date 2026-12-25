@@ -1294,7 +1294,7 @@ describe("private Data workspace", () => {
     expect(container.textContent).not.toContain("Mini did not respond in time");
   });
 
-  it("persists no private data and reads only logout generation and intent metadata", async () => {
+  it("persists no private data and reads only logout metadata and the Hide private switch", async () => {
     const storage = [
       vi.spyOn(Storage.prototype, "setItem"),
       vi.spyOn(Storage.prototype, "getItem"),
@@ -1321,9 +1321,11 @@ describe("private Data workspace", () => {
     const { recoveryLogoutGenerationKey, recoveryLogoutIntentKey } =
       await import("./browser-recovery");
     for (const [key] of storage[1]!.mock.calls)
-      expect([recoveryLogoutGenerationKey, recoveryLogoutIntentKey]).toContain(
-        key,
-      );
+      expect([
+        recoveryLogoutGenerationKey,
+        recoveryLogoutIntentKey,
+        "admin:hide-private",
+      ]).toContain(key);
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
     delete (navigator as { serviceWorker?: unknown }).serviceWorker;

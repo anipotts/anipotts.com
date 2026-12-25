@@ -36,6 +36,8 @@ import {
   MagnifyingGlassIcon,
   SidebarSimpleIcon,
   ArrowLeftIcon,
+  EyeIcon,
+  EyeSlashIcon,
   SignOutIcon,
 } from "@phosphor-icons/react";
 import { AdminCommandPalette, type PaletteAction } from "./AdminCommandPalette";
@@ -48,11 +50,13 @@ import {
   savedSidebarCollapsed,
   sidebarRail,
 } from "../../lib/admin-sidebar";
+import { setHidePrivate, useHidePrivate } from "../../lib/hide-private";
 import { THEME_CYCLE, nextTheme } from "../../lib/admin-theme";
 import { navigateAdmin } from "../../lib/editorial-navigation";
 import { UnifiedNavigation, selectedSidebarItem } from "./UnifiedSidebar";
 import { AdminWordmark } from "./AdminWordmark";
 import { BrandTile } from "../BrandTile";
+import { HidePrivateControl } from "./HidePrivateControl";
 import {
   AdminThemeControls,
   ThemeControl,
@@ -298,7 +302,7 @@ function WorkspaceUtilities({
       gap={1}
     >
       <SideNavItem
-        label="View website"
+        label="Website"
         href={siteUrl}
         icon={<ArrowLeftIcon size={18} aria-hidden="true" />}
         onClick={(event) => {
@@ -315,6 +319,7 @@ function WorkspaceUtilities({
           navigateAdmin(siteUrl);
         }}
       />
+      <HidePrivateControl />
       <ThemeControl />
     </Stack>
   );
@@ -503,8 +508,16 @@ export function EditorialWorkspaceShell({
   }, []);
   const theme = useRef(changeTheme);
   theme.current = changeTheme;
+  const hidePrivate = useHidePrivate();
   const actions = useMemo<PaletteAction[]>(
     () => [
+      {
+        id: "hide-private",
+        label: hidePrivate ? "Show private" : "Hide private",
+        icon: hidePrivate ? EyeIcon : EyeSlashIcon,
+        keywords: ["privacy", "screen share", "private"],
+        run: () => setHidePrivate(!hidePrivate),
+      },
       ...THEME_CYCLE.map((value) => ({
         id: `theme:${value}`,
         label: `${THEME_NAMES[value]} theme`,
@@ -524,7 +537,7 @@ export function EditorialWorkspaceShell({
             },
           ]),
     ],
-    [localPreview],
+    [hidePrivate, localPreview],
   );
   const selected =
     currentRoute === undefined
