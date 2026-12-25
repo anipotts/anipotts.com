@@ -317,6 +317,11 @@
 }
 
 /* The body, as prose and lists. */
+.data-record-message {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .data-record-summary {
   display: flex;
   flex-direction: column;

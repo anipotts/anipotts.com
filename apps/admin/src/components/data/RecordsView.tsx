@@ -242,7 +242,9 @@ export function recordColumns({
                   <TierMark tier={record.tier} />
                   {record.tier === "intimate" && (
                     <Text as="span" type="supporting" color="secondary">
-                      Private content
+                      {record.kind === "message"
+                        ? "Open to read"
+                        : "Private content"}
                     </Text>
                   )}
                   {record.tier !== "intimate" &&
