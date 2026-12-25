@@ -52,7 +52,7 @@ export const homepageSchema = z
       latest_thoughts: section,
     }),
     section_order: z.array(z.enum(["intro", "past_work", "latest_thoughts"])),
-    mentions: z.record(homepageMentionSchema),
+    mentions: z.record(z.string(), homepageMentionSchema),
   })
   .superRefine((home, ctx) => {
     for (const key of home.sections.intro.mention_keys ?? []) {
