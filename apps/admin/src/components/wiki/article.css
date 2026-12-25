@@ -690,40 +690,8 @@ h3.wiki-article-heading {
   color: var(--color-text-secondary);
 }
 
-/* Covers */
-.wiki-article-cover {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-3) var(--spacing-4);
-  max-width: var(--wiki-article-measure);
-  padding: var(--spacing-5);
-  border-radius: var(--radius-container);
-  background: var(--color-background-muted);
-  font-size: var(--font-size-base);
-  line-height: 1.5;
-}
-
-.wiki-article-cover > svg {
-  flex: none;
-  width: 1.375rem;
-  height: 1.375rem;
-  color: var(--color-text-secondary);
-}
-
-.wiki-article-cover p {
-  display: grid;
-  flex: 1 1 14rem;
-}
-
-.wiki-article-cover strong {
-  font-weight: 500;
-}
-
-.wiki-article-cover p > span {
-  color: var(--color-text-secondary);
-}
-
+/* What stands in for private text while it is hidden */
+.wiki-article .wiki-article-cover,
 .wiki-article .wiki-article-left-out {
   display: flex;
   align-items: center;
@@ -1111,7 +1079,6 @@ h3.wiki-article-heading {
   .wiki-article-uses,
   .wiki-article-years,
   .wiki-article-card,
-  .wiki-article-cover button,
   body:has(.wiki-article)
     :is(.astryx-app-shell-sidenav, .astryx-app-shell-header) {
     display: none !important;

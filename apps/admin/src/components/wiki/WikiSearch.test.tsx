@@ -69,7 +69,6 @@ beforeEach(async () => {
     reader,
     navigate,
     revealed: false,
-    setRevealed: vi.fn(),
     articles: open,
     events: index.events,
     facts: [],
@@ -139,7 +138,7 @@ describe("wiki search page", () => {
     await wait(300);
     expect(search).toHaveBeenCalledTimes(1);
     expect(search.mock.calls[0]![0]).toBe("planner");
-    expect(host.textContent).toContain("1 match in private text is covered.");
+    expect(host.textContent).toContain("1 match in private text hidden");
     expect(host.innerHTML).not.toContain("covered planner words");
     expect(host.querySelector("mark")?.textContent?.toLowerCase()).toBe(
       "planner",

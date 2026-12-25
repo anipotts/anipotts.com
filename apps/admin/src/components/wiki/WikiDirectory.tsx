@@ -13,11 +13,7 @@ import {
   DropdownMenuRadioItem,
 } from "@astryxdesign/core/DropdownMenu";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import {
-  ArrowsDownUpIcon,
-  EyeIcon,
-  FunnelSimpleIcon,
-} from "@phosphor-icons/react";
+import { ArrowsDownUpIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
 import {
   WIKI_KIND_LIST,
   WIKI_KINDS,
@@ -206,19 +202,11 @@ function PageHead({
 }
 
 /** Says how many private articles a list leaves out, without naming any. */
-function Covered({ count }: { count: number }) {
-  const { setRevealed } = useWiki();
+function LeftOut({ count }: { count: number }) {
   if (!count) return null;
   return (
-    <p className="wiki-dir-covered">
-      {counted(count, "private article")} {count === 1 ? "is" : "are"} covered.{" "}
-      <Button
-        label={count === 1 ? "Show it" : "Show them"}
-        size="sm"
-        variant="ghost"
-        icon={<EyeIcon weight="regular" aria-hidden="true" />}
-        onClick={() => setRevealed(true)}
-      />
+    <p className="wiki-dir-left-out">
+      {counted(count, "private article")} hidden
     </p>
   );
 }
@@ -550,7 +538,7 @@ export function WikiAll() {
           ))}
         </ol>
       )}
-      <Covered count={index.articles.length - articles.length} />
+      <LeftOut count={index.articles.length - articles.length} />
     </div>
   );
 }
@@ -639,7 +627,7 @@ export function WikiCategory({ id }: { id: string }) {
     () => relatedCategories(categories, id),
     [categories, id],
   );
-  const covered = useMemo(
+  const hidden = useMemo(
     () =>
       index.articles.filter(({ categories: names }) =>
         names.some((name) => wikiSlug(name) === id),
@@ -653,13 +641,13 @@ export function WikiCategory({ id }: { id: string }) {
         <StateNotice
           kind="empty"
           title={
-            covered
-              ? "Everything in this category is covered"
+            hidden
+              ? "Everything in this category is hidden"
               : "No category at this address"
           }
           action={<a href={wikiSpecialHref("categories")}>All categories</a>}
         />
-        <Covered count={covered} />
+        <LeftOut count={hidden} />
       </div>
     );
   return (
@@ -697,7 +685,7 @@ export function WikiCategory({ id }: { id: string }) {
         kinds
         bar={category.articles.length > 60}
       />
-      <Covered count={covered} />
+      <LeftOut count={hidden} />
     </div>
   );
 }
@@ -972,7 +960,7 @@ export function WikiPortal({ kind }: { kind: WikiKind }) {
     const slugs = new Set(own.map(({ slug }) => slug));
     return events.filter(({ slug }) => slugs.has(slug));
   }, [own, events]);
-  const covered =
+  const hidden =
     index.articles.filter((article) => article.kind === kind).length -
     own.length;
   const portals = useRef<HTMLElement>(null);
@@ -1023,8 +1011,8 @@ export function WikiPortal({ kind }: { kind: WikiKind }) {
           kind="empty"
           icon={Glyph}
           title={
-            covered
-              ? "Every article here is covered"
+            hidden
+              ? "Every article here is hidden"
               : `No ${one.toLowerCase()} articles yet`
           }
         />
@@ -1047,7 +1035,7 @@ export function WikiPortal({ kind }: { kind: WikiKind }) {
           </section>
         </>
       )}
-      <Covered count={covered} />
+      <LeftOut count={hidden} />
     </div>
   );
 }
@@ -1096,7 +1084,7 @@ export function WikiRecent() {
           ))}
         </div>
       )}
-      <Covered
+      <LeftOut
         count={
           new Set(
             index.recent
