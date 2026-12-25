@@ -127,7 +127,7 @@ rollout. The normal theme wrapper and adaptation compatibility guard remain.
 The version-specific `patches/@astryxdesign__core@0.7.1.patch` rebases the existing
 zero-delay touching hover surfaces, deferred focus tooltip, live ARIA-id merge
 and mounted relationship guards in source, distribution JS and declarations.
-The original 0.4.6 patch remains unchanged for rollback. Core's newer overlay
+The original 0.4.6 patch is in Git history only. Core's newer overlay
 stack, touch behavior, adaptive selector and stable layer refs remain upstream
 owned. A queued tooltip cancels on non-IME Escape without consuming the press
 intended for the actual topmost layer.

@@ -254,7 +254,3 @@ assert.equal(
   rootManifest.pnpm.patchedDependencies["@astryxdesign/core@0.7.1"],
   "patches/@astryxdesign__core@0.7.1.patch",
 );
-assert.ok(
-  readFileSync("patches/@astryxdesign__core@0.4.6.patch", "utf8").length > 0,
-  "retain the prior patch source for rollback",
-);
