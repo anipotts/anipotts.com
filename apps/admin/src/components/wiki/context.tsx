@@ -15,10 +15,9 @@ export type Wiki = {
   bySlug: ReadonlyMap<string, WikiSummary>;
   reader: WikiReader;
   navigate: DataNavigate;
-  /** Intimate text is covered until the owner shows it, and covered again on
-   * every load. Lists leave covered articles, events and facts out. */
+  /** False while "Hide private" is on. Lists then leave intimate articles,
+   * events and facts out, and a page says only that something is private. */
   revealed: boolean;
-  setRevealed: (revealed: boolean) => void;
   /** The index's articles, events and facts that may show right now. */
   articles: readonly WikiSummary[];
   events: readonly WikiEvent[];

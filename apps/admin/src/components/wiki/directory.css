@@ -305,11 +305,7 @@
   columns: auto;
 }
 
-.wiki-dir-covered {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-1);
+.wiki-dir-left-out {
   color: var(--color-text-secondary);
 }
 
