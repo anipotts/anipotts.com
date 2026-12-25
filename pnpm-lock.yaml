@@ -358,19 +358,6 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@opentelemetry/api@1.9.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.8.3))
 
-  packages/control-plane-runner:
-    dependencies:
-      '@anipotts/types':
-        specifier: workspace:*
-        version: link:../types
-    devDependencies:
-      '@types/bun':
-        specifier: ^1.4.4
-        version: 1.4.4
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-
   packages/lib:
     dependencies:
       drizzle-orm:
@@ -396,22 +383,6 @@ importers:
         specifier: ^5
         version: 5.9.3
 
-  workers/ingest:
-    dependencies:
-      '@anipotts/runtime-contract':
-        specifier: workspace:*
-        version: link:../../packages/runtime-contract
-    devDependencies:
-      '@cloudflare/workers-types':
-        specifier: ^5.20261107.1
-        version: 5.20261107.1
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-      wrangler:
-        specifier: 4.169.1
-        version: 4.169.1(@cloudflare/workers-types@5.20261107.1)(@types/node@26.6.6)(vitest@4.1.12(@opentelemetry/api@1.9.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
-
   workers/newsletter:
     dependencies:
       '@anipotts/runtime-contract':
@@ -423,47 +394,6 @@ importers:
         version: 5.20261107.1
       typescript:
         specifier: ^5.7.0
-        version: 5.9.3
-      wrangler:
-        specifier: 4.169.1
-        version: 4.169.1(@cloudflare/workers-types@5.20261107.1)(@types/node@26.6.6)(vitest@4.1.12(@opentelemetry/api@1.9.0)(@types/node@26.6.6)(jsdom@30.1.3)(vite@8.4.1(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
-
-  workers/state:
-    dependencies:
-      '@anipotts/runtime-contract':
-        specifier: workspace:*
-        version: link:../../packages/runtime-contract
-      '@anipotts/types':
-        specifier: workspace:*
-        version: link:../../packages/types
-      hono:
-        specifier: ^4.13.26
-        version: 4.13.28
-    devDependencies:
-      '@cloudflare/workers-types':
-        specifier: ^5.20261107.1
-        version: 5.20261107.1
-      '@types/node':
-        specifier: 24.19.2
-        version: 24.19.2
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-      wrangler:
-        specifier: 4.169.1
-        version: 4.169.1(@cloudflare/workers-types@5.20261107.1)(@types/node@24.19.2)(vitest@4.1.12(@opentelemetry/api@1.9.0)(@types/node@24.19.2)(jsdom@30.1.3)(vite@8.4.1(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
-
-  workers/weekly-email:
-    dependencies:
-      '@anipotts/runtime-contract':
-        specifier: workspace:*
-        version: link:../../packages/runtime-contract
-    devDependencies:
-      '@cloudflare/workers-types':
-        specifier: ^5.20261107.1
-        version: 5.20261107.1
-      typescript:
-        specifier: ^5
         version: 5.9.3
       wrangler:
         specifier: 4.169.1
@@ -3318,9 +3248,6 @@ packages:
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
 
-  '@types/bun@1.4.4':
-    resolution: {integrity: sha512-9wkRDXUXK124pEnAutE6n/l18j+i9GC5IAHK8TmX/2nlySETmky0OU6yL5U8pW1AoKh++AN9auDCr647BfurjQ==}
-
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
 
@@ -4423,10 +4350,6 @@ packages:
 
   highlightjs-vue@1.0.0:
     resolution: {integrity: sha512-PDEfEF102G23vHmPhLyPboFCD+BkMGu+GuJe2d9/eH4FsCwvgBpnc9n0pGE+ffKdph38s6foEZiEjdgHdzp+IA==}
-
-  hono@4.13.28:
-    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
-    engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -9215,10 +9138,6 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@types/bun@1.4.4':
-    dependencies:
-      bun-types: 1.4.4
-
   '@types/chai@5.2.3':
     dependencies:
       '@types/deep-eql': 4.0.2
@@ -9758,6 +9677,7 @@ snapshots:
     dependencies:
       '@types/node': 24.19.2
       undici-types: 8.12.4
+    optional: true
 
   cacheable@2.5.0:
     dependencies:
@@ -10561,8 +10481,6 @@ snapshots:
   highlight.js@10.7.3: {}
 
   highlightjs-vue@1.0.0: {}
-
-  hono@4.13.28: {}
 
   hookified@1.15.1: {}
 
@@ -12584,7 +12502,8 @@ snapshots:
 
   undici-types@7.24.6: {}
 
-  undici-types@8.12.4: {}
+  undici-types@8.12.4:
+    optional: true
 
   undici-types@8.9.0:
     optional: true

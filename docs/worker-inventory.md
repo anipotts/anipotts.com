@@ -55,21 +55,25 @@ Read-only checks used for this pass:
 
 ## retained workers
 
-| Worker                 | Cloudflare name              | Trigger or route                                                     | Data boundary                                                                                                                                                                                                                                                                                                            | Current classification             | Next cleanup action                                                                                                           |
-| ---------------------- | ---------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `workers/ingest`       | `anipotts-ingest`            | workers.dev fetch only, `crons = []`                                 | accepts only `brands_email` rows, from the scoped brands key or the mini key; GET judges the newest arrival against a 14 day budget: `quiet` after 7 days is still ok, `silent` past 14 reads `state: degraded` and `ok: false`, and `failing` is kept for D1 or the newest timestamp unreadable or the brands key unset | keep, brands_email receiver only   | Ani decides whether the Apps Script capture is retired; if it is, retire this worker and both keys                            |
-| `workers/newsletter`   | `anipotts-newsletter-worker` | queue consumer for `newsletter-send`, workers.dev GET status         | sends confirmation and issue email through Resend when configured; records newsletter events in D1; GET reports subscriber counts, the last send and send error, `dormant` while nobody is confirmed and nothing was sent                                                                                                | keep, outbound-send gated          | keep while newsletter subscription and issue delivery remain worker-backed                                                    |
-| `workers/state`        | `anipotts-state`             | `api.anipotts.com` and workers.dev, REST, WebSocket, Durable Objects | public `/` and `/health` expose bounded metadata; private link and commit reads require a distinct `STATE_READ_KEY` and fail closed when it is absent; writes require `STATE_PUBLISH_KEY`. the commits plane has no active producer, and the device relay has no configured key, so every connect is refused             | keep; no admin page reads it       | provision the read key only after consumer inventory and exact approval; decide whether to retire the commits plane and relay |
-| `workers/weekly-email` | `anipotts-weekly-email`      | workers.dev GET status only, `crons = []`                            | sends nothing and reads no secret; GET reports `retired: true`, `ok: false` and the queue counts by status; every other method answers 405                                                                                                                                                                               | retired in place: no cron, no send | Ani decides when to remove its unread secrets, turn off its workers.dev URL and delete the worker                             |
+| Worker               | Cloudflare name              | Trigger or route                                             | Data boundary                                                                                                                                                                                                             | Current classification    | Next cleanup action                                                        |
+| -------------------- | ---------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `workers/newsletter` | `anipotts-newsletter-worker` | queue consumer for `newsletter-send`, workers.dev GET status | sends confirmation and issue email through Resend when configured; records newsletter events in D1; GET reports subscriber counts, the last send and send error, `dormant` while nobody is confirmed and nothing was sent | keep, outbound-send gated | keep while newsletter subscription and issue delivery remain worker-backed |
 
-The 2026-10-03 production readback ties active state Worker version
-`bb11fcd1-39d7-4b89-89a7-9e356eb20edf` to the #472 deployment at main
-`4247c2dbc`. Cloudflare lists `STATE_PUBLISH_KEY` but no `STATE_READ_KEY`.
-One unauthenticated, body-discarding GET to `/api/links` returned 503 on each
-owned origin. Public `/health` returned 503 because links were readable while
-commits were `never_received`; that health result is separate from the read-key
-boundary. No authorized private read or payload was tested. The previous
-provider version is a rollback candidate, not a verified safe rollback.
+### retired from this repo, still deployed
+
+`anipotts-state` (`api.anipotts.com`), `anipotts-weekly-email` and
+`anipotts-ingest` left this repo on 2026-12-25. Nothing found in the account
+traffic, this repo or either Mac used the first two. Their last source is at
+`e26528c4`. The deployed workers keep running until Ani approves deleting each
+one.
+
+- Deleting `anipotts-state` also deletes its Durable Object data for good, so
+  export the saved links first.
+- `anipotts-ingest` last stored a brand email on 2026-06-24. Whether the Gmail
+  Apps Script still sends to it is unchecked; if it does, its sends fail once
+  the worker is gone.
+- `brands_emails` in `anipotts-db` stays. System's brand-deals-triage job reads
+  it, and no backup job covers that database.
 
 Secrets that no code reads any more may still be set in Cloudflare:
 `GITHUB_TOKEN` and `CF_API_TOKEN` on `anipotts-ingest`; the Resend, Mercury
@@ -158,9 +162,9 @@ passkey rows in D1 stay untouched, and deleting the worker is a later call.
 | `anipotts-admin`             | this repo, `apps/admin`                     | 2026-09-22  | `admin.anipotts.com` behind Access; `legacy-admin.anipotts.com` without it; workers.dev off                                                             | D1 `DB` and `CONTENT_DB`, R2 `CONTENT_MEDIA`, Durable Object `EDITORIAL`, one signing secret                        | live                     | needs Ani: the legacy-admin domain (A-36.6); `/api/health` reports schema 0043 while prod has applied 0044 (A-36.17, #441) |
 | `anipotts-www-astro`         | this repo, `apps/www`                       | 2026-09-22  | `anipotts.com`; `www` 308s to the apex; `staging.anipotts.com`; `news.anipotts.com` (newsletter links, 404 at `/`); workers.dev on; version previews on | D1 `DB` and `CONTENT_DB`, R2 `CONTENT_MEDIA`, queue producer `NEWSLETTER_QUEUE`, two unread secrets                 | live                     | needs Ani: `staging` is the production worker on production data (A-36.9); the unread secrets (A-36.16)                    |
 | `anipotts-newsletter-worker` | this repo, `workers/newsletter`             | 2026-09-14  | workers.dev on, still the constant `newsletter worker ok` until this PR deploys                                                                         | D1 `DB`, consumer of `newsletter-send`, two send secrets                                                            | live                     | see retained workers                                                                                                       |
-| `anipotts-state`             | this repo, `workers/state`                  | 2026-09-14  | `api.anipotts.com`; workers.dev on                                                                                                                      | Durable Objects `LINK_VAULT`, `CODE_STATS` and `COMMAND_RELAY`, one publish secret                                  | live                     | see retained workers                                                                                                       |
-| `anipotts-ingest`            | this repo, `workers/ingest`                 | 2026-09-16  | workers.dev on; its every-minute cron runs until this PR deploys                                                                                        | D1 `DB`, four secrets, two of them unread                                                                           | live                     | see retained workers                                                                                                       |
-| `anipotts-weekly-email`      | this repo, `workers/weekly-email`           | 2026-09-14  | workers.dev on; its Sunday 13:00 cron runs until this PR deploys                                                                                        | D1 `DB`, five secrets that no code reads once this PR lands, the Mercury token among them                           | live, retired by this PR | needs Ani: remove the unread secrets, the Mercury token first (A-36.16)                                                    |
+| `anipotts-state`             | retired, was `workers/state`                | 2026-09-14  | `api.anipotts.com`; workers.dev on                                                                                                                      | Durable Objects `LINK_VAULT`, `CODE_STATS` and `COMMAND_RELAY`, one publish secret                                  | live                     | see retained workers                                                                                                       |
+| `anipotts-ingest`            | retired, was `workers/ingest`               | 2026-09-16  | workers.dev on; its every-minute cron runs until this PR deploys                                                                                        | D1 `DB`, four secrets, two of them unread                                                                           | live                     | see retained workers                                                                                                       |
+| `anipotts-weekly-email`      | retired, was `workers/weekly-email`         | 2026-09-14  | workers.dev on; its Sunday 13:00 cron runs until this PR deploys                                                                                        | D1 `DB`, five secrets that no code reads once this PR lands, the Mercury token among them                           | live, retired by this PR | needs Ani: remove the unread secrets, the Mercury token first (A-36.16)                                                    |
 | `anipotts-admin-solid`       | this repo's retired Solid app               | 2026-06-27  | `legacy-admin-solid.anipotts.com` without Access; workers.dev off; version previews on                                                                  | D1 `DB` (`anipotts-db`), `ASSETS`, `PUBLIC_STATE_API`                                                               | deleted 2026-09-24       | none: domain removed 2026-09-23, worker deleted 2026-09-24 (A-36.7)                                                        |
 | `anipotts-www`               | this repo's old Next.js app                 | 2026-05-14  | workers.dev on, 200                                                                                                                                     | D1 `DB` (`anipotts-db`), `ASSETS`, four secrets                                                                     | ghost                    | needs Ani: turn off workers.dev, then delete it and rotate its secrets (A-20)                                              |
 | `anipotts-labs`              | this repo's archived `apps/labs`            | 2026-06-19  | workers.dev on, 404 "Page not found"; no custom domain                                                                                                  | `ASSETS`                                                                                                            | ghost                    | needs Ani: turn off workers.dev, then decide on deletion (A-36.10)                                                         |
@@ -271,12 +275,9 @@ above (A-36.16).
 
 ## deploy target mapping
 
-| Worker                 | Deploy input        | Auto path                 | Local check                                           |
-| ---------------------- | ------------------- | ------------------------- | ----------------------------------------------------- |
-| `workers/ingest`       | `ingest=true`       | `workers/ingest/**`       | `pnpm --filter @anipotts/ingest typecheck`            |
-| `workers/newsletter`   | `newsletter=true`   | `workers/newsletter/**`   | `pnpm --filter @anipotts/newsletter-worker typecheck` |
-| `workers/state`        | `state=true`        | `workers/state/**`        | `pnpm --filter @anipotts/state typecheck`             |
-| `workers/weekly-email` | `weekly_email=true` | `workers/weekly-email/**` | `pnpm --filter anipotts-weekly-email typecheck`       |
+| Worker               | Deploy input      | Auto path               | Local check                                           |
+| -------------------- | ----------------- | ----------------------- | ----------------------------------------------------- |
+| `workers/newsletter` | `newsletter=true` | `workers/newsletter/**` | `pnpm --filter @anipotts/newsletter-worker typecheck` |
 
 `scripts/ci/compute-deploy-targets.mjs` keeps worker deploys exact. Worker README
 changes and docs-only changes do not deploy.
@@ -297,20 +298,9 @@ worker only after current evidence proves all of these are true:
 
 ## current conclusion
 
-No worker is deleted in this pass. `workers/weekly-email` is retired in place:
-it has no schedule and no send path, and its GET status reports `ok: false`.
-`workers/ingest` keeps only the `brands_email` receiver. The worker sees only
-the rows that reach it and can't tell a quiet inbox from a stopped capture, so
-its GET judges the newest arrival against a 14 day budget, twice the longest
-gap in the capture's own history (7 days, 2026-06-16 to 06-23, while rows
-landed every 1 to 3 days). A week without brand mail is `quiet` and still ok.
-Past the budget it is `silent`: `state: degraded` and `ok: false`, with a note
-naming the newest arrival's day. `failing` is kept for a fault the worker can
-see: D1 unreadable, an unparseable newest timestamp, or an unset
-`BRANDS_INGEST_KEY`. On today's data (newest row 2026-06-24) it reads
-degraded. `workers/newsletter` keeps its queue consumer unchanged, and its GET
+`workers/newsletter` keeps its queue consumer unchanged, and its GET
 status replaces the constant `newsletter worker ok` with counts, the last send
 and send error, the send secrets' presence and `dormant`. It can't see the
-`newsletter-send` queue or its dead-letter depth, and says so. Deleting the
-weekly-email or ingest worker, removing their unread secrets or turning off a
-workers.dev URL waits for Ani. `workers/state` is unchanged here.
+`newsletter-send` queue or its dead-letter depth, and says so. Deleting a
+deployed worker, removing its unread secrets or turning off a workers.dev URL
+waits for Ani.

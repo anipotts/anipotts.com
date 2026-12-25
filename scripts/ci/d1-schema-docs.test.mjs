@@ -603,17 +603,20 @@ const dataOnlyRecord = {
   file: "0045_seed_example_page_content.sql",
 };
 
-const weeklyEmail = "workers/weekly-email/src/index.ts";
-const emailQueueQuery = real.sources[weeklyEmail]?.match(
-  /"[^"\n]*\bFROM email_queue\b[^"\n]*"/,
+const newsletterWorker = "workers/newsletter/src/index.ts";
+const issuesQuery = real.sources[newsletterWorker]?.match(
+  /"[^"\n]*\bFROM newsletter_issues\b[^"\n]*"/,
 );
-assert.ok(emailQueueQuery, `${weeklyEmail} no longer queries email_queue`);
-const retireEmailQueue = (wrap) => ({
+assert.ok(
+  issuesQuery,
+  `${newsletterWorker} no longer queries newsletter_issues`,
+);
+const retireIssuesQuery = (wrap) => ({
   sources: {
     ...real.sources,
-    [weeklyEmail]: real.sources[weeklyEmail].replace(
-      emailQueueQuery[0],
-      wrap(emailQueueQuery[0]),
+    [newsletterWorker]: real.sources[newsletterWorker].replace(
+      issuesQuery[0],
+      wrap(issuesQuery[0]),
     ),
   },
 });
@@ -903,17 +906,17 @@ const mutations = [
 
   // F3: each row's class agrees with deployed sql and quarantine sources.
   [
-    "readme swaps email_queue and newsletter_preferences classes",
+    "readme swaps rate_limits and newsletter_preferences classes",
     {
       readme: setRow(
-        setRow(real.readme, "email_queue", "unreferenced"),
+        setRow(real.readme, "rate_limits", "unreferenced"),
         "newsletter_preferences",
         "live",
       ),
     },
     [
-      /email_queue is unreferenced but deployed sql references it at workers\/weekly-email\/src\//,
-      /email_queue is unreferenced but predates drizzle/,
+      /rate_limits is unreferenced but deployed sql references it at apps\/www\/src\//,
+      /rate_limits is unreferenced but predates drizzle/,
       /newsletter_preferences is live but no deployed sql references it/,
     ],
   ],
@@ -978,14 +981,14 @@ const mutations = [
   // Comments are not deployed sql: a live row whose only query is commented
   // out loses its reference.
   [
-    "the only email_queue query is block-commented out",
-    retireEmailQueue((query) => `/* retired: ${query}, */ "SELECT 1"`),
-    /readme: email_queue is live but no deployed sql references it/,
+    "the only newsletter_issues query is block-commented out",
+    retireIssuesQuery((query) => `/* retired: ${query}, */ "SELECT 1"`),
+    /readme: newsletter_issues is live but no deployed sql references it/,
   ],
   [
-    "the only email_queue query moves into a line comment",
-    retireEmailQueue((query) => `"SELECT 1", // was ${query}`),
-    /readme: email_queue is live but no deployed sql references it/,
+    "the only newsletter_issues query moves into a line comment",
+    retireIssuesQuery((query) => `"SELECT 1", // was ${query}`),
+    /readme: newsletter_issues is live but no deployed sql references it/,
   ],
 ];
 
