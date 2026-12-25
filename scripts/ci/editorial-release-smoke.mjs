@@ -141,12 +141,7 @@ if (
 ) {
   try {
     const mode = process.argv[2];
-    if (mode === "capture") {
-      const deployment = wrangler(["deployments", "status"]);
-      console.log(`previous_version=${activeVersion(deployment)}`);
-    } else if (mode === "boundary") {
-      console.log(JSON.stringify({ checks: await verifyEditorialBoundary() }));
-    } else if (mode === "verify") {
+    if (mode === "verify") {
       const identity = await verifyEditorialIdentity(
         process.argv[3],
         process.argv[4],
@@ -157,10 +152,7 @@ if (
           checks: await verifyEditorialBoundary(),
         }),
       );
-    } else
-      throw new Error(
-        "expected capture, boundary, or verify <release-sha> <schema-version>",
-      );
+    } else throw new Error("expected verify <release-sha> <schema-version>");
   } catch (error) {
     // Provider stderr may contain account information; report a bounded failure.
     console.error(error?.status ? providerFailure : error.message);
