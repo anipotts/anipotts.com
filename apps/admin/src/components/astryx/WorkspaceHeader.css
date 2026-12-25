@@ -396,8 +396,11 @@
   width: 100%;
   min-width: 0;
 }
-.admin-unified-nav[data-rail="true"] {
-  gap: var(--spacing-3);
+/* The pages above the groups keep the row rhythm of the pages inside them. */
+.admin-unified-nav-pages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-0-5);
 }
 .admin-unified-nav [data-sidebar-group],
 .admin-unified-nav [data-sidebar-group] svg {
