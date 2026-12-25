@@ -221,6 +221,7 @@ export function PrivateShell({
             navigate={navigate}
             enabled={dataEnabled && knowledgeEnabled}
             fixture={dataFixture?.knowledge}
+            wikiFixture={dataFixture?.wiki}
             session={session}
             fetch={fetcher}
           />

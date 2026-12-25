@@ -52,6 +52,11 @@ export const PRIVATE_READER_ROUTES = {
    * target contract, not served yet. */
   entities: "/v1/data/entities",
   entity: "/v1/data/entities/",
+  /** The encyclopedia's index, articles and search
+   * (lib/private-reader-wiki.ts). */
+  wiki: "/v1/data/wiki",
+  wikiPage: "/v1/data/wiki/pages/",
+  wikiSearch: "/v1/data/wiki/search",
   /** System's ops_v1 snapshot and events feed (lib/ops-reader.ts), under
    * their own ops:read credential. Raw mode only: their bodies have their
    * own caps, and the snapshot answers 304. */
@@ -98,6 +103,8 @@ export const PRIVATE_READER_BOUNDS = {
   kind: /^[A-Za-z0-9_.-]{1,80}$/,
   recordId: /^rec-[0-9a-f]{32}$/,
   entityId: ENTITY_ID,
+  wikiSlug: /^(?!ent-)(?=.{1,100}$)[a-z0-9]+(?:-[a-z0-9]+)*$/,
+  wikiQueryMax: 200,
   dataLimit: { min: 1, max: 200 },
   healthDays: { min: 1, max: 90 },
   activityLimit: { min: 1, max: 500 },
@@ -133,6 +140,9 @@ const ALLOWED_PARAMS: Record<ReaderMode, Record<string, readonly string[]>> = {
     [PRIVATE_READER_ROUTES.health]: ["days"],
     [PRIVATE_READER_ROUTES.entities]: ["q", "kind", "limit", "offset"],
     [PRIVATE_READER_ROUTES.entity]: [],
+    [PRIVATE_READER_ROUTES.wiki]: [],
+    [PRIVATE_READER_ROUTES.wikiPage]: [],
+    [PRIVATE_READER_ROUTES.wikiSearch]: ["q"],
   },
   raw: {
     [PRIVATE_READER_ROUTES.career]: [],
@@ -147,6 +157,7 @@ const REQUIRED_PARAMS: Record<string, readonly string[]> = {
   [PRIVATE_READER_ROUTES.activity]: ["after", "limit"],
   [PRIVATE_READER_ROUTES.health]: ["days"],
   [PRIVATE_READER_ROUTES.entities]: ["limit", "offset"],
+  [PRIVATE_READER_ROUTES.wikiSearch]: ["q"],
   [PRIVATE_READER_ROUTES.opsEvents]: ["after", "limit"],
 };
 
@@ -231,7 +242,7 @@ function readerUrl(path: string, mode: ReaderMode): string {
   const url = new URL(path, PRIVATE_READER_ORIGIN);
   if (url.origin !== PRIVATE_READER_ORIGIN || url.hash)
     throw new PrivateReaderError(400, "malformed");
-  const { record, entity } = PRIVATE_READER_ROUTES;
+  const { record, entity, wikiPage } = PRIVATE_READER_ROUTES;
   let route = url.pathname;
   if (route.startsWith(record)) {
     if (!PRIVATE_READER_BOUNDS.recordId.test(route.slice(record.length)))
@@ -241,6 +252,10 @@ function readerUrl(path: string, mode: ReaderMode): string {
     if (!PRIVATE_READER_BOUNDS.entityId.test(route.slice(entity.length)))
       throw new PrivateReaderError(400, "malformed");
     route = entity;
+  } else if (route.startsWith(wikiPage)) {
+    if (!PRIVATE_READER_BOUNDS.wikiSlug.test(route.slice(wikiPage.length)))
+      throw new PrivateReaderError(400, "malformed");
+    route = wikiPage;
   }
   const allowed = ALLOWED_PARAMS[mode][route];
   if (!allowed) throw new PrivateReaderError(400, "malformed");

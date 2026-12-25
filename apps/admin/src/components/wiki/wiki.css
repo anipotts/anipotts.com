@@ -1,0 +1,124 @@
+/* The encyclopedia's shared language: a serif for titles, one reading measure,
+   quiet panels, and the three kinds of link. Pages add their own files. */
+.wiki {
+  --wiki-serif:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    serif;
+  --wiki-measure: 72ch;
+  --wiki-missing: light-dark(#b3261e, #ff9a90);
+  container: wiki / inline-size;
+  display: grid;
+  gap: var(--spacing-6);
+  min-width: 0;
+}
+
+.wiki-title,
+.wiki-heading {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--wiki-serif);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.wiki-title {
+  font-size: clamp(1.875rem, 1.4rem + 1.8cqi, 2.75rem);
+  line-height: 1.12;
+  outline: none;
+}
+
+.wiki-heading {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.wiki-panel {
+  min-width: 0;
+  padding: var(--spacing-5);
+  border-radius: var(--radius-container);
+  background: var(--color-background-surface);
+}
+
+.wiki-link {
+  color: var(--color-text-accent, var(--color-accent));
+  text-decoration: none;
+  border-radius: 2px;
+}
+
+.wiki-link:hover,
+.wiki-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.wiki-link-missing {
+  color: var(--wiki-missing);
+}
+
+.wiki-link-lock {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-start: 0.2em;
+  vertical-align: -0.05em;
+}
+
+.wiki-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "search end" "nav nav";
+  gap: var(--spacing-3) var(--spacing-4);
+  align-items: center;
+}
+
+.wiki-bar > :first-child:not(.wiki-nav) {
+  grid-area: search;
+}
+
+.wiki-bar-end {
+  grid-area: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+}
+
+.wiki-nav {
+  grid-area: nav;
+  display: flex;
+  gap: var(--spacing-1);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wiki-nav a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: var(--spacing-9);
+  padding-inline: var(--spacing-3);
+  border-radius: var(--radius-element);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wiki-nav a:hover {
+  background: var(--color-overlay-hover);
+  color: var(--color-text-primary);
+}
+
+.wiki-nav a[aria-current="page"] {
+  background: var(--color-accent-muted);
+  color: var(--color-text-accent, var(--color-accent));
+}
+
+@media (max-width: 640px) {
+  .wiki-nav a {
+    min-height: var(--spacing-11);
+  }
+}
