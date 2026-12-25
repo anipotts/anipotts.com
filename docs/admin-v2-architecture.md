@@ -208,7 +208,7 @@ Auth boundary note:
   `access_removal_blockers`; `cloudflare_access_still_active: true` is expected
   until the final Access removal step.
 - Historical auth and Access planning packets live under `docs/archive/`.
-- See `docs/admin-content-draft-operations.md` for the inert content draft
+- See [`docs/admin-content-draft-operations.md`](https://github.com/anipotts/anipotts.com/blob/e26528c496064c2ff926d5ad2cdcc2ce4b145e17/docs/admin-content-draft-operations.md) for the inert content draft
   operation schema that should precede any save or publish path.
 - Current merge/deploy policy lives in `CLAUDE.md` and
   `docs/platform-architecture.md`.

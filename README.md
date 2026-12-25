@@ -37,8 +37,7 @@ See [local development](docs/local-development.md).
   The [owner editorial workflow](docs/agent-editorial-workflow.md) covers
   authoring, legacy draft recovery and rollback.
 - [Open pull requests](https://github.com/anipotts/anipotts.com/pulls) track
-  active code changes. The
-  [source preparation checkpoint](docs/website-source-preparation.md) retains
+  active code changes. The [archive index](docs/archive/README.md) links to
   earlier decisions and release evidence.
 
 Public routes are `/`, `/work`, `/work/[slug]`, `/writing`, `/writing/[slug]`, `/systems`, `/links`, and the newsletter routes.
