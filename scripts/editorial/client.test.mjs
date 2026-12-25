@@ -1,4 +1,3 @@
-import "../admin/editorial-recovery.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

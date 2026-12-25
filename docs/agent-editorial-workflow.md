@@ -129,16 +129,6 @@ Open the same record in production Admin to inspect the saved fields, actual-pag
 preview, media and review diff. Browser preview remains the way to inspect
 rendered output; the CLI does not claim visual acceptance.
 
-## Media processing preparation
-
-The existing uploader retains its current limits. An additive server normalization
-and crop API is being qualified separately; see the
-[media processing contract](editorial-media-processing.md) for owner/CSRF rules,
-immutable identities and measured limits. It remains held source preparation.
-Neither an API response nor a software deployment authorizes publishing an image
-or changing a draft. The CLI commands above cover record authoring; binary media
-CLI commands and default browser integration are not claimed.
-
 ## Discuss and review before publication
 
 Preparing a review is read-only:
@@ -253,12 +243,9 @@ migration and rollback checks still apply. [GitHub artifact handling](https://gi
 
 Record the latest `content.d1-export` success on mini, the checked archive age
 and checksum, and which copy was checked. Verify the D1 SQL export in an
-isolated database with integrity and schema checks. Exercise the encrypted
-capture and suspended media restore with `pnpm --filter @anipotts/admin
-test:recovery` against disposable storage. Record elapsed time and the
-recovered draft/history, publication, conflict, and media coverage for each
-drill. Use the [recovery contract](design/admin-workspace/offline-recovery-contract.md)
-for operational provider, media, custody, and enrollment requirements.
+isolated database with integrity and schema checks. Record elapsed time and
+the recovered draft/history, publication and conflict coverage for each drill.
+The SQL export holds no media files, so check the R2 media copy separately.
 The nightly D1 copy is one recovery layer. The one-hour recovery point
 requires independent evidence for every store used by the editor.
 
