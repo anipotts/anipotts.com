@@ -143,6 +143,10 @@ leave the hard stop explicit.
 
 ## verification
 
+Follow the [verify skill](.claude/skills/verify/SKILL.md) before calling a change
+done. It says which checks and visual proof each kind of change needs. Codex and
+Claude use the same file.
+
 Use the narrowest command that could expose a wrong result in the changed behavior.
 Keep verification proportional to the change. Stop when the requested outcome is
 demonstrated; expand or repeat checks only for new changes, failures or unresolved
@@ -229,6 +233,9 @@ For deploys, record:
 - live impact
 
 ## product direction
+
+Start with [product](docs/PRODUCT.md), [design](docs/DESIGN.md) and
+[security](docs/SECURITY.md) for the principles behind a decision.
 
 Follow the approved [Quiet Precision delivery contract](docs/design/admin-workspace/quiet-precision-delivery.md).
 Content is the only editorial workspace, and production admin is the normal
