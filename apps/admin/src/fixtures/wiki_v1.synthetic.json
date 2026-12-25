@@ -1,0 +1,1045 @@
+{
+  "index": {
+    "built_at": "2026-12-25T12:00:00Z",
+    "stats": {
+      "articles": 11,
+      "words": 594,
+      "links": 33,
+      "references": 14
+    },
+    "articles": [
+      {
+        "slug": "2025",
+        "title": "2025",
+        "kind": "era",
+        "tier": "open",
+        "description": "The year 2025 in the sample wiki",
+        "aliases": [],
+        "categories": ["Years"],
+        "words": 22,
+        "updated_at": "2026-12-08T14:00:00Z",
+        "featured": false,
+        "links": ["robin-example", "garden-planner", "rooftop-weather-station"]
+      },
+      {
+        "slug": "2026",
+        "title": "2026",
+        "kind": "era",
+        "tier": "open",
+        "description": "The year 2026 in the sample wiki",
+        "aliases": [],
+        "categories": ["Years"],
+        "words": 22,
+        "updated_at": "2026-12-09T14:00:00Z",
+        "featured": false,
+        "links": ["robin-example", "garden-planner", "rooftop-weather-station"]
+      },
+      {
+        "slug": "bike-repair-log",
+        "title": "Bike repair log",
+        "kind": "project",
+        "tier": "open",
+        "description": "Paused notebook of bicycle repairs",
+        "aliases": [],
+        "categories": ["Projects"],
+        "words": 16,
+        "updated_at": "2026-12-10T14:00:00Z",
+        "featured": false,
+        "links": ["robin-example"]
+      },
+      {
+        "slug": "corner-cafe",
+        "title": "Corner Cafe",
+        "kind": "place",
+        "tier": "open",
+        "description": "Synthetic cafe where the garden plan was first sketched",
+        "aliases": [],
+        "categories": ["Places", "Placeholder Bay"],
+        "words": 20,
+        "updated_at": "2026-12-11T14:00:00Z",
+        "featured": false,
+        "links": ["placeholder-bay", "robin-example", "garden-planner"]
+      },
+      {
+        "slug": "garden-planner",
+        "title": "Garden planner",
+        "kind": "project",
+        "tier": "open",
+        "description": "Shared planting plan for two raised beds, printed as a weekly watering rota",
+        "aliases": ["The garden plan"],
+        "categories": ["Projects", "Gardeners"],
+        "words": 80,
+        "updated_at": "2026-12-20T18:30:00Z",
+        "featured": true,
+        "links": [
+          "robin-example",
+          "rooftop-weather-station",
+          "jordan-placeholder"
+        ]
+      },
+      {
+        "slug": "harbor-college",
+        "title": "Harbor College",
+        "kind": "organization",
+        "tier": "open",
+        "description": "Synthetic college attended by Robin Example",
+        "aliases": [],
+        "categories": ["Education", "Placeholder Bay"],
+        "words": 18,
+        "updated_at": "2026-12-13T14:00:00Z",
+        "featured": false,
+        "links": ["placeholder-bay", "robin-example"]
+      },
+      {
+        "slug": "jordan-placeholder",
+        "title": "Jordan Placeholder",
+        "kind": "person",
+        "tier": "intimate",
+        "description": "Synthetic friend of Robin Example",
+        "aliases": [],
+        "categories": ["People"],
+        "words": 29,
+        "updated_at": "2026-12-14T14:00:00Z",
+        "featured": false,
+        "links": ["robin-example", "garden-planner"]
+      },
+      {
+        "slug": "placeholder-bay",
+        "title": "Placeholder Bay",
+        "kind": "place",
+        "tier": "open",
+        "description": "Synthetic harbor town where most of this sample wiki takes place",
+        "aliases": [],
+        "categories": ["Places"],
+        "words": 38,
+        "updated_at": "2026-12-15T14:00:00Z",
+        "featured": false,
+        "links": ["harbor-college", "corner-cafe", "rooftop-weather-station"]
+      },
+      {
+        "slug": "pottery",
+        "title": "Pottery",
+        "kind": "topic",
+        "tier": "open",
+        "description": "Sample hobby, eleven bowls so far",
+        "aliases": [],
+        "categories": ["Interests"],
+        "words": 17,
+        "updated_at": "2026-12-16T14:00:00Z",
+        "featured": false,
+        "links": ["robin-example", "harbor-college"]
+      },
+      {
+        "slug": "robin-example",
+        "title": "Robin Example",
+        "kind": "person",
+        "tier": "restricted",
+        "description": "Synthetic gardener, potter and weekend engineer, and the subject of this sample wiki",
+        "aliases": ["Robin"],
+        "categories": ["People", "Gardeners"],
+        "words": 258,
+        "updated_at": "2026-12-24T15:10:00Z",
+        "featured": true,
+        "links": [
+          "placeholder-bay",
+          "garden-planner",
+          "rooftop-weather-station",
+          "harbor-college",
+          "pottery",
+          "bike-repair-log",
+          "corner-cafe",
+          "jordan-placeholder",
+          "2025"
+        ]
+      },
+      {
+        "slug": "rooftop-weather-station",
+        "title": "Rooftop weather station",
+        "kind": "project",
+        "tier": "open",
+        "description": "Home-built sensor mast that logs rain, wind and light",
+        "aliases": [],
+        "categories": ["Projects", "Instruments"],
+        "words": 74,
+        "updated_at": "2026-12-18T14:00:00Z",
+        "featured": false,
+        "links": ["placeholder-bay", "robin-example"]
+      }
+    ],
+    "events": [
+      {
+        "at": "2001-03-02",
+        "text": "Born in Placeholder Bay",
+        "tier": "restricted",
+        "slug": "robin-example"
+      },
+      {
+        "at": "2019-09",
+        "text": "Started at Harbor College",
+        "tier": "restricted",
+        "slug": "robin-example"
+      },
+      {
+        "at": "2019-09-03",
+        "text": "Robin Example attended the first lecture",
+        "tier": "open",
+        "slug": "harbor-college"
+      },
+      {
+        "at": "2023-05-20",
+        "text": "Graduated from Harbor College",
+        "tier": "restricted",
+        "slug": "robin-example"
+      },
+      {
+        "at": "2024-06-12",
+        "text": "Met Robin Example at a team dinner",
+        "tier": "intimate",
+        "slug": "jordan-placeholder"
+      },
+      {
+        "at": "2025-01-01",
+        "text": "First reading, 3 mm of rain",
+        "tier": "open",
+        "slug": "rooftop-weather-station"
+      },
+      {
+        "at": "2025-08-14",
+        "text": "Robin Example walked the empty beds and drew the first map",
+        "tier": "open",
+        "slug": "garden-planner"
+      },
+      {
+        "at": "2025-10-04",
+        "text": "First planting weekend",
+        "tier": "open",
+        "slug": "garden-planner"
+      },
+      {
+        "at": "2025-11-12",
+        "text": "A gull removed the wind vane",
+        "tier": "open",
+        "slug": "rooftop-weather-station"
+      },
+      {
+        "at": "2025-12-25",
+        "text": "Quiet holiday reading for Robin Example",
+        "tier": "open",
+        "slug": "2025"
+      },
+      {
+        "at": "2025-12-25",
+        "text": "Read the first full year of data from the Rooftop weather station",
+        "tier": "restricted",
+        "slug": "robin-example"
+      },
+      {
+        "at": "2026-09-19",
+        "text": "Repair log started",
+        "tier": "open",
+        "slug": "bike-repair-log"
+      },
+      {
+        "at": "2026-09-21",
+        "text": "Coffee and a second look at the Garden planner",
+        "tier": "open",
+        "slug": "corner-cafe"
+      },
+      {
+        "at": "2026-09-21",
+        "text": "The September revision added a watering rota",
+        "tier": "open",
+        "slug": "garden-planner"
+      },
+      {
+        "at": "2026-12-25",
+        "text": "Quiet holiday reading for Robin Example",
+        "tier": "open",
+        "slug": "2026"
+      }
+    ],
+    "facts": [
+      {
+        "text": "that the first version of the [[garden-planner|Garden planner]] put tomatoes in the shade?",
+        "tier": "open",
+        "slug": "garden-planner"
+      },
+      {
+        "text": "that all eleven bowls made for the [[pottery|Pottery]] class lean to the left?",
+        "tier": "open",
+        "slug": "pottery"
+      },
+      {
+        "text": "that [[robin-example|Robin Example]] planned a whole garden on the back of a cafe receipt?",
+        "tier": "restricted",
+        "slug": "robin-example"
+      },
+      {
+        "text": "that a gull once flew off with part of the [[rooftop-weather-station|Rooftop weather station]]?",
+        "tier": "open",
+        "slug": "rooftop-weather-station"
+      }
+    ],
+    "recent": [
+      {
+        "slug": "robin-example",
+        "at": "2026-12-24T15:10:00Z",
+        "summary": "Add the station's first year",
+        "added": 14,
+        "removed": 3
+      },
+      {
+        "slug": "garden-planner",
+        "at": "2026-12-20T18:30:00Z",
+        "summary": "Describe the watering rule",
+        "added": 9,
+        "removed": 1
+      },
+      {
+        "slug": "rooftop-weather-station",
+        "at": "2026-12-18T14:00:00Z",
+        "summary": "Start the page",
+        "added": 30,
+        "removed": 0
+      },
+      {
+        "slug": "pottery",
+        "at": "2026-12-16T14:00:00Z",
+        "summary": "Start the page",
+        "added": 28,
+        "removed": 0
+      },
+      {
+        "slug": "placeholder-bay",
+        "at": "2026-12-15T14:00:00Z",
+        "summary": "Start the page",
+        "added": 27,
+        "removed": 0
+      },
+      {
+        "slug": "jordan-placeholder",
+        "at": "2026-12-14T14:00:00Z",
+        "summary": "Start the page",
+        "added": 26,
+        "removed": 0
+      },
+      {
+        "slug": "harbor-college",
+        "at": "2026-12-13T14:00:00Z",
+        "summary": "Start the page",
+        "added": 25,
+        "removed": 0
+      },
+      {
+        "slug": "corner-cafe",
+        "at": "2026-12-11T14:00:00Z",
+        "summary": "Start the page",
+        "added": 23,
+        "removed": 0
+      },
+      {
+        "slug": "bike-repair-log",
+        "at": "2026-12-10T14:00:00Z",
+        "summary": "Start the page",
+        "added": 22,
+        "removed": 0
+      },
+      {
+        "slug": "2026",
+        "at": "2026-12-09T14:00:00Z",
+        "summary": "Start the page",
+        "added": 21,
+        "removed": 0
+      },
+      {
+        "slug": "2025",
+        "at": "2026-12-08T14:00:00Z",
+        "summary": "Start the page",
+        "added": 20,
+        "removed": 0
+      },
+      {
+        "slug": "robin-example",
+        "at": "2026-11-02T09:00:00Z",
+        "summary": "Rewrite early life",
+        "added": 41,
+        "removed": 22
+      },
+      {
+        "slug": "garden-planner",
+        "at": "2026-10-01T12:00:00Z",
+        "summary": "Start the page",
+        "added": 38,
+        "removed": 0
+      },
+      {
+        "slug": "robin-example",
+        "at": "2026-10-01T12:00:00Z",
+        "summary": "Start the page",
+        "added": 60,
+        "removed": 0
+      }
+    ],
+    "wanted": [
+      {
+        "slug": "seed-library",
+        "count": 1
+      }
+    ]
+  },
+  "pages": {
+    "2025": {
+      "slug": "2025",
+      "title": "2025",
+      "kind": "era",
+      "tier": "open",
+      "description": "The year 2025 in the sample wiki",
+      "aliases": [],
+      "categories": ["Years"],
+      "references": [
+        {
+          "id": "log",
+          "title": "Station log",
+          "record_id": null,
+          "path": "station/log.csv",
+          "host": "mini",
+          "at": "2025",
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [],
+      "timeline": [
+        {
+          "at": "2025-12-25",
+          "text": "Quiet holiday reading for [[robin-example|Robin Example]]",
+          "tier": "open"
+        }
+      ],
+      "body": "In **2025**, [[robin-example|Robin Example]] worked on the [[garden-planner|Garden planner]] and the [[rooftop-weather-station|Rooftop weather station]].[^log]\n\n## Weather\n\nThe station logged rain on 140 days.[^log]",
+      "see_also": [],
+      "words": 22,
+      "updated_at": "2026-12-08T14:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-08T14:00:00Z",
+          "summary": "Start the page",
+          "added": 20,
+          "removed": 0
+        }
+      ],
+      "backlinks": ["robin-example"],
+      "missing": []
+    },
+    "2026": {
+      "slug": "2026",
+      "title": "2026",
+      "kind": "era",
+      "tier": "open",
+      "description": "The year 2026 in the sample wiki",
+      "aliases": [],
+      "categories": ["Years"],
+      "references": [
+        {
+          "id": "log",
+          "title": "Station log",
+          "record_id": null,
+          "path": "station/log.csv",
+          "host": "mini",
+          "at": "2026",
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [],
+      "timeline": [
+        {
+          "at": "2026-12-25",
+          "text": "Quiet holiday reading for [[robin-example|Robin Example]]",
+          "tier": "open"
+        }
+      ],
+      "body": "In **2026**, [[robin-example|Robin Example]] worked on the [[garden-planner|Garden planner]] and the [[rooftop-weather-station|Rooftop weather station]].[^log]\n\n## Weather\n\nThe station logged rain on 140 days.[^log]",
+      "see_also": [],
+      "words": 22,
+      "updated_at": "2026-12-09T14:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-09T14:00:00Z",
+          "summary": "Start the page",
+          "added": 21,
+          "removed": 0
+        }
+      ],
+      "backlinks": [],
+      "missing": []
+    },
+    "bike-repair-log": {
+      "slug": "bike-repair-log",
+      "title": "Bike repair log",
+      "kind": "project",
+      "tier": "open",
+      "description": "Paused notebook of bicycle repairs",
+      "aliases": [],
+      "categories": ["Projects"],
+      "references": [
+        {
+          "id": "note",
+          "title": "Repair note",
+          "record_id": "rec-fb591ceb3b0878ab59669de61adb0a7c",
+          "path": null,
+          "host": "personal-context",
+          "at": "2026-09-19",
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [],
+      "timeline": [
+        {
+          "at": "2026-09-19",
+          "text": "Repair log started",
+          "tier": "open"
+        }
+      ],
+      "body": "The **Bike repair log** is a notebook of repairs to one bicycle, kept by [[robin-example|Robin Example]].[^note]",
+      "see_also": [],
+      "words": 16,
+      "updated_at": "2026-12-10T14:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-10T14:00:00Z",
+          "summary": "Start the page",
+          "added": 22,
+          "removed": 0
+        }
+      ],
+      "backlinks": ["robin-example"],
+      "missing": []
+    },
+    "corner-cafe": {
+      "slug": "corner-cafe",
+      "title": "Corner Cafe",
+      "kind": "place",
+      "tier": "open",
+      "description": "Synthetic cafe where the garden plan was first sketched",
+      "aliases": [],
+      "categories": ["Places", "Placeholder Bay"],
+      "references": [
+        {
+          "id": "cal",
+          "title": "Synthetic calendar entry",
+          "record_id": "rec-497ac87e3b9f6b38bfa46d6129b59e4f",
+          "path": null,
+          "host": "personal-context",
+          "at": "2026-09-21",
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [],
+      "timeline": [
+        {
+          "at": "2026-09-21",
+          "text": "Coffee and a second look at the [[garden-planner|Garden planner]]",
+          "tier": "open"
+        }
+      ],
+      "body": "The **Corner Cafe** is a synthetic cafe in [[placeholder-bay|Placeholder Bay]]. [[robin-example|Robin Example]] sketched the [[garden-planner|Garden planner]] on a receipt there.[^cal]",
+      "see_also": [],
+      "words": 20,
+      "updated_at": "2026-12-11T14:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-11T14:00:00Z",
+          "summary": "Start the page",
+          "added": 23,
+          "removed": 0
+        }
+      ],
+      "backlinks": ["placeholder-bay", "robin-example"],
+      "missing": []
+    },
+    "garden-planner": {
+      "slug": "garden-planner",
+      "title": "Garden planner",
+      "kind": "project",
+      "tier": "open",
+      "description": "Shared planting plan for two raised beds, printed as a weekly watering rota",
+      "aliases": ["The garden plan"],
+      "categories": ["Projects", "Gardeners"],
+      "references": [
+        {
+          "id": "readme",
+          "title": "Garden planner README",
+          "record_id": null,
+          "path": "~/Projects/garden-planner/README.md",
+          "host": "pro",
+          "at": "2025-08",
+          "note": null
+        },
+        {
+          "id": "rev",
+          "title": "September revision",
+          "record_id": "rec-028c284009a43940832082f91e93be2b",
+          "path": null,
+          "host": "personal-context",
+          "at": "2026-09-21",
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [
+        {
+          "heading": null,
+          "rows": [
+            {
+              "label": "Started",
+              "value": "August 14, 2025"
+            },
+            {
+              "label": "Status",
+              "value": "Active"
+            },
+            {
+              "label": "Written in",
+              "value": "Python"
+            },
+            {
+              "label": "Repository",
+              "value": "`robin/garden-planner`"
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "at": "2025-08-14",
+          "text": "[[robin-example|Robin Example]] walked the empty beds and drew the first map",
+          "tier": "open"
+        },
+        {
+          "at": "2025-10-04",
+          "text": "First planting weekend",
+          "tier": "open"
+        },
+        {
+          "at": "2026-09-21",
+          "text": "The September revision added a watering rota",
+          "tier": "open"
+        }
+      ],
+      "body": "**Garden planner** is a shared planting plan for two raised beds at a neighborhood garden. [[robin-example|Robin Example]] started it in August 2025 and still prints it every Sunday.[^readme]\n\n## Beds\n\nThe north bed gets salad greens. The sunny south bed gets herbs and tomatoes.[^readme]\n\n## Watering\n\nThe September 2026 revision reads rainfall from the [[rooftop-weather-station|Rooftop weather station]] and skips a watering when enough rain has fallen.[^rev]\n\n```\nif rain_mm_last_48h >= 8:\n    skip(\"north bed\")\n```\n\n## Reception\n\n[[jordan-placeholder|Jordan Placeholder]] called it *the only spreadsheet that smells of basil*.[^rev]",
+      "see_also": ["rooftop-weather-station"],
+      "words": 80,
+      "updated_at": "2026-12-20T18:30:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-20T18:30:00Z",
+          "summary": "Describe the watering rule",
+          "added": 9,
+          "removed": 1
+        },
+        {
+          "at": "2026-10-01T12:00:00Z",
+          "summary": "Start the page",
+          "added": 38,
+          "removed": 0
+        }
+      ],
+      "backlinks": [
+        "2025",
+        "2026",
+        "corner-cafe",
+        "jordan-placeholder",
+        "robin-example"
+      ],
+      "missing": []
+    },
+    "harbor-college": {
+      "slug": "harbor-college",
+      "title": "Harbor College",
+      "kind": "organization",
+      "tier": "open",
+      "description": "Synthetic college attended by Robin Example",
+      "aliases": [],
+      "categories": ["Education", "Placeholder Bay"],
+      "references": [
+        {
+          "id": "site",
+          "title": "Synthetic prospectus",
+          "record_id": null,
+          "path": "https://example.com/",
+          "host": "web",
+          "at": "2019",
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [
+        {
+          "heading": null,
+          "rows": [
+            {
+              "label": "Location",
+              "value": "[[placeholder-bay|Placeholder Bay]]"
+            },
+            {
+              "label": "Attended",
+              "value": "2019 to 2023"
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "at": "2019-09-03",
+          "text": "[[robin-example|Robin Example]] attended the first lecture",
+          "tier": "open"
+        }
+      ],
+      "body": "**Harbor College** is a synthetic college in [[placeholder-bay|Placeholder Bay]]. [[robin-example|Robin Example]] studied hydrology there from 2019 to 2023.[^site]",
+      "see_also": [],
+      "words": 18,
+      "updated_at": "2026-12-13T14:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-13T14:00:00Z",
+          "summary": "Start the page",
+          "added": 25,
+          "removed": 0
+        }
+      ],
+      "backlinks": ["placeholder-bay", "pottery", "robin-example"],
+      "missing": []
+    },
+    "jordan-placeholder": {
+      "slug": "jordan-placeholder",
+      "title": "Jordan Placeholder",
+      "kind": "person",
+      "tier": "intimate",
+      "description": "Synthetic friend of Robin Example",
+      "aliases": [],
+      "categories": ["People"],
+      "references": [
+        {
+          "id": "card",
+          "title": "Synthetic contact card",
+          "record_id": "rec-baa3a40212137c353372b006f768f466",
+          "path": null,
+          "host": "personal-context",
+          "at": null,
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [],
+      "timeline": [
+        {
+          "at": "2024-06-12",
+          "text": "Met [[robin-example|Robin Example]] at a team dinner",
+          "tier": "intimate"
+        }
+      ],
+      "body": "**Jordan Placeholder** is a synthetic friend of [[robin-example|Robin Example]]. The whole page is marked private to show how a private article looks.[^card]\n\n## Shared projects\n\nJordan reviews the [[garden-planner|Garden planner]] every autumn.[^card]",
+      "see_also": [],
+      "words": 29,
+      "updated_at": "2026-12-14T14:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-14T14:00:00Z",
+          "summary": "Start the page",
+          "added": 26,
+          "removed": 0
+        }
+      ],
+      "backlinks": ["garden-planner", "robin-example"],
+      "missing": []
+    },
+    "placeholder-bay": {
+      "slug": "placeholder-bay",
+      "title": "Placeholder Bay",
+      "kind": "place",
+      "tier": "open",
+      "description": "Synthetic harbor town where most of this sample wiki takes place",
+      "aliases": [],
+      "categories": ["Places"],
+      "references": [
+        {
+          "id": "map",
+          "title": "Synthetic town map",
+          "record_id": null,
+          "path": "maps/bay.pdf",
+          "host": "lexar",
+          "at": null,
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [],
+      "timeline": [],
+      "body": "**Placeholder Bay** is a synthetic harbor town. It holds [[harbor-college|Harbor College]], the [[corner-cafe|Corner Cafe]] and the roof that carries the [[rooftop-weather-station|Rooftop weather station]].[^map]\n\n## Climate\n\nIt rains often. The town record in this sample is 41 mm in a day.[^map]",
+      "see_also": [],
+      "words": 38,
+      "updated_at": "2026-12-15T14:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-15T14:00:00Z",
+          "summary": "Start the page",
+          "added": 27,
+          "removed": 0
+        }
+      ],
+      "backlinks": [
+        "corner-cafe",
+        "harbor-college",
+        "robin-example",
+        "rooftop-weather-station"
+      ],
+      "missing": []
+    },
+    "pottery": {
+      "slug": "pottery",
+      "title": "Pottery",
+      "kind": "topic",
+      "tier": "open",
+      "description": "Sample hobby, eleven bowls so far",
+      "aliases": [],
+      "categories": ["Interests"],
+      "references": [
+        {
+          "id": "note",
+          "title": "Synthetic class note",
+          "record_id": "rec-2545a44fbb87cc9251f8725008b6df9e",
+          "path": null,
+          "host": "personal-context",
+          "at": "2022",
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [],
+      "timeline": [],
+      "body": "**Pottery** is a hobby [[robin-example|Robin Example]] took up while at [[harbor-college|Harbor College]]. The class produced eleven bowls.[^note]",
+      "see_also": [],
+      "words": 17,
+      "updated_at": "2026-12-16T14:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-16T14:00:00Z",
+          "summary": "Start the page",
+          "added": 28,
+          "removed": 0
+        }
+      ],
+      "backlinks": ["robin-example"],
+      "missing": []
+    },
+    "robin-example": {
+      "slug": "robin-example",
+      "title": "Robin Example",
+      "kind": "person",
+      "tier": "restricted",
+      "description": "Synthetic gardener, potter and weekend engineer, and the subject of this sample wiki",
+      "aliases": ["Robin"],
+      "categories": ["People", "Gardeners"],
+      "references": [
+        {
+          "id": "card",
+          "title": "Synthetic contact card",
+          "record_id": "rec-7addae2b6a74ba1d627368cb77371780",
+          "path": null,
+          "host": "personal-context",
+          "at": "2026-03-02",
+          "note": null
+        },
+        {
+          "id": "readme",
+          "title": "Garden planner README",
+          "record_id": null,
+          "path": "~/Projects/garden-planner/README.md",
+          "host": "pro",
+          "at": "2025-08",
+          "note": null
+        },
+        {
+          "id": "diary",
+          "title": "Synthetic diary, volume two",
+          "record_id": null,
+          "path": "archive/diary-2.txt",
+          "host": "lexar",
+          "at": "2024",
+          "note": "Scanned pages 4 to 9"
+        }
+      ],
+      "hatnote": "This is a synthetic sample. For the garden plan, see [[garden-planner|Garden planner]].",
+      "infobox": [
+        {
+          "heading": null,
+          "rows": [
+            {
+              "label": "Born",
+              "value": "March 2, 2001"
+            },
+            {
+              "label": "Lives in",
+              "value": "[[placeholder-bay|Placeholder Bay]]"
+            },
+            {
+              "label": "Occupation",
+              "value": "Weekend engineer"
+            }
+          ]
+        },
+        {
+          "heading": "Education",
+          "rows": [
+            {
+              "label": "College",
+              "value": "[[harbor-college|Harbor College]], 2019 to 2023"
+            },
+            {
+              "label": "Subject",
+              "value": "Hydrology"
+            }
+          ]
+        },
+        {
+          "heading": "Known for",
+          "rows": [
+            {
+              "label": "Projects",
+              "value": "[[garden-planner|Garden planner]], [[rooftop-weather-station|Rooftop weather station]]"
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "at": "2001-03-02",
+          "text": "Born in [[placeholder-bay|Placeholder Bay]]",
+          "tier": "restricted"
+        },
+        {
+          "at": "2019-09",
+          "text": "Started at [[harbor-college|Harbor College]]",
+          "tier": "restricted"
+        },
+        {
+          "at": "2023-05-20",
+          "text": "Graduated from [[harbor-college|Harbor College]]",
+          "tier": "restricted"
+        },
+        {
+          "at": "2025-12-25",
+          "text": "Read the first full year of data from the [[rooftop-weather-station|Rooftop weather station]]",
+          "tier": "restricted"
+        }
+      ],
+      "body": "**Robin Example** (born March 2, 2001) is a synthetic gardener and weekend engineer who lives in [[placeholder-bay|Placeholder Bay]].[^card] Robin is best known for the [[garden-planner|Garden planner]], a shared planting plan for two raised beds, and for a [[rooftop-weather-station|Rooftop weather station]] that has logged rain and wind since January 2025.[^readme]\n\nRobin studied hydrology at [[harbor-college|Harbor College]] and took up [[pottery|Pottery]] in the same period. Nothing on this page describes a real person.\n\n## Early life\n\nRobin grew up two streets from the harbor. The first surviving diary entry, from 2012, lists every boat seen in one afternoon.[^diary]\n\n### School\n\nAt school Robin kept a rain gauge on the science room window. The readings were taken daily and written in pencil.[^diary]\n\n> Rain again. Eleven millimetres. The gauge leaks a little, so call it twelve.\n\n## Harbor College\n\nRobin enrolled at [[harbor-college|Harbor College]] in September 2019 and graduated in May 2023.[^card] Three courses shaped the later projects:\n\n1. Introduction to hydrology\n2. Instruments and measurement\n3. Soil and plants\n\n## Projects\n\nThe projects overlap. The weather station feeds the garden plan, and the garden plan decides where the sensors go.\n\n| Project | Started | Status |\n| --- | --- | --- |\n| [[garden-planner|Garden planner]] | August 2025 | Active |\n| [[rooftop-weather-station|Rooftop weather station]] | January 2025 | Active |\n| [[bike-repair-log|Bike log]] | September 2026 | Paused |\n\n### Garden planner\n\nThe plan began as a sketch at the [[corner-cafe|Corner Cafe]] and became a small program that prints a watering rota.[^readme] It depends on a [[seed-library|Seed Library]] that has no page yet.\n\n## Friends and family {intimate}\n\n### Jordan\n\nRobin met [[jordan-placeholder|Jordan Placeholder]] at a team dinner. This paragraph stands in for private text and stays covered until it is revealed.[^card]\n\n## Open questions\n\n- Which month did the pottery class begin?\n- Is the 2012 diary complete?",
+      "see_also": ["garden-planner", "2025", "pottery"],
+      "words": 258,
+      "updated_at": "2026-12-24T15:10:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-24T15:10:00Z",
+          "summary": "Add the station's first year",
+          "added": 14,
+          "removed": 3
+        },
+        {
+          "at": "2026-11-02T09:00:00Z",
+          "summary": "Rewrite early life",
+          "added": 41,
+          "removed": 22
+        },
+        {
+          "at": "2026-10-01T12:00:00Z",
+          "summary": "Start the page",
+          "added": 60,
+          "removed": 0
+        }
+      ],
+      "backlinks": [
+        "2025",
+        "2026",
+        "bike-repair-log",
+        "corner-cafe",
+        "garden-planner",
+        "harbor-college",
+        "jordan-placeholder",
+        "pottery",
+        "rooftop-weather-station"
+      ],
+      "missing": ["seed-library"]
+    },
+    "rooftop-weather-station": {
+      "slug": "rooftop-weather-station",
+      "title": "Rooftop weather station",
+      "kind": "project",
+      "tier": "open",
+      "description": "Home-built sensor mast that logs rain, wind and light",
+      "aliases": [],
+      "categories": ["Projects", "Instruments"],
+      "references": [
+        {
+          "id": "log",
+          "title": "Station log",
+          "record_id": null,
+          "path": "station/log.csv",
+          "host": "mini",
+          "at": "2025",
+          "note": null
+        }
+      ],
+      "hatnote": null,
+      "infobox": [
+        {
+          "heading": null,
+          "rows": [
+            {
+              "label": "Started",
+              "value": "January 1, 2025"
+            },
+            {
+              "label": "Sensors",
+              "value": "Rain, wind, light"
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "at": "2025-01-01",
+          "text": "First reading, 3 mm of rain",
+          "tier": "open"
+        },
+        {
+          "at": "2025-11-12",
+          "text": "A gull removed the wind vane",
+          "tier": "open"
+        }
+      ],
+      "body": "The **Rooftop weather station** is a sensor mast on the roof of a building in [[placeholder-bay|Placeholder Bay]]. [[robin-example|Robin Example]] built it over the winter of 2024 and took the first reading on January 1, 2025.[^log]\n\n## Design\n\nThe mast carries a tipping-bucket gauge, a wind vane and a light sensor. Every reading goes to a plain text file.[^log]\n\n## Outages\n\nThe station has stopped twice. The longer outage followed the loss of the wind vane in November 2025.[^log]",
+      "see_also": [],
+      "words": 74,
+      "updated_at": "2026-12-18T14:00:00Z",
+      "revisions": [
+        {
+          "at": "2026-12-18T14:00:00Z",
+          "summary": "Start the page",
+          "added": 30,
+          "removed": 0
+        }
+      ],
+      "backlinks": [
+        "2025",
+        "2026",
+        "garden-planner",
+        "placeholder-bay",
+        "robin-example"
+      ],
+      "missing": []
+    }
+  }
+}

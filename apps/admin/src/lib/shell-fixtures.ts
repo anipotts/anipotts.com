@@ -78,15 +78,23 @@ export const loadShellFixtures: (
           throw error;
         }
       };
-      const [snapshot, events, data, liveSnapshot, liveEvents, liveSources] =
-        await Promise.all([
-          import("../fixtures/ops_v1.sample.json"),
-          import("../fixtures/ops_events_v1.synthetic.json"),
-          import("../fixtures/data_v1.synthetic.json"),
-          replay("ops_v1.json"),
-          replay("ops_events_v1.json"),
-          replay("data_sources_v1.json"),
-        ]);
+      const [
+        snapshot,
+        events,
+        data,
+        wiki,
+        liveSnapshot,
+        liveEvents,
+        liveSources,
+      ] = await Promise.all([
+        import("../fixtures/ops_v1.sample.json"),
+        import("../fixtures/ops_events_v1.synthetic.json"),
+        import("../fixtures/data_v1.synthetic.json"),
+        import("../fixtures/wiki_v1.synthetic.json"),
+        replay("ops_v1.json"),
+        replay("ops_events_v1.json"),
+        replay("data_sources_v1.json"),
+      ]);
       const sources = (liveSources as { data?: { items?: unknown } })?.data
         ?.items;
       if (liveSources !== undefined && !Array.isArray(sources))
@@ -96,6 +104,7 @@ export const loadShellFixtures: (
         events: liveEvents ?? events.default,
         data: {
           ...(data.default as DataFixture),
+          wiki: wiki.default,
           ...(sources
             ? {
                 sources: sources as DataFixture["sources"],

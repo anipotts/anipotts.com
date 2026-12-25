@@ -18,6 +18,8 @@ export type DataFixture = {
   health?: unknown;
   /** The life wiki's target contract, synthetic. */
   knowledge?: import("./private-reader-knowledge").KnowledgeFixture;
+  /** The encyclopedia, synthetic. */
+  wiki?: import("./private-reader-wiki").WikiFixture;
 };
 
 const PAGE = 20;

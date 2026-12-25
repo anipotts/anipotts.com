@@ -1,0 +1,326 @@
+.wiki-search-slot {
+  min-width: 0;
+}
+
+.wiki-search-box {
+  position: relative;
+  min-width: 0;
+  max-width: 34rem;
+}
+
+.wiki-search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 2.5rem;
+  padding-inline: var(--spacing-3) var(--spacing-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.wiki-search-field:hover {
+  border-color: var(--color-border-emphasized);
+}
+
+.wiki-search-field:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-muted);
+}
+
+.wiki-search-field > svg {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+.wiki-search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 2.375rem;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.wiki-search-field input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+.wiki-search-field kbd {
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-end: var(--spacing-1);
+  border-radius: var(--radius-inner, 4px);
+  background: var(--color-background-muted);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.wiki-search-clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--spacing-9);
+  height: var(--spacing-9);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-element);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.wiki-search-clear:hover {
+  background: var(--color-overlay-hover);
+  color: var(--color-text-primary);
+}
+
+.wiki-search-clear:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.wiki-search-list {
+  position: absolute;
+  z-index: 30;
+  inset-block-start: calc(100% + var(--spacing-2));
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  width: min(100cqi, 40rem);
+  max-height: min(34rem, 70svh);
+  padding: var(--spacing-2);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-background-popover);
+  box-shadow: 0 1.25rem 3rem light-dark(#1b233326, #000000a6);
+}
+
+.wiki-search-option {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  column-gap: var(--spacing-3);
+  align-items: center;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-element);
+  cursor: pointer;
+}
+
+.wiki-search-option[aria-selected="true"] {
+  background: var(--color-background-muted);
+}
+
+.wiki-search-option > svg {
+  color: var(--color-text-secondary);
+}
+
+.wiki-search-option-title {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-family: var(--wiki-serif);
+  font-size: var(--font-size-lg);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wiki-search-alias,
+.wiki-search-option-kind,
+.wiki-search-option-about {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.wiki-search-alias {
+  margin-inline-start: var(--spacing-1);
+  font-style: italic;
+}
+
+.wiki-search-option-about {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wiki-search-option-all {
+  min-height: var(--spacing-11);
+  box-sizing: border-box;
+  color: var(--color-text-secondary);
+}
+
+.wiki-search-option-all .wiki-search-option-title {
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+}
+
+.wiki-search-option-all strong {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.wiki-search-mark {
+  border-radius: 2px;
+  background: light-dark(#fbe7a3, #4a3c16);
+  box-shadow: 0 0 0 1px light-dark(#fbe7a3, #4a3c16);
+  color: inherit;
+}
+
+/* In the menu a highlighter over every row is noise: weight says enough. */
+.wiki-search-list .wiki-search-mark {
+  background: none;
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.wiki-search-option-about .wiki-search-mark,
+.wiki-search-alias .wiki-search-mark {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.wiki-search-page {
+  display: grid;
+  gap: var(--spacing-6);
+  min-width: 0;
+}
+
+.wiki-search-page em {
+  overflow-wrap: anywhere;
+}
+
+.wiki-search-count {
+  min-height: 1.5em;
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.wiki-search-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+  max-width: var(--wiki-measure);
+  box-sizing: border-box;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-container);
+  background: var(--color-background-surface);
+  color: var(--color-text-secondary);
+}
+
+.wiki-search-note p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.wiki-search-results {
+  display: grid;
+  gap: var(--spacing-8);
+  max-width: var(--wiki-measure);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.wiki-search-results[aria-busy] {
+  opacity: 0.7;
+}
+
+.wiki-search-result {
+  display: grid;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.wiki-search-result h2 {
+  margin: 0;
+  font-family: var(--wiki-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.wiki-search-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1) var(--spacing-3);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.wiki-search-meta > svg {
+  margin-inline-end: calc(var(--spacing-1) * -1);
+}
+
+.wiki-search-about {
+  margin: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.wiki-search-passages {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: var(--spacing-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wiki-search-passages li {
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+}
+
+.wiki-search-passages a {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+.wiki-search-passages p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .wiki-search-field kbd {
+    display: none;
+  }
+
+  .wiki-search-field {
+    min-height: var(--spacing-11);
+  }
+
+  /* Anything smaller makes iOS zoom into the field. */
+  .wiki-search-field input {
+    font-size: 1rem;
+  }
+
+  .wiki-search-clear {
+    width: var(--spacing-11);
+    height: var(--spacing-11);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wiki-search-field,
+  .wiki-search-results {
+    transition: none;
+  }
+}
