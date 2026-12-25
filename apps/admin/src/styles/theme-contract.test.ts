@@ -517,9 +517,19 @@ describe("the one admin document", () => {
       ownSelectors(block).includes("html:has(.editorial-workspace-shell)"),
     );
     expect(lock?.preludes[0]).toBe("@media (min-width: 1024px)");
-    // Nothing is fixed to the bottom edge.
-    expect(shell).not.toMatch(
-      /inset-block-end|(?<!border-)bottom:|position:\s*fixed/,
+    // Nothing is fixed to the bottom edge. The one fixed part is the right
+    // panel, which exists only where the sidebar does (PANEL_MIN_WIDTH).
+    const small = blocks(shell).filter(
+      (block) => !block.preludes.includes("@media (min-width: 1160px)"),
+    );
+    expect(
+      small.flatMap((block) =>
+        block.declarations.map(([name, value]) => `${name}: ${value}`),
+      ),
+    ).not.toContainEqual(
+      expect.stringMatching(
+        /^(?:inset-block|inset-block-end|bottom):|^position:\s*fixed/,
+      ),
     );
   });
 

@@ -135,7 +135,7 @@ export function prepaintAdminSidebar() {
     const path = (window.location && window.location.pathname) || "/";
     const active = /^\/(?:content|newsletter)(?:\/|$)/.test(path)
       ? "content"
-      : /^\/data(?:\/|$)/.test(path)
+      : /^\/(?:data|wiki)(?:\/|$)/.test(path)
         ? "data"
         : /^\/observability(?:\/|$)/.test(path)
           ? "observability"

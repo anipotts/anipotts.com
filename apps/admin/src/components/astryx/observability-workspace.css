@@ -635,29 +635,18 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   background-color: var(--color-neutral);
 }
 
-/* The entry panel: a pinned header (the way back or out, the tile, the
-   name and its state), then facts, actions and short lists. */
-/* 29rem leaves the list beside it room for a service's longest name, its
-   state and its last success at 1280. */
-.ops-split {
-  --admin-split-panel-size: 29rem;
-}
+/* The entry panel (SplitPanel): the bar, the tile with the name and its
+   state, then facts, actions and history. */
 .ops-panel {
-  outline: none;
-  scroll-margin-block-start: var(--spacing-12);
+  scroll-margin-block-start: calc(
+    var(--admin-appbar-height) + var(--spacing-3)
+  );
 }
 .ops-panel-header {
   display: flex;
   align-items: center;
   gap: var(--spacing-3);
   min-width: 0;
-}
-.ops-panel-header > .astryx-button,
-.ops-panel-header
-  > :is(.admin-split-beside-only, .admin-split-page-only)
-  > .astryx-button {
-  flex: none;
-  margin-inline-start: calc(-1 * var(--spacing-2));
 }
 .ops-panel-title:not(#\#) {
   flex: 1 1 auto;
@@ -679,17 +668,6 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
 .ops-panel-actions {
   min-width: 0;
 }
-.ops-panel-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
-  min-width: 0;
-}
-.ops-panel-heading:not(#\#) {
-  margin: 0;
-  font-size: var(--text-body-size);
-  line-height: var(--spacing-6);
-}
 .ops-panel-empty {
   display: flex;
   align-items: center;
@@ -704,67 +682,12 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
 .ops-panel-gap > .ops-inline-glyph {
   color: var(--color-text-orange, var(--color-text-warning, currentColor));
 }
-/* Runs, changes and incidents share a first baseline. Older dates and
-   details wrap within their columns while short rows remain centred. */
-.ops-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  min-width: 0;
-}
-.ops-list-item {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, auto) minmax(0, 1fr);
-  align-items: baseline;
-  align-content: center;
-  column-gap: var(--spacing-3);
-  min-width: 0;
-  min-height: var(--spacing-9);
-}
-.ops-list-item > .workspace-time {
-  color: var(--color-text-secondary);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-/* A list with a start known only as a bound ("Before Sep 22, 17:26"). */
-.ops-list[data-bounded] > .ops-list-item:not(#\#) {
-  grid-template-columns: 9.5rem minmax(0, auto) minmax(0, 1fr);
-}
 /* A panel's bounded start: the bound, then why it is one. */
 .ops-start-bound {
   flex-wrap: wrap;
   column-gap: var(--spacing-2);
   row-gap: 0;
 }
-.ops-list-state {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  min-width: 0;
-}
-.ops-list-figure {
-  justify-self: end;
-  white-space: nowrap;
-}
-.ops-list-detail {
-  min-width: 0;
-}
-/* A change whose detail wraps keeps its time and states on the detail's
-   first line: the row's parts share a first baseline, and a one-line row
-   still sits centred in its 36px. */
-.ops-list-item[data-change] {
-  align-items: baseline;
-  align-content: center;
-}
-/* A change's detail reads whole: it wraps inside its cell rather than
-   ending in an ellipsis in a narrow panel. */
-.ops-list-detail .workspace-detail-text:not(#\#) {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 /* A link into Status tints the row or card it lands on for a moment. */
 .observability-workspace [data-landed] {
   background-color: var(--color-accent-muted);
@@ -796,79 +719,8 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   .ops-card[data-open="true"] > .ops-card-link {
     background-image: none;
   }
-  .ops-list-item,
-  .ops-list[data-bounded] > .ops-list-item:not(#\#) {
-    grid-template-columns: 6.5rem minmax(0, auto) minmax(0, 1fr);
-    min-height: var(--spacing-11);
-  }
-  /* On phones a change's detail takes its own line under the states. */
-  .ops-list-item[data-change] {
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-  }
-  .ops-list-item[data-change] > .ops-list-detail {
-    grid-column: 2;
-    padding-block-end: var(--spacing-2);
-  }
-  /* The panel's title keeps the header's width and wraps rather than
-     cutting a name; its state chip takes the line under it. */
-  .ops-panel-header {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    align-items: center;
-    row-gap: var(--spacing-1);
-  }
-  .ops-panel-header > .workspace-record-heading {
-    grid-row: 1;
-    grid-column: 3;
-  }
-  .ops-panel-badge {
-    grid-row: 2;
-    grid-column: 3;
-    justify-self: start;
-  }
-  /* An ok entry's quiet dot stays at the line's end. */
-  .ops-panel-badge:has(> .workspace-state-quiet) {
-    grid-row: 1;
-    grid-column: 4;
-  }
-  /* The open entry is the page: flush on the body colour, its content on
-     the gutter, its short facts still in two columns. */
-  .ops-panel:not(#\#) {
-    background: transparent;
-    border-radius: 0;
-  }
-  .ops-panel .admin-split-panel-header,
-  .ops-panel .admin-split-panel-body {
-    padding-inline: 0;
-    background: transparent;
-  }
-  .ops-panel .admin-split-panel-header {
-    padding-block-start: 0;
-  }
-  .ops-panel .workspace-definition:not(#\#) {
-    grid-template-columns: 8.5rem minmax(0, 1fr);
-    row-gap: 0;
-  }
 }
 
-.ops-filter {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--spacing-1);
-  font-size: var(--text-supporting-size);
-}
-.ops-filter select {
-  min-block-size: var(--spacing-9);
-  max-inline-size: 100%;
-  padding-inline: var(--spacing-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-background-secondary);
-  color: var(--color-text-primary);
-}
-.observability-workspace .workspace-filters {
-  flex-wrap: wrap;
-}
 .ops-panel .workspace-transition {
   flex-wrap: wrap;
 }
@@ -881,21 +733,5 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
     display: flex;
     flex-wrap: wrap;
     white-space: normal;
-  }
-  .ops-filter select {
-    min-block-size: var(--spacing-11);
-  }
-}
-
-@media (max-width: 760px) {
-  .observability-workspace .workspace-filter-bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .observability-workspace .workspace-filter-bar > .astryx-field {
-    flex: none;
-  }
-  .observability-workspace .workspace-filters {
-    gap: var(--spacing-2);
   }
 }

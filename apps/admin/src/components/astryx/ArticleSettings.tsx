@@ -176,7 +176,7 @@ function Address({ path, publicUrl }: { path: string; publicUrl?: string }) {
   const address = publicUrl ?? `https://anipotts.com${path}`;
   return (
     <VStack gap={1}>
-      <Text type="label">Address</Text>
+      <span className="writing-control-label">Address</span>
       <HStack gap={1} vAlign="center" className="editor-address">
         <code className="editor-address-path" title={path}>
           {path}

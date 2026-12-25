@@ -932,12 +932,12 @@ describe("an entry's panel", () => {
 
   it("server-renders the short list beside an open entry, the layout the browser keeps", () => {
     const host = open("pc.inference");
-    // No measuring: an open panel always means the list mode (below 960px
+    // No measuring: an open panel always means the list mode (below 1160px
     // the list steps aside), so the first paint never shows the full table.
     expect(headers(host)).toEqual(["Service", "State", "Last success"]);
     // Both the close and the back control are written; the split view's
-    // container query shows one, so no glyph swaps at hydration.
-    const panel = host.querySelector(".ops-panel-header")!;
+    // media query shows one, so no glyph swaps at hydration.
+    const panel = host.querySelector(".admin-split-panel-bar")!;
     expect(
       panel
         .querySelector(
@@ -1005,7 +1005,7 @@ describe("an entry's panel", () => {
   it("A-6: opens beside the list with the catalog facts, the runbook as an action and the next run", () => {
     const host = open("pc.writer");
     const panel = host.querySelector("#ops-entry-detail")!;
-    expect(panel.querySelector("h2")?.textContent).toBe(
+    expect(panel.querySelector(":is(h1, h2)")?.textContent).toBe(
       "Personal context writer",
     );
     expect(
@@ -1043,8 +1043,8 @@ describe("an entry's panel", () => {
 
   it("lists recent runs newest first with their result and duration", () => {
     const panel = open("pc.writer").querySelector("#ops-entry-detail")!;
-    const runs = panel.querySelector('table[aria-label$="runs"]')!;
-    const items = [...runs.querySelectorAll("tbody tr[data-record-id]")];
+    const runs = panel.querySelector('ol[aria-label$="runs"]')!;
+    const items = [...runs.querySelectorAll("li")];
     expect(items).toHaveLength(2);
     expect(
       items.map((item) => item.querySelector("time")?.getAttribute("dateTime")),
@@ -1053,16 +1053,14 @@ describe("an entry's panel", () => {
     expect(items[0]?.textContent).toContain("4.8s");
     // A failed run is a critical chip.
     const failed = open("pc.inference")
-      .querySelector('#ops-entry-detail table[aria-label$="runs"]')!
+      .querySelector('#ops-entry-detail ol[aria-label$="runs"]')!
       .querySelector("[data-variant]");
     expect(failed?.getAttribute("data-variant")).toBe("error");
   });
 
   it("merges one run System reported twice", () => {
     const panel = open("pc.snapshot").querySelector("#ops-entry-detail")!;
-    const items = panel.querySelectorAll(
-      'table[aria-label$="runs"] tbody tr[data-record-id]',
-    );
+    const items = panel.querySelectorAll('ol[aria-label$="runs"] > li');
     expect(items).toHaveLength(1);
     expect(items[0]?.textContent).toContain("2 runs");
   });
@@ -1070,15 +1068,13 @@ describe("an entry's panel", () => {
   it("says a job faster than every 15 minutes runs every N min instead of an empty history", () => {
     const panel = open("agents.sync").querySelector("#ops-entry-detail")!;
     expect(panel.textContent).toContain("Runs every 10 min");
-    expect(panel.querySelector('table[aria-label$="runs"]')).toBeNull();
+    expect(panel.querySelector('ol[aria-label$="runs"]')).toBeNull();
   });
 
   it("lists its changes of state as from and to chips", () => {
     const panel = open("pc.writer").querySelector("#ops-entry-detail")!;
     const changes = [
-      ...panel.querySelectorAll(
-        'table[aria-label$="changes"] tbody tr[data-record-id]',
-      ),
+      ...panel.querySelectorAll('ol[aria-label$="changes"] > li'),
     ];
     expect(changes).toHaveLength(3);
     expect(changes[0]?.textContent).toContain("Degraded");
@@ -1112,7 +1108,7 @@ describe("an entry's panel", () => {
     // The detail only repeats the disk figure, so it is left out.
     expect(facts(panel).Detail).toBeUndefined();
     expect(panel.textContent).not.toContain("Runs every");
-    expect(panel.querySelector('table[aria-label$="runs"]')).toBeNull();
+    expect(panel.querySelector('ol[aria-label$="runs"]')).toBeNull();
   });
 
   it("words a pushed job's trigger from its schedule, never always running", () => {
@@ -1883,21 +1879,19 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     )!;
     const heads = (table: Element) =>
       [...table.querySelectorAll("thead th")].map((th) => th.textContent);
-    const incidentColumns = [
+    // The same columns in the same places: only the time's meaning differs.
+    const incidentColumns = (time: string) => [
       "Alert",
       "Device",
       "State",
-      "Started",
-      "Resolved",
+      time,
       "Duration",
-      "Recorded incidents",
+      "Incidents",
       "Detail",
       "Runbook",
     ];
-    expect(heads(firingTable)).toEqual(
-      incidentColumns.filter((column) => column !== "Resolved"),
-    );
-    expect(heads(resolvedTable)).toEqual(incidentColumns);
+    expect(heads(firingTable)).toEqual(incidentColumns("Started"));
+    expect(heads(resolvedTable)).toEqual(incidentColumns("Resolved"));
     const firing = rows(host, firingTable);
     expect(firing).toHaveLength(3);
     expect(firing[1]).toContain("keepalive.onepassword-connect");
@@ -1914,7 +1908,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(resolved[0]).toContain("agents.sync");
     expect(resolved[1]).toContain("pc.writer");
     // A resolved incident reads the state it was in, muted, never as a
-    // current chip; then when it started, resolved and lasted. A firing one
+    // current chip; then when it resolved and how long it lasted. A firing one
     // has no resolved time yet.
     const [sync] = [
       ...resolvedTable.querySelectorAll("tbody tr:not([data-group-row])"),
@@ -1950,7 +1944,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       expect(link.getAttribute("href")).toMatch(
         /^https:\/\/github\.com\/anipotts\/system\/blob\/main\//,
       );
-    expect(host.querySelectorAll("button")).toHaveLength(0);
+    expect(host.querySelectorAll("table button")).toHaveLength(0);
     const variants = [...firingTable.querySelectorAll("[data-variant]")].map(
       (element) => element.getAttribute("data-variant"),
     );
@@ -2091,7 +2085,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     const heads = [...table.querySelectorAll("thead th")] as HTMLElement[];
     expect(
       heads.find((th) => th.dataset.column === "runbook")?.style.width,
-    ).toBe("112px");
+    ).toBe("88px");
     const name = "Declared credential expiries";
     expect(table.textContent).toContain(name);
     expect(heads.map((head) => head.textContent)).toContain("State");
@@ -2216,7 +2210,9 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
   it("opens an alert's incident in admin, with its runbook as an action", () => {
     const host = view("alerts", "pc.inference");
     const detail = host.querySelector("#ops-entry-detail")!;
-    expect(detail.querySelector("h2")?.textContent).toBe("Nightly inference");
+    expect(detail.querySelector(":is(h1, h2)")?.textContent).toBe(
+      "Nightly inference",
+    );
     expect(detail.textContent).toContain("Failing");
     const facts = Object.fromEntries(
       [...detail.querySelectorAll(".workspace-definition")].map((row) => [
@@ -2240,9 +2236,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       "/observability/status?entry=pc.inference",
     );
     expect(
-      detail.querySelectorAll(
-        'table[aria-label$="changes"] tbody tr[data-record-id]',
-      ),
+      detail.querySelectorAll('ol[aria-label$="changes"] > li'),
     ).toHaveLength(2);
     expect(
       host.querySelector(".admin-split-grid")?.getAttribute("data-panel-open"),
@@ -2304,9 +2298,9 @@ describe("the open alert in the browser", () => {
       ),
     );
     expect(window.location.search).toBe("?alert=pc.inference");
-    expect(host.querySelector("#ops-entry-detail h2")?.textContent).toBe(
-      "Nightly inference",
-    );
+    expect(
+      host.querySelector("#ops-entry-detail :is(h1, h2)")?.textContent,
+    ).toBe("Nightly inference");
     expect(document.activeElement?.id).toBe("ops-entry-detail");
 
     await act(async () =>
@@ -2386,9 +2380,9 @@ describe("the open alert in the browser", () => {
       ),
     );
     expect(window.location.search).toBe("?entry=pc.writer");
-    expect(host.querySelector("#ops-entry-detail h2")?.textContent).toBe(
-      "Personal context writer",
-    );
+    expect(
+      host.querySelector("#ops-entry-detail :is(h1, h2)")?.textContent,
+    ).toBe("Personal context writer");
     expect(link.getAttribute("aria-current")).toBe("true");
     // A host card opens its own panel in place of the open one.
     const card = host.querySelector<HTMLAnchorElement>(
@@ -2400,9 +2394,9 @@ describe("the open alert in the browser", () => {
       ),
     );
     expect(window.location.search).toBe("?entry=host.ap-mini");
-    expect(host.querySelector("#ops-entry-detail h2")?.textContent).toBe(
-      "ap-mini",
-    );
+    expect(
+      host.querySelector("#ops-entry-detail :is(h1, h2)")?.textContent,
+    ).toBe("ap-mini");
     await act(async () =>
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
     );

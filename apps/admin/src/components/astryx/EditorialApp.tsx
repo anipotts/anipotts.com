@@ -12,7 +12,12 @@ import {
   libraryReturnPath,
 } from "../../lib/content-library-state";
 import { registerClientRoutes } from "../../lib/client-routes";
-import { InlineNotice, WorkspacePage } from "../workspace/Workspace";
+import {
+  DefinitionList,
+  InlineNotice,
+  RelativeTime,
+  WorkspacePage,
+} from "../workspace/Workspace";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import {
@@ -43,10 +48,6 @@ import { Card } from "@astryxdesign/core/Card";
 import { Collapsible, CollapsibleGroup } from "@astryxdesign/core/Collapsible";
 import { EditorActionBar } from "./EditorActionBar";
 import { Timestamp } from "@astryxdesign/core/Timestamp";
-import {
-  MetadataList,
-  MetadataListItem,
-} from "@astryxdesign/core/MetadataList";
 import { editorialFields } from "../../lib/editorial-fields";
 import { AdminSkeleton, EditorLoadingBoundary } from "./AdminFeedback";
 import type { AdminSearchResult } from "../../data/admin-search";
@@ -55,7 +56,7 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Text } from "@astryxdesign/core/Text";
-import { ContentLibrary, Updated, RecordStatus } from "./ContentLibrary";
+import { ContentLibrary, RecordStatus } from "./ContentLibrary";
 export { matchingRecords, recentlyUpdated } from "./ContentLibrary";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { adminThemeIcons } from "./adminThemeIcons";
@@ -414,7 +415,14 @@ export function EditorialApp({
         recordPage={recordPage || (Boolean(review) && !hideHeader)}
       >
         <AdminUIProvider
-          enabled={library === "writing" || library === "work"}
+          enabled={
+            library === "writing" ||
+            library === "work" ||
+            // "website" is also the fallback for a surface that is no library.
+            (library === "website" &&
+              (selectedGroup === "website" ||
+                Boolean(groups || editHome || editorRecord)))
+          }
           mode={mode}
         >
           <VStack
@@ -525,25 +533,30 @@ export function EditorialApp({
             )}
             {review && !editHome && !editorRecord && (
               <>
-                {review.publicUrl && (
-                  <Button
-                    label="View published page"
-                    href={themedUrl(review.publicUrl, mode)}
-                  />
-                )}
-                <MetadataList orientation="horizontal">
-                  <MetadataListItem label="Status">
+                <HStack gap={3} hAlign="between" vAlign="center" wrap="wrap">
+                  <HStack gap={3} vAlign="center" wrap="wrap">
                     <RecordStatus status={review.status} />
-                  </MetadataListItem>
-                  {review.repositorySource && (
-                    <a href={review.repositorySource}>Open repository draft</a>
-                  )}
-                  {review.updated && (
-                    <MetadataListItem label="Updated">
-                      <Updated updated={review.updated} />
-                    </MetadataListItem>
-                  )}
-                </MetadataList>
+                    {review.updated && (
+                      <Text type="supporting" color="secondary">
+                        Updated <RelativeTime value={review.updated.at} />
+                      </Text>
+                    )}
+                  </HStack>
+                  <HStack gap={2} vAlign="center" wrap="wrap">
+                    {review.publicUrl && (
+                      <Button
+                        label="View published page"
+                        href={themedUrl(review.publicUrl, mode)}
+                      />
+                    )}
+                    {review.repositorySource && (
+                      <Button
+                        label="Open repository draft"
+                        href={review.repositorySource}
+                      />
+                    )}
+                  </HStack>
+                </HStack>
                 {review.metadata?.filter(Boolean).map((value, i) => (
                   <Text key={i} color="secondary">
                     {value}
@@ -576,7 +589,9 @@ export function EditorialApp({
                         {section.items && (
                           <ul>
                             {section.items.map((item, j) => (
-                              <li key={j}>{item}</li>
+                              <li key={j}>
+                                <Text>{item}</Text>
+                              </li>
                             ))}
                           </ul>
                         )}
@@ -700,15 +715,17 @@ function Fields({ value }: { value: unknown }): ReactNode {
                 </VStack>
               </Collapsible>
             ) : (
-              <MetadataList key={key}>
-                <MetadataListItem
-                  label={key
-                    .replaceAll("_", " ")
-                    .replace(/^./, (letter) => letter.toUpperCase())}
-                >
-                  <Fields value={item} />
-                </MetadataListItem>
-              </MetadataList>
+              <DefinitionList
+                key={key}
+                items={[
+                  [
+                    key
+                      .replaceAll("_", " ")
+                      .replace(/^./, (letter) => letter.toUpperCase()),
+                    <Fields key="value" value={item} />,
+                  ],
+                ]}
+              />
             ),
           )}
       </CollapsibleGroup>

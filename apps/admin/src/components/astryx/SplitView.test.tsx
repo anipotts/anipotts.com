@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import React, { act } from "react";
+import React, { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  SPLIT_VIEW_MIN_WIDTH,
+  PANEL_MIN_WIDTH,
   SplitPanel,
   SplitView,
   useSplitView,
@@ -62,140 +62,241 @@ describe("SplitView", () => {
   });
 
   it("tells the panel whether it sits beside the list", () => {
-    let width = 1000;
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    let width = PANEL_MIN_WIDTH;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: width >= Number(/min-width: (\d+)px/.exec(query)![1]),
+      addEventListener() {},
+      removeEventListener() {},
+    }));
     const seen: boolean[] = [];
     function Probe() {
       seen.push(useSplitView());
       return null;
     }
-    const spy = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(() => ({ width }) as DOMRect);
-    const host = document.createElement("div");
-    const root = createRoot(host);
+    const root = createRoot(document.createElement("div"));
     act(() => root.render(<SplitView list={<Probe />} />));
     expect(seen.at(-1)).toBe(true);
-    width = SPLIT_VIEW_MIN_WIDTH - 1;
+    width = PANEL_MIN_WIDTH - 1;
     act(() => root.render(<SplitView key="narrow" list={<Probe />} />));
     expect(seen.at(-1)).toBe(false);
     act(() => root.unmount());
-    spy.mockRestore();
   });
 
-  it("scrolls an open panel on its own beside the list, under a pinned header", () => {
-    expect(rule(".admin-split")).toContain(
-      "container: admin-split / inline-size",
-    );
-    const wide = "@container admin-split (min-width: 960px)";
+  it("mirrors the sidebar beside the page, and is the page when narrower", () => {
+    const wide = `@media (min-width: ${PANEL_MIN_WIDTH}px)`;
     expect(flat).toContain(wide);
-    expect(SPLIT_VIEW_MIN_WIDTH).toBe(960);
-    const panel = rule(
-      '.admin-split-grid[data-panel-open="true"] > .admin-split-panel',
-      wide,
-    );
-    expect(panel).toContain("position: sticky");
-    expect(panel).toContain(
-      "inset-block-start: calc(var(--admin-appbar-height, 0px) + var(--spacing-5))",
-    );
+    // One panel for every screen, the editor's inspector included.
+    const panel = rule(".admin-split-panel, .record-inspector:not(#\\#)", wide);
+    expect(panel).toContain("position: fixed");
+    expect(panel).toContain("inset-block: 0");
+    expect(panel).toContain("inline-size: var(--admin-panel-size)");
+    expect(panel).toContain("background: var(--color-workspace-sidebar");
     expect(panel).toContain("overflow-y: auto");
     expect(panel).toContain("overscroll-behavior: contain");
-    // The room below the panel's own top (measured), else main's height.
-    expect(panel).toMatch(
-      /max-block-size: var\(\s*--admin-split-panel-room,\s*calc\( ?var\(--admin-main-block-size/,
-    );
-    const header = rule(
-      '.admin-split-grid[data-panel-open="true"] .admin-split-panel-header',
-      wide,
-    );
+    const header = rule(".admin-split-panel-header", wide);
     expect(header).toContain("position: sticky");
     expect(header).toContain("inset-block-start: 0");
+    // Main makes exactly the panel's room.
+    expect(flat).toContain("margin-inline-end: var(--admin-panel-size)");
     // Narrower, the open panel is the page and the list steps aside.
     expect(
-      rule(
-        '.admin-split-grid[data-panel-open="true"] > .admin-split-list',
-        "@container admin-split (max-width: 959px)",
-      ),
-    ).toContain("display: none");
-    // Main's height, for the panel's own height, follows the sidebar.
-    expect(flat).toMatch(
-      /\.editorial-workspace-shell\[data-sidebar-collapsed="false"\] \{ --admin-main-block-size: calc\(100dvh - var\(--spacing-3\)\);/,
+      flat.slice(flat.indexOf(`@media (max-width: ${PANEL_MIN_WIDTH - 1}px)`)),
+    ).toMatch(
+      /^@media [^{]+\{ \.workspace-page:has\(\.admin-split-grid\[data-panel-open="true"\]\) \.workspace-page-header, \.admin-split-grid\[data-panel-open="true"\] > \.admin-split-list, \.admin-split-beside-only \{ display: none; \}/,
     );
   });
 
-  it("refits against the document below desktop and main after resizing, and disposes scroll listeners", () => {
-    vi.stubGlobal("innerWidth", 1023);
-    vi.stubGlobal("innerHeight", 800);
-    let panelTop = 300;
-    const scheduled: FrameRequestCallback[] = [];
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      scheduled.push(callback);
-      return 1;
+  describe("moving through the list", () => {
+    const names = ["One", "Two", "Three"];
+    function Harness({ start }: { start: number }) {
+      const [open, setOpen] = useState<number | null>(start);
+      return (
+        <SplitView
+          list={
+            <>
+              <input aria-label="Filter" />
+              {names.map((name, index) => (
+                <button
+                  key={name}
+                  type="button"
+                  data-row-link=""
+                  aria-current={open === index ? "true" : undefined}
+                  onClick={() => setOpen(index)}
+                >
+                  {name}
+                </button>
+              ))}
+            </>
+          }
+          panel={
+            open !== null && (
+              <SplitPanel
+                tabIndex={-1}
+                header={<h2>{names[open]}</h2>}
+                onClose={() => setOpen(null)}
+              >
+                <p id="body" tabIndex={0}>
+                  Body
+                </p>
+              </SplitPanel>
+            )
+          }
+        />
+      );
+    }
+    function mount(start: number) {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const root = createRoot(host);
+      act(() => root.render(<Harness start={start} />));
+      return {
+        host,
+        title: () => host.querySelector("h2")?.textContent,
+        place: () =>
+          host.querySelector(".admin-split-panel-place")?.textContent,
+        button: (label: string) =>
+          host.querySelector<HTMLButtonElement>(
+            `.admin-split-panel-bar button[aria-label="${label}"]`,
+          )!,
+        press: (selector: string, key: string) =>
+          act(() => {
+            host.querySelector(selector)!.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key,
+                bubbles: true,
+                cancelable: true,
+              }),
+            );
+          }),
+        end: () => {
+          act(() => root.unmount());
+          host.remove();
+        },
+      };
+    }
+
+    it("says where the open row sits and steps to the one before or after", () => {
+      const view = mount(0);
+      expect(view.place()).toBe("1 of 3");
+      const disabled = (label: string) => {
+        const button = view.button(label);
+        return (
+          button.disabled || button.getAttribute("aria-disabled") === "true"
+        );
+      };
+      expect(disabled("Previous")).toBe(true);
+      act(() => view.button("Next").click());
+      expect(view.title()).toBe("Two");
+      expect(view.place()).toBe("2 of 3");
+      act(() => view.button("Next").click());
+      expect(disabled("Next")).toBe(true);
+      act(() => view.button("Close").click());
+      expect(view.title()).toBeUndefined();
+      view.end();
     });
-    vi.stubGlobal("cancelAnimationFrame", vi.fn());
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
-    vi.stubGlobal("getComputedStyle", () => ({
-      insetBlockStart: window.innerWidth <= 1023 ? "76px" : "20px",
-      rowGap: "20px",
-    }));
-    const rect = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(function (this: HTMLElement) {
-        return {
-          width: 1000,
-          top: this.tagName === "SECTION" ? panelTop : -200,
-          bottom: this.id === "astryx-app-shell-main" ? 700 : 1800,
-        } as DOMRect;
-      });
-    const main = document.createElement("main");
-    main.id = "astryx-app-shell-main";
-    document.body.append(main);
-    const root = createRoot(main);
-    act(() =>
-      root.render(
-        <SplitView list={<p>List</p>} panel={<SplitPanel>Body</SplitPanel>} />,
-      ),
-    );
-    const panel = main.querySelector<HTMLElement>(".admin-split-panel")!;
-    expect(panel.style.getPropertyValue("--admin-split-panel-room")).toBe(
-      "480px",
-    );
-    panelTop = 76;
-    window.dispatchEvent(new Event("scroll"));
-    scheduled.shift()!(0);
-    expect(panel.style.getPropertyValue("--admin-split-panel-room")).toBe(
-      "704px",
-    );
-    vi.stubGlobal("innerWidth", 1440);
-    panelTop = 20;
-    window.dispatchEvent(new Event("resize"));
-    scheduled.shift()!(0);
-    expect(panel.style.getPropertyValue("--admin-split-panel-room")).toBe(
-      "660px",
-    );
-    panelTop = 100;
-    main.dispatchEvent(new Event("scroll"));
-    scheduled.shift()!(0);
-    expect(panel.style.getPropertyValue("--admin-split-panel-room")).toBe(
-      "580px",
-    );
-    act(() => root.unmount());
-    window.dispatchEvent(new Event("scroll"));
-    main.dispatchEvent(new Event("scroll"));
-    expect(scheduled).toHaveLength(0);
-    main.remove();
-    rect.mockRestore();
+
+    it("counts an item listed twice once", () => {
+      function Twice() {
+        const [open, setOpen] = useState("a");
+        return (
+          <SplitView
+            list={["a", "b", "b", "a", "c"].map((id, index) => (
+              <a
+                key={index}
+                href={`#${id}`}
+                data-row-link=""
+                aria-current={open === id ? "true" : undefined}
+                onClick={() => setOpen(id)}
+              >
+                {id}
+              </a>
+            ))}
+            panel={
+              <SplitPanel header={<h2>{open}</h2>} onClose={() => {}}>
+                Body
+              </SplitPanel>
+            }
+          />
+        );
+      }
+      const host = document.body.appendChild(document.createElement("div"));
+      const root = createRoot(host);
+      act(() => root.render(<Twice />));
+      const seen = [];
+      for (let i = 0; i < 3; i++) {
+        seen.push(
+          `${host.querySelector("h2")!.textContent} ${host.querySelector(".admin-split-panel-place")!.textContent}`,
+        );
+        act(() =>
+          host
+            .querySelector<HTMLElement>(
+              '.admin-split-panel-bar button[aria-label="Next"]',
+            )!
+            .click(),
+        );
+      }
+      expect(seen).toEqual(["a 1 of 3", "b 2 of 3", "c 3 of 3"]);
+      act(() => root.unmount());
+      host.remove();
+    });
+
+    it("counts again when the list folds rows on its own", async () => {
+      let fold = () => {};
+      function Group() {
+        const [folded, setFolded] = useState(false);
+        fold = () => setFolded(true);
+        return folded ? null : (
+          <a href="#first" data-row-link="">
+            First
+          </a>
+        );
+      }
+      const host = document.body.appendChild(document.createElement("div"));
+      const root = createRoot(host);
+      act(() =>
+        root.render(
+          <SplitView
+            list={
+              <>
+                <Group />
+                <a href="#open" data-row-link="" aria-current="true">
+                  Open
+                </a>
+                <a href="#last" data-row-link="">
+                  Last
+                </a>
+              </>
+            }
+            panel={
+              <SplitPanel header={<h2>Open</h2>} onClose={() => {}}>
+                Body
+              </SplitPanel>
+            }
+          />,
+        ),
+      );
+      const place = () =>
+        host.querySelector(".admin-split-panel-place")!.textContent;
+      expect(place()).toBe("2 of 3");
+      await act(async () => fold());
+      expect(place()).toBe("1 of 2");
+      act(() => root.unmount());
+      host.remove();
+    });
+
+    it("steps with the arrows, except where they already mean something", () => {
+      const view = mount(1);
+      view.press(".admin-split-panel", "ArrowDown");
+      expect(view.title()).toBe("Three");
+      view.press(".admin-split-panel", "ArrowDown");
+      expect(view.title()).toBe("Three");
+      view.press("[data-row-link]", "ArrowUp");
+      expect(view.title()).toBe("Two");
+      // A field keeps its arrows, and reading the body keeps scrolling.
+      view.press("input", "ArrowUp");
+      view.press("#body", "ArrowUp");
+      expect(view.title()).toBe("Two");
+      view.end();
+    });
   });
 });

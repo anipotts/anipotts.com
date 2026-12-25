@@ -4,6 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DataResult } from "../../data/personal-context";
 import type { DataReader } from "../../lib/data-read-session";
+import { setHidePrivate } from "../../lib/hide-private";
+import { parseRecord } from "./data-model";
+import { RecordPanel } from "./RecordPanel";
 import { RecordsExplorer } from "./RecordsView";
 
 let host: HTMLElement;
@@ -144,7 +147,7 @@ it("retries the failed continuation and keeps matching rows already read", async
   expect(host.textContent).toContain("Fixture person 1");
 });
 
-it("groups dated and undated records without rendering a private match", async () => {
+it("groups dated and undated records, and covers private ones on request", async () => {
   const reader: DataReader = async (request) =>
     request.method === "search"
       ? ready(
@@ -171,8 +174,14 @@ it("groups dated and undated records without rendering a private match", async (
   ).not.toBeNull();
   expect(host.textContent).toContain("No occurrence date");
   expect(host.textContent).toContain("Search match");
-  expect(host.textContent).toContain("Private content");
+  expect(host.textContent).toContain("Private match text");
+  await act(async () => setHidePrivate(true));
+  expect(host.textContent).toContain("Private person, hidden");
   expect(host.textContent).not.toContain("Private match text");
+  expect(host.textContent).not.toContain("Fixture person 2");
+  expect(host.textContent).toContain("Search match");
+  await act(async () => setHidePrivate(false));
+  expect(host.textContent).toContain("Private match text");
 });
 
 it("discards an old continuation when the source changes", async () => {
@@ -212,4 +221,29 @@ it("uses the server's exact source and offset with a compatible reader", async (
     { source: "contacts", offset: 1 },
   ]);
   expect(host.textContent).toContain("Fixture person 2");
+});
+
+it("covers an open private record while Hide private is on", async () => {
+  const item = parseRecord({
+    ...record(2),
+    tier: "intimate",
+    body: "Private body text",
+  });
+  await act(async () =>
+    root.render(
+      <RecordPanel
+        record={item}
+        busy={false}
+        failure={null}
+        onMore={vi.fn()}
+      />,
+    ),
+  );
+  expect(host.textContent).toContain("Private body text");
+  await act(async () => setHidePrivate(true));
+  expect(host.textContent).toContain("Private person, hidden");
+  expect(host.innerHTML).not.toContain("Private body text");
+  expect(host.innerHTML).not.toContain("Fixture person 2");
+  await act(async () => setHidePrivate(false));
+  expect(host.textContent).toContain("Private body text");
 });
