@@ -30,10 +30,7 @@ const previewAssetRelease = classifyRelease(
 assert.deepEqual(previewAssetRelease.deploy_targets, {
   www: false,
   admin: true,
-  ingest: false,
   newsletter: false,
-  state: false,
-  weekly_email: false,
 });
 assert.equal(previewAssetRelease.local_dev_changed, true);
 assert.equal(previewAssetRelease.migration_preflight_required, false);
@@ -641,10 +638,7 @@ assert.equal(astryxPatch.ci_policy_changed, true);
 assert.deepEqual(astryxPatch.deploy_targets, {
   www: false,
   admin: true,
-  ingest: false,
   newsletter: false,
-  state: false,
-  weekly_email: false,
 });
 // Shared Astro build integrations change both app bundles.
 for (const path of [
@@ -661,10 +655,7 @@ for (const path of [
     {
       www: true,
       admin: true,
-      ingest: false,
       newsletter: false,
-      state: false,
-      weekly_email: false,
     },
     path,
   );
@@ -997,7 +988,7 @@ function expectRelease(lines, expected) {
   return release;
 }
 
-const workers = ["ingest", "newsletter", "state", "weekly_email"];
+const workers = ["newsletter"];
 const bothApps = ["www", "admin"];
 const coverage = {
   // The shared runtime contract deploys every app and worker that depends on it.

@@ -6,8 +6,16 @@
 #   TYPEFULLY_API_KEY       - Typefully API key
 #   TYPEFULLY_SOCIAL_SET_ID - Typefully social set ID
 #
-# Path-filtered deploys: each retained production job only runs when files
-# relevant to that target actually changed. Root dependency changes do not
+# One approval ships a whole release. The Production job applies migrations and
+# deploys every selected target in order. If a live check fails, it restores
+# each Worker it changed. GitHub asks for approval once per job that names the
+# environment, so keep every production secret inside that one job.
+#
+# A release covers every change since the last push release that finished. A
+# newer merge may replace a queued release without losing its changes.
+#
+# Path-filtered deploys: each target only ships when files
+# relevant to it actually changed. Root dependency changes do not
 # fan out to every target; use workflow_dispatch for an explicit deploy when a
 # root-only change needs promotion. Documentation and agent setup commits skip
 # the workflow through the explicit paths below. Canonical public Markdown remains
@@ -45,26 +53,8 @@ on:
         default: "false"
         type: choice
         options: ["false", "true"]
-      ingest:
-        description: "deploy ingest worker"
-        required: true
-        default: "false"
-        type: choice
-        options: ["false", "true"]
       newsletter:
         description: "deploy newsletter worker"
-        required: true
-        default: "false"
-        type: choice
-        options: ["false", "true"]
-      state:
-        description: "deploy state worker"
-        required: true
-        default: "false"
-        type: choice
-        options: ["false", "true"]
-      weekly_email:
-        description: "deploy weekly email worker"
         required: true
         default: "false"
         type: choice
@@ -82,25 +72,24 @@ jobs:
     name: Validate exact release
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      www: ${{ steps.release.outputs.www || 'false' }}
-      admin: ${{ steps.release.outputs.admin || 'false' }}
-      ingest: ${{ steps.release.outputs.ingest || 'false' }}
-      newsletter: ${{ steps.release.outputs.newsletter || 'false' }}
-      state: ${{ steps.release.outputs.state || 'false' }}
-      weekly_email: ${{ steps.release.outputs.weekly_email || 'false' }}
+      ship: ${{ steps.targets.outputs.ship || 'false' }}
+      www: ${{ steps.targets.outputs.www || 'false' }}
+      admin: ${{ steps.targets.outputs.admin || 'false' }}
+      newsletter: ${{ steps.targets.outputs.newsletter || 'false' }}
+      held: ${{ steps.targets.outputs.held }}
+      baseline_sha: ${{ steps.baseline.outputs.baseline_sha }}
       d1_changed: ${{ steps.release.outputs.d1_changed || 'false' }}
       migration_risk: ${{ steps.release.outputs.migration_risk || 'none' }}
-      remote_migration_allowed: ${{ steps.release.outputs.remote_migration_allowed || 'false' }}
       release_id: ${{ steps.release.outputs.release_id }}
       database_schema_version: ${{ steps.release.outputs.database_schema_version }}
-      migration_schema_before: ${{ steps.release.outputs.migration_schema_before }}
       migration_schema_after: ${{ steps.release.outputs.migration_schema_after }}
       production_enabled: ${{ steps.gates.outputs.production_enabled }}
-      admin_enabled: ${{ steps.gates.outputs.admin_enabled }}
       editorial_admin: ${{ steps.gates.outputs.editorial_admin }}
       app_rollback_enabled: ${{ steps.gates.outputs.app_rollback_enabled }}
-      deployment_required: ${{ steps.release.outputs.deployment_required }}
       deployment_disposition: ${{ steps.release.outputs.deployment_disposition }}
       deployed_www_sha: ${{ steps.release.outputs.deployed_www_sha }}
       www_disposition: ${{ steps.release.outputs.www_disposition }}
@@ -139,18 +128,25 @@ jobs:
             test "$APPROVED_SOURCE_SHA" = "${{ github.sha }}"
           fi
 
+      - name: Find the last shipped release
+        if: github.event_name == 'push'
+        id: baseline
+        run: node scripts/ci/release-baseline.mjs "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Classify release
         id: release
+        env:
+          BASELINE_SHA: ${{ steps.baseline.outputs.baseline_sha }}
         run: |
           set -euo pipefail
           files="$RUNNER_TEMP/deploy-changed-files.txt"
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             : > "$files"
-          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
-            git diff-tree --no-commit-id --name-status -r "${{ github.sha }}" > "$files"
           else
-            git diff --name-status "${{ github.event.before }}" "${{ github.sha }}" > "$files"
+            git diff --name-status "$BASELINE_SHA" "${{ github.sha }}" > "$files"
           fi
 
           health="$RUNNER_TEMP/www-health.json"
@@ -175,63 +171,96 @@ jobs:
           echo "::error::automatic migration promotion is held by release policy or migration eligibility"
           exit 1
 
-      - name: Record held promotion
-        if: steps.gates.outputs.production_enabled != 'true'
-        run: echo "production promotion is disabled by release policy"
-
-      - name: Select app artifacts
-        id: apps
+      - name: Select targets
+        id: targets
         env:
           PRODUCTION: ${{ steps.gates.outputs.production_enabled }}
           ADMIN_ENABLED: ${{ steps.gates.outputs.admin_enabled }}
+          D1_CHANGED: ${{ steps.release.outputs.d1_changed }}
           AUTO_WWW: ${{ steps.release.outputs.www }}
           AUTO_ADMIN: ${{ steps.release.outputs.admin }}
+          AUTO_NEWSLETTER: ${{ steps.release.outputs.newsletter }}
           MANUAL_WWW: ${{ inputs.www }}
           MANUAL_ADMIN: ${{ inputs.admin }}
+          MANUAL_NEWSLETTER: ${{ inputs.newsletter }}
         run: |
-          if [ "$PRODUCTION" = true ]; then
-            if { [ "$GITHUB_EVENT_NAME" = push ] && [ "$AUTO_WWW" = true ]; } ||
-               { [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$MANUAL_WWW" = true ]; }; then
-              echo "www=true" >> "$GITHUB_OUTPUT"
-            fi
-            if [ "$ADMIN_ENABLED" = true ] && {
-               { [ "$GITHUB_EVENT_NAME" = push ] && [ "$AUTO_ADMIN" = true ]; } ||
-               { [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$MANUAL_ADMIN" = true ]; }; }; then
-              echo "admin=true" >> "$GITHUB_OUTPUT"
-            fi
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            www="$MANUAL_WWW" admin="$MANUAL_ADMIN" newsletter="$MANUAL_NEWSLETTER"
+          else
+            www="$AUTO_WWW" admin="$AUTO_ADMIN" newsletter="$AUTO_NEWSLETTER"
           fi
+          held=""
+          if [ "$admin" = true ] && [ "$ADMIN_ENABLED" != true ]; then
+            admin=false held=admin
+          fi
+          ship=false
+          for selected in "$www" "$admin" "$newsletter" "$D1_CHANGED"; do
+            if [ "$selected" = true ]; then ship=true; fi
+          done
+          if [ "$ship" = true ] && [ "$PRODUCTION" != true ]; then
+            ship=false www=false admin=false newsletter=false held=production
+          fi
+          for output in ship www admin newsletter held; do
+            echo "$output=${!output}" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Describe the release for approval
+        env:
+          BASELINE_SHA: ${{ steps.baseline.outputs.baseline_sha }}
+          SHIP: ${{ steps.targets.outputs.ship }}
+          WWW: ${{ steps.targets.outputs.www }}
+          ADMIN: ${{ steps.targets.outputs.admin }}
+          NEWSLETTER: ${{ steps.targets.outputs.newsletter }}
+          D1_CHANGED: ${{ steps.release.outputs.d1_changed }}
+        run: |
+          {
+            echo "## what this release ships"
+            echo
+            echo "- needs approval: $SHIP"
+            echo "- public site: $WWW"
+            echo "- admin: $ADMIN"
+            echo "- newsletter: $NEWSLETTER"
+            echo "- database migration: $D1_CHANGED"
+            if [ -n "$BASELINE_SHA" ]; then
+              echo
+              echo '```text'
+              git log --first-parent --format='%h %s' "$BASELINE_SHA..$GITHUB_SHA"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: pnpm/action-setup@v6
-        if: steps.apps.outputs.www == 'true' || steps.apps.outputs.admin == 'true'
+        if: steps.targets.outputs.www == 'true' || steps.targets.outputs.admin == 'true'
         with:
           version: "10.5.2"
 
       - name: Install app build dependencies
-        if: steps.apps.outputs.www == 'true' || steps.apps.outputs.admin == 'true'
+        if: steps.targets.outputs.www == 'true' || steps.targets.outputs.admin == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Build www (Astro)
-        if: steps.apps.outputs.www == 'true'
+        if: steps.targets.outputs.www == 'true'
         run: pnpm turbo build --filter=@anipotts/www
         env:
           PUBLIC_RELEASE_SCHEMA_VERSION: ${{ steps.release.outputs.database_schema_version }}
 
       - name: Build admin
-        if: steps.apps.outputs.admin == 'true'
+        if: steps.targets.outputs.admin == 'true'
         run: pnpm turbo build --filter=@anipotts/admin
         env:
           PUBLIC_RELEASE_SCHEMA_VERSION: ${{ steps.release.outputs.database_schema_version }}
 
       - name: Verify the admin bundle excludes the local owner
-        if: steps.apps.outputs.admin == 'true'
+        if: steps.targets.outputs.admin == 'true'
         run: node scripts/ci/admin-local-owner-leak.mjs --expect absent apps/admin/dist
 
       - name: Verify app builds preserved the release source
-        if: steps.apps.outputs.www == 'true' || steps.apps.outputs.admin == 'true'
+        if: steps.targets.outputs.www == 'true' || steps.targets.outputs.admin == 'true'
         run: node scripts/ci/check-build-drift.mjs
 
       - name: Pack verified www build
-        if: steps.apps.outputs.www == 'true'
+        if: steps.targets.outputs.www == 'true'
         id: www_bundle
         env:
           SCHEMA: ${{ steps.release.outputs.database_schema_version }}
@@ -240,7 +269,7 @@ jobs:
           node scripts/ci/app-release-artifact.mjs pack www "$GITHUB_SHA" "$SCHEMA" "$RUNNER_TEMP/app-release" >> "$GITHUB_OUTPUT"
 
       - name: Pack verified admin build
-        if: steps.apps.outputs.admin == 'true'
+        if: steps.targets.outputs.admin == 'true'
         id: admin_bundle
         env:
           SCHEMA: ${{ steps.release.outputs.database_schema_version }}
@@ -250,7 +279,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         id: www_artifact
-        if: steps.apps.outputs.www == 'true'
+        if: steps.targets.outputs.www == 'true'
         with:
           name: www-release-${{ github.run_attempt }}
           path: |
@@ -262,7 +291,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         id: admin_artifact
-        if: steps.apps.outputs.admin == 'true'
+        if: steps.targets.outputs.admin == 'true'
         with:
           name: admin-release-${{ github.run_attempt }}
           path: |
@@ -272,214 +301,23 @@ jobs:
           compression-level: 0
           retention-days: 3
 
-  production-gate:
-    name: Approve production and apply eligible migrations
-    # Required reviewers approve this gate and each selected credential-bearing
-    # deploy job separately. Keep those jobs protected and plan for staged
-    # approvals when Production reviewer rules are enabled.
+  production:
+    name: Ship the approved release
+    # The only job that can read production secrets, so one approval covers the
+    # release. Everything that can fail without touching production runs first.
     needs: [release]
-    if: >
-      needs.release.outputs.production_enabled == 'true' &&
-      (needs.release.outputs.deployment_required == 'true' || needs.release.outputs.d1_changed == 'true' || github.event_name == 'workflow_dispatch')
+    if: needs.release.outputs.ship == 'true'
     runs-on: ubuntu-latest
     environment: Production
-    timeout-minutes: 30
-    steps:
-      - name: Refuse the local owner build flag
-        run: |
-          if [ -n "${ADMIN_LOCAL_OWNER+x}" ]; then
-            echo "::error::ADMIN_LOCAL_OWNER is a local development flag and must not reach a release job"
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-      - name: Setup pnpm for D1
-        if: needs.release.outputs.d1_changed == 'true'
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Install migration dependencies
-        if: needs.release.outputs.d1_changed == 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Reject production schema drift
-        if: needs.release.outputs.d1_changed == 'true'
-        run: |
-          result="$RUNNER_TEMP/production-schema.json"
-          pnpm exec wrangler d1 execute anipotts-db --remote --config apps/admin/wrangler.toml --json --command "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name" > "$result"
-          node scripts/ci/d1-schema-fingerprint.mjs "$result" "${{ needs.release.outputs.migration_schema_before }}"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Capture D1 Time Travel bookmark
-        if: needs.release.outputs.d1_changed == 'true'
-        run: pnpm exec wrangler d1 time-travel info anipotts-db --config apps/admin/wrangler.toml --json | tee "$RUNNER_TEMP/d1-bookmark.json"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Verify migration preconditions
-        if: needs.release.outputs.d1_changed == 'true'
-        run: node scripts/ci/d1-migration-conditions.mjs preconditions all-pending
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Apply eligible D1 migrations
-        if: needs.release.outputs.d1_changed == 'true'
-        run: pnpm exec wrangler d1 migrations apply anipotts-db --remote --config apps/admin/wrangler.toml
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Verify migration postconditions
-        if: needs.release.outputs.d1_changed == 'true'
-        run: node scripts/ci/d1-migration-conditions.mjs postconditions all-pending
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Verify migrated schema fingerprint
-        if: needs.release.outputs.d1_changed == 'true'
-        run: |
-          result="$RUNNER_TEMP/migrated-production-schema.json"
-          pnpm exec wrangler d1 execute anipotts-db --remote --config apps/admin/wrangler.toml --json --command "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name" > "$result"
-          node scripts/ci/d1-schema-fingerprint.mjs "$result" "${{ needs.release.outputs.migration_schema_after }}"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  deploy-www:
-    name: Deploy www
-    needs: [release, production-gate]
-    if: >
-      needs.release.outputs.production_enabled == 'true' &&
-      (
-        (github.event_name == 'workflow_dispatch' && inputs.www == 'true') ||
-        (github.event_name == 'push' && needs.release.outputs.www == 'true')
-      )
-    runs-on: ubuntu-latest
-    environment: Production
-    timeout-minutes: 15
-    steps:
-      - name: Refuse the local owner build flag
-        run: |
-          if [ -n "${ADMIN_LOCAL_OWNER+x}" ]; then
-            echo "::error::ADMIN_LOCAL_OWNER is a local development flag and must not reach a release job"
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Prepare canonical content inventory
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm content:generate
-
-      - name: Require a verified www artifact
-        env:
-          ARTIFACT_ID: ${{ needs.release.outputs.www_artifact_id }}
-        run: test -n "$ARTIFACT_ID"
-
-      - uses: actions/download-artifact@v8
-        with:
-          artifact-ids: ${{ needs.release.outputs.www_artifact_id }}
-          path: ${{ runner.temp }}/app-release
-
-      - name: Verify the exact www build
-        env:
-          SCHEMA: ${{ needs.release.outputs.database_schema_version }}
-          ARTIFACT_DIGEST: ${{ needs.release.outputs.www_artifact_digest }}
-        run: node scripts/ci/app-release-artifact.mjs verify www "$GITHUB_SHA" "$SCHEMA" "$RUNNER_TEMP/app-release" "$ARTIFACT_DIGEST"
-
-      # apps/www is Astro (@astrojs/cloudflare). `astro build` emits the Worker
-      # to dist/server and its assets to dist/client, and wrangler deploy finds
-      # both through .wrangler/deploy/config.json; no adapter step here.
-      - name: Capture active www version
-        id: previous
-        run: |
-          node scripts/ci/worker-version.mjs capture apps/www/wrangler.toml >> "$GITHUB_OUTPUT"
-          node scripts/ci/worker-version.mjs health https://anipotts.com www >> "$GITHUB_OUTPUT"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v4
-        with:
-          workingDirectory: apps/www
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Smoke exact www release
-        id: smoke
-        continue-on-error: true
-        run: node scripts/ci/release-smoke.mjs --target www --base-url https://anipotts.com --expected-sha "${{ github.sha }}" --expected-schema "${{ needs.release.outputs.database_schema_version }}"
-
-      - name: Restore previous www version after app-only smoke failure
-        if: steps.smoke.outcome == 'failure' && needs.release.outputs.app_rollback_enabled == 'true' && needs.release.outputs.d1_changed != 'true'
-        run: |
-          node scripts/ci/worker-version.mjs rollback apps/www/wrangler.toml "${{ steps.previous.outputs.previous_version }}"
-          if [ "$PREVIOUS_SHA" = "unknown" ]; then
-            node scripts/ci/release-smoke.mjs --target www --base-url https://anipotts.com --allow-unversioned
-          else
-            node scripts/ci/release-smoke.mjs --target www --base-url https://anipotts.com --expected-sha "$PREVIOUS_SHA" --expected-schema "$PREVIOUS_SCHEMA"
-          fi
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIOUS_SHA: ${{ steps.previous.outputs.previous_sha }}
-          PREVIOUS_SCHEMA: ${{ steps.previous.outputs.previous_schema }}
-
-      - name: Fail unsuccessful www release
-        if: steps.smoke.outcome == 'failure'
-        run: |
-          echo "::error::www smoke failed; rollback state is recorded above"
-          exit 1
-
-  deploy-admin:
-    name: Deploy admin
-    needs: [release, production-gate, deploy-www]
-    # A failed or cancelled release job (a held migration, schema drift, a
-    # failed postcondition) must stop admin like every other target.
-    if: >
-      always() &&
-      needs.release.result == 'success' &&
-      needs.production-gate.result == 'success' &&
-      (
-        needs.deploy-www.result == 'success' ||
-        (
-          needs.deploy-www.result == 'skipped' &&
-          ((github.event_name == 'push' && needs.release.outputs.www != 'true') ||
-           (github.event_name == 'workflow_dispatch' && inputs.www != 'true'))
-        )
-      ) &&
-      needs.release.outputs.production_enabled == 'true' &&
-      needs.release.outputs.admin_enabled == 'true' &&
-      (
-        (github.event_name == 'workflow_dispatch' && inputs.admin == 'true') ||
-        (github.event_name == 'push' && needs.release.outputs.admin == 'true')
-      )
-    runs-on: ubuntu-latest
-    environment: Production
-    timeout-minutes: 20
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      newsletter: ${{ steps.deploy_newsletter.outcome }}
+      www: ${{ steps.deploy_www.outcome }}
+      admin: ${{ steps.deploy_admin.outcome }}
+      rollback: ${{ steps.rollback.outcome }}
     steps:
       - name: Refuse the local owner build flag
         run: |
@@ -504,318 +342,60 @@ jobs:
           node-version: "24.19.0"
           cache: "pnpm"
 
+      # A rerun of this job alone can start long after its release job.
+      - name: Refuse a release older than production
+        run: node scripts/ci/release-baseline.mjs "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Prepare canonical content inventory
         run: |
           pnpm install --frozen-lockfile
           pnpm content:generate
 
-      - name: Require a verified admin artifact
+      - uses: actions/download-artifact@v8
+        if: needs.release.outputs.www == 'true'
+        with:
+          artifact-ids: ${{ needs.release.outputs.www_artifact_id }}
+          path: ${{ runner.temp }}/app-release
+
+      - name: Verify the exact www build
+        if: needs.release.outputs.www == 'true'
         env:
-          ARTIFACT_ID: ${{ needs.release.outputs.admin_artifact_id }}
-        run: test -n "$ARTIFACT_ID"
+          SCHEMA: ${{ needs.release.outputs.database_schema_version }}
+          ARTIFACT_ID: ${{ needs.release.outputs.www_artifact_id }}
+          ARTIFACT_DIGEST: ${{ needs.release.outputs.www_artifact_digest }}
+        run: |
+          test -n "$ARTIFACT_ID"
+          node scripts/ci/app-release-artifact.mjs verify www "$GITHUB_SHA" "$SCHEMA" "$RUNNER_TEMP/app-release" "$ARTIFACT_DIGEST"
 
       - uses: actions/download-artifact@v8
+        if: needs.release.outputs.admin == 'true'
         with:
           artifact-ids: ${{ needs.release.outputs.admin_artifact_id }}
           path: ${{ runner.temp }}/app-release
 
       - name: Verify the exact admin build
+        if: needs.release.outputs.admin == 'true'
         env:
           SCHEMA: ${{ needs.release.outputs.database_schema_version }}
+          ARTIFACT_ID: ${{ needs.release.outputs.admin_artifact_id }}
           ARTIFACT_DIGEST: ${{ needs.release.outputs.admin_artifact_digest }}
-        run: node scripts/ci/app-release-artifact.mjs verify admin "$GITHUB_SHA" "$SCHEMA" "$RUNNER_TEMP/app-release" "$ARTIFACT_DIGEST"
+        run: |
+          test -n "$ARTIFACT_ID"
+          node scripts/ci/app-release-artifact.mjs verify admin "$GITHUB_SHA" "$SCHEMA" "$RUNNER_TEMP/app-release" "$ARTIFACT_DIGEST"
 
       # The deployed Worker and assets must not carry the local owner path.
       - name: Verify the admin bundle excludes the local owner
+        if: needs.release.outputs.admin == 'true'
         run: node scripts/ci/admin-local-owner-leak.mjs --expect absent apps/admin/dist
 
-      - name: Verify read-only production smoke identity
-        if: needs.release.outputs.editorial_admin != 'true'
-        run: |
-          test -n "$ADMIN_CI_ACCESS_CLIENT_ID"
-          test -n "$ADMIN_CI_ACCESS_CLIENT_SECRET"
-          test -n "$ADMIN_CI_READ_TOKEN"
-        env:
-          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
-          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
-          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
-
-      - name: Capture active admin version
-        if: needs.release.outputs.editorial_admin != 'true'
-        id: previous
-        run: |
-          node scripts/ci/worker-version.mjs capture apps/admin/wrangler.toml >> "$GITHUB_OUTPUT"
-          node scripts/ci/worker-version.mjs health https://admin.anipotts.com admin >> "$GITHUB_OUTPUT"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
-          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
-          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
-
-      - name: Capture active editorial version
-        if: needs.release.outputs.editorial_admin == 'true'
-        id: previous_editorial
-        run: node scripts/ci/editorial-release-smoke.mjs capture >> "$GITHUB_OUTPUT"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v4
-        with:
-          workingDirectory: apps/admin
-          # The version message names the release and the schema version its
-          # build reports, so the editorial path, which cannot read admin's
-          # /api/health behind Access, still checks both (A-33).
-          command: deploy --message "release:${{ github.sha }} schema:${{ needs.release.outputs.database_schema_version }}"
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Smoke admin access boundary
-        if: needs.release.outputs.editorial_admin != 'true'
-        id: boundary_smoke
-        continue-on-error: true
-        run: node scripts/ci/release-smoke.mjs --target admin --mode unauthenticated --base-url https://admin.anipotts.com --expected-sha "${{ github.sha }}" --expected-schema "${{ needs.release.outputs.database_schema_version }}"
-        env:
-          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
-          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
-          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
-
-      - name: Smoke admin read-only identity
-        if: needs.release.outputs.editorial_admin != 'true'
-        id: identity_smoke
-        continue-on-error: true
-        run: node scripts/ci/release-smoke.mjs --target admin --mode authenticated --base-url https://admin.anipotts.com --expected-sha "${{ github.sha }}" --expected-schema "${{ needs.release.outputs.database_schema_version }}"
-        env:
-          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
-          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
-          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
-
-      - name: Restore previous admin version after app-only smoke failure
-        if: (steps.boundary_smoke.outcome == 'failure' || steps.identity_smoke.outcome == 'failure') && needs.release.outputs.app_rollback_enabled == 'true' && needs.release.outputs.d1_changed != 'true'
-        run: |
-          node scripts/ci/worker-version.mjs rollback apps/admin/wrangler.toml "${{ steps.previous.outputs.previous_version }}"
-          if [ "$PREVIOUS_SHA" = "unknown" ]; then
-            node scripts/ci/release-smoke.mjs --target admin --mode unauthenticated --base-url https://admin.anipotts.com --allow-unversioned
-          else
-            node scripts/ci/release-smoke.mjs --target admin --mode unauthenticated --base-url https://admin.anipotts.com --expected-sha "$PREVIOUS_SHA" --expected-schema "$PREVIOUS_SCHEMA"
-          fi
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
-          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
-          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
-          PREVIOUS_SHA: ${{ steps.previous.outputs.previous_sha }}
-          PREVIOUS_SCHEMA: ${{ steps.previous.outputs.previous_schema }}
-
-      - name: Fail unsuccessful admin release
-        if: steps.boundary_smoke.outcome == 'failure' || steps.identity_smoke.outcome == 'failure'
-        run: |
-          echo "::error::admin smoke failed; rollback state is recorded above"
-          exit 1
-
-      - name: Verify editorial release and owner boundary
-        if: needs.release.outputs.editorial_admin == 'true'
-        id: editorial_smoke
-        continue-on-error: true
-        run: node scripts/ci/editorial-release-smoke.mjs verify "${{ github.sha }}" "${{ needs.release.outputs.database_schema_version }}"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Restore previous editorial version after smoke failure
-        if: steps.editorial_smoke.outcome == 'failure' && needs.release.outputs.app_rollback_enabled == 'true' && needs.release.outputs.d1_changed != 'true'
-        run: |
-          node scripts/ci/worker-version.mjs rollback apps/admin/wrangler.toml "${{ steps.previous_editorial.outputs.previous_version }}"
-          node scripts/ci/editorial-release-smoke.mjs boundary
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Fail unsuccessful editorial release
-        if: steps.editorial_smoke.outcome == 'failure'
-        run: exit 1
-
-  deploy-ingest:
-    name: Deploy ingest worker
-    needs: [release, production-gate]
-    if: >
-      needs.release.outputs.production_enabled == 'true' &&
-      (
-        (github.event_name == 'workflow_dispatch' && inputs.ingest == 'true') ||
-        (github.event_name == 'push' && needs.release.outputs.ingest == 'true')
-      )
-    runs-on: ubuntu-latest
-    environment: Production
-    timeout-minutes: 10
-    steps:
-      - name: Refuse the local owner build flag
-        run: |
-          if [ -n "${ADMIN_LOCAL_OWNER+x}" ]; then
-            echo "::error::ADMIN_LOCAL_OWNER is a local development flag and must not reach a release job"
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck ingest worker
-        run: pnpm --filter @anipotts/ingest typecheck
-
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v4
-        with:
-          workingDirectory: workers/ingest
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  deploy-weekly-email:
-    name: Deploy weekly email worker
-    needs: [release, production-gate]
-    if: >
-      needs.release.outputs.production_enabled == 'true' &&
-      (
-        (github.event_name == 'workflow_dispatch' && inputs.weekly_email == 'true') ||
-        (github.event_name == 'push' && needs.release.outputs.weekly_email == 'true')
-      )
-    runs-on: ubuntu-latest
-    environment: Production
-    timeout-minutes: 10
-    steps:
-      - name: Refuse the local owner build flag
-        run: |
-          if [ -n "${ADMIN_LOCAL_OWNER+x}" ]; then
-            echo "::error::ADMIN_LOCAL_OWNER is a local development flag and must not reach a release job"
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck weekly email worker
-        run: pnpm --filter anipotts-weekly-email typecheck
-
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v4
-        with:
-          workingDirectory: workers/weekly-email
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  deploy-state:
-    name: Deploy state worker
-    needs: [release, production-gate]
-    if: >
-      needs.release.outputs.production_enabled == 'true' &&
-      (
-        (github.event_name == 'workflow_dispatch' && inputs.state == 'true') ||
-        (github.event_name == 'push' && needs.release.outputs.state == 'true')
-      )
-    runs-on: ubuntu-latest
-    environment: Production
-    timeout-minutes: 10
-    steps:
-      - name: Refuse the local owner build flag
-        run: |
-          if [ -n "${ADMIN_LOCAL_OWNER+x}" ]; then
-            echo "::error::ADMIN_LOCAL_OWNER is a local development flag and must not reach a release job"
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck state worker
-        run: pnpm turbo typecheck --filter=@anipotts/state
-
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v4
-        with:
-          workingDirectory: workers/state
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  deploy-newsletter:
-    name: Deploy newsletter worker
-    needs: [release, production-gate]
-    if: >
-      needs.release.outputs.production_enabled == 'true' &&
-      (
-        (github.event_name == 'workflow_dispatch' && inputs.newsletter == 'true') ||
-        (github.event_name == 'push' && needs.release.outputs.newsletter == 'true')
-      )
-    runs-on: ubuntu-latest
-    environment: Production
-    timeout-minutes: 10
-    steps:
-      - name: Refuse the local owner build flag
-        run: |
-          if [ -n "${ADMIN_LOCAL_OWNER+x}" ]; then
-            echo "::error::ADMIN_LOCAL_OWNER is a local development flag and must not reach a release job"
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
       - name: Typecheck newsletter worker
+        if: needs.release.outputs.newsletter == 'true'
         run: pnpm --filter @anipotts/newsletter-worker typecheck
 
       - name: Prepare newsletter secrets
+        if: needs.release.outputs.newsletter == 'true'
         run: |
           node <<'NODE'
           const fs = require("fs");
@@ -838,25 +418,174 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           NEWSLETTER_MAILING_ADDRESS: ${{ secrets.NEWSLETTER_MAILING_ADDRESS }}
 
-      - name: Deploy to Cloudflare Workers
+      - name: Verify read-only production smoke identity
+        if: needs.release.outputs.admin == 'true' && needs.release.outputs.editorial_admin != 'true'
+        run: |
+          test -n "$ADMIN_CI_ACCESS_CLIENT_ID"
+          test -n "$ADMIN_CI_ACCESS_CLIENT_SECRET"
+          test -n "$ADMIN_CI_READ_TOKEN"
+        env:
+          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
+          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
+          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
+
+      - name: Capture the live versions
+        id: capture
+        run: node scripts/ci/production-rollback.mjs capture "$RUNNER_TEMP/live-versions.json"
+        env:
+          EDITORIAL_ADMIN: ${{ needs.release.outputs.editorial_admin }}
+          NEWSLETTER: ${{ needs.release.outputs.newsletter }}
+          WWW: ${{ needs.release.outputs.www }}
+          ADMIN: ${{ needs.release.outputs.admin }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
+          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
+          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
+
+      # A rolled back release keeps its migrations, so they may already be applied.
+      - name: Read the migration ledger
+        if: needs.release.outputs.d1_changed == 'true'
+        id: migrations
+        run: |
+          result="$RUNNER_TEMP/migration-ledger.json"
+          pnpm exec wrangler d1 execute anipotts-db --remote --config apps/admin/wrangler.toml --json --command "SELECT name FROM d1_migrations ORDER BY name" > "$result"
+          node scripts/ci/d1-migration-state.mjs "$result" >> "$GITHUB_OUTPUT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Reject production schema drift
+        if: needs.release.outputs.d1_changed == 'true'
+        run: |
+          result="$RUNNER_TEMP/production-schema.json"
+          pnpm exec wrangler d1 execute anipotts-db --remote --config apps/admin/wrangler.toml --json --command "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name" > "$result"
+          node scripts/ci/d1-schema-fingerprint.mjs "$result" "${{ steps.migrations.outputs.schema }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Capture D1 Time Travel bookmark
+        if: steps.migrations.outputs.pending == 'true'
+        run: pnpm exec wrangler d1 time-travel info anipotts-db --config apps/admin/wrangler.toml --json | tee "$RUNNER_TEMP/d1-bookmark.json"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify migration preconditions
+        if: steps.migrations.outputs.pending == 'true'
+        run: node scripts/ci/d1-migration-conditions.mjs preconditions all-pending
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Apply eligible D1 migrations
+        if: steps.migrations.outputs.pending == 'true'
+        run: pnpm exec wrangler d1 migrations apply anipotts-db --remote --config apps/admin/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify migration postconditions
+        if: steps.migrations.outputs.pending == 'true'
+        run: node scripts/ci/d1-migration-conditions.mjs postconditions all-pending
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify migrated schema fingerprint
+        if: steps.migrations.outputs.pending == 'true'
+        run: |
+          result="$RUNNER_TEMP/migrated-production-schema.json"
+          pnpm exec wrangler d1 execute anipotts-db --remote --config apps/admin/wrangler.toml --json --command "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name" > "$result"
+          node scripts/ci/d1-schema-fingerprint.mjs "$result" "${{ needs.release.outputs.migration_schema_after }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy newsletter
+        if: needs.release.outputs.newsletter == 'true'
+        id: deploy_newsletter
         run: pnpm exec wrangler --cwd workers/newsletter deploy --keep-vars --secrets-file "$NEWSLETTER_SECRETS_FILE"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           NEWSLETTER_SECRETS_FILE: ${{ runner.temp }}/newsletter-secrets.json
 
+      # apps/www is Astro (@astrojs/cloudflare). `astro build` emits the Worker
+      # to dist/server and its assets to dist/client, and wrangler deploy finds
+      # both through .wrangler/deploy/config.json; no adapter step here.
+      - name: Deploy www
+        if: needs.release.outputs.www == 'true'
+        id: deploy_www
+        uses: cloudflare/wrangler-action@v4
+        with:
+          workingDirectory: apps/www
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Smoke exact www release
+        if: needs.release.outputs.www == 'true'
+        run: node scripts/ci/release-smoke.mjs --target www --base-url https://anipotts.com --expected-sha "${{ github.sha }}" --expected-schema "${{ needs.release.outputs.database_schema_version }}"
+
+      # Admin publishes through the public reader, so it ships after www passes.
+      - name: Deploy admin
+        if: needs.release.outputs.admin == 'true'
+        id: deploy_admin
+        uses: cloudflare/wrangler-action@v4
+        with:
+          workingDirectory: apps/admin
+          # The version message names the release and the schema version its
+          # build reports, so the editorial path, which cannot read admin's
+          # /api/health behind Access, still checks both (A-33).
+          command: deploy --message "release:${{ github.sha }} schema:${{ needs.release.outputs.database_schema_version }}"
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Smoke admin access boundary
+        if: needs.release.outputs.admin == 'true' && needs.release.outputs.editorial_admin != 'true'
+        run: node scripts/ci/release-smoke.mjs --target admin --mode unauthenticated --base-url https://admin.anipotts.com --expected-sha "${{ github.sha }}" --expected-schema "${{ needs.release.outputs.database_schema_version }}"
+        env:
+          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
+          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
+          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
+
+      - name: Smoke admin read-only identity
+        if: needs.release.outputs.admin == 'true' && needs.release.outputs.editorial_admin != 'true'
+        run: node scripts/ci/release-smoke.mjs --target admin --mode authenticated --base-url https://admin.anipotts.com --expected-sha "${{ github.sha }}" --expected-schema "${{ needs.release.outputs.database_schema_version }}"
+        env:
+          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
+          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
+          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
+
+      - name: Verify editorial release and owner boundary
+        if: needs.release.outputs.admin == 'true' && needs.release.outputs.editorial_admin == 'true'
+        run: node scripts/ci/editorial-release-smoke.mjs verify "${{ github.sha }}" "${{ needs.release.outputs.database_schema_version }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Eligible migrations only add, so the previous Workers run on the new
+      # schema. D1 itself is never restored here.
+      - name: Restore every Worker this release changed
+        if: (failure() || cancelled()) && steps.capture.outcome == 'success' && needs.release.outputs.app_rollback_enabled == 'true'
+        id: rollback
+        run: node scripts/ci/production-rollback.mjs restore "$RUNNER_TEMP/live-versions.json"
+        env:
+          EDITORIAL_ADMIN: ${{ needs.release.outputs.editorial_admin }}
+          NEWSLETTER: ${{ steps.deploy_newsletter.outcome }}
+          WWW: ${{ steps.deploy_www.outcome }}
+          ADMIN: ${{ steps.deploy_admin.outcome }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_CI_ACCESS_CLIENT_ID: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_ID }}
+          ADMIN_CI_ACCESS_CLIENT_SECRET: ${{ secrets.ADMIN_CI_ACCESS_CLIENT_SECRET }}
+          ADMIN_CI_READ_TOKEN: ${{ secrets.ADMIN_CI_READ_TOKEN }}
+
   release-summary:
     name: Release summary
     if: always()
-    needs:
-      - release
-      - production-gate
-      - deploy-www
-      - deploy-admin
-      - deploy-ingest
-      - deploy-weekly-email
-      - deploy-state
-      - deploy-newsletter
+    needs: [release, production]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -868,22 +597,30 @@ jobs:
             echo
             echo "- release: \`${{ needs.release.outputs.release_id }}\`"
             echo "- source: \`${{ github.sha }}\`"
+            echo "- changes since: \`${{ needs.release.outputs.baseline_sha }}\`"
             echo "- disposition: \`${{ needs.release.outputs.deployment_disposition }}\`"
             echo "- production enabled: \`${{ needs.release.outputs.production_enabled }}\`"
+            echo "- approved release: \`${{ needs.production.result }}\`"
+            echo "- automatic rollback: \`${{ needs.production.outputs.rollback || 'skipped' }}\`"
             echo "- previous www source: \`${{ needs.release.outputs.deployed_www_sha }}\`"
             echo "- www source state: \`${{ needs.release.outputs.www_disposition }}\`"
             echo "- D1 changed: \`${{ needs.release.outputs.d1_changed }}\`"
-            echo "- production gate: \`${{ needs.production-gate.result }}\`"
             echo "- migration risk: \`${{ needs.release.outputs.migration_risk }}\`"
             echo "- schema version: \`${{ needs.release.outputs.database_schema_version }}\`"
-            echo "- www: \`${{ needs.deploy-www.result }}\`"
+            echo "- www deploy: \`${{ needs.production.outputs.www || 'skipped' }}\`"
             echo "- www build digest: \`${{ needs.release.outputs.www_artifact_digest }}\`"
-            echo "- admin: \`${{ needs.deploy-admin.result }}\`"
+            echo "- admin deploy: \`${{ needs.production.outputs.admin || 'skipped' }}\`"
             echo "- admin build digest: \`${{ needs.release.outputs.admin_artifact_digest }}\`"
-            echo "- ingest: \`${{ needs.deploy-ingest.result }}\`"
-            echo "- weekly email: \`${{ needs.deploy-weekly-email.result }}\`"
-            echo "- state: \`${{ needs.deploy-state.result }}\`"
-            echo "- newsletter: \`${{ needs.deploy-newsletter.result }}\`"
+            echo "- newsletter deploy: \`${{ needs.production.outputs.newsletter || 'skipped' }}\`"
             echo
             echo "automatic D1 restore is disabled. migration failures stop the train."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # A finished run marks its changes as shipped, so a held one must not pass.
+      - name: Fail a release that policy held back
+        if: needs.release.outputs.held != ''
+        env:
+          HELD: ${{ needs.release.outputs.held }}
+        run: |
+          echo "::error::release policy held $HELD; its changes stay in the next release"
+          exit 1

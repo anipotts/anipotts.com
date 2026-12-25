@@ -13,12 +13,11 @@ const EXPECTED_APPS = ["admin", "www"];
 const EXPECTED_PACKAGES = [
   "brand",
   "content",
-  "control-plane-runner",
   "lib",
   "runtime-contract",
   "types",
 ];
-const EXPECTED_WORKERS = ["ingest", "newsletter", "state", "weekly-email"];
+const EXPECTED_WORKERS = ["newsletter"];
 const EXPECTED_WORKSPACE_GLOBS = ['"apps/*"', '"packages/*"', '"workers/*"'];
 const FORBIDDEN_PATHS = [
   ["apps/labs", "apps/labs must stay archived"],

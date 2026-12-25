@@ -9,10 +9,7 @@ import "./changed-files.test.mjs";
 const empty = {
   www: false,
   admin: false,
-  ingest: false,
   newsletter: false,
-  state: false,
-  weekly_email: false,
 };
 
 function expectTargets(name, files, expected) {
@@ -27,7 +24,7 @@ expectTargets(
   "docs-only changes under workers and docs do not deploy",
   [
     "docs/archive/personal-cloud-architecture-2026-05-13.md",
-    "workers/state/README.md",
+    "workers/newsletter/README.md",
     "apps/admin/README.md",
     ".github/ISSUE_TEMPLATE/bug.md",
     "LICENSE",
@@ -37,7 +34,7 @@ expectTargets(
 
 expectTargets(
   "worker docs plus workflow-only changes do not deploy",
-  ["workers/state/README.md", ".github/workflows/deploy.yml"],
+  ["workers/newsletter/README.md", ".github/workflows/deploy.yml"],
   {},
 );
 
@@ -84,17 +81,17 @@ expectTargets(
 
 expectTargets(
   "worker source deploys exact worker",
-  ["workers/state/src/index.ts"],
+  ["workers/newsletter/src/index.ts"],
   {
-    state: true,
+    newsletter: true,
   },
 );
 
 expectTargets(
   "worker readme with worker source deploys exact worker",
-  ["workers/state/README.md", "workers/state/src/index.ts"],
+  ["workers/newsletter/README.md", "workers/newsletter/src/index.ts"],
   {
-    state: true,
+    newsletter: true,
   },
 );
 
@@ -113,7 +110,7 @@ expectTargets(
 expectTargets(
   "shared type changes deploy direct runtime consumers",
   ["packages/types/src/cms.ts"],
-  { admin: true, state: true },
+  { admin: true },
 );
 
 expectTargets(
@@ -199,9 +196,3 @@ for (const directory of ["components", "layouts", "styles", "lib", "scripts"]) {
     { www: true, admin: true },
   );
 }
-assert.match(
-  deployWorkflow,
-  /deploy-admin:[\s\S]*?needs: \[release, production-gate, deploy-www\]/,
-);
-assert.match(deployWorkflow, /needs\.deploy-www\.result == 'skipped' &&/);
-assert.match(deployWorkflow, /needs\.release\.outputs\.www != 'true'/);

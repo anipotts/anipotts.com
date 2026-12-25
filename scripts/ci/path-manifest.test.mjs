@@ -1078,10 +1078,7 @@ const DEPENDENCY_KEYS = [
 const WORKSPACE_TARGETS = {
   "apps/www": "www",
   "apps/admin": "admin",
-  "workers/ingest": "ingest",
   "workers/newsletter": "newsletter",
-  "workers/state": "state",
-  "workers/weekly-email": "weekly_email",
 };
 const CODE_FILE = /\.(?:astro|[cm]?[jt]sx?)$/;
 const TEST_FILE = /(?:^|\/)(?:test|e2e)\/|\.test\.[cm]?[jt]sx?$/;

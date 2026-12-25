@@ -63,7 +63,7 @@
     "test:d1-bootstrap": "node scripts/ci/d1-ledger-bootstrap.test.mjs && node scripts/ci/d1-schema-docs.test.mjs",
     "test:migration-local": "node scripts/ci/migration-local-proof.mjs",
     "test:site-migrations": "node scripts/ci/site-migrations-local-proof.mjs",
-    "test:release-smoke": "node scripts/ci/release-smoke.test.mjs && node --test scripts/ci/editorial-release-smoke.test.mjs",
+    "test:release-smoke": "node scripts/ci/release-smoke.test.mjs && node --test scripts/ci/editorial-release-smoke.test.mjs scripts/ci/production-rollback.test.mjs scripts/ci/release-baseline.test.mjs scripts/ci/d1-migration-state.test.mjs",
     "editorial": "node scripts/editorial/editorial.mjs",
     "test:editorial-cli": "node --test scripts/editorial/client.test.mjs",
     "check:changed": "node scripts/ci/check-changed-scope.mjs",
