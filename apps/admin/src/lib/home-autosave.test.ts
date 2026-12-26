@@ -578,3 +578,40 @@ it("does not restore plaintext or notify after disposed in-flight save", async (
   await editor.flush();
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+it.each(["accepted", "lost"])(
+  "does not report a failure when a replaced save is %s",
+  async (outcome) => {
+    let answer!: () => void;
+    const send = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<SaveResult>((resolve, reject) => {
+            answer = () =>
+              outcome === "lost"
+                ? reject(new Error("lost response"))
+                : resolve({ ok: true, draft: draft("two", 2) });
+          }),
+      )
+      .mockResolvedValueOnce({ ok: true, draft: draft("two", 3) });
+    const editor = new HomeAutosave("one", 1, send, () => {});
+    editor.edit("two");
+    const saving = editor.flush();
+    // The author keeps their version over the website's while the save is out.
+    editor.resolve(draft("website", 2), true);
+    answer();
+    await saving;
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1]![0]).toMatchObject({
+      source: "two",
+      expectedRevision: 2,
+    });
+    expect(editor.state).toMatchObject({
+      source: "two",
+      revision: 3,
+      status: "saved",
+    });
+    expect(editor.state.saveFailed).toBeFalsy();
+  },
+);
