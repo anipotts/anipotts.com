@@ -13,9 +13,8 @@
 }
 
 /* Widths: 200px expanded, the 52px rail collapsed. AppShell has no sidenav
-   width prop and SideNav hardcodes its rail width, so the parent sets it;
-   only the parent animates, on the 125ms theme token, and the icons stay
-   still. The pane edge is space, never a rule, in either state. */
+   width prop and SideNav hardcodes its rail width, so the parent sets it.
+   Folding moves with the sheet (styles/motion.css), and the icons stay still. The pane edge is space, never a rule, in either state. */
 @media (min-width: 1024px) {
   .editorial-workspace-shell .astryx-app-shell-sidenav {
     flex: 0 0 auto;
@@ -23,7 +22,6 @@
     width: calc(var(--spacing-10) * 5);
     border-inline-end: 0;
     background: var(--color-workspace-sidebar, var(--color-background-body));
-    transition: width var(--duration-fast) cubic-bezier(0.2, 0, 0, 1);
   }
   .editorial-workspace-shell[data-sidebar-collapsed="true"]
     .astryx-app-shell-sidenav {
@@ -407,6 +405,14 @@
 .admin-unified-nav [data-sidebar-group] {
   font-size: var(--text-supporting-size);
   font-weight: var(--font-weight-semibold);
+}
+/* Pointing at a page is quieter than being on it. */
+.admin-unified-nav a:not([aria-current="page"]) {
+  --color-overlay-hover: color-mix(
+    in srgb,
+    var(--color-text-primary) 2.5%,
+    transparent
+  );
 }
 .admin-unified-nav [aria-current="page"] svg {
   color: var(--color-icon-accent);

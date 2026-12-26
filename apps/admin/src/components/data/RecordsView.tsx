@@ -814,9 +814,12 @@ export function RecordsExplorer({
   // Beside the list, another record replaces the open one in history, so
   // closing always lands back on the list.
   const select = (item: DataRecord) => {
-    if (item.id === id) return;
-    const replace = id !== null;
-    pushedFor.current = !replace || pushedFor.current === id ? item.id : null;
+    // A first record may still be waiting a frame to open (lib/motion.ts).
+    const opening = id === null && pushedFor.current !== null;
+    if (item.id === (opening ? pushedFor.current : id)) return;
+    const replace = opening || id !== null;
+    pushedFor.current =
+      !replace || opening || pushedFor.current === id ? item.id : null;
     navigate(dataRecordHref(item.id, filter), { replace });
   };
   const reset = () => {

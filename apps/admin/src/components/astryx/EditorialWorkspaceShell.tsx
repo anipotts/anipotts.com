@@ -51,6 +51,7 @@ import {
   sidebarRail,
 } from "../../lib/admin-sidebar";
 import { setHidePrivate, useHidePrivate } from "../../lib/hide-private";
+import { moveView } from "../../lib/motion";
 import { THEME_CYCLE, nextTheme } from "../../lib/admin-theme";
 import { navigateAdmin } from "../../lib/editorial-navigation";
 import { UnifiedNavigation, selectedSidebarItem } from "./UnifiedSidebar";
@@ -472,8 +473,10 @@ export function EditorialWorkspaceShell({
       setNavigationOpen(!collapsed);
       return;
     }
-    setUserCollapsed(collapsed);
-    setRail(collapsed);
+    moveView(() => {
+      setUserCollapsed(collapsed);
+      setRail(collapsed);
+    });
     try {
       localStorage.setItem("admin:sidebar-collapsed", String(collapsed));
     } catch {}
@@ -492,20 +495,6 @@ export function EditorialWorkspaceShell({
         : undefined,
     [searchEntries],
   );
-  useEffect(() => {
-    // A page drawn in place (overview to Data) starts at the top the way a
-    // loaded page does: the document on phones, main's own panel beside the
-    // sidebar. Back and forward keep the browser's own restoration.
-    const top = () => {
-      if (window.matchMedia(COMPACT_QUERY).matches) window.scrollTo(0, 0);
-      else {
-        const main = document.getElementById("astryx-app-shell-main");
-        if (main) main.scrollTop = 0;
-      }
-    };
-    window.addEventListener("admin:workspace-navigation", top);
-    return () => window.removeEventListener("admin:workspace-navigation", top);
-  }, []);
   const theme = useRef(changeTheme);
   theme.current = changeTheme;
   const hidePrivate = useHidePrivate();

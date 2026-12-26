@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { moveView, settleView } from "../../lib/motion";
 import { OPS_V1_BOUNDS } from "../../lib/ops-v1";
 
 /**
@@ -31,13 +32,16 @@ export function useOpsSelection(
   { path, param }: { path: string; param: OpsSelectionParam },
 ) {
   const [selected, setSelected] = useState(initial);
+  // What is open or about to be: a change can wait a frame for its motion.
+  const current = useRef(initial);
   const trigger = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLElement | null>(null);
   const pushed = useRef(false);
   useEffect(() => {
-    const read = () => {
+    const read = (event: PopStateEvent) => {
       const next = opsSelectionParam(window.location.search, param);
-      setSelected(next);
+      current.current = next;
+      moveView(() => setSelected(next), { event });
       if (!next) trigger.current?.focus({ preventScroll: true });
     };
     window.addEventListener("popstate", read);
@@ -64,14 +68,20 @@ export function useOpsSelection(
   }, [selected]);
   const open = (id: string, from: HTMLElement) => {
     trigger.current = from;
-    if (id === selected) return;
+    if (id === current.current) return;
+    const beside = current.current !== null;
+    current.current = id;
     const href = opsSelectionHref(path, param, id);
-    if (selected) window.history.replaceState({ ops: id }, "", href);
-    else {
-      window.history.pushState({ ops: id }, "", href);
-      pushed.current = true;
+    // Another row beside an open one swaps in place; the first one opens.
+    if (beside) {
+      window.history.replaceState({ ops: id }, "", href);
+      settleView();
+      setSelected(id);
+      return;
     }
-    setSelected(id);
+    window.history.pushState({ ops: id }, "", href);
+    pushed.current = true;
+    moveView(() => setSelected(id));
   };
   function close() {
     if (pushed.current && window.history.state?.ops) {
@@ -80,7 +90,8 @@ export function useOpsSelection(
       return;
     }
     window.history.replaceState(null, "", path);
-    setSelected(null);
+    current.current = null;
+    moveView(() => setSelected(null));
     trigger.current?.focus({ preventScroll: true });
   }
   return { selected, open, close, panel };
