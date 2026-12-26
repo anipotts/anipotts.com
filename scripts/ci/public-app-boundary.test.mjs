@@ -9,16 +9,7 @@ const WWW_ROOT = "apps/www";
 const WWW_SRC = join(WWW_ROOT, "src");
 const WWW_PAGES = join(WWW_SRC, "pages");
 
-const ALLOWED_API_ROUTES = [
-  "content-version",
-  "health",
-  "icon",
-  "newsletter/confirm",
-  "newsletter/subscribe",
-  "newsletter/unsubscribe",
-  "newsletter/webhooks/resend",
-  "subscribe",
-];
+const ALLOWED_API_ROUTES = ["content-version", "health", "icon"];
 
 const FORBIDDEN_PAGE_SEGMENTS = new Set([
   "admin",

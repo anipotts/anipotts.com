@@ -79,11 +79,8 @@ Secrets that no code reads any more may still be set in Cloudflare:
 `GITHUB_TOKEN` and `CF_API_TOKEN` on `anipotts-ingest`; the Resend, Mercury
 (the API token and both account ids) and mini secrets on
 `anipotts-weekly-email`; and `BUTTONDOWN_API_KEY` and `RESEND_API_KEY` on
-`anipotts-www-astro`, which no `apps/www` code reads (`RESEND_API_KEY` appears
-only in `env.d.ts`). `anipotts-www-astro` binds no `RESEND_WEBHOOK_SECRET`, so
-`/api/newsletter/webhooks/resend` answers 501. Removing and rotating the
-unread secrets (the Mercury token first), and deciding whether the Resend
-webhook route stays, are account changes for Ani.
+`anipotts-www-astro`, which no `apps/www` code reads. Removing and rotating the
+unread secrets (the Mercury token first) is an account change for Ani.
 
 ## outside this repo
 

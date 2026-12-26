@@ -19,12 +19,9 @@ function binding(method, marker = CANARY) {
 function completeEnv(overrides = {}) {
   return {
     ASSETS: binding("fetch"),
-    DB: binding("prepare"),
     CONTENT_RUNTIME: "cms",
     CONTENT_DB: binding("prepare"),
     CONTENT_MEDIA: binding("get"),
-    NEWSLETTER_QUEUE: binding("send"),
-    RESEND_WEBHOOK_SECRET: `whsec_${CANARY}`,
     ...overrides,
   };
 }
@@ -71,39 +68,22 @@ test("a missing required binding produces the bounded failure", () => {
 });
 
 test("feature bindings degrade their feature and never fail the contract", () => {
-  const withoutQueue = evaluateRuntimeContract(
-    completeEnv({ NEWSLETTER_QUEUE: undefined }),
+  const withoutMedia = evaluateRuntimeContract(
+    completeEnv({ CONTENT_MEDIA: undefined }),
   );
-  assert.equal(withoutQueue.ok, true);
-  assert.deepEqual(withoutQueue.features.confirmation_email, {
-    state: "unavailable",
-    missing: ["NEWSLETTER_QUEUE"],
+  assert.equal(withoutMedia.ok, true);
+  assert.deepEqual(withoutMedia.features, {
+    published_content: { state: "available", missing: [] },
+    published_media: { state: "unavailable", missing: ["CONTENT_MEDIA"] },
   });
-  assert.equal(withoutQueue.features.database.state, "available");
-  assert.equal(withoutQueue.features.resend_webhook.state, "available");
-
-  for (const secret of [undefined, "", "   ", 42, { value: CANARY }]) {
-    const report = evaluateRuntimeContract(
-      completeEnv({ RESEND_WEBHOOK_SECRET: secret }),
-    );
-    assert.equal(report.ok, true);
-    assert.deepEqual(report.features.resend_webhook, {
-      state: "unavailable",
-      missing: ["RESEND_WEBHOOK_SECRET"],
-    });
-    assert.equal(report.features.confirmation_email.state, "available");
-  }
 
   const withoutDatabase = evaluateRuntimeContract(
-    completeEnv({ DB: { prepare: CANARY } }),
+    completeEnv({ CONTENT_DB: { prepare: CANARY } }),
   );
   assert.equal(withoutDatabase.ok, true);
   assert.deepEqual(withoutDatabase.features, {
-    database: { state: "unavailable", missing: ["DB"] },
-    published_content: { state: "available", missing: [] },
-    published_media: { state: "available", missing: [] },
-    confirmation_email: { state: "unavailable", missing: ["DB"] },
-    resend_webhook: { state: "unavailable", missing: ["DB"] },
+    published_content: { state: "unavailable", missing: ["CONTENT_DB"] },
+    published_media: { state: "unavailable", missing: ["CONTENT_DB"] },
   });
 });
 
@@ -150,15 +130,14 @@ test("reports contain only contract names and bounded states, never values", () 
     "state",
   ]);
   const envs = [
-    completeEnv({ EXTRA_SECRET: CANARY, RESEND_API_KEY: CANARY }),
-    completeEnv({ ASSETS: CANARY, DB: CANARY, NEWSLETTER_QUEUE: CANARY }),
-    completeEnv({ RESEND_WEBHOOK_SECRET: { toString: () => CANARY } }),
+    completeEnv({ EXTRA_SECRET: CANARY }),
+    completeEnv({ ASSETS: CANARY, CONTENT_DB: CANARY }),
+    completeEnv({ CONTENT_MEDIA: { toString: () => CANARY } }),
   ];
   for (const env of envs) {
     const text = JSON.stringify(evaluateRuntimeContract(env));
     assert.equal(text.includes(CANARY), false, text);
     assert.equal(text.includes("EXTRA_SECRET"), false, text);
-    assert.equal(text.includes("RESEND_API_KEY"), false, text);
     for (const token of text.match(/"[^"]*"/g) ?? []) {
       assert.ok(allowedStrings.has(JSON.parse(token)), token);
     }
@@ -180,18 +159,15 @@ test("the reporter logs one line per isolate and never throws", async () => {
     ok: true,
     missing: [],
     features: {
-      database: { state: "available", missing: [] },
       published_content: { state: "available", missing: [] },
       published_media: { state: "available", missing: [] },
-      confirmation_email: { state: "available", missing: [] },
-      resend_webhook: { state: "available", missing: [] },
     },
   });
 
   const degradedReporter = await loadReporter();
   const degraded = sink();
   degradedReporter(
-    completeEnv({ ASSETS: undefined, RESEND_WEBHOOK_SECRET: undefined }),
+    completeEnv({ ASSETS: undefined, CONTENT_MEDIA: undefined }),
     `not-a-sha ${CANARY}`,
     degraded,
   );
@@ -201,7 +177,7 @@ test("the reporter logs one line per isolate and never throws", async () => {
   assert.equal(line.release, "dev");
   assert.equal(line.ok, false);
   assert.deepEqual(line.missing, ["ASSETS"]);
-  assert.equal(line.features.resend_webhook.state, "unavailable");
+  assert.equal(line.features.published_media.state, "unavailable");
   assert.equal(degraded.lines.warn[0].includes(CANARY), false);
 
   const throwingReporter = await loadReporter();
@@ -218,8 +194,7 @@ test("the reporter logs one line per isolate and never throws", async () => {
 });
 
 // Every binding name must match wrangler.toml, and every binding wrangler.toml
-// declares must be in the closed table. Secrets are set with `wrangler secret
-// put`, so they must never appear in the committed config at all.
+// declares must be in the closed table.
 function wranglerBindings(text) {
   const sections = new Map();
   let section = "";
@@ -242,7 +217,6 @@ const SOURCE_SECTIONS = {
   assets: "assets",
   d1: "d1_databases",
   r2: "r2_buckets",
-  queue_producer: "queues.producers",
 };
 
 test("the contract matches apps/www/wrangler.toml", () => {
@@ -258,14 +232,6 @@ test("the contract matches apps/www/wrangler.toml", () => {
 
   for (const [name, { source }] of Object.entries(RUNTIME_CONTRACT)) {
     assert.match(envTypes, new RegExp(`\\b${name}\\??:`), `${name} typed`);
-    if (source === "secret") {
-      assert.equal(
-        wrangler.includes(name),
-        false,
-        `${name} is a Worker secret and stays out of wrangler.toml`,
-      );
-      continue;
-    }
     const section = SOURCE_SECTIONS[source];
     assert.ok(section, `${name} has a known source`);
     assert.ok(
@@ -293,9 +259,8 @@ test("apps/www/wrangler.toml serves the published store with its bindings", () =
   );
   assert.match(wrangler, /^CONTENT_RUNTIME = "cms"$/m);
   const declared = wranglerBindings(wrangler);
-  assert.ok(declared.get("d1_databases").includes("CONTENT_DB"));
   assert.ok(declared.get("r2_buckets").includes("CONTENT_MEDIA"));
-  // The reader binds the dedicated store, never the shared application DB.
+  assert.deepEqual(declared.get("d1_databases"), ["CONTENT_DB"]);
   const contentDb = wrangler.match(
     /^\[\[d1_databases\]\]\nbinding = "CONTENT_DB"\n((?:.+\n)*)/m,
   );
@@ -319,7 +284,6 @@ test("CMS dependencies are available only under exactly cms", () => {
         { state: "unavailable", missing: [] },
         `${CONTENT_RUNTIME} ${feature}`,
       );
-    assert.equal(result.features.database.state, "available");
   }
   const withoutStore = evaluateRuntimeContract(
     completeEnv({ CONTENT_DB: undefined, CONTENT_MEDIA: undefined }),
@@ -357,63 +321,42 @@ const GOLDEN = [
     () => completeEnv(),
     RELEASE,
     "info",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"database":{"state":"available","missing":[]},"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]},"confirmation_email":{"state":"available","missing":[]},"resend_webhook":{"state":"available","missing":[]}}}',
+    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]}}}',
   ],
   [
     "ASSETS missing",
     () => completeEnv({ ASSETS: undefined }),
     RELEASE,
     "warn",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":false,"missing":["ASSETS"],"features":{"database":{"state":"available","missing":[]},"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]},"confirmation_email":{"state":"available","missing":[]},"resend_webhook":{"state":"available","missing":[]}}}',
-  ],
-  [
-    "NEWSLETTER_QUEUE missing",
-    () => completeEnv({ NEWSLETTER_QUEUE: undefined }),
-    RELEASE,
-    "warn",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"database":{"state":"available","missing":[]},"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]},"confirmation_email":{"state":"unavailable","missing":["NEWSLETTER_QUEUE"]},"resend_webhook":{"state":"available","missing":[]}}}',
-  ],
-  [
-    "RESEND_WEBHOOK_SECRET blank",
-    () => completeEnv({ RESEND_WEBHOOK_SECRET: "   " }),
-    RELEASE,
-    "warn",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"database":{"state":"available","missing":[]},"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]},"confirmation_email":{"state":"available","missing":[]},"resend_webhook":{"state":"unavailable","missing":["RESEND_WEBHOOK_SECRET"]}}}',
-  ],
-  [
-    "DB without a prepare method",
-    () => completeEnv({ DB: { prepare: CANARY } }),
-    RELEASE,
-    "warn",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"database":{"state":"unavailable","missing":["DB"]},"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]},"confirmation_email":{"state":"unavailable","missing":["DB"]},"resend_webhook":{"state":"unavailable","missing":["DB"]}}}',
+    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":false,"missing":["ASSETS"],"features":{"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]}}}',
   ],
   [
     "CONTENT_RUNTIME legacy",
     () => completeEnv({ CONTENT_RUNTIME: "legacy" }),
     RELEASE,
     "warn",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"database":{"state":"available","missing":[]},"published_content":{"state":"unavailable","missing":[]},"published_media":{"state":"unavailable","missing":[]},"confirmation_email":{"state":"available","missing":[]},"resend_webhook":{"state":"available","missing":[]}}}',
+    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"published_content":{"state":"unavailable","missing":[]},"published_media":{"state":"unavailable","missing":[]}}}',
   ],
   [
     "CONTENT_DB and CONTENT_MEDIA missing",
     () => completeEnv({ CONTENT_DB: undefined, CONTENT_MEDIA: undefined }),
     RELEASE,
     "warn",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"database":{"state":"available","missing":[]},"published_content":{"state":"unavailable","missing":["CONTENT_DB"]},"published_media":{"state":"unavailable","missing":["CONTENT_DB","CONTENT_MEDIA"]},"confirmation_email":{"state":"available","missing":[]},"resend_webhook":{"state":"available","missing":[]}}}',
+    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"published_content":{"state":"unavailable","missing":["CONTENT_DB"]},"published_media":{"state":"unavailable","missing":["CONTENT_DB","CONTENT_MEDIA"]}}}',
   ],
   [
     "a null environment",
     () => null,
     RELEASE,
     "warn",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":false,"missing":["ASSETS"],"features":{"database":{"state":"unavailable","missing":["DB"]},"published_content":{"state":"unavailable","missing":["CONTENT_DB"]},"published_media":{"state":"unavailable","missing":["CONTENT_DB","CONTENT_MEDIA"]},"confirmation_email":{"state":"unavailable","missing":["DB","NEWSLETTER_QUEUE"]},"resend_webhook":{"state":"unavailable","missing":["DB","RESEND_WEBHOOK_SECRET"]}}}',
+    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":false,"missing":["ASSETS"],"features":{"published_content":{"state":"unavailable","missing":["CONTENT_DB"]},"published_media":{"state":"unavailable","missing":["CONTENT_DB","CONTENT_MEDIA"]}}}',
   ],
   [
     "a throwing environment proxy",
     () => throwingEnv(),
     RELEASE,
     "warn",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":false,"missing":["ASSETS"],"features":{"database":{"state":"unavailable","missing":["DB"]},"published_content":{"state":"unavailable","missing":["CONTENT_DB"]},"published_media":{"state":"unavailable","missing":["CONTENT_DB","CONTENT_MEDIA"]},"confirmation_email":{"state":"unavailable","missing":["DB","NEWSLETTER_QUEUE"]},"resend_webhook":{"state":"unavailable","missing":["DB","RESEND_WEBHOOK_SECRET"]}}}',
+    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":false,"missing":["ASSETS"],"features":{"published_content":{"state":"unavailable","missing":["CONTENT_DB"]},"published_media":{"state":"unavailable","missing":["CONTENT_DB","CONTENT_MEDIA"]}}}',
   ],
   [
     "ASSETS as a function with a fetch method",
@@ -423,21 +366,21 @@ const GOLDEN = [
       }),
     RELEASE,
     "info",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"database":{"state":"available","missing":[]},"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]},"confirmation_email":{"state":"available","missing":[]},"resend_webhook":{"state":"available","missing":[]}}}',
+    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]}}}',
   ],
   [
     "a function-typed environment",
     () => Object.assign(function env() {}, completeEnv()),
     RELEASE,
     "info",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"database":{"state":"available","missing":[]},"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]},"confirmation_email":{"state":"available","missing":[]},"resend_webhook":{"state":"available","missing":[]}}}',
+    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"0123456789abcdef0123456789abcdef01234567","ok":true,"missing":[],"features":{"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]}}}',
   ],
   [
     "a release that is not a commit",
     () => completeEnv(),
     `not-a-sha ${CANARY}`,
     "info",
-    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"dev","ok":true,"missing":[],"features":{"database":{"state":"available","missing":[]},"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]},"confirmation_email":{"state":"available","missing":[]},"resend_webhook":{"state":"available","missing":[]}}}',
+    '{"event":"runtime_contract","app":"www","entry":"middleware","release":"dev","ok":true,"missing":[],"features":{"published_content":{"state":"available","missing":[]},"published_media":{"state":"available","missing":[]}}}',
   ],
 ];
 
@@ -475,9 +418,6 @@ test("evaluation reads each environment name exactly once", () => {
     "CONTENT_DB",
     "CONTENT_MEDIA",
     "CONTENT_RUNTIME",
-    "DB",
-    "NEWSLETTER_QUEUE",
-    "RESEND_WEBHOOK_SECRET",
   ]);
   for (const [name, count] of reads) assert.equal(count, 1, name);
 });

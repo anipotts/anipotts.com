@@ -40,7 +40,7 @@ See [local development](docs/local-development.md).
   active code changes. The [archive index](docs/archive/README.md) links to
   earlier decisions and release evidence.
 
-Public routes are `/`, `/work`, `/work/[slug]`, `/writing`, `/writing/[slug]`, `/systems`, `/links`, and the newsletter routes.
+Public routes are `/`, `/work`, `/work/[slug]`, `/writing`, `/writing/[slug]`, `/systems` and `/links`.
 Permanent compatibility redirects live in `apps/www/src/middleware.ts`.
 Hidden work and unpublished writing have no successful public detail route.
 

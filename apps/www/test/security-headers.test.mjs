@@ -552,9 +552,10 @@ test("redirects, text 404s and API responses keep their contract", async () => {
   assert.equal(missing.status, 404);
   assert.match(missing.headers.get("content-type"), /^text\/html/);
 
-  // No DB binding here, so the route reports its existing unavailable state.
   const health = await serve("https://anipotts.com/api/health");
-  assert.equal(health.status, 503);
+  assert.equal(health.status, 200);
+  const retired = await serve("https://anipotts.com/api/newsletter/subscribe");
+  assert.equal(retired.status, 404);
   assert.deepEqual(Object.keys(await health.json()), [
     "app",
     "ok",

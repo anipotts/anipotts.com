@@ -1,19 +1,15 @@
 import type { APIRoute } from "astro";
-import { runtimeEnv } from "../../lib/runtime-env";
+import { publicContentContext } from "../../lib/published-runtime";
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ locals }) => {
   let tablesOk = false;
   try {
-    const result = await runtimeEnv(locals)
-      .DB.prepare(
-        "SELECT COUNT(*) AS cnt FROM (SELECT id, email, status FROM newsletter_subscribers LIMIT 1)",
-      )
-      .first<{ cnt: number }>();
-    tablesOk = typeof result?.cnt === "number" && result.cnt >= 0;
+    // The published store is the only database this app reads.
+    tablesOk = Number.isSafeInteger(await publicContentContext(locals).version);
   } catch {
-    // Report only availability, never database errors or subscriber data.
+    // Report only availability, never database errors.
   }
   return Response.json(
     {

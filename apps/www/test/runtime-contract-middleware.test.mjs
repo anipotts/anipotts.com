@@ -141,8 +141,8 @@ const next = async () =>
 test("dynamic routes report the contract once per isolate without blocking", async () => {
   const { onRequest, lines } = loadMiddleware();
   const env = {
-    DB: { prepare() {} },
-    RESEND_WEBHOOK_SECRET: `whsec_${CANARY}`,
+    CONTENT_RUNTIME: "cms",
+    CONTENT_DB: { prepare() {}, marker: CANARY },
   };
   const health = await onRequest(context("/api/health", { env }), next);
   assert.equal(health.status, 200, "a missing binding never returns a 503");
@@ -154,9 +154,7 @@ test("dynamic routes report the contract once per isolate without blocking", asy
   assert.equal(line.release, RELEASE);
   assert.equal(line.ok, false);
   assert.deepEqual(line.missing, ["ASSETS"]);
-  assert.deepEqual(line.features.confirmation_email.missing, [
-    "NEWSLETTER_QUEUE",
-  ]);
+  assert.deepEqual(line.features.published_media.missing, ["CONTENT_MEDIA"]);
   assert.equal(lines.warn[0].includes(CANARY), false);
 
   const redirect = await onRequest(context("/thoughts/example", { env }), next);
@@ -200,12 +198,9 @@ test("a complete environment logs one info line", async () => {
         return new Response("not found", { status: 404 });
       },
     },
-    DB: { prepare() {} },
     CONTENT_RUNTIME: "cms",
-    CONTENT_DB: { prepare() {} },
+    CONTENT_DB: { prepare() {}, marker: CANARY },
     CONTENT_MEDIA: { get() {} },
-    NEWSLETTER_QUEUE: { send() {} },
-    RESEND_WEBHOOK_SECRET: `whsec_${CANARY}`,
   };
   const page = await onRequest(context("/missing-page", { env }), next);
   assert.equal(page.status, 200);

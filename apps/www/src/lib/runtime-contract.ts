@@ -2,9 +2,8 @@
  *
  * Evaluation reports names and bounded states only. Binding objects and secret
  * values never leave this module. Reporting never blocks a request: each route
- * keeps its own checks (a missing DB returns its bounded error, a missing queue
- * records a mocked confirmation, a missing webhook secret returns 501), and
- * /api/health keeps its existing fields and 200/503 semantics.
+ * keeps its own checks, and /api/health reports the published store with a 200
+ * or 503.
  *
  * Coverage is dynamic routes only. src/worker.ts only wraps the
  * @astrojs/cloudflare handler, which serves every manifest asset path through
@@ -20,19 +19,16 @@ import {
   type RuntimeReportWithFeatures,
 } from "@anipotts/runtime-contract";
 
-type Source = "assets" | "d1" | "r2" | "queue_producer" | "secret";
-type Check = "fetch" | "prepare" | "get" | "send" | "text";
+type Source = "assets" | "d1" | "r2";
+type Check = "fetch" | "prepare" | "get";
 
-/** Bindings must match apps/www/wrangler.toml and secrets must stay out of it;
- * test/runtime-contract.test.mjs enforces both.
+/** Bindings must match apps/www/wrangler.toml; test/runtime-contract.test.mjs
+ * enforces it.
  */
 export const RUNTIME_CONTRACT = {
   ASSETS: { source: "assets", check: "fetch" },
-  DB: { source: "d1", check: "prepare" },
   CONTENT_DB: { source: "d1", check: "prepare" },
   CONTENT_MEDIA: { source: "r2", check: "get" },
-  NEWSLETTER_QUEUE: { source: "queue_producer", check: "send" },
-  RESEND_WEBHOOK_SECRET: { source: "secret", check: "text" },
 } as const satisfies Record<string, { source: Source; check: Check }>;
 
 export type RuntimeName = keyof typeof RUNTIME_CONTRACT;
@@ -41,17 +37,12 @@ export const RUNTIME_REQUIRED = [
   "ASSETS",
 ] as const satisfies readonly RuntimeName[];
 
-/** Mirrors the existing route checks: env.DB in the newsletter and health
- * routes, env.NEWSLETTER_QUEUE in lib/newsletter.ts,
- * env.RESEND_WEBHOOK_SECRET in the Resend webhook route, and the content
- * reader, which also needs CONTENT_RUNTIME to be exactly "cms".
+/** Mirrors the content reader's checks, which also need CONTENT_RUNTIME to be
+ * exactly "cms".
  */
 export const RUNTIME_FEATURES = {
-  database: { needs: ["DB"] },
   published_content: { needs: ["CONTENT_DB"], cms: true },
   published_media: { needs: ["CONTENT_DB", "CONTENT_MEDIA"], cms: true },
-  confirmation_email: { needs: ["DB", "NEWSLETTER_QUEUE"] },
-  resend_webhook: { needs: ["DB", "RESEND_WEBHOOK_SECRET"] },
 } as const satisfies Record<
   string,
   { needs: readonly RuntimeName[]; cms?: boolean }
@@ -78,9 +69,7 @@ function read(values: unknown, name: string): unknown {
 
 function satisfied(env: unknown, name: RuntimeName): boolean {
   const { check } = RUNTIME_CONTRACT[name];
-  const value = read(env, name);
-  if (check === "text") return typeof value === "string" && !!value.trim();
-  return typeof read(value, check) === "function";
+  return typeof read(read(env, name), check) === "function";
 }
 
 const FEATURE_NEEDS = {} as Record<RuntimeFeature, readonly RuntimeName[]>;

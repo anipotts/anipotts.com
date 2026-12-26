@@ -37,7 +37,7 @@ the classification below covers 52 tables: 21 tables predate drizzle and 31 tabl
 - the unused drizzle orm model was removed on 2026-12-25. its last copy is `packages/lib/src/db/schema.ts` at `e26528c4`. migrations are hand-written sql.
 - the manifest's 64 tables is the bootstrap's sqlite_master count, so it does not compare with this list.
 
-admin binds the database (`apps/admin/wrangler.toml:45-49`, the only config with `migrations_dir`) but reads nothing from it. www (`apps/www/wrangler.toml:40-43`) and newsletter bind it too.
+admin binds the database (`apps/admin/wrangler.toml:45-49`, the only config with `migrations_dir`) but reads nothing from it. the newsletter worker binds it too.
 
 `scripts/ci/d1-schema-docs.test.mjs` checks this file against the manifest, the migrations, deployed sql and the cited quarantine docs.
 
@@ -47,64 +47,64 @@ each table has one class, taken in this order: live, quarantined, baseline, unre
 
 | class        | count | meaning                                                                              |
 | ------------ | ----- | ------------------------------------------------------------------------------------ |
-| live         | 7     | deployed sql reads or writes it                                                      |
+| live         | 6     | deployed sql reads or writes it                                                      |
 | quarantined  | 11    | no deployed sql; a quarantine source marks it dead and holds drops                   |
-| baseline     | 10    | predates drizzle, with no `CREATE TABLE` in `drizzle/migrations` and no deployed sql |
+| baseline     | 11    | predates drizzle, with no `CREATE TABLE` in `drizzle/migrations` and no deployed sql |
 | unreferenced | 24    | a migration in this directory creates it; no deployed sql                            |
 
 this classification proposes no drops. dropping any table is a destructive production change that waits for ani.
 
-| table                          | class        | origin      | evidence                                                                    |
-| ------------------------------ | ------------ | ----------- | --------------------------------------------------------------------------- |
-| `thoughts`                     | baseline     | pre-drizzle | content table of the 0003 fts triggers                                      |
-| `atoms`                        | baseline     | pre-drizzle | none                                                                        |
-| `projects`                     | baseline     | pre-drizzle | none                                                                        |
-| `social_links`                 | baseline     | pre-drizzle | none                                                                        |
-| `page_content`                 | quarantined  | pre-drizzle | ledger A-21 (`docs/worker-inventory.md`); 0044 target                       |
-| `site_settings`                | baseline     | pre-drizzle | none                                                                        |
-| `github_events`                | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:10`                            |
-| `contact_submissions`          | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:11`                            |
-| `content_config`               | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:12`                            |
-| `content_schedule`             | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:13`                            |
-| `update_alerts`                | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:14`                            |
-| `metrics_cache`                | baseline     | pre-drizzle | none                                                                        |
-| `status_checks`                | baseline     | pre-drizzle | `0001_service_registry.sql:37` adds `service_id`                            |
-| `favorite_numbers`             | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:15`                            |
-| `business_data`                | baseline     | pre-drizzle | none                                                                        |
-| `analytics_events`             | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:16`; ledger A-21               |
-| `ops_snapshots`                | quarantined  | pre-drizzle | ledger A-21 (`docs/worker-inventory.md`)                                    |
-| `code_health`                  | quarantined  | pre-drizzle | ledger A-21 (`docs/worker-inventory.md`)                                    |
-| `daily_rollups`                | baseline     | pre-drizzle | none                                                                        |
-| `email_queue`                  | baseline     | pre-drizzle | none                                                                        |
-| `service_registry`             | unreferenced | 0001        | none                                                                        |
-| `brands_emails`                | unreferenced | 0002        | no deployed sql, but System's brand-deals-triage job reads it; keep         |
-| `rate_limits`                  | live         | pre-drizzle | `apps/www/src/lib/api.ts:85`                                                |
-| `newsletter_subscribers`       | live         | 0005        | `apps/www/src/lib/newsletter.ts:174`, `workers/newsletter/src/index.ts:112` |
-| `newsletter_preferences`       | unreferenced | 0005        | none                                                                        |
-| `newsletter_issues`            | live         | 0005        | `workers/newsletter/src/index.ts:286`                                       |
-| `newsletter_deliveries`        | live         | 0005        | `workers/newsletter/src/index.ts:279`                                       |
-| `newsletter_events`            | live         | 0005        | `apps/www/src/lib/newsletter.ts:229`, `workers/newsletter/src/index.ts:117` |
-| `newsletter_tokens`            | live         | 0005        | `apps/www/src/lib/newsletter.ts:146`, `workers/newsletter/src/index.ts:475` |
-| `newsletter_suppressions`      | live         | 0005        | `apps/www/src/lib/newsletter.ts:179`, `workers/newsletter/src/index.ts:303` |
-| `admin_passkey_credentials`    | unreferenced | 0006        | ci fixture ddl at `scripts/ci/site-migrations-local-proof.mjs:99`           |
-| `admin_passkey_challenges`     | unreferenced | 0006        | ci fixture ddl at `scripts/ci/site-migrations-local-proof.mjs:106`          |
-| `admin_passkey_sessions`       | unreferenced | 0006        | none                                                                        |
-| `admin_passkey_audit`          | unreferenced | 0006        | ci fixture ddl at `scripts/ci/site-migrations-local-proof.mjs:110`          |
-| `admin_users`                  | unreferenced | 0043        | none                                                                        |
-| `admin_sessions`               | unreferenced | 0043        | none                                                                        |
-| `admin_invites`                | unreferenced | 0043        | none                                                                        |
-| `admin_device_authorizations`  | unreferenced | 0043        | none                                                                        |
-| `admin_external_identities`    | unreferenced | 0043        | none                                                                        |
-| `admin_recovery_requests`      | unreferenced | 0043        | none                                                                        |
-| `admin_machine_tokens`         | unreferenced | 0043        | none                                                                        |
-| `admin_security_notifications` | unreferenced | 0043        | none                                                                        |
-| `content_records`              | unreferenced | 0007        | none                                                                        |
-| `content_draft_operations`     | unreferenced | 0007        | 0044 target                                                                 |
-| `content_publish_events`       | unreferenced | 0007        | none                                                                        |
-| `admin_events`                 | unreferenced | 0037        | none                                                                        |
-| `admin_inbox_items`            | unreferenced | 0037        | none                                                                        |
-| `admin_piece_states`           | unreferenced | 0037        | none                                                                        |
-| `admin_fleet_status`           | unreferenced | 0037        | none                                                                        |
-| `admin_deploy_states`          | unreferenced | 0037        | none                                                                        |
-| `admin_capability_states`      | unreferenced | 0037        | none                                                                        |
-| `admin_knowledge_cards`        | quarantined  | 0041        | `docs/platform-architecture.md:50`                                          |
+| table                          | class        | origin      | evidence                                                            |
+| ------------------------------ | ------------ | ----------- | ------------------------------------------------------------------- |
+| `thoughts`                     | baseline     | pre-drizzle | content table of the 0003 fts triggers                              |
+| `atoms`                        | baseline     | pre-drizzle | none                                                                |
+| `projects`                     | baseline     | pre-drizzle | none                                                                |
+| `social_links`                 | baseline     | pre-drizzle | none                                                                |
+| `page_content`                 | quarantined  | pre-drizzle | ledger A-21 (`docs/worker-inventory.md`); 0044 target               |
+| `site_settings`                | baseline     | pre-drizzle | none                                                                |
+| `github_events`                | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:10`                    |
+| `contact_submissions`          | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:11`                    |
+| `content_config`               | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:12`                    |
+| `content_schedule`             | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:13`                    |
+| `update_alerts`                | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:14`                    |
+| `metrics_cache`                | baseline     | pre-drizzle | none                                                                |
+| `status_checks`                | baseline     | pre-drizzle | `0001_service_registry.sql:37` adds `service_id`                    |
+| `favorite_numbers`             | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:15`                    |
+| `business_data`                | baseline     | pre-drizzle | none                                                                |
+| `analytics_events`             | quarantined  | pre-drizzle | commented drop at `0004_drop_dead_tables.sql:16`; ledger A-21       |
+| `ops_snapshots`                | quarantined  | pre-drizzle | ledger A-21 (`docs/worker-inventory.md`)                            |
+| `code_health`                  | quarantined  | pre-drizzle | ledger A-21 (`docs/worker-inventory.md`)                            |
+| `daily_rollups`                | baseline     | pre-drizzle | none                                                                |
+| `email_queue`                  | baseline     | pre-drizzle | none                                                                |
+| `service_registry`             | unreferenced | 0001        | none                                                                |
+| `brands_emails`                | unreferenced | 0002        | no deployed sql, but System's brand-deals-triage job reads it; keep |
+| `rate_limits`                  | baseline     | pre-drizzle | none                                                                |
+| `newsletter_subscribers`       | live         | 0005        | `workers/newsletter/src/index.ts:112`                               |
+| `newsletter_preferences`       | unreferenced | 0005        | none                                                                |
+| `newsletter_issues`            | live         | 0005        | `workers/newsletter/src/index.ts:286`                               |
+| `newsletter_deliveries`        | live         | 0005        | `workers/newsletter/src/index.ts:279`                               |
+| `newsletter_events`            | live         | 0005        | `workers/newsletter/src/index.ts:117`                               |
+| `newsletter_tokens`            | live         | 0005        | `workers/newsletter/src/index.ts:475`                               |
+| `newsletter_suppressions`      | live         | 0005        | `workers/newsletter/src/index.ts:303`                               |
+| `admin_passkey_credentials`    | unreferenced | 0006        | ci fixture ddl at `scripts/ci/site-migrations-local-proof.mjs:99`   |
+| `admin_passkey_challenges`     | unreferenced | 0006        | ci fixture ddl at `scripts/ci/site-migrations-local-proof.mjs:106`  |
+| `admin_passkey_sessions`       | unreferenced | 0006        | none                                                                |
+| `admin_passkey_audit`          | unreferenced | 0006        | ci fixture ddl at `scripts/ci/site-migrations-local-proof.mjs:110`  |
+| `admin_users`                  | unreferenced | 0043        | none                                                                |
+| `admin_sessions`               | unreferenced | 0043        | none                                                                |
+| `admin_invites`                | unreferenced | 0043        | none                                                                |
+| `admin_device_authorizations`  | unreferenced | 0043        | none                                                                |
+| `admin_external_identities`    | unreferenced | 0043        | none                                                                |
+| `admin_recovery_requests`      | unreferenced | 0043        | none                                                                |
+| `admin_machine_tokens`         | unreferenced | 0043        | none                                                                |
+| `admin_security_notifications` | unreferenced | 0043        | none                                                                |
+| `content_records`              | unreferenced | 0007        | none                                                                |
+| `content_draft_operations`     | unreferenced | 0007        | 0044 target                                                         |
+| `content_publish_events`       | unreferenced | 0007        | none                                                                |
+| `admin_events`                 | unreferenced | 0037        | none                                                                |
+| `admin_inbox_items`            | unreferenced | 0037        | none                                                                |
+| `admin_piece_states`           | unreferenced | 0037        | none                                                                |
+| `admin_fleet_status`           | unreferenced | 0037        | none                                                                |
+| `admin_deploy_states`          | unreferenced | 0037        | none                                                                |
+| `admin_capability_states`      | unreferenced | 0037        | none                                                                |
+| `admin_knowledge_cards`        | quarantined  | 0041        | `docs/platform-architecture.md:50`                                  |
