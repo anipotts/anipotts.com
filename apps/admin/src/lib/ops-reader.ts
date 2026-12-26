@@ -19,6 +19,7 @@ import {
   type ReaderHop,
 } from "./reader-reach";
 import {
+  OPS_SAMPLER_STALE_SECONDS,
   OPS_V1_BOUNDS,
   OpsSnapshotError,
   parseOpsSnapshotBytes,
@@ -282,6 +283,7 @@ export function createOpsStatusController(options: OpsStatusOptions) {
   let timer: Timer | null = null;
   let inflight: AbortController | null = null;
   let running = false;
+  let paused = false;
   let lastAttempt = -Infinity;
   let eventsTimer: Timer | null = null;
   let eventsInflight: AbortController | null = null;
@@ -669,6 +671,9 @@ export function createOpsStatusController(options: OpsStatusOptions) {
   // owner's next interaction, and polling resumes with it.
   const unsubscribe = session.subscribe(() => {
     const next = session.getState();
+    // Reopened while no page shows it: the next start reads again.
+    if (paused && next.status === "ready" && state.connection === "ended")
+      return set({ connection: "connecting" });
     if (next.status === "ready" && !running && state.connection === "ended") {
       running = true;
       if (!inflight) schedule(0);
@@ -696,7 +701,22 @@ export function createOpsStatusController(options: OpsStatusOptions) {
     start() {
       if (disposed) return;
       running = true;
+      paused = false;
       if (!inflight) schedule(0);
+      if (eventsRead && !eventsInflight) scheduleEvents(0);
+    },
+    /** Stops reading while no page shows it, and keeps the session and what
+     * it read for the next start, until that is too old to show as current.
+     * The idle rule still closes the session. */
+    pause() {
+      if (disposed) return;
+      running = false;
+      paused = true;
+      cancel();
+      timer = setTimer(() => {
+        timer = null;
+        if (state.connection === "connected") drop("connecting");
+      }, OPS_SAMPLER_STALE_SECONDS * 1000);
     },
     retryEvents() {
       if (disposed || !running || !eventsRead) return;

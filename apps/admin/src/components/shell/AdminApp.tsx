@@ -1,0 +1,265 @@
+import { AuthReentry } from "../astryx/AuthReentry";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { StateNotice } from "../workspace/Workspace";
+import {
+  protectedSessionIsLocked,
+  watchProtectedSession,
+} from "../../lib/protected-admin-json";
+import { workspaceReturnPath } from "../../lib/workspace-navigation";
+import { moveView, pageTop, settleView } from "../../lib/motion";
+import { useOverviewInventory } from "../../lib/use-overview-inventory";
+import {
+  ADMIN_TITLES,
+  adminRoute,
+  type AdminRoute,
+  type AdminView,
+} from "../../lib/admin-routes";
+import { workspaceForPath } from "../../lib/admin-sidebar";
+import {
+  readViewScroll,
+  restoreViewScroll,
+  type ViewScroll,
+} from "../../lib/view-scroll";
+import type { DataNavigate } from "../data/DataWorkspace";
+import { PANEL_MIN_WIDTH } from "../astryx/SplitView";
+import type { CatalogRecord } from "../astryx/EditorialApp";
+import type { OpsViewProps } from "../observability/frame";
+import { useHoldOpsSession } from "../hooks/useOpsStatus";
+import { FixtureOriginContext, SAMPLE_ORIGIN } from "../workspace/Workspace";
+import type { DataFixture } from "../../lib/data-fixture-reader";
+import type { PrivateReaderSession } from "../../lib/private-reader-client";
+import {
+  clientNavigate,
+  onClientLinkClick,
+  registerClientRoutes,
+} from "../../lib/client-routes";
+import { drawView, loadOtherViews, loadView, viewIsReady } from "./views";
+
+/** Views that read what is open from the URL themselves
+ * (observability/selection.ts), so a move within one is theirs to draw. */
+const SELF_ROUTED: ReadonlySet<AdminView> = new Set([
+  "status",
+  "activity",
+  "alerts",
+  "health",
+]);
+
+/** How long the first page has to itself before the others are fetched. */
+const OTHER_VIEWS_MS = 1500;
+
+export type AdminAppProps = {
+  initialPath: string;
+  /** The overview's Content, for a caller that already holds it. */
+  content?: CatalogRecord[];
+  contentInventoryUrl?: string;
+  dataEnabled: boolean;
+  /** Career's own reader mode is on (PRIVATE_READER_CAREER_ENABLED). */
+  careerEnabled?: boolean;
+  /** Health's own reader mode is on (PRIVATE_READER_HEALTH_ENABLED). */
+  healthEnabled?: boolean;
+  /** Knowledge's entity reads are on (PRIVATE_READER_KNOWLEDGE_ENABLED). */
+  knowledgeEnabled?: boolean;
+  dataFixture?: DataFixture;
+  /** Test seams for the private sessions. */
+  session?: PrivateReaderSession;
+  healthSession?: PrivateReaderSession;
+  fetch?: typeof fetch;
+  ops: OpsViewProps;
+};
+
+/**
+ * One mounted app for every page but Content. Moving between them stays in
+ * this document, so the private sessions (module memory, see
+ * lib/private-session-store.ts and hooks/useOpsStatus.ts) are never opened
+ * twice, and Back returns to where the page was scrolled. The route lives
+ * here, with the one history listener. Each page loads its own views first
+ * (views.ts).
+ */
+export function AdminApp({
+  initialPath,
+  content,
+  contentInventoryUrl,
+  dataEnabled,
+  careerEnabled,
+  healthEnabled,
+  knowledgeEnabled,
+  dataFixture,
+  session,
+  healthSession,
+  fetch: fetcher,
+  ...ops
+}: Omit<AdminAppProps, "ops"> & OpsViewProps) {
+  const [locked, setLocked] = useState(protectedSessionIsLocked);
+  useHoldOpsSession(!locked);
+  const inactive = useRef(locked);
+  const surface = useRef<HTMLDivElement>(null);
+  const stopRoutes = useRef<(() => void) | null>(null);
+  useEffect(
+    () =>
+      watchProtectedSession(() => {
+        inactive.current = true;
+        stopRoutes.current?.();
+        stopRoutes.current = null;
+        setLocked(true);
+      }),
+    [],
+  );
+  const [route, setRoute] = useState<AdminRoute>(
+    () =>
+      adminRoute(new URL(initialPath, "https://admin.invalid")) ?? {
+        view: "records",
+        id: null,
+        kind: "all",
+        source: null,
+      },
+  );
+  // Content is read once the overview is first shown, then kept.
+  const [overviewShown, setOverviewShown] = useState(route.view === "overview");
+  if (route.view === "overview" && !overviewShown) setOverviewShown(true);
+  const inventory = useOverviewInventory(
+    locked || !overviewShown ? undefined : contentInventoryUrl,
+    fetcher,
+  );
+  useEffect(() => {
+    if (locked) return;
+    const timer = setTimeout(loadOtherViews, OTHER_VIEWS_MS);
+    return () => clearTimeout(timer);
+  }, [locked]);
+  // Where each page was left, by path, in memory only.
+  const places = useRef(new Map<string, ViewScroll>());
+  const shownPath = useRef(
+    new URL(initialPath, "https://admin.invalid").pathname,
+  );
+  const returning = useRef<ViewScroll | null>(null);
+  const stopRestoring = useRef<(() => void) | null>(null);
+  // Runs in the same commit as the page it scrolls, so the picture the motion
+  // takes of the new page is already in place.
+  useLayoutEffect(() => {
+    const to = returning.current;
+    if (!to) return;
+    returning.current = null;
+    stopRestoring.current = restoreViewScroll(to);
+  }, [route]);
+  useEffect(() => () => stopRestoring.current?.(), []);
+  const previousView = useRef(route.view);
+  useLayoutEffect(() => {
+    if (previousView.current === route.view) return;
+    previousView.current = route.view;
+    const heading = surface.current?.querySelector<HTMLElement>("h1");
+    if (!heading) return;
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }, [route.view]);
+  useEffect(() => {
+    if (inactive.current || protectedSessionIsLocked()) return;
+    let latest = 0;
+    const show = (url: URL, event?: PopStateEvent) => {
+      if (inactive.current || protectedSessionIsLocked()) return;
+      const next = adminRoute(url);
+      if (!next) return;
+      const turn = ++latest;
+      if (!viewIsReady(next.view)) {
+        // Its code is still on the way. If that fails, as it does after a
+        // release replaced the files, the document loads the page instead.
+        loadView(next.view).then(
+          () => turn === latest && show(url, event),
+          () => turn === latest && window.location.reload(),
+        );
+        return;
+      }
+      const page = next.view !== previousView.current;
+      document.title = `${ADMIN_TITLES[next.view]} | Admin`;
+      if (!page && SELF_ROUTED.has(next.view)) {
+        if (!event && !url.search) pageTop();
+        return;
+      }
+      stopRestoring.current?.();
+      places.current.set(shownPath.current, readViewScroll());
+      shownPath.current = url.pathname;
+      const place = event && places.current.get(url.pathname);
+      moveView(
+        () => {
+          if (inactive.current || protectedSessionIsLocked()) return;
+          // Opening a row beside its list keeps the list where it was.
+          const beside = !page && window.innerWidth >= PANEL_MIN_WIDTH;
+          if (place && !beside) returning.current = place;
+          else if (!beside && (page || !event)) pageTop();
+          setRoute(next);
+        },
+        { event, page },
+      );
+    };
+    const unregister = registerClientRoutes({
+      handles: (url) =>
+        !inactive.current &&
+        !protectedSessionIsLocked() &&
+        adminRoute(url) !== null,
+      show: (url) => show(url),
+    });
+    const back = (event: PopStateEvent) =>
+      show(new URL(window.location.href), event);
+    window.addEventListener("popstate", back);
+    const stop = () => {
+      unregister();
+      window.removeEventListener("popstate", back);
+    };
+    stopRoutes.current = stop;
+    return stop;
+  }, []);
+  const navigate = useCallback<DataNavigate>((href, options = {}) => {
+    if (inactive.current || protectedSessionIsLocked()) return;
+    if (!options.replace) {
+      if (!clientNavigate(href)) window.location.assign(href);
+      return;
+    }
+    const url = new URL(href, window.location.href);
+    const next = adminRoute(url);
+    if (!next) return window.location.replace(url.href);
+    window.history.replaceState(null, "", url.pathname + url.search);
+    shownPath.current = url.pathname;
+    settleView();
+    setRoute(next);
+  }, []);
+  if (locked) {
+    const { pathname, search } = window.location;
+    const workspace = workspaceForPath(pathname);
+    const path = workspace
+      ? workspaceReturnPath(workspace, pathname + search)
+      : pathname;
+    return (
+      <StateNotice
+        kind="not-connected"
+        title="Session ended"
+        action={<AuthReentry href={path} />}
+      />
+    );
+  }
+  return (
+    <FixtureOriginContext.Provider value={ops.fixtureOrigin ?? SAMPLE_ORIGIN}>
+      <div ref={surface} onClick={onClientLinkClick}>
+        {drawView({
+          route,
+          navigate,
+          inventory,
+          content,
+          contentInventoryUrl,
+          dataEnabled,
+          careerEnabled,
+          healthEnabled,
+          knowledgeEnabled,
+          dataFixture,
+          session,
+          healthSession,
+          fetch: fetcher,
+          ops,
+        })}
+      </div>
+    </FixtureOriginContext.Provider>
+  );
+}

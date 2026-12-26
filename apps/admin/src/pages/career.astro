@@ -1,13 +1,5 @@
 ---
-import AdminLayout from "../layouts/AdminLayout.astro";
-import { CareerWorkspace } from "../components/career/CareerWorkspace";
-import { privateReaderModeEnabled } from "../lib/private-reader-credential";
-import { runtimeEnv } from "../lib/runtime-env";
-
-Astro.response.headers.set("Cache-Control", "private, no-store");
-const enabled = privateReaderModeEnabled(runtimeEnv(), "career");
+import AppLayout from "../layouts/AppLayout.astro";
 ---
 
-<AdminLayout title="Career">
-  <CareerWorkspace enabled={enabled} client:load />
-</AdminLayout>
+<AppLayout route={{ view: "career" }} />

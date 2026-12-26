@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { escapeClosesPanel } from "../../lib/escape";
 import { moveView, settleView } from "../../lib/motion";
 import { OPS_V1_BOUNDS } from "../../lib/ops-v1";
+import {
+  readViewScroll,
+  restoreViewScroll,
+  type ViewScroll,
+} from "../../lib/view-scroll";
+import { PANEL_MIN_WIDTH } from "../astryx/SplitView";
 
 /**
  * Which entry, alert or day is open, kept in the URL (`?entry=` on Status,
@@ -10,6 +16,10 @@ import { OPS_V1_BOUNDS } from "../../lib/ops-v1";
  * Escape always closes to the list, and focus returns to the row.
  */
 export type OpsSelectionParam = "entry" | "alert" | "day";
+
+/** The server draws these views too, where a layout effect only warns. */
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** The id a URL opens, when it names a well-formed catalog id. */
 export function opsSelectionParam(
@@ -38,16 +48,35 @@ export function useOpsSelection(
   const trigger = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLElement | null>(null);
   const pushed = useRef(false);
+  // Where the list was when a row replaced it, as one does on a phone.
+  const place = useRef<ViewScroll | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    if (selected || !place.current) return;
+    const to = place.current;
+    place.current = null;
+    if (window.innerWidth < PANEL_MIN_WIDTH) return restoreViewScroll(to);
+  }, [selected]);
   useEffect(() => {
-    const read = (event: PopStateEvent) => {
+    const read = (event: Event) => {
+      // On the way to another page this one only leaves: the shell moves it.
+      if (window.location.pathname.replace(/\/$/, "") !== path) return;
       const next = opsSelectionParam(window.location.search, param);
+      if (next === current.current) return;
       current.current = next;
-      moveView(() => setSelected(next), { event });
+      moveView(() => setSelected(next), {
+        event: event instanceof PopStateEvent ? event : undefined,
+      });
       if (!next) trigger.current?.focus({ preventScroll: true });
     };
     window.addEventListener("popstate", read);
-    return () => window.removeEventListener("popstate", read);
-  }, [param]);
+    // A link to this same page, from the sidebar or search, opens or closes
+    // the panel in place.
+    window.addEventListener("admin:workspace-navigation", read);
+    return () => {
+      window.removeEventListener("popstate", read);
+      window.removeEventListener("admin:workspace-navigation", read);
+    };
+  }, [param, path]);
   useEffect(() => {
     if (!selected) return;
     const node = panel.current;
@@ -80,6 +109,7 @@ export function useOpsSelection(
       setSelected(id);
       return;
     }
+    place.current = readViewScroll();
     window.history.pushState({ ops: id }, "", href);
     pushed.current = true;
     moveView(() => setSelected(id));

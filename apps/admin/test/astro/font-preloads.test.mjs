@@ -14,6 +14,7 @@ vi.mock("../../src/lib/editorial-content", () => ({
   recordUpdate: () => null,
 }));
 vi.mock("../../src/lib/editorial-inventory-server", () => ({
+  inventoryFixture: () => null,
   loadEditorialInventory: async () => ({
     records: [],
     groups: [],

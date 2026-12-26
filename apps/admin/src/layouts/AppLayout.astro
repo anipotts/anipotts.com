@@ -1,0 +1,59 @@
+---
+import { runtimeEnv } from "../lib/runtime-env";
+import AdminLayout from "./AdminLayout.astro";
+import { PrivateShell } from "../components/data/PrivateShell";
+import { ObservabilityShell } from "../components/shell/ObservabilityShell";
+import { CareerShell } from "../components/shell/CareerShell";
+import { ADMIN_TITLES, type AdminRoute } from "../lib/admin-routes";
+import { inventoryFixture } from "../lib/editorial-inventory-server";
+import { privateShellFlags } from "../lib/private-reader-credential";
+import { loadShellFixtures } from "../lib/shell-fixtures";
+
+// Every page but Content: one app (components/shell/AdminApp.tsx), handed the
+// same props whichever page loads it, so a page reached by a link reads what a
+// reload would. The three islands are that app with a different set of views
+// loaded first.
+// Every view is read in the browser with a short private session, in memory
+// only, and the server reads none. Each reader is off unless
+// PRIVATE_READER_ENABLED and its own flag are both exactly "true"
+// (lib/private-reader-credential.ts).
+interface Props {
+  route: AdminRoute;
+}
+const { route } = Astro.props;
+const env = runtimeEnv();
+const inventory = inventoryFixture(Astro.url);
+// Development shows System's snapshot sample, a synthetic events page and a
+// synthetic Data set (lib/shell-fixtures.ts); none ships.
+const fixtures = await loadShellFixtures(Astro.url);
+Astro.response.headers.set("Cache-Control", "private, no-store");
+const props = {
+  initialPath: `${Astro.url.pathname}${Astro.url.search}`,
+  contentInventoryUrl: inventory
+    ? `/api/editorial/inventory?fixture=${inventory}`
+    : "/api/editorial/inventory",
+  ...privateShellFlags(env),
+  dataFixture: fixtures?.data,
+  fixture: fixtures?.snapshot,
+  eventsFixture: fixtures?.events,
+  fixtureOrigin: fixtures && {
+    replay: fixtures.replay,
+    frozen: fixtures.frozen,
+    capturedAt: fixtures.capturedAt,
+    payloads: fixtures.payloads,
+  },
+  renderedAt: Date.now(),
+};
+const { view } = route;
+const ops = view === "status" || view === "activity" || view === "alerts";
+---
+
+<AdminLayout title={ADMIN_TITLES[view]}>
+  {ops ? (
+    <ObservabilityShell {...props} client:load />
+  ) : view === "career" ? (
+    <CareerShell {...props} client:load />
+  ) : (
+    <PrivateShell {...props} client:load />
+  )}
+</AdminLayout>
