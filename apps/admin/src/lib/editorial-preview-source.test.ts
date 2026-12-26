@@ -1,15 +1,16 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { readEditorialPreviewSource } from "./editorial-preview-source";
 
-const hash = "a".repeat(40);
-const otherHash = "b".repeat(40);
+const hash = "a".repeat(64);
+const otherHash = "b".repeat(64);
 const url = (query: string) =>
   new URL(`https://admin.example.test/preview/record?${query}`);
 type PreviewReaders = Parameters<typeof readEditorialPreviewSource>[1];
 const readers = () => ({
   baseline: vi.fn<PreviewReaders["baseline"]>(async () => ({
     source: "published baseline",
-    baseFileHash: hash,
+    publicationId: "published-receipt",
+    sourceSha256: hash,
   })),
   draft: vi.fn<PreviewReaders["draft"]>(async () => ({
     source: "private saved draft",
@@ -29,13 +30,16 @@ it("previews the pinned published baseline without reading or manufacturing a dr
   expect(read.draft).not.toHaveBeenCalled();
 });
 
-it.each([otherHash, null])(
-  "rejects a changed or absent baseline hash %s instead of serving different content",
-  async (baseFileHash) => {
+it.each([
+  { publicationId: "newer-receipt", sourceSha256: otherHash },
+  { publicationId: null, sourceSha256: hash },
+])(
+  "rejects a changed or unpublished baseline %o instead of serving different content",
+  async (baseline) => {
     const read = readers();
     read.baseline.mockResolvedValue({
       source: "newer published baseline",
-      baseFileHash,
+      ...baseline,
     });
     expect(
       await readEditorialPreviewSource(
@@ -60,7 +64,7 @@ it.each([
   "revision=0&baseline=",
   "revision=0&baseline=short",
   "revision=0&baseline=" + hash.toUpperCase(),
-  "revision=0&baseline=" + "a".repeat(41),
+  "revision=0&baseline=" + "a".repeat(40),
 ])(
   "rejects invalid preview parameters without accessing storage: %s",
   async (query) => {

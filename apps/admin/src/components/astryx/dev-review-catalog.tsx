@@ -42,8 +42,8 @@ function fixtureDraft(source: string, revision: number): Draft {
     key: "catalog/review-example",
     source,
     revision,
-    baseCommit: "0".repeat(40),
-    baseFileHash: null,
+    basePublicationId: null,
+    baseSourceSha256: null,
     updatedAt: 0,
     discardedAt: null,
   };

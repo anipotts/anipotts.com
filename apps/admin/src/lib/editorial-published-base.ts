@@ -13,7 +13,6 @@ import {
   validateEditorialSnapshot,
   type EditorialSourceRecord,
 } from "@anipotts/content/editorial/snapshot";
-import { gitBlobSha1 } from "./crypto";
 import { newRecordSource } from "./editorial-collections";
 
 type Inventory = { version: number; publications: PublishedSnapshot[] };
@@ -30,12 +29,6 @@ export async function publishedBaseFromInventory(
   const source = published?.source ?? newRecordSource(record);
   return {
     source,
-    // Compatibility with existing private save envelopes only. Direct activation
-    // is bound to publicationId/sourceSha256, never this legacy Git-shaped field.
-    baseCommit:
-      import.meta.env.PUBLIC_RELEASE_SHA ||
-      "0000000000000000000000000000000000000000",
-    baseFileHash: published ? gitBlobSha1(source) : null,
     publicationId: published?.publicationId ?? null,
     sourceSha256: await publicationSourceHash(source),
     inventoryVersion: inventory.version,

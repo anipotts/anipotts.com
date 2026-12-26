@@ -76,14 +76,15 @@ const draft = {
   revision: 1,
   updatedAt: Date.now(),
   discardedAt: null,
-  baseCommit: "a".repeat(40),
-  baseFileHash: null,
+  basePublicationId: null,
+  baseSourceSha256: "a".repeat(64),
 };
 const snapshot = {
   base: {
     source: newWritingSource("Original title"),
-    commit: "a".repeat(40),
-    fileHash: null,
+    publicationId: null,
+    sourceSha256: "a".repeat(64),
+    inventoryVersion: 0,
   },
   draft,
   history: [draft],
@@ -821,8 +822,6 @@ it("direct publishing reviews the current public baseline and sends exact source
   const currentSource = publishedSource.replace("Original body.", "New body.");
   const cmsBase = {
     source: publishedSource,
-    baseCommit: "a".repeat(40),
-    baseFileHash: "b".repeat(40),
     publicationId: "8d9c853e-21e7-4aeb-adf2-2bfc9d3fe0de",
   };
   let payload: any;
@@ -1065,8 +1064,6 @@ it("unpublishes a public piece only after a compact confirmation, bound to the s
   );
   const cmsBase = {
     source: publishedSource,
-    baseCommit: "a".repeat(40),
-    baseFileHash: "b".repeat(40),
     publicationId: "published-receipt",
     sourceSha256: await publicationSourceHash(publishedSource),
     inventoryVersion: 3,
@@ -1162,8 +1159,6 @@ it("gives a republish after an unpublish its own operation", async () => {
   const hidden = unpublishedSource({ kind: "writing", id: "test" }, source);
   let base = {
     source: hidden,
-    baseCommit: "a".repeat(40),
-    baseFileHash: "b".repeat(40),
     publicationId: "receipt-0",
   };
   const operations = new Map<string, { input: string; publication: unknown }>();
@@ -1270,8 +1265,6 @@ it("offers Publish again, not Unpublish, while a piece is hidden from the websit
   );
   const hiddenBase = {
     source: hiddenSource,
-    baseCommit: "a".repeat(40),
-    baseFileHash: "c".repeat(40),
     publicationId: "unpublish-receipt",
     sourceSha256: await publicationSourceHash(hiddenSource),
     inventoryVersion: 4,
@@ -1305,16 +1298,14 @@ it("offers Publish again, not Unpublish, while a piece is hidden from the websit
 it("allows unchanged seed source to be saved and reviewed for its first publication", async () => {
   const seed = {
     source,
-    baseCommit: "seed",
-    baseFileHash: "seed-hash",
     publicationId: null,
+    sourceSha256: "a".repeat(64),
+    inventoryVersion: 0,
   };
   const saved = {
     ...draft,
     source,
     revision: 1,
-    baseCommit: "seed",
-    baseFileHash: "seed-hash",
   };
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
     if (url.includes("/csrf")) return response({ csrf: "test-only" });

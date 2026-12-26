@@ -11,26 +11,42 @@ import {
 
 test("the plan migrates and seeds only what a local database lacks", () => {
   assert.deepEqual(bootstrapPlan(undefined, null), {
-    migrations: ["0001", "0002", "0004"],
+    migrations: ["0001", "0002", "0004", "0005"],
     seed: true,
   });
   assert.deepEqual(bootstrapPlan({ inventory: 1, schema_version: 0 }, 3), {
-    migrations: ["0002", "0004"],
+    migrations: ["0002", "0004", "0005"],
     seed: false,
   });
   assert.deepEqual(
-    bootstrapPlan({ inventory: 1, schema_version: 1, private_drafts: 1 }, 0),
+    bootstrapPlan(
+      { inventory: 1, schema_version: 1, private_drafts: 1, draft_base: 1 },
+      0,
+    ),
     {
       migrations: [],
       seed: true,
     },
   );
   assert.deepEqual(
-    bootstrapPlan({ inventory: 1, schema_version: 1, private_drafts: 1 }, 1),
+    bootstrapPlan(
+      { inventory: 1, schema_version: 1, private_drafts: 1, draft_base: 1 },
+      1,
+    ),
     {
       migrations: [],
       seed: false,
     },
+  );
+});
+
+test("a local database with drafts from before 0005 gets only that migration", () => {
+  assert.deepEqual(
+    bootstrapPlan(
+      { inventory: 1, schema_version: 1, private_drafts: 1, draft_base: 0 },
+      1,
+    ),
+    { migrations: ["0005"], seed: false },
   );
 });
 
@@ -72,9 +88,12 @@ test("a fresh local database is migrated and seeded, all locally", () => {
     run,
     log: (line) => lines.push(line),
   });
-  assert.deepEqual(plan, { migrations: ["0001", "0002", "0004"], seed: true });
-  // probe, three migrations, then the two seed steps
-  assert.equal(calls.length, 6);
+  assert.deepEqual(plan, {
+    migrations: ["0001", "0002", "0004", "0005"],
+    seed: true,
+  });
+  // probe, four migrations, then the two seed steps
+  assert.equal(calls.length, 7);
   for (const args of calls) {
     assert.ok(args.includes("--local"), args.join(" "));
     assert.equal(args.includes("--remote"), false, args.join(" "));
@@ -88,7 +107,9 @@ test("a fresh local database is migrated and seeded, all locally", () => {
 
 test("a ready local database is only probed", () => {
   const { calls, run } = recorder({
-    [PROBE_SQL]: [{ inventory: 1, schema_version: 1, private_drafts: 1 }],
+    [PROBE_SQL]: [
+      { inventory: 1, schema_version: 1, private_drafts: 1, draft_base: 1 },
+    ],
     [VERSION_SQL]: [{ version: 1 }],
   });
   const lines = [];

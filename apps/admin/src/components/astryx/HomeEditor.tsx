@@ -1109,7 +1109,7 @@ function HomeEditorImpl({
       if (
         currentSource?.revision === 0 &&
         currentSource.source === snapshot.base.source &&
-        snapshot.base.baseFileHash
+        snapshot.base.publicationId
       ) {
         if (validateEditorialSource(record, currentSource.source).success) {
           setError("");
@@ -1951,8 +1951,8 @@ function HomeEditorImpl({
                         source: current.source,
                         expectedRevision: current.revision,
                         requestId: crypto.randomUUID(),
-                        reviewedBaseCommit: comparison.baseCommit,
-                        reviewedBaseFileHash: comparison.baseFileHash,
+                        expectedPublicationId: comparison.publicationId,
+                        expectedBaselineSha256: comparison.sourceSha256,
                       });
                       if (result.error === "upstream_changed") {
                         setComparison(result.base);
@@ -2096,7 +2096,7 @@ function HomeEditorImpl({
             (previewRevision !== null ? (
               <SavedArticlePreview
                 title={`${record.id} draft preview`}
-                src={`/preview/${record.kind === "page" && record.id === "home" ? "home" : "record"}?${query}&revision=${previewRevision}${previewRevision === 0 ? `&baseline=${encodeURIComponent(snapshot.base.baseFileHash ?? "")}` : ""}`}
+                src={`/preview/${record.kind === "page" && record.id === "home" ? "home" : "record"}?${query}&revision=${previewRevision}${previewRevision === 0 ? `&baseline=${encodeURIComponent(snapshot.base.sourceSha256)}` : ""}`}
               />
             ) : previewLoading ? (
               <AdminSkeleton kind="preview" />

@@ -13,21 +13,27 @@ import { inventoryDraftMetadata } from "./draft-inventory-metadata";
 import type { EditorialDirectory } from "@anipotts/content/editorial/layout";
 import type { EditorialRecord } from "@anipotts/content/editorial/source";
 
-export type Draft = {
+/** The published version a draft started from. An unpublished record has no
+ * publication, and its hash is of the blank source it started from. */
+export type DraftBase = {
+  basePublicationId: string | null;
+  /** Null only on a draft from before migration 0005 whose base is unknown. */
+  baseSourceSha256: string | null;
+};
+export type Draft = DraftBase & {
   key: string;
   source: string;
-  baseCommit: string;
-  baseFileHash: string | null;
+  /** Present only while baseSourceSha256 is null: the old Git hash of the base,
+   * or null when the record was unpublished. */
+  legacyBaseFileHash?: string | null;
   revision: number;
   updatedAt: number;
   discardedAt: number | null;
 };
-export type SaveDraft = {
+export type SaveDraft = DraftBase & {
   record: EditorialRecord;
   source: string;
   expectedRevision: number;
-  baseCommit: string;
-  baseFileHash: string | null;
   requestId: string;
 };
 export type SaveResult =

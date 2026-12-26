@@ -459,9 +459,7 @@ it.each(["saved", "baseline"])(
   "renders Systems %s preview with provider marks",
   async (mode) => {
     const source = content.read("public/pages/systems.md");
-    const hash = createHash("sha1")
-      .update(`blob ${Buffer.byteLength(source)}\0${source}`)
-      .digest("hex");
+    const hash = createHash("sha256").update(source).digest("hex");
     const response = await render({
       route: "/preview/record",
       file: "apps/admin/src/pages/preview/record.astro",

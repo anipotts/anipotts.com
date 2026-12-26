@@ -6,7 +6,12 @@ import {
   type EditorialRecord,
   validateEditorialSource,
 } from "@anipotts/content/editorial/source";
-import type { EditorialDraftStore } from "../editorial/draft-store";
+import type {
+  Draft,
+  DraftBase,
+  EditorialDraftStore,
+} from "../editorial/draft-store";
+import { gitBlobSha1 } from "./crypto";
 import { newRecordSource } from "./editorial-collections";
 import type { StartDirectPublication } from "./editorial-publication-status";
 import {
@@ -20,11 +25,9 @@ import { OPERATION_ID, POSITIVE_INTEGER } from "./patterns";
 export const homeRecord = { kind: "page", id: "home" } as const;
 export type HomeBase = {
   source: string;
-  baseCommit: string;
-  baseFileHash: string | null;
-  publicationId?: string | null;
-  sourceSha256?: string;
-  inventoryVersion?: number;
+  publicationId: string | null;
+  sourceSha256: string;
+  inventoryVersion: number;
 };
 export type DraftStorage = Pick<
   EditorialDraftStore,
@@ -68,6 +71,10 @@ const createBody = z.object({
   requestId: z.string(),
 });
 const writeBody = z.object({ source: z.string(), requestId: z.string() });
+const rebaseBody = z.object({
+  expectedPublicationId: z.string().nullable(),
+  expectedBaselineSha256: z.string(),
+});
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T | null {
   const result = schema.safeParse(body);
@@ -115,6 +122,34 @@ async function startDirect(
     },
     202,
   );
+}
+
+function draftBase(published: HomeBase): DraftBase {
+  return {
+    basePublicationId: published.publicationId,
+    baseSourceSha256: published.sourceSha256,
+  };
+}
+
+/** A save keeps its draft's base. A draft from before migration 0005 gets one
+ * here, if its old Git hash still matches what is published. Otherwise its base
+ * stays unknown until the author publishes or compares it. */
+async function saveBase(
+  current: Draft | null,
+  record: EditorialRecord,
+  readBase: (record: EditorialRecord) => Promise<HomeBase>,
+): Promise<DraftBase> {
+  if (!current) return draftBase(await readBase(record));
+  if (current.baseSourceSha256 !== null) return current;
+  // Saving never depended on this read, so a failure must not stop it.
+  const published = await readBase(record).catch(() => null);
+  const matches =
+    published !== null &&
+    current.legacyBaseFileHash ===
+      (published.publicationId === null ? null : gitBlobSha1(published.source));
+  return matches
+    ? draftBase(published)
+    : { basePublicationId: null, baseSourceSha256: null };
 }
 
 /** Called only after owner verification. The browser never supplies a Git path or base. */
@@ -197,15 +232,14 @@ export async function homeEditorApi(
     )
       return json({ error: "invalid_request" }, 400);
     const base = await readBase(record);
-    if (base.baseFileHash !== null)
+    if (base.publicationId !== null)
       return json({ error: "record_exists" }, 409);
     const result = await storage.save({
       record,
       source: newRecordSource(record, input.title),
       expectedRevision: 0,
       requestId: input.requestId,
-      baseCommit: base.baseCommit,
-      baseFileHash: null,
+      ...draftBase(base),
     });
     return json(result, result.ok ? 201 : 409);
   }
@@ -275,28 +309,24 @@ export async function homeEditorApi(
   if (action === "save" || action === "rebase") {
     const input = parse(writeBody, body);
     if (!input) return json({ error: "invalid_request" }, 400);
-    const current = await storage.get(record);
-    const base =
-      action === "rebase"
-        ? await readBase(record)
-        : (current ?? (await readBase(record)));
-    // The revision schema already proved the body is an object.
-    const reviewed = body as Record<string, unknown>;
-    if (
-      action === "rebase" &&
-      (!("reviewedBaseCommit" in reviewed) ||
-        reviewed.reviewedBaseCommit !== base.baseCommit ||
-        !("reviewedBaseFileHash" in reviewed) ||
-        reviewed.reviewedBaseFileHash !== base.baseFileHash)
-    )
-      return json({ error: "upstream_changed", base }, 409);
+    let base: DraftBase;
+    if (action === "rebase") {
+      const published = await readBase(record);
+      const reviewed = parse(rebaseBody, body);
+      if (
+        reviewed?.expectedPublicationId !== published.publicationId ||
+        reviewed.expectedBaselineSha256 !== published.sourceSha256
+      )
+        return json({ error: "upstream_changed", base: published }, 409);
+      base = draftBase(published);
+    } else base = await saveBase(await storage.get(record), record, readBase);
     const result = await storage[action]({
       record,
       source: input.source,
       expectedRevision,
       requestId: input.requestId,
-      baseCommit: base.baseCommit,
-      baseFileHash: base.baseFileHash,
+      basePublicationId: base.basePublicationId,
+      baseSourceSha256: base.baseSourceSha256,
     });
     let valid = false;
     try {
