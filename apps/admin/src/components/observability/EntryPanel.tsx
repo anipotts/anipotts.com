@@ -22,11 +22,7 @@ import {
   opsRecordsRuns,
   opsRunHistory,
 } from "../../lib/ops-view";
-import {
-  opsHealthyText,
-  opsDayStart,
-  opsHistory,
-} from "../../lib/ops-insights";
+import { opsHealthyText, opsHistory } from "../../lib/ops-insights";
 import { opsTransitionsFrom } from "../../lib/ops-events";
 import { brandMark } from "@anipotts/brand/marks";
 import { deviceName, syncedApps } from "../../lib/naming";
@@ -165,9 +161,7 @@ export function EntryPanel({
         ) : (
           service && <EntryFacts service={service} now={now} />
         )}
-        {service && !gap && (
-          <PastDays service={service} data={data} incidents={incidents} />
-        )}
+        {service && !gap && <PastDays service={service} data={data} />}
         <HStack gap={2} wrap="wrap" className="ops-panel-actions">
           {runbook && <RunbookButton path={runbook} />}
           {alert ? (
@@ -250,11 +244,9 @@ export function EntryPanel({
 function PastDays({
   service,
   data,
-  incidents,
 }: {
   service: OpsServiceView;
   data: OpsData;
-  incidents: readonly OpsAlert[];
 }) {
   const { events, fixedNow, serverNow } = data;
   // The day decides the strip, not the ticking clock of a fixture.
@@ -276,11 +268,7 @@ function PastDays({
   );
   if (history.healthy === null) return null;
   const first = history.days[0]!.day;
-  const count = incidents.filter(
-    (incident) =>
-      !incident.resolvedAt ||
-      Date.parse(incident.resolvedAt) > opsDayStart(first),
-  ).length;
+  const count = history.incidents;
   return (
     <FactSection title={`Last ${PANEL_DAYS} days`}>
       <VStack gap={1}>

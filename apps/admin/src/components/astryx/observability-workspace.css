@@ -495,16 +495,16 @@ html[data-astryx-theme] .ops-check:focus-visible {
 .ops-strip {
   display: inline-flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--spacing-0-5);
   block-size: var(--spacing-5);
   vertical-align: middle;
 }
 .ops-strip-day {
   position: relative;
   flex: none;
-  inline-size: 6px;
-  block-size: 3px;
-  border-radius: 2px;
+  inline-size: var(--spacing-1-5);
+  block-size: var(--spacing-0-5);
+  border-radius: calc(var(--radius-inner) / 2);
   background-color: var(--color-border);
   transition:
     block-size var(--duration-medium, 300ms) var(--ease-standard, ease),
@@ -514,12 +514,12 @@ html[data-astryx-theme] .ops-check:focus-visible {
 .ops-strip-day::before {
   content: "";
   position: absolute;
-  inset-inline: -1px;
+  inset-inline: calc(var(--spacing-0-5) / -2);
   inset-block-end: 0;
   block-size: var(--spacing-5);
 }
 .ops-strip-day[data-state="ok"] {
-  block-size: 6px;
+  block-size: var(--spacing-1-5);
   background-color: color-mix(
     in srgb,
     var(--color-success) 45%,
@@ -527,15 +527,15 @@ html[data-astryx-theme] .ops-check:focus-visible {
   );
 }
 .ops-strip-day:is([data-state="unknown"], [data-state="asleep"]) {
-  block-size: 6px;
+  block-size: var(--spacing-1-5);
   background-color: var(--color-border-emphasized);
 }
 .ops-strip-day:is([data-state="degraded"], [data-state="stale"]) {
-  block-size: 13px;
+  block-size: var(--spacing-3);
   background-color: var(--ops-warning);
 }
 .ops-strip-day[data-state="failing"] {
-  block-size: 20px;
+  block-size: var(--spacing-5);
   background-color: var(--ops-critical);
 }
 .observability-workspace {
@@ -557,7 +557,7 @@ html[data-astryx-theme] .ops-check:focus-visible {
 }
 .ops-past-scale {
   color: var(--color-text-secondary);
-  font-size: var(--text-caption-size, 12px);
+  font-size: var(--text-supporting-size);
 }
 .ops-past-text {
   margin: 0;
@@ -578,7 +578,7 @@ html[data-astryx-theme] .ops-check:focus-visible {
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
-  font-size: var(--text-caption-size, 12px);
+  font-size: var(--text-supporting-size);
   cursor: pointer;
   transition: background-color var(--duration-fast, 125ms)
     var(--ease-standard, ease);
@@ -593,9 +593,9 @@ html[data-astryx-theme] .ops-check:focus-visible {
 }
 .ops-day-bar {
   flex: 0 1 auto;
-  inline-size: min(24px, 60%);
-  min-block-size: 3px;
-  border-radius: 4px 4px 0 0;
+  inline-size: min(var(--spacing-6), 60%);
+  min-block-size: var(--spacing-1);
+  border-radius: var(--radius-inner) var(--radius-inner) 0 0;
   background-color: var(--ops-critical);
   opacity: 0.75;
   transition:

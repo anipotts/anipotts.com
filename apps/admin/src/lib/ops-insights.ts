@@ -53,10 +53,12 @@ export type OpsHistory = {
   /** Share of the recorded time (0 to 1) not in a problem state, or null
    * when nothing was recorded. */
   healthy: number | null;
+  /** How many separate problems touched these days. */
+  incidents: number;
 };
 
 /** Midnight in Eastern Time at the start of a day key. */
-export function opsDayStart(day: string): number {
+function opsDayStart(day: string): number {
   const utc = Date.parse(`${day}T00:00:00Z`);
   // Eastern Time is four or five hours behind UTC.
   return dayKey(utc + 4 * 3_600_000) === day
@@ -118,7 +120,27 @@ export function opsHistory(
   const today = days.at(-1);
   if (today && !service.missingStatus)
     today.state = worst(today.state, service.status.state);
-  return { days, healthy: recorded > 0 ? 1 - problem / recorded : null };
+  // Counted from the same spans, so a problem already under way when the
+  // record begins is an incident too. Only an ok ends one.
+  const windowStart = opsDayStart(keys[0]!);
+  let incidents = 0;
+  let counted = false;
+  for (const span of spans) {
+    if (span.state === "ok") counted = false;
+    else if (
+      !counted &&
+      span.end > windowStart &&
+      OPS_PROBLEM_STATES.includes(span.state)
+    ) {
+      incidents += 1;
+      counted = true;
+    }
+  }
+  return {
+    days,
+    healthy: recorded > 0 ? 1 - problem / recorded : null,
+    incidents,
+  };
 }
 
 /** A share as a percentage that never rounds a fault up to 100. */
@@ -300,20 +322,25 @@ export function opsDigest(rows: readonly OpsActivityRow[]): OpsActivityRow[] {
       ];
     if (latest.kind !== "transition" || earliest.kind !== "transition")
       return [row];
-    const peak = events.reduce(
-      (state, event) =>
-        event.kind === "transition" ? worse(state, event.to) : state,
-      latest.to,
+    const start = earliest.from;
+    const returned = latest.to === start;
+    // The worst state on the way; for a day that ended where it began, the
+    // worst it reached away from there, so a recovery is never dropped.
+    const reached = events.flatMap((event) =>
+      event.kind === "transition" && !(returned && event.to === start)
+        ? [event.to]
+        : [],
     );
+    const peak = reached.length ? reached.reduce(worse) : null;
     // Each time it left where it began and came back.
     const left = events.filter(
-      (event) => event.kind === "transition" && event.from === earliest.from,
+      (event) => event.kind === "transition" && event.from === start,
     ).length;
     return [
       {
         ...merged,
-        via: peak === latest.to || peak === earliest.from ? null : peak,
-        flaps: latest.to === earliest.from ? left : left - 1,
+        via: peak === latest.to || peak === start ? null : peak,
+        flaps: returned ? left : left - 1,
       },
     ];
   });

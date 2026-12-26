@@ -6,7 +6,6 @@ import { opsActivityRows } from "./ops-view";
 import {
   opsDayCounts,
   opsDayKeys,
-  opsDayStart,
   opsDigest,
   opsHealthyText,
   opsHistories,
@@ -68,11 +67,6 @@ const read = (seq: number, status: number): OpsEvent => ({
 });
 
 describe("day keys", () => {
-  it("starts a day at Eastern midnight, in summer and winter time", () => {
-    expect(opsDayStart("2026-07-01")).toBe(Date.parse("2026-07-01T04:00:00Z"));
-    expect(opsDayStart("2026-12-01")).toBe(Date.parse("2026-12-01T05:00:00Z"));
-  });
-
   it("counts Eastern calendar days, across a change to winter time", () => {
     // 03:30 UTC is still the evening before in New York.
     expect(opsDayKeys(Date.parse("2026-11-02T03:30:00Z"), 3)).toEqual([
@@ -160,6 +154,33 @@ describe("a daily strip", () => {
       state: "failing",
       problemMs: HOUR / 4,
     });
+  });
+
+  it("counts a problem under way when the record begins, and each one after", () => {
+    const { incidents, days } = opsHistory(
+      service("ok"),
+      [
+        change(1, "2026-09-19T14:00:00Z", "failing", "ok"),
+        change(2, "2026-09-20T14:00:00Z", "ok", "degraded"),
+        change(3, "2026-09-20T15:00:00Z", "degraded", "unknown"),
+        change(4, "2026-09-20T16:00:00Z", "unknown", "failing"),
+        change(5, "2026-09-20T17:00:00Z", "failing", "ok"),
+      ],
+      from,
+      NOW,
+      7,
+    );
+    expect(days[4]!.state).toBe("failing");
+    expect(incidents).toBe(2);
+  });
+
+  it("counts from Eastern midnight in summer time, and not before it", () => {
+    // The window's first day, Sep 20, starts at 04:00 UTC.
+    const until = (at: string) =>
+      opsHistory(service("ok"), [change(1, at, "failing", "ok")], from, NOW, 2)
+        .incidents;
+    expect(until("2026-09-20T04:30:00Z")).toBe(1);
+    expect(until("2026-09-20T03:30:00Z")).toBe(0);
   });
 
   it("reads the same for every entry at once", () => {
@@ -287,6 +308,20 @@ describe("a day told once", () => {
     expect(row!.events).toHaveLength(6);
     expect(row!.latest.seq).toBe(6);
     expect(row!.earliest.seq).toBe(1);
+  });
+
+  it("tells the recoveries of a day that began and ended failing", () => {
+    const flapping = Array.from({ length: 6 }, (_, index) =>
+      change(
+        index + 1,
+        `2026-09-21T${String(5 + index * 2).padStart(2, "0")}:00:00Z`,
+        index % 2 ? "ok" : "failing",
+        index % 2 ? "failing" : "ok",
+      ),
+    );
+    expect(opsDigest(opsActivityRows(flapping))).toMatchObject([
+      { count: 6, via: "ok", flaps: 3 },
+    ]);
   });
 
   it("leaves two alone, and never folds across days or kinds", () => {
