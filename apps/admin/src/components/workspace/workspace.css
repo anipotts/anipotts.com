@@ -516,6 +516,54 @@
   min-width: 0;
 }
 
+/* A layout whose values never arrived: the loading rows, without the wait. */
+.workspace-still * {
+  animation: none !important;
+}
+
+/* A private value's place. Its size is one of these, never the value's. */
+.workspace-withheld {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: 5ch;
+  max-inline-size: 100%;
+  block-size: 0.8em;
+  border-radius: var(--radius-inner);
+  background: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
+  vertical-align: -0.05em;
+}
+.workspace-withheld[data-size="date"] {
+  inline-size: 7ch;
+}
+.workspace-withheld[data-size="title"] {
+  inline-size: 16ch;
+}
+.workspace-withheld[data-size="note"] {
+  inline-size: 18ch;
+}
+.workspace-withheld[data-size="line"] {
+  inline-size: 34ch;
+}
+.workspace-withheld[data-size="full"] {
+  inline-size: 100%;
+}
+.workspace-withheld-text {
+  position: relative;
+  display: grid;
+  gap: 0.7em;
+  margin: 0;
+  padding-block: 0.35em;
+}
+.workspace-withheld-text > [data-size="full"]:last-child {
+  inline-size: 62%;
+}
+@media (forced-colors: active) {
+  .workspace-withheld {
+    border: 1px solid;
+  }
+}
+
 /* Facts on a page rather than in a panel sit on the tables' own surface. */
 .workspace-detail {
   min-width: 0;

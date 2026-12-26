@@ -14,8 +14,12 @@ import {
   StateNotice,
   WorkspacePage,
   WorkspaceSection,
+  HiddenBadge,
+  PartDown,
+  Withheld,
   type Column,
 } from "../workspace/Workspace";
+import { useHidePrivate } from "../../lib/hide-private";
 import { dayKey } from "../workspace/format";
 import {
   PRIVATE_READER_CAREER_PATH,
@@ -59,6 +63,17 @@ const DAILY_TARGET = 15;
 
 type ActionRow = Action & { id: string };
 
+/** What the page has while Hide private is on: rows with nothing in them, as
+ * many as the tracker ever sends, whatever it sent. */
+const COVERED_ROWS: ActionRow[] = ["1", "2", "3"].map((id) => ({
+  id,
+  company: "Private application, hidden",
+  role: "",
+  action: "",
+  due: null,
+  practice: "",
+}));
+
 function DueDay({ day }: { day: string | null }) {
   if (!day) return <DetailText>No date</DetailText>;
   const overdue = day < dayKey(Date.now());
@@ -70,7 +85,7 @@ function DueDay({ day }: { day: string | null }) {
   );
 }
 
-const ACTION_COLUMNS: Column<ActionRow>[] = [
+const actionColumns = (covered: boolean): Column<ActionRow>[] => [
   {
     key: "company",
     header: "Company",
@@ -80,10 +95,15 @@ const ACTION_COLUMNS: Column<ActionRow>[] = [
         icon={BuildingsIcon}
         kind="Application"
         title={row.company}
+        withheld={covered}
         mobile={
-          <DetailText lines={2}>
-            {row.role ? `${row.role}, ${row.action}` : row.action}
-          </DetailText>
+          covered ? (
+            <Withheld size="line" />
+          ) : (
+            <DetailText lines={2}>
+              {row.role ? `${row.role}, ${row.action}` : row.action}
+            </DetailText>
+          )
         }
       />
     ),
@@ -93,21 +113,32 @@ const ACTION_COLUMNS: Column<ActionRow>[] = [
     header: "Role",
     width: 180,
     priority: 2,
-    render: (row) => <DetailText>{row.role || "Not recorded"}</DetailText>,
+    render: (row) =>
+      covered ? (
+        <Withheld size="date" />
+      ) : (
+        <DetailText>{row.role || "Not recorded"}</DetailText>
+      ),
   },
   {
     key: "action",
     header: "Next step",
     priority: 3,
     share: 0.5,
-    render: (row) => <DetailText lines={2}>{row.action}</DetailText>,
+    render: (row) =>
+      covered ? (
+        <Withheld size="note" />
+      ) : (
+        <DetailText lines={2}>{row.action}</DetailText>
+      ),
   },
   {
     key: "due",
     header: "Due",
     width: 132,
     priority: 1,
-    render: (row) => <DueDay day={row.due} />,
+    render: (row) =>
+      covered ? <Withheld size="date" /> : <DueDay day={row.due} />,
   },
 ];
 
@@ -255,6 +286,8 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
     };
   }, [enabled, session, refresh]);
 
+  const covered = useHidePrivate();
+  const columns = actionColumns(covered);
   const first = snapshot?.attention[0];
   const practice =
     first?.practice === "Timed reasoning"
@@ -268,16 +301,21 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
       Date.now() - Date.parse(snapshot.updatedAt) > 15 * 60_000);
   const tracker =
     snapshot &&
+    !covered &&
     `https://docs.google.com/spreadsheets/d/${snapshot.tracker}/edit`;
 
-  const rows = snapshot?.attention.map((row) => ({
-    ...row,
-    id: JSON.stringify(row),
-  }));
+  const rows =
+    snapshot && covered
+      ? COVERED_ROWS
+      : snapshot?.attention.map((row) => ({
+          ...row,
+          id: JSON.stringify(row),
+        }));
 
   return (
     <WorkspacePage
       title="Career"
+      badge={<HiddenBadge />}
       meta={
         snapshot && (
           <>
@@ -323,7 +361,7 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
           {rows?.length ? (
             <DataTable
               rows={rows}
-              columns={ACTION_COLUMNS}
+              columns={columns}
               rowKey="id"
               tableId="career-actions"
               phoneDetails
@@ -340,11 +378,13 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
           ) : status === "loading" ? (
             <LoadingSkeleton
               rows={3}
-              columns={ACTION_COLUMNS}
+              columns={columns}
               label="career actions"
             />
           ) : (
-            <StateNotice kind="error" title="The tracker is unavailable" />
+            <PartDown title="The tracker is unavailable">
+              <LoadingSkeleton rows={3} columns={4} label="career actions" />
+            </PartDown>
           )}
         </WorkspaceSection>
         <WorkspaceSection
@@ -368,12 +408,19 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
               items={[
                 [
                   "Applications",
-                  snapshot &&
+                  covered ? (
+                    <Withheld key="count" size="title" />
+                  ) : (
+                    snapshot &&
                     (snapshot.day === dayKey(Date.now())
                       ? `${snapshot.submitted} of ${DAILY_TARGET} submitted`
-                      : "Not counted yet today"),
+                      : "Not counted yet today")
+                  ),
                 ],
-                ["Practice", practice],
+                [
+                  "Practice",
+                  covered ? <Withheld key="practice" size="line" /> : practice,
+                ],
               ]}
             />
           </VStack>

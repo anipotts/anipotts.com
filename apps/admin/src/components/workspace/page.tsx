@@ -15,6 +15,7 @@ import { EasternClock } from "./clock";
  * line of its own under it, right-aligned (workspace.css). */
 export function WorkspacePage({
   title,
+  titleContent,
   count,
   countNoun = ["record", "records"],
   meta,
@@ -25,6 +26,8 @@ export function WorkspacePage({
   children,
 }: {
   title: string;
+  /** Drawn for the title, when the page cannot show its words. */
+  titleContent?: ReactNode;
   /** How many records the page lists, beside the title. */
   count?: number;
   countNoun?: readonly [string, string];
@@ -52,7 +55,7 @@ export function WorkspacePage({
             wrap="wrap"
             className="workspace-page-title"
           >
-            <Heading level={1}>{title}</Heading>
+            <Heading level={1}>{titleContent ?? title}</Heading>
             {count !== undefined && (
               <Text color="secondary" className="workspace-count">
                 {count} {countNoun[count === 1 ? 0 : 1]}

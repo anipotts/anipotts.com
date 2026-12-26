@@ -56,6 +56,7 @@ import {
   RowTitle,
   StateBadge,
   StateNotice,
+  Withheld,
   type Column,
 } from "../workspace/Workspace";
 import {
@@ -214,7 +215,8 @@ export function recordColumns({
       header: "Record",
       render: (record) => {
         const mark = recordMark(record);
-        const count = record.members?.length ?? 1;
+        // How many messages a day held is the conversation's to say.
+        const count = record.covered ? 1 : (record.members?.length ?? 1);
         const line = record.excerpt ?? recordLine(record, mark.name);
         const showState = !badgeFor("record", record.status).isDefault;
         return (
@@ -228,6 +230,7 @@ export function recordColumns({
             kind={mark.kindName}
             title={mark.name}
             tooltip={mark.name}
+            withheld={record.covered}
             titleIndicator={
               <>
                 {count > 1 && (
@@ -255,7 +258,9 @@ export function recordColumns({
             }
             controls={controls}
             secondary={
-              line && line !== mark.name ? (
+              record.covered ? (
+                <Withheld size="line" />
+              ) : line && line !== mark.name ? (
                 <span className="records-row-line">{line}</span>
               ) : undefined
             }
@@ -567,7 +572,7 @@ export function RecordsExplorer({
   // Data. They go with the list: a locked or ended session remounts it.
   useEffect(
     () =>
-      items?.length
+      items?.length && !hidePrivate
         ? provideSearchEntries(
             "data",
             items.map((item) => {
@@ -590,7 +595,7 @@ export function RecordsExplorer({
             }),
           )
         : undefined,
-    [items, names],
+    [items, names, hidePrivate],
   );
   const [busy, setBusy] = useState(false);
   const [record, setRecord] = useState<DataRecord | null>(null);
@@ -864,7 +869,9 @@ export function RecordsExplorer({
             {!list ? (
               <LoadingSkeleton label="records" columns={columns} />
             ) : list.failure && !list.items.length ? (
-              <ReadNotice result={list.failure} onRetry={continueSearch} />
+              <ReadNotice result={list.failure} onRetry={continueSearch}>
+                <LoadingSkeleton label="records" columns={columns} />
+              </ReadNotice>
             ) : list.items.length ? (
               <VStack gap={3} aria-busy={busy}>
                 <DataTable
