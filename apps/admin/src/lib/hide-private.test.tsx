@@ -69,4 +69,15 @@ describe("hide private", () => {
     await act(async () => setHidePrivate(true));
     expect(host.textContent).toBe("hidden");
   });
+
+  it("starts hidden in a browser that says it is automated, until shown", async () => {
+    vi.stubGlobal("navigator", { webdriver: true });
+    await draw();
+    expect(host.textContent).toBe("hidden");
+    await act(async () => setHidePrivate(false));
+    expect(host.textContent).toBe("shown");
+    await act(async () => root.render(null));
+    await draw();
+    expect(host.textContent).toBe("shown");
+  });
 });

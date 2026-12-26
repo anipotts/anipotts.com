@@ -8,7 +8,11 @@ import type { DataFixture } from "../../lib/data-fixture-reader";
 import type { PrivateReaderSession } from "../../lib/private-reader-client";
 import type { OpsViewProps } from "../observability/frame";
 import { usePanelBeside } from "../astryx/SplitView";
-import { SampleBadge, WorkspacePage } from "../workspace/Workspace";
+import {
+  HiddenBadge,
+  SampleBadge,
+  WorkspacePage,
+} from "../workspace/Workspace";
 import { useDataSession } from "./useDataSession";
 import {
   DataSessionControl,
@@ -106,13 +110,16 @@ export function DataWorkspace({
             : ["record", "records"]
         }
         badge={
-          session.fixture ? (
-            // Records are always the samples; Sources can be a replay of
-            // System's catalog, judged by a replayed snapshot's jobs.
-            <SampleBadge
-              from={route.view === "sources" ? ["sources", "snapshot"] : []}
-            />
-          ) : undefined
+          <>
+            {session.fixture && (
+              // Records are always the samples; Sources can be a replay of
+              // System's catalog, judged by a replayed snapshot's jobs.
+              <SampleBadge
+                from={route.view === "sources" ? ["sources", "snapshot"] : []}
+              />
+            )}
+            {route.view === "records" && <HiddenBadge />}
+          </>
         }
         actions={
           session.status !== "off" ? (

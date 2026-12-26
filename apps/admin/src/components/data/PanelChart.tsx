@@ -8,6 +8,7 @@ import {
   shiftDate,
   type PanelPoint,
 } from "../../lib/panel-summary";
+import { Private, useCovered } from "../workspace/Workspace";
 import type { PanelMetric } from "../../lib/private-reader-panel";
 
 const DAY = new Intl.DateTimeFormat("en-US", {
@@ -43,8 +44,15 @@ type Plot = {
   ticks: number[];
 };
 
-function plotOf(days: readonly string[], metric: PanelMetric): Plot | null {
+function plotOf(
+  days: readonly string[],
+  metric: PanelMetric,
+  covered: boolean,
+): Plot | null {
   const points = panelPoints(days, metric);
+  // Every covered reading is 1: halfway up, whatever the metric.
+  if (covered && points.length)
+    return { points, min: 0, max: 2, ticks: [0, 1, 2] };
   const values = points.flatMap(({ value }) => (value === null ? [] : [value]));
   if (!values.length) return null;
   return { points, ...panelScale(values, metric.kind === "total") };
@@ -127,9 +135,17 @@ export function PanelSpark({
   days: readonly string[];
   metric: PanelMetric;
 }) {
-  const plot = useMemo(() => plotOf(days, metric), [days, metric]);
+  const covered = useCovered();
+  const plot = useMemo(
+    () => plotOf(days, metric, covered),
+    [days, metric, covered],
+  );
   return (
-    <span className="panel-spark" aria-hidden="true">
+    <span
+      className="panel-spark"
+      data-covered={covered || undefined}
+      aria-hidden="true"
+    >
       {plot && <Marks plot={plot} metric={metric} />}
     </span>
   );
@@ -153,7 +169,11 @@ export function PanelChart({
   metric: PanelMetric;
   onOpen: (date: string, trigger: HTMLElement) => void;
 }) {
-  const plot = useMemo(() => plotOf(days, metric), [days, metric]);
+  const covered = useCovered();
+  const plot = useMemo(
+    () => plotOf(days, metric, covered),
+    [days, metric, covered],
+  );
   const [picked, setPicked] = useState<number | null>(null);
   if (!plot)
     return (
@@ -179,11 +199,11 @@ export function PanelChart({
     return Math.min(count - 1, Math.max(0, Math.floor(along * count)));
   };
   return (
-    <div className="panel-chart">
+    <div className="panel-chart" data-covered={covered || undefined}>
       <div className="panel-chart-scale" aria-hidden="true">
         {ticks.map((tick) => (
           <span key={tick} style={{ insetBlockEnd: `${share(tick, plot)}%` }}>
-            {tick.toLocaleString("en-US")}
+            <Private>{tick.toLocaleString("en-US")}</Private>
           </span>
         ))}
       </div>
@@ -196,7 +216,7 @@ export function PanelChart({
         aria-valuemin={1}
         aria-valuemax={count}
         aria-valuenow={(active ?? count - 1) + 1}
-        aria-valuetext={`${pointDate(said)}, ${pointValue(metric, said)}`}
+        aria-valuetext={`${pointDate(said)}, ${covered ? "hidden" : pointValue(metric, said)}`}
         onPointerMove={(event) => setPicked(indexAt(event))}
         onPointerDown={(event) => setPicked(indexAt(event))}
         onPointerLeave={(event) => {
@@ -254,9 +274,11 @@ export function PanelChart({
               transform: `translateX(-${at}%)`,
             }}
           >
-            <strong>{pointValue(metric, point)}</strong>
+            <strong>
+              <Private>{pointValue(metric, point)}</Private>
+            </strong>
             <span>{pointDate(point)}</span>
-            {point.span > 1 && (
+            {point.span > 1 && !covered && (
               <span>
                 {point.readings} of {point.span} days
               </span>

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DataResult } from "../../data/personal-context";
 import type { DataReader } from "../../lib/data-read-session";
 import { setHidePrivate } from "../../lib/hide-private";
-import { isPrivateRecord, parseRecord } from "./data-model";
+import { coverRecord, parseRecord } from "./data-model";
 import { RecordPanel } from "./RecordPanel";
 import { RecordsExplorer } from "./RecordsView";
 
@@ -147,7 +147,7 @@ it("retries the failed continuation and keeps matching rows already read", async
   expect(host.textContent).toContain("Fixture person 1");
 });
 
-it("groups dated and undated records, and covers private ones on request", async () => {
+it("groups dated and undated records, and covers every one on request", async () => {
   const reader: DataReader = async (request) =>
     request.method === "search"
       ? ready(
@@ -178,8 +178,13 @@ it("groups dated and undated records, and covers private ones on request", async
   await act(async () => setHidePrivate(true));
   expect(host.textContent).toContain("Private person, hidden");
   expect(host.textContent).not.toContain("Private match text");
-  expect(host.textContent).not.toContain("Fixture person 2");
-  expect(host.textContent).toContain("Search match");
+  expect(host.innerHTML).not.toContain("Fixture person");
+  expect(host.innerHTML).not.toContain("Search match");
+  // The layout stays: both rows, their day and their source.
+  expect(host.querySelectorAll("[data-record-id]")).toHaveLength(2);
+  expect(
+    host.querySelector('[data-group-row] time[datetime="2026-11-19"]'),
+  ).not.toBeNull();
   await act(async () => setHidePrivate(false));
   expect(host.textContent).toContain("Private match text");
 });
@@ -223,7 +228,7 @@ it("uses the server's exact source and offset with a compatible reader", async (
   expect(host.textContent).toContain("Fixture person 2");
 });
 
-it("covers an open private record while Hide private is on", async () => {
+it("covers an open record while Hide private is on", async () => {
   const item = parseRecord({
     ...record(2),
     tier: "intimate",
@@ -248,11 +253,21 @@ it("covers an open private record while Hide private is on", async () => {
   expect(host.textContent).toContain("Private body text");
 });
 
-it("covers a tier it does not know while Hide private is on", () => {
-  const covered = (tier: unknown) =>
-    isPrivateRecord(parseRecord({ ...record(1), tier })!);
-  expect(["open", "restricted"].map(covered)).toEqual([false, false]);
-  expect(["intimate", "sealed", null].map(covered)).toEqual([true, true, true]);
+it("leaves nothing of a record but its kind, source and time once covered", () => {
+  for (const tier of ["open", "restricted", "intimate", "sealed", null]) {
+    const covered = coverRecord(
+      parseRecord({
+        ...record(1),
+        tier,
+        body: "Synthetic body",
+        search_excerpt: "Synthetic excerpt",
+        metadata: { note: "Synthetic note" },
+        provenance: { source_uri: "synthetic://place" },
+      })!,
+    );
+    expect(covered.title).toBe("Private person, hidden");
+    expect(JSON.stringify(covered)).not.toMatch(/synthetic|Fixture person/i);
+  }
 });
 
 it("keeps the open record, marked busy, until the next one is read", async () => {

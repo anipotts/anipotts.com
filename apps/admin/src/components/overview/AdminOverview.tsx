@@ -426,7 +426,9 @@ function RecentRecords({
       ) : session.status !== "ready" ? (
         <SessionNotice session={session} label="recent records" />
       ) : !result ? null : result.state !== "ready" ? (
-        <ReadNotice result={result} />
+        <ReadNotice result={result}>
+          <LoadingSkeleton label="recent records" rows={RECENT} columns={4} />
+        </ReadNotice>
       ) : items.length ? (
         <SourceNamesContext value={catalog.names}>
           <DataTable

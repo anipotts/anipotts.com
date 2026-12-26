@@ -57,7 +57,9 @@ import {
   type DataNavigate,
 } from "./DataNotices";
 import { useDataSession } from "./useDataSession";
-import { WikiView } from "../wiki/WikiView";
+import { CoveredWiki } from "../wiki/CoveredWiki";
+import { WikiNav, WikiView } from "../wiki/WikiView";
+import { useHidePrivate } from "../../lib/hide-private";
 import "./data-workspace.css";
 import "./knowledge.css";
 
@@ -759,7 +761,22 @@ function LiveKnowledge({
   );
 }
 
-export function KnowledgeView({
+/** One gate for every wiki page, the record pages included: while Hide
+ * private is on, none of the views below mounts, so nothing is read. */
+export function KnowledgeView(props: Parameters<typeof KnowledgeViews>[0]) {
+  const sample = Boolean(props.fixture ?? props.wikiFixture);
+  if (useHidePrivate() && (sample || props.enabled))
+    return (
+      <CoveredWiki
+        route={props.route}
+        nav={<WikiNav page={wikiPlace(props.route).page} />}
+        badge={sample && <SampleBadge />}
+      />
+    );
+  return <KnowledgeViews {...props} />;
+}
+
+function KnowledgeViews({
   route,
   navigate,
   enabled,

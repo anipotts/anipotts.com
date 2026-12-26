@@ -4,6 +4,7 @@ import { useTooltip } from "@astryxdesign/core/Tooltip";
 import { Text } from "@astryxdesign/core/Text";
 import type { Icon } from "@phosphor-icons/react";
 import { WordSafeText } from "./cells";
+import { Withheld } from "./still";
 
 /** A title that ends in an ellipsis, keeping `keep` (its end, ", ap-mini")
  * whole. With `wrap`, a title too long for its
@@ -66,6 +67,7 @@ export function RowTitle({
   titleIndicator,
   tooltipOnFocus = false,
   wrap = true,
+  withheld = false,
 }: {
   icon?: Icon;
   mark?: ReactNode;
@@ -101,6 +103,9 @@ export function RowTitle({
   /** A title too long for its column wraps at a space rather than ending
    * in an ellipsis (TitleText), so no word is ever cut; on by default. */
   wrap?: boolean;
+  /** Draws a still bar for the title, which must then name nothing private:
+   * assistive technology still reads it. */
+  withheld?: boolean;
 }) {
   const titleTooltip = useTooltip({
     delay: 300,
@@ -124,7 +129,11 @@ export function RowTitle({
     : undefined;
   const label = (
     <>
-      <TitleText title={title} keep={keep} wrap={wrap} />
+      {withheld ? (
+        <Withheld size="title" label={title} />
+      ) : (
+        <TitleText title={title} keep={keep} wrap={wrap} />
+      )}
       {titleIndicator}
     </>
   );

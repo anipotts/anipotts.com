@@ -33,6 +33,8 @@
  * | CopyValue       | a short id or hash with a copy button                  |
  * | TechnicalSection| ids and hashes, collapsed, each with a copy button     |
  * | StateNotice     | stands in for an empty, unconnected or failed table    |
+ * | PartDown        | names what failed above the page's still layout        |
+ * | Withheld        | a private value's place while Hide private is on       |
  * | TierMark        | a tier as a globe, shield or lock glyph                |
  *
  * The table convention. The lead column (RowTitle) is the one flexible
@@ -90,6 +92,16 @@ export {
 export { WordSafeText, DetailText, Figure, Duration } from "./cells";
 export { DueTime, DayLabel, DayHeader, RelativeTime } from "./time";
 export { StateNotice, InlineNotice } from "./notice";
+export {
+  CoverProvider,
+  HiddenBadge,
+  PartDown,
+  Private,
+  Still,
+  useCovered,
+  Withheld,
+  WithheldText,
+} from "./still";
 export {
   FactSection,
   DefinitionList,
