@@ -6,6 +6,7 @@ import {
   dataRecordsHref,
   dataRoute,
   dataSource,
+  dataSourcesHref,
   knowledgeEntityHref,
   knowledgeHref,
   knowledgeRedirect,
@@ -31,7 +32,7 @@ describe("Data routes", () => {
     expect(dataRecordsHref()).toBe("/data/records");
   });
 
-  it("filters by the kinds System's adapters write, never the Life taxonomy (A-30)", () => {
+  it("filters by every kind the store holds, by System's own names (A-30)", () => {
     expect(READER_KINDS).toEqual([
       "browsing_day",
       "work_day",
@@ -40,6 +41,19 @@ describe("Data routes", () => {
       "note",
       "voice_memo",
       "document",
+      "person",
+      "assertion",
+      "connection",
+      "relationship_profile",
+      "life_event",
+      "moment",
+      "moment_candidate",
+      "idea",
+      "food_order",
+      "health_day",
+      "group_membership",
+      "handle_classification",
+      "legacy_assertion",
       "legacy_event",
     ]);
     for (const kind of READER_KINDS)
@@ -93,6 +107,15 @@ describe("Data routes", () => {
     });
     expect(dataRoute(url("/data/sources?view=health"))).toEqual({
       view: "sources",
+      id: null,
+    });
+    expect(dataRoute(url(dataSourcesHref("ani-browsing")))).toEqual({
+      view: "sources",
+      id: "ani-browsing",
+    });
+    expect(dataRoute(url("/data/sources?source=a/b"))).toEqual({
+      view: "sources",
+      id: null,
     });
     expect(dataRoute(url("/data/health"))).toEqual({ view: "health" });
     expect(dataRoute(url("/data/knowledge/ent-robin?kind=person"))).toEqual(

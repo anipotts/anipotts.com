@@ -1,39 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { StatusDot } from "@astryxdesign/core/StatusDot";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import {
-  AddressBookIcon,
-  ArchiveIcon,
-  BrowserIcon,
-  CalendarBlankIcon,
-  CaretRightIcon,
-  CircleHalfIcon,
-  ChatCircleTextIcon,
-  CircleDashedIcon,
-  ChatsCircleIcon,
-  ClockCounterClockwiseIcon,
-  CodeIcon,
-  DatabaseIcon,
-  EnvelopeSimpleIcon,
-  HeartbeatIcon,
-  HourglassSimpleIcon,
-  ImagesSquareIcon,
-  MoonIcon,
-  NotePencilIcon,
-  PauseIcon,
-  ProhibitIcon,
-  RowsIcon,
-  StackSimpleIcon,
-  WarningCircleIcon,
-  WarningIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import type { DataResult } from "../../data/personal-context";
 import { DataReadSession, type DataReader } from "../../lib/data-read-session";
 import { opsServices } from "../../lib/ops-v1";
 import { useOpsData, type OpsViewProps } from "../observability/frame";
-import { dataRecordsHref, dataSource } from "../../lib/data-routes";
+import {
+  dataSource,
+  dataSourcesHref,
+  type SourcesRoute,
+} from "../../lib/data-routes";
 import { deviceName } from "../../lib/naming";
 import { BrandTile } from "../BrandTile";
 import {
@@ -44,136 +21,29 @@ import {
   LoadingSkeleton,
   RelativeTime,
   RowTitle,
-  StateBadge,
   StateNotice,
   type Column,
-  type Tone,
 } from "../workspace/Workspace";
 import type { DataSourceRow } from "./data-model";
-import { ReadNotice } from "./DataNotices";
+import { ReadNotice, type DataNavigate } from "./DataNotices";
+import { SplitView, usePanelBeside } from "../astryx/SplitView";
+import { CONNECTOR_GLYPHS, SourceStateMark } from "./source-marks";
+import { SourcePanel } from "./SourcePanel";
+import { useRoutedPanel } from "./useRoutedPanel";
 import { readSourceCatalog } from "./source-catalog";
 import {
   SOURCE_GROUPS,
+  intervalText,
   sourceGroup,
   sourceRows,
+  spanText,
   type SourceJobs,
   type SourceRow,
-  type SourceState,
 } from "./sources-model";
 import "./sources.css";
 
 type Failure = Exclude<DataResult, { state: "ready" }>;
 type TableRow = SourceRow & Record<string, unknown>;
-
-/** A connector's glyph, for a family whose accounts are different apps. */
-const CONNECTOR_GLYPHS: Record<SourceRow["connector"], Icon> = {
-  browsing: BrowserIcon,
-  messages: ChatCircleTextIcon,
-  contacts: AddressBookIcon,
-  mail: EnvelopeSimpleIcon,
-  calendar: CalendarBlankIcon,
-  notes: NotePencilIcon,
-  media: ImagesSquareIcon,
-  agent_transcripts: ChatsCircleIcon,
-  code: CodeIcon,
-  health: HeartbeatIcon,
-  legacy_vaults: ArchiveIcon,
-  other: DatabaseIcon,
-};
-
-/** Each state's name and mark. A group's ordinary state is a quiet dot where
- * a chip's dot sits; every other state is its chip. */
-const STATES: Record<
-  SourceState,
-  { label: string; tone: Tone; quiet?: true; icon?: Icon; hint?: string }
-> = {
-  live: { label: "Live", tone: "positive", quiet: true },
-  connected: { label: "Connected", tone: "neutral", quiet: true },
-  imported: { label: "Imported once", tone: "neutral", quiet: true },
-  unreported: { label: "Status not reported", tone: "neutral", quiet: true },
-  discovered: { label: "Not connected", tone: "neutral", quiet: true },
-  // A source System does not call current under a job, a named job that
-  // cannot be joined, or a status admin cannot read: neither Live nor a
-  // problem.
-  unjudged: { label: "Unjudged", tone: "neutral", icon: CircleDashedIcon },
-  stale: { label: "Stale", tone: "warning", icon: ClockCounterClockwiseIcon },
-  degraded: { label: "Degraded", tone: "warning", icon: WarningIcon },
-  asleep: { label: "Asleep", tone: "rest", icon: MoonIcon },
-  failed: { label: "Failed", tone: "critical", icon: WarningCircleIcon },
-  unavailable: { label: "Unavailable", tone: "neutral", icon: ProhibitIcon },
-  paused: { label: "Paused", tone: "rest", icon: PauseIcon },
-  // System's own meanings (personal_context INTERFACE.md) as tooltips.
-  pending: {
-    label: "Pending",
-    tone: "neutral",
-    icon: HourglassSimpleIcon,
-    hint: "A capture attempt started and has not recorded its outcome",
-  },
-  partial: {
-    label: "Partial",
-    tone: "neutral",
-    icon: CircleHalfIcon,
-    hint: "Records are retrievable; the last capture was incomplete or covered only an enrolled batch, or no catalog status exists",
-  },
-  excluded: { label: "Excluded", tone: "neutral", icon: ProhibitIcon },
-};
-
-const DOTS: Record<
-  Tone,
-  "success" | "neutral" | "accent" | "warning" | "error"
-> = {
-  positive: "success",
-  neutral: "neutral",
-  calm: "neutral",
-  rest: "accent",
-  warning: "warning",
-  critical: "error",
-};
-
-/** A source's state: a quiet dot for its group's ordinary state, else its
- * chip. */
-export function SourceStateMark({ state }: { state: SourceState }) {
-  const badge = STATES[state];
-  if (badge.quiet) {
-    return (
-      <span
-        className="workspace-state-quiet"
-        data-tone={badge.tone}
-        role="img"
-        aria-label={badge.label}
-        title={badge.label}
-      >
-        <StatusDot
-          variant={DOTS[badge.tone]}
-          label={badge.label}
-          aria-hidden="true"
-        />
-      </span>
-    );
-  }
-  const Glyph = badge.icon ?? WarningCircleIcon;
-  const chip = (
-    <StateBadge
-      tone={badge.tone}
-      label={badge.label}
-      icon={
-        <Glyph
-          weight="regular"
-          aria-hidden="true"
-          className="workspace-state-mark"
-          data-tone={badge.tone}
-        />
-      }
-    />
-  );
-  return badge.hint ? (
-    <span className="sources-state-hint" title={badge.hint}>
-      {chip}
-    </span>
-  ) : (
-    chip
-  );
-}
 
 function Device({ id }: { id: string | null }) {
   if (!id) return null;
@@ -186,56 +56,18 @@ function Device({ id }: { id: string | null }) {
  * ever disagrees stays visible for System to fix. */
 const showsCounts = (row: SourceRow) => row.group !== "discovered";
 
-/** Records and revisions as glyph and number pairs for a phone's line 2,
- * named in full for assistive technology. */
-function Figures({ row }: { row: SourceRow }) {
-  if (!showsCounts(row)) return null;
-  const name = `${row.records} ${row.records === 1 ? "record" : "records"}, ${row.revisions} ${row.revisions === 1 ? "revision" : "revisions"}`;
-  return (
-    <span className="data-figures" aria-label={name} title={name}>
-      <span>
-        <RowsIcon weight="regular" aria-hidden="true" />
-        {row.records.toLocaleString("en-US")}
-      </span>
-      <span>
-        <StackSimpleIcon weight="regular" aria-hidden="true" />
-        {row.revisions.toLocaleString("en-US")}
-      </span>
-    </span>
-  );
-}
-
 /** What System found for a discovered source, when it says. */
 const foundText = (row: SourceRow) =>
   row.group === "discovered" && row.discovered
     ? `${row.discovered.toLocaleString("en-US")} found`
     : null;
 
-/** System's newest held record, as a quiet detail: never a freshness. */
-function newestRecord(row: SourceRow) {
-  if (!row.newest) return undefined;
-  return (
-    <span className="sources-newest">
-      Newest record <RelativeTime value={row.newest} />
-    </span>
-  );
-}
-
-/** A phone's line 2: the figures and the last sync. The State column beside
- * it already shows the state at every width. */
-function PhoneDetail({ row }: { row: SourceRow }) {
-  if (STATES[row.state].quiet && row.group === "discovered") return null;
-  return (
-    <>
-      <Figures row={row} />
-      {row.lastSync && (
-        <span>
-          Last sync <RelativeTime value={row.lastSync} />
-        </span>
-      )}
-    </>
-  );
-}
+/** A phone's line 2, after the sync: what a discovered source holds, how
+ * often a scheduled one runs, or the months an import covers. */
+const contextText = (row: SourceRow) =>
+  foundText(row) ??
+  (row.state === "imported" ? null : intervalText(row.source)) ??
+  spanText(row);
 
 /**
  * A family's lead cell: the kit's row (workspace.css) with a button that
@@ -269,7 +101,6 @@ function FamilyTitle({
           <button
             type="button"
             className="workspace-row-link sources-family-toggle"
-            data-row-link=""
             aria-expanded={open}
             aria-label={`${row.name}, ${row.accounts.length} accounts`}
             title={row.tooltip}
@@ -285,21 +116,11 @@ function FamilyTitle({
               className="sources-family-caret"
             />
           </button>
-          <Text
-            type="supporting"
-            color="secondary"
-            className="workspace-row-end"
-          >
-            <Device id={row.device} />
-            {row.lastSeen && (
-              <RelativeTime value={row.lastSeen} label="Last seen" />
-            )}
-          </Text>
         </div>
         <div className="workspace-row-meta">
-          {!(STATES[row.state].quiet && row.group === "discovered") && (
+          {syncTime(row) && (
             <span className="workspace-row-detail">
-              <PhoneDetail row={row} />
+              <SyncTime row={row} />
             </span>
           )}
           <Text
@@ -317,15 +138,22 @@ function FamilyTitle({
   );
 }
 
-/** A source on its own, or an account under its family. Either opens
- * Records filtered to it. */
-function SourceTitle({ row, family }: { row: SourceRow; family?: string }) {
-  const href =
-    row.sourceId && dataSource(row.sourceId)
-      ? dataRecordsHref({ source: row.sourceId })
-      : undefined;
-  const label = family ? `${family} ${row.name}` : row.name;
-  const detail = <PhoneDetail row={row} />;
+/** A source on its own, or an account under its family. Either opens its
+ * panel. */
+function SourceTitle({
+  row,
+  family,
+  selected,
+  controls,
+  onSelect,
+}: {
+  row: SourceRow;
+  family?: string;
+  selected: boolean;
+  controls?: string;
+  onSelect: (id: string, trigger: HTMLElement) => void;
+}) {
+  const id = row.source && dataSource(row.source.id);
   const title = (
     <RowTitle
       mark={
@@ -337,24 +165,13 @@ function SourceTitle({ row, family }: { row: SourceRow; family?: string }) {
       kind={row.tooltip}
       title={row.name}
       tooltip={row.tooltip}
-      href={href}
-      linkLabel={`${label} records`}
-      end={
-        row.device || row.lastSeen ? (
-          <>
-            <Device id={row.device} />
-            {row.lastSeen && (
-              <RelativeTime value={row.lastSeen} label="Last seen" />
-            )}
-          </>
-        ) : undefined
-      }
-      mobile={
-        STATES[row.state].quiet && row.group === "discovered"
-          ? undefined
-          : detail
-      }
-      secondary={foundText(row) ?? newestRecord(row)}
+      href={id ? dataSourcesHref(id) : undefined}
+      onSelect={id ? (trigger) => onSelect(id, trigger) : undefined}
+      isPressed={selected}
+      controls={controls}
+      linkLabel={family ? `${family} ${row.name}` : row.name}
+      mobile={syncTime(row) ? <SyncTime row={row} /> : undefined}
+      secondary={contextText(row) ?? undefined}
     />
   );
   return row.kind === "account" ? (
@@ -391,15 +208,23 @@ function JobStates({
   return null;
 }
 
-/** A time column's cell: nothing for a source whose time is withdrawn
- * (excluded) or that was never connected (discovered), else the time or
- * "Not recorded". */
-function timeCell(row: SourceRow, value: string | null, label: string) {
-  if (row.group === "excluded")
-    return <span className="sr-only">Withdrawn</span>;
-  if (row.group === "discovered" && !value)
-    return <span className="sr-only">Not connected</span>;
-  return <RelativeTime value={value} empty="Not recorded" label={label} />;
+/** When a source last synced. An import has no sync, so it shows when its
+ * newest record came in; one never connected or withdrawn shows nothing. */
+const syncTime = (row: SourceRow) =>
+  row.group === "excluded" || row.group === "discovered"
+    ? null
+    : (row.lastSync ?? row.lastSeen);
+
+function SyncTime({ row }: { row: SourceRow }) {
+  const at = syncTime(row);
+  if (!at) return null;
+  return row.lastSync ? (
+    <RelativeTime value={at} label="Last sync" />
+  ) : (
+    <span className="sources-seen">
+      <RelativeTime value={at} label="Newest record added" />
+    </span>
+  );
 }
 
 /** Every family and source, with each open family's accounts under it. */
@@ -409,17 +234,27 @@ function tableRows(rows: SourceRow[], open: ReadonlySet<string>): TableRow[] {
   ) as TableRow[];
 }
 
+/** "Jan 2019 to Sep 2026" on one line. */
+const COVERS_WIDTH = 196;
+
+/** Coming back to the tab after this long reads the sources again. */
+const REFRESH_AFTER = 60_000;
+
 /**
- * Sources by connector. A source or an account opens Records filtered to
- * it; a family folds its accounts in and out. Sources found but never
- * connected sit last, folded.
+ * Sources by connector, the ones needing a look first. A source or an
+ * account opens its panel; a family folds its accounts in and out. Sources
+ * found but never connected sit last, folded.
  */
 export function SourcesExplorer({
   reader,
+  route,
+  navigate,
   onCount,
   ops,
 }: {
   reader: DataReader;
+  route: SourcesRoute;
+  navigate: DataNavigate;
   onCount?: (count: number | undefined) => void;
   /** The ops reader's gate and fixtures, for the jobs sources name. */
   ops?: OpsViewProps;
@@ -431,10 +266,16 @@ export function SourcesExplorer({
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const session = useRef(new DataReadSession());
-  async function read() {
-    setBusy(true);
+  // Sources are judged as of the read that brought them, so a page left open
+  // never calls a source late on old news.
+  const readAt = useRef(0);
+  async function read({ quiet = false } = {}) {
+    if (!quiet) setBusy(true);
     const catalog = await readSourceCatalog(reader, session.current);
     if (!catalog) return;
+    // A refresh that fails keeps what is on screen.
+    if (quiet && (catalog.failure || catalog.incomplete)) return;
+    readAt.current = Date.now();
     setBusy(false);
     setTotal(catalog.total);
     setFailure(catalog.failure);
@@ -444,7 +285,15 @@ export function SourcesExplorer({
   useEffect(() => {
     void read();
     const current = session.current;
-    return () => current.invalidate();
+    const refresh = () => {
+      if (!document.hidden && Date.now() - readAt.current > REFRESH_AFTER)
+        void read({ quiet: true });
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      current.invalidate();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reader]);
   useEffect(
@@ -458,14 +307,49 @@ export function SourcesExplorer({
     Boolean(ops?.enabled || ops?.fixture !== undefined) &&
     Boolean(sources?.some((source) => source.job));
   const rows = useMemo(
-    () => (sources ? sourceRows(sources, jobs) : []),
+    () => (sources ? sourceRows(sources, jobs, readAt.current) : []),
     [sources, jobs],
   );
+  const listRef = useRef<HTMLDivElement>(null);
+  const detailId = useId();
+  const beside = usePanelBeside() && route.id !== null;
+  const { panel, select, close } = useRoutedPanel({
+    id: route.id,
+    itemHref: dataSourcesHref,
+    listHref: dataSourcesHref(),
+    navigate,
+    list: listRef,
+  });
+  const familyOf = useMemo(
+    () =>
+      new Map(
+        rows.flatMap((row) =>
+          row.accounts.map((account) => [account.key, row] as const),
+        ),
+      ),
+    [rows],
+  );
+  const opened = useMemo(
+    () =>
+      rows
+        .flatMap((row) => (row.kind === "family" ? row.accounts : [row]))
+        .find((row) => row.source?.id === route.id) ?? null,
+    [rows, route.id],
+  );
+  // A link to one account shows it in its family.
+  const openFamily = opened && familyOf.get(opened.key)?.key;
+  useEffect(() => {
+    if (openFamily)
+      setOpen((current) =>
+        current.has(openFamily) ? current : new Set(current).add(openFamily),
+      );
+  }, [openFamily]);
   // The folded group counts the sources it holds, not the rows it draws.
   const discovered = useMemo(
     () =>
-      sources?.filter((source) => sourceGroup(source) === "discovered")
-        .length ?? 0,
+      sources?.filter(
+        (source) => sourceGroup(source, null, readAt.current) === "discovered",
+      ).length ?? 0,
     [sources],
   );
   if (failure && sources && !sources.length)
@@ -483,11 +367,6 @@ export function SourcesExplorer({
       else next.add(key);
       return next;
     });
-  const familyOf = new Map(
-    rows.flatMap((row) =>
-      row.accounts.map((account) => [account.key, row.name] as const),
-    ),
-  );
   // These headers and widths are schema, not observations from the first page.
   // Missing device or sync values leave empty cells in the same columns.
   const columns: Column<TableRow>[] = [
@@ -503,98 +382,134 @@ export function SourcesExplorer({
             onToggle={() => toggle(row.key)}
           />
         ) : (
-          <SourceTitle row={row} family={familyOf.get(row.key)} />
+          <SourceTitle
+            row={row}
+            family={familyOf.get(row.key)?.name}
+            selected={route.id !== null && row.source?.id === route.id}
+            controls={route.id ? detailId : undefined}
+            onSelect={select}
+          />
         ),
     },
-    {
-      key: "device",
-      priority: 1,
-      header: <span className="sr-only">Device</span>,
-      width: CELL_WIDTHS.tile,
-      hideBelow: "large",
-      render: (row) => <Device id={row.device} />,
-    },
+    ...(beside
+      ? []
+      : ([
+          {
+            key: "covers",
+            priority: 3,
+            header: "Covers",
+            width: COVERS_WIDTH,
+            hideBelow: "large",
+            render: (row) => (
+              <span className="sources-covers">
+                {foundText(row) ?? spanText(row)}
+              </span>
+            ),
+          },
+          {
+            key: "device",
+            priority: 2,
+            header: <span className="sr-only">Device</span>,
+            width: CELL_WIDTHS.tile,
+            hideBelow: "large",
+            render: (row) => <Device id={row.device} />,
+          },
+        ] satisfies Column<TableRow>[])),
     {
       key: "state",
-      priority: 1,
+      priority: 0,
       header: "State",
       width: CELL_WIDTHS.state,
       render: (row) => <SourceStateMark state={row.state} />,
     },
-    {
-      key: "records",
-      priority: 1,
-      header: "Records",
-      width: CELL_WIDTHS.figure,
-      numeric: true,
-      render: (row) => (
-        <Figure compact value={showsCounts(row) ? row.records : null} />
-      ),
-    },
-    {
-      key: "revisions",
-      priority: 1,
-      header: "Revisions",
-      width: CELL_WIDTHS.figure,
-      numeric: true,
-      hideBelow: "large",
-      render: (row) => (
-        <Figure compact value={showsCounts(row) ? row.revisions : null} />
-      ),
-    },
-    // Only System's success time is a sync; newest record time is Last seen.
+    ...(beside
+      ? []
+      : ([
+          {
+            key: "records",
+            priority: 1,
+            header: "Records",
+            width: CELL_WIDTHS.figure,
+            numeric: true,
+            render: (row) => (
+              <Figure
+                compact
+                value={showsCounts(row) ? row.records : null}
+                empty={showsCounts(row) ? "Unknown" : undefined}
+              />
+            ),
+          },
+        ] satisfies Column<TableRow>[])),
     {
       key: "sync",
-      priority: 0,
+      compact: "trailing",
+      compactLabel: false,
+      priority: 1,
       header: "Last sync",
       width: CELL_WIDTHS.time,
-      render: (row) => timeCell(row, row.lastSync, "Last sync"),
-    },
-    {
-      key: "last",
-      priority: 1,
-      header: "Last seen",
-      width: CELL_WIDTHS.time,
-      // Beside a Last sync column it waits for the width of large, so a
-      // tablet's names keep their room.
-      hideBelow: "large",
-      render: (row) => timeCell(row, row.lastSeen, "Last seen"),
+      render: (row) => <SyncTime row={row} />,
     },
   ];
-  if (!sources)
-    return <LoadingSkeleton label="sources" columns={columns} footer />;
   return (
-    <VStack gap={3} aria-busy={busy} className="sources-view">
-      {wantsJobs && ops && <JobStates ops={ops} onJobs={setJobs} />}
-      <DataTable
-        tableId="data-sources"
-        loadedCount={sources.length}
-        totalCount={!failure ? total : undefined}
-        groupCounts={Object.fromEntries(
-          Object.keys(SOURCE_GROUPS).map((group) => [
-            group,
-            rows
-              .filter((row) => row.group === group)
-              .reduce(
-                (count, row) =>
-                  count + (row.kind === "family" ? row.accounts.length : 1),
-                0,
-              ),
-          ]),
-        )}
-        rows={tableRows(rows, open)}
-        rowKey="key"
-        label="Sources"
-        noun={["source", "sources"]}
-        columns={columns}
-        groupBy={(row) => row.group}
-        groupLabel={(key) => SOURCE_GROUPS[key as keyof typeof SOURCE_GROUPS]}
-        foldGroup="discovered"
-        foldCount={discovered}
-      />
-      {incomplete && (
-        <InlineNotice tone="warning" title="More sources unreadable" />
-      )}
-    </VStack>
+    <SplitView
+      list={
+        !sources ? (
+          <LoadingSkeleton label="sources" columns={columns} footer />
+        ) : (
+          <VStack
+            gap={3}
+            aria-busy={busy}
+            className="sources-view"
+            ref={listRef}
+          >
+            {wantsJobs && ops && <JobStates ops={ops} onJobs={setJobs} />}
+            <DataTable
+              tableId="data-sources"
+              loadedCount={sources.length}
+              totalCount={!failure ? total : undefined}
+              groupCounts={Object.fromEntries(
+                Object.keys(SOURCE_GROUPS).map((group) => [
+                  group,
+                  rows
+                    .filter((row) => row.group === group)
+                    .reduce(
+                      (count, row) =>
+                        count +
+                        (row.kind === "family" ? row.accounts.length : 1),
+                      0,
+                    ),
+                ]),
+              )}
+              rows={tableRows(rows, open)}
+              rowKey="key"
+              label="Sources"
+              noun={["source", "sources"]}
+              columns={columns}
+              groupBy={(row) => row.group}
+              groupLabel={(key) =>
+                SOURCE_GROUPS[key as keyof typeof SOURCE_GROUPS]
+              }
+              foldGroup="discovered"
+              foldCount={discovered}
+            />
+            {incomplete && (
+              <InlineNotice tone="warning" title="More sources unreadable" />
+            )}
+          </VStack>
+        )
+      }
+      panel={
+        route.id && (
+          <SourcePanel
+            id={detailId}
+            panelRef={panel}
+            row={opened}
+            loading={!sources}
+            family={opened ? familyOf.get(opened.key)?.name : undefined}
+            onClose={close}
+          />
+        )
+      }
+    />
   );
 }

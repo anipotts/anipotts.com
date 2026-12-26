@@ -1,19 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
-  clearEditorialRecovery,
   beginEditorialLogout,
+  clearEditorialBrowserState,
   finishEditorialLogout,
-  readRecovery,
-  recoveryKey,
-  recoveryLogoutKey,
-  draftRecovery,
-} from "./draft-recovery";
-import {
-  browserRecoveryLock,
-  recoveryLifecycleLockName,
-  recoveryLogoutIntentKey,
-  versionedRecoveryKey,
-} from "./browser-recovery";
+  logoutGenerationKey,
+  logoutIntentKey,
+} from "./editorial-logout";
+
+const lifecycleLock = "editorial-recovery:lifecycle";
+const oldCopy = "editorial-recovery:v1:synthetic";
 
 function storage() {
   const values: Record<string, string> = {};
@@ -33,89 +28,22 @@ function storage() {
   }) as unknown as Storage;
 }
 afterEach(() => vi.unstubAllGlobals());
-it("isolates accounts and records and rejects malformed recovery", () => {
-  const local = storage();
-  const record = { kind: "writing", id: "article" };
-  const key = recoveryKey("owner", record);
-  expect(key).not.toBe(recoveryKey("another", record));
-  expect(key).not.toBe(recoveryKey("owner", { ...record, id: "other" }));
-  for (const source of [
-    '{"source":"broken"}',
-    "{",
-    '{"source":"text","saved":"base","revision":-1,"pending":null}',
-  ]) {
-    local.setItem(key, source);
-    expect(readRecovery(local, key)).toBeNull();
-  }
-  const draft = { source: "text", saved: "base", revision: 2, pending: null };
-  local.setItem(key, JSON.stringify(draft));
-  expect(readRecovery(local, key)).toEqual(draft);
-});
-it("clears only editorial recovery and signals logout to this tab and other tabs", async () => {
+it("clears only old browser copies and signals logout to this tab and other tabs", async () => {
   installLocks();
   const local = storage();
   const dispatchEvent = vi.fn();
   vi.stubGlobal("window", { dispatchEvent });
-  local.setItem(
-    recoveryKey("owner", { kind: "writing", id: "one" }),
-    "private",
-  );
+  local.setItem(oldCopy, "private");
   local.setItem("theme", "dark");
-  expect(await clearEditorialRecovery(local)).toBe(true);
+  expect(await clearEditorialBrowserState(local)).toBe(true);
   expect(
     Object.keys(local).filter((key) =>
       key.startsWith("editorial-recovery:v1:"),
     ),
   ).toEqual([]);
   expect(local.getItem("theme")).toBe("dark");
-  expect(local.getItem(recoveryLogoutKey)).toBeTruthy();
+  expect(local.getItem(logoutGenerationKey)).toBeTruthy();
   expect(dispatchEvent).toHaveBeenCalledOnce();
-});
-
-it("scopes creation recovery, preserves valid retry identity, and rejects unrelated identities", async () => {
-  const { newWritingRecoveryKey, readNewWritingRecovery } =
-    await import("./draft-recovery");
-  const local = storage();
-  const key = newWritingRecoveryKey("owner");
-  expect(key).not.toBe(newWritingRecoveryKey("another"));
-  expect(key).not.toBe(recoveryKey("owner", { kind: "writing", id: "new" }));
-  const request = {
-    key: JSON.stringify(["Title", "title"]),
-    id: "11111111-1111-4111-8111-111111111111",
-  };
-  local.setItem(
-    key,
-    JSON.stringify({
-      title: "Title",
-      slug: "title",
-      customSlug: true,
-      request,
-    }),
-  );
-  expect(readNewWritingRecovery(local, key)).toEqual({
-    title: "Title",
-    slug: "title",
-    customSlug: true,
-    request,
-  });
-  local.setItem(
-    key,
-    JSON.stringify({ title: "New title", slug: "new", request }),
-  );
-  expect(readNewWritingRecovery(local, key)?.request).toBeNull();
-  local.setItem(key, "{");
-  expect(readNewWritingRecovery(local, key)).toBeNull();
-});
-
-it("treats denied browser storage as unavailable for both recovery readers", async () => {
-  const { readNewWritingRecovery } = await import("./draft-recovery");
-  const denied = {
-    getItem() {
-      throw new Error("Storage disabled");
-    },
-  } as unknown as Storage;
-  expect(readRecovery(denied, "key")).toBeNull();
-  expect(readNewWritingRecovery(denied, "key")).toBeNull();
 });
 
 function deferred() {
@@ -192,43 +120,23 @@ function installLocks() {
   return names;
 }
 
-const snapshot = {
-  source: "private",
-  saved: "base",
-  revision: 1,
-  pending: null,
-};
-const recordKey = recoveryKey("synthetic-owner", {
-  kind: "writing",
-  id: "race",
-});
-
-it("waits for an already admitted writer of an absent key and its archive under the exact record lock", async () => {
-  const names = installLocks();
+it("waits for a tab from an older release to finish writing, then removes its copy", async () => {
+  installLocks();
   const local = storage();
   const entered = deferred(),
     release = deferred();
-  const lock = browserRecoveryLock(recordKey)!;
-  const writer = lock(async () => {
-    const generation = local.getItem(recoveryLogoutKey);
-    entered.resolve();
-    await release.promise;
-    const raw = JSON.stringify({
-      format: "anipotts.browser-recovery",
-      version: 2,
-      logoutGeneration: generation,
-      payload: snapshot,
-    });
-    local.setItem(versionedRecoveryKey(recordKey), raw);
-    local.setItem(
-      versionedRecoveryKey(recordKey) +
-        ":archive:11111111-1111-4111-8111-111111111111",
-      raw,
-    );
-  });
+  const writer = navigator.locks.request(
+    lifecycleLock,
+    { mode: "shared" },
+    async () => {
+      entered.resolve();
+      await release.promise;
+      local.setItem("editorial-recovery:v3:synthetic", "late encrypted copy");
+    },
+  );
   await entered.promise;
   let complete = false;
-  const clearing = clearEditorialRecovery(local).then((value) => {
+  const clearing = clearEditorialBrowserState(local).then((value) => {
     complete = true;
     return value;
   });
@@ -237,62 +145,7 @@ it("waits for an already admitted writer of an absent key and its archive under 
   release.resolve();
   await writer;
   expect(await clearing).toBe(true);
-  expect(Object.keys(local)).toEqual([recoveryLogoutKey]);
-  expect(names).toContain(recoveryLifecycleLockName);
-  expect(
-    names.filter((name) => name === `editorial-recovery:${recordKey}`).length,
-  ).toBe(2);
-});
-
-it("stops queued old-generation channels without deleting a fresh-generation copy", async () => {
-  installLocks();
-  const local = storage();
-  const old = draftRecovery(local, recordKey);
-  old.read();
-  const entered = deferred(),
-    release = deferred();
-  const occupied = browserRecoveryLock(recordKey)!(async () => {
-    entered.resolve();
-    await release.promise;
-  });
-  await entered.promise;
-  const queued = old.write(snapshot);
-  const clearing = clearEditorialRecovery(local);
-  const fresh = draftRecovery(local, recordKey);
-  fresh.read();
-  const freshWrite = fresh.write({ ...snapshot, source: "fresh session" });
-  release.resolve();
-  await occupied;
-  expect(await queued).toBe("signed-out");
-  expect(await clearing).toBe(true);
-  expect(await freshWrite).toBeNull();
-  expect(readRecovery(local, recordKey)?.source).toBe("fresh session");
-});
-
-it("preserves fresh-generation copies written before delayed cleanup enters its barrier", async () => {
-  installLocks();
-  const local = storage();
-  const entered = deferred(),
-    release = deferred();
-  const holder = browserRecoveryLock(recordKey)!(async () => {
-    entered.resolve();
-    await release.promise;
-  });
-  await entered.promise;
-  const clearing = clearEditorialRecovery(local);
-  const raw = JSON.stringify({
-    format: "anipotts.browser-recovery",
-    version: 2,
-    kind: "draft",
-    logoutGeneration: local.getItem(recoveryLogoutKey),
-    legacyRaw: null,
-    payload: snapshot,
-  });
-  local.setItem(versionedRecoveryKey(recordKey), raw);
-  release.resolve();
-  await holder;
-  expect(await clearing).toBe(true);
-  expect(local.getItem(versionedRecoveryKey(recordKey))).toBe(raw);
+  expect(Object.keys(local)).toEqual([logoutGenerationKey]);
 });
 
 it("reports failed storage and missing or rejected locks rather than successful cleanup", async () => {
@@ -302,11 +155,11 @@ it("reports failed storage and missing or rejected locks rather than successful 
       throw new Error("denied");
     },
   } as unknown as Storage;
-  expect(await clearEditorialRecovery(denied)).toBe(false);
+  expect(await clearEditorialBrowserState(denied)).toBe(false);
   const local = storage();
-  local.setItem(recordKey, "private");
+  local.setItem(oldCopy, "private");
   vi.stubGlobal("navigator", {});
-  expect(await clearEditorialRecovery(local)).toBe(false);
+  expect(await clearEditorialBrowserState(local)).toBe(false);
   vi.stubGlobal("navigator", {
     locks: {
       request: async () => {
@@ -314,14 +167,14 @@ it("reports failed storage and missing or rejected locks rather than successful 
       },
     },
   });
-  expect(await clearEditorialRecovery(local)).toBe(false);
-  expect(local.getItem(recordKey)).toBe("private");
+  expect(await clearEditorialBrowserState(local)).toBe(false);
+  expect(local.getItem(oldCopy)).toBe("private");
 });
 
 it("reports incomplete cleanup if storage removal fails or another logout interrupts it", async () => {
   installLocks();
   const local = storage();
-  local.setItem(recordKey, "private");
+  local.setItem(oldCopy, "private");
   const failing = new Proxy(local, {
     get(target, name) {
       return name === "removeItem"
@@ -331,17 +184,21 @@ it("reports incomplete cleanup if storage removal fails or another logout interr
         : Reflect.get(target, name);
     },
   });
-  expect(await clearEditorialRecovery(failing)).toBe(false);
-  expect(local.getItem(recordKey)).toBe("private");
+  expect(await clearEditorialBrowserState(failing)).toBe(false);
+  expect(local.getItem(oldCopy)).toBe("private");
   const entered = deferred(),
     release = deferred();
-  const holder = browserRecoveryLock(recordKey)!(async () => {
-    entered.resolve();
-    await release.promise;
-  });
+  const holder = navigator.locks.request(
+    lifecycleLock,
+    { mode: "shared" },
+    async () => {
+      entered.resolve();
+      await release.promise;
+    },
+  );
   await entered.promise;
-  const clearing = clearEditorialRecovery(local);
-  local.setItem(recoveryLogoutKey, "superseding logout");
+  const clearing = clearEditorialBrowserState(local);
+  local.setItem(logoutGenerationKey, "superseding logout");
   release.resolve();
   await holder;
   expect(await clearing).toBe(false);
@@ -352,19 +209,19 @@ it("begins intent before plaintext invalidation and finishes only its own attemp
   const local = storage();
   const dispatchEvent = vi.fn();
   vi.stubGlobal("window", { dispatchEvent });
-  local.setItem(recoveryKey("owner", { kind: "page", id: "home" }), "private");
+  local.setItem(oldCopy, "private");
   const attempt = await beginEditorialLogout(local);
   expect(attempt).toBeTruthy();
-  expect(local.getItem(recoveryLogoutIntentKey)).toBe(attempt);
-  expect(local.getItem(recoveryLogoutKey)).toBeNull();
-  expect(await clearEditorialRecovery(local)).toBe(true);
-  expect(local.getItem(recoveryLogoutIntentKey)).toBe(attempt);
+  expect(local.getItem(logoutIntentKey)).toBe(attempt);
+  expect(local.getItem(logoutGenerationKey)).toBeNull();
+  expect(await clearEditorialBrowserState(local)).toBe(true);
+  expect(local.getItem(logoutIntentKey)).toBe(attempt);
   expect(await finishEditorialLogout(local, attempt!)).toBe(true);
-  expect(local.getItem(recoveryLogoutIntentKey)).toBeNull();
+  expect(local.getItem(logoutIntentKey)).toBeNull();
   expect(dispatchEvent.mock.calls.map(([event]) => event.type)).toEqual([
-    recoveryLogoutIntentKey,
-    recoveryLogoutKey,
-    recoveryLogoutIntentKey,
+    logoutIntentKey,
+    logoutGenerationKey,
+    logoutIntentKey,
   ]);
 });
 it("an older attempt cannot remove a newer retry's intent", async () => {
@@ -375,7 +232,7 @@ it("an older attempt cannot remove a newer retry's intent", async () => {
   const retry = await beginEditorialLogout(local);
   expect(retry).not.toBe(previous);
   expect(await finishEditorialLogout(local, previous!)).toBe(false);
-  expect(local.getItem(recoveryLogoutIntentKey)).toBe(retry);
+  expect(local.getItem(logoutIntentKey)).toBe(retry);
   expect(await finishEditorialLogout(local, retry!)).toBe(true);
 });
 it("intent admissions wait for the same exclusive lifecycle barrier without nested cleanup deadlock", async () => {
@@ -385,17 +242,17 @@ it("intent admissions wait for the same exclusive lifecycle barrier without nest
   vi.stubGlobal("window", { dispatchEvent: vi.fn() });
   const gate = deferred();
   const occupied = request(
-    recoveryLifecycleLockName,
+    lifecycleLock,
     { mode: "shared" },
     () => gate.promise,
   );
   const started = beginEditorialLogout(local);
   await Promise.resolve();
-  expect(local.getItem(recoveryLogoutIntentKey)).toBeNull();
+  expect(local.getItem(logoutIntentKey)).toBeNull();
   gate.resolve();
   await occupied;
   const attempt = await started;
-  expect(await clearEditorialRecovery(local)).toBe(true);
+  expect(await clearEditorialBrowserState(local)).toBe(true);
   expect(await finishEditorialLogout(local, attempt!)).toBe(true);
 });
 it("interrupted finishing retains intent and explicit retry can take custody", async () => {
@@ -406,7 +263,7 @@ it("interrupted finishing retains intent and explicit retry can take custody", a
   const attempt = await beginEditorialLogout(local);
   const gate = deferred();
   const occupied = request(
-    recoveryLifecycleLockName,
+    lifecycleLock,
     { mode: "shared" },
     () => gate.promise,
   );
@@ -416,9 +273,9 @@ it("interrupted finishing retains intent and explicit retry can take custody", a
   gate.resolve();
   await occupied;
   expect(await finished).toBe(false);
-  expect(local.getItem(recoveryLogoutIntentKey)).toBe(attempt);
+  expect(local.getItem(logoutIntentKey)).toBe(attempt);
   const retry = await beginEditorialLogout(local);
-  expect(await clearEditorialRecovery(local)).toBe(true);
+  expect(await clearEditorialBrowserState(local)).toBe(true);
   expect(await finishEditorialLogout(local, retry!)).toBe(true);
 });
 it("intent storage or lock failure never reports completion", async () => {
@@ -434,10 +291,10 @@ it("intent storage or lock failure never reports completion", async () => {
   } as unknown as Storage;
   expect(await beginEditorialLogout(broken)).toBeNull();
   expect(await finishEditorialLogout(broken, attempt!)).toBe(false);
-  expect(local.getItem(recoveryLogoutIntentKey)).toBe(attempt);
+  expect(local.getItem(logoutIntentKey)).toBe(attempt);
   vi.stubGlobal("navigator", {});
   expect(await finishEditorialLogout(local, attempt!)).toBe(false);
-  expect(local.getItem(recoveryLogoutIntentKey)).toBe(attempt);
+  expect(local.getItem(logoutIntentKey)).toBe(attempt);
 });
 
 it("finishes removal and vendor navigation in one lock callback with no fallible read after removal", async () => {
@@ -472,7 +329,7 @@ it("finishes removal and vendor navigation in one lock callback with no fallible
     ),
   ).toBe(true);
   expect(operations).toEqual(["remove", "vendor-navigation"]);
-  expect(local.getItem(recoveryLogoutIntentKey)).toBeNull();
+  expect(local.getItem(logoutIntentKey)).toBeNull();
 });
 it("navigation failure restores absent intent but never overwrites a newer attempt", async () => {
   installLocks();
@@ -489,19 +346,19 @@ it("navigation failure restores absent intent but never overwrites a newer attem
       },
     ),
   ).toBe(false);
-  expect(local.getItem(recoveryLogoutIntentKey)).toBe(attempt);
+  expect(local.getItem(logoutIntentKey)).toBe(attempt);
   expect(
     await finishEditorialLogout(
       local,
       attempt!,
       () => true,
       () => {
-        local.setItem(recoveryLogoutIntentKey, "newer-custody");
+        local.setItem(logoutIntentKey, "newer-custody");
         throw new Error("navigation denied");
       },
     ),
   ).toBe(false);
-  expect(local.getItem(recoveryLogoutIntentKey)).toBe("newer-custody");
+  expect(local.getItem(logoutIntentKey)).toBe("newer-custody");
 });
 it("failed native removal leaves pending custody and never navigates", async () => {
   installLocks();
@@ -522,5 +379,5 @@ it("failed native removal leaves pending custody and never navigates", async () 
     await finishEditorialLogout(broken, attempt!, () => true, terminal),
   ).toBe(false);
   expect(terminal).not.toHaveBeenCalled();
-  expect(local.getItem(recoveryLogoutIntentKey)).toBe(attempt);
+  expect(local.getItem(logoutIntentKey)).toBe(attempt);
 });

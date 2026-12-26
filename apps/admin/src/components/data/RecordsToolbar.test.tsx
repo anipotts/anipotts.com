@@ -45,6 +45,36 @@ describe("record filters", () => {
       replace: true,
     });
   });
+  it("offers only the kinds the store holds, most first, with their counts", async () => {
+    await act(() =>
+      root.render(
+        <RecordsToolbar
+          route={{ view: "records", kind: "idea", source: null, id: null }}
+          navigate={vi.fn()}
+          counts={
+            new Map([
+              ["contact", 12],
+              ["message", 1204],
+              ["not_a_kind_admin_knows", 3],
+            ])
+          }
+        />,
+      ),
+    );
+    await act(() =>
+      host.querySelector<HTMLButtonElement>('[aria-label^="Type:"]')!.click(),
+    );
+    const kinds = [
+      ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+    ].map((item) => item.textContent);
+    // The open filter stays listed, at none.
+    expect(kinds).toEqual([
+      "All types",
+      "Messages1,204",
+      "Contacts12",
+      "Ideas0",
+    ]);
+  });
   it("names an active kind and prevents interaction when disabled", async () => {
     await act(() =>
       root.render(

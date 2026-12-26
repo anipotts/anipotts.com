@@ -192,9 +192,9 @@ describe("record rows", () => {
   const headers = (host: HTMLElement) =>
     [...host.querySelectorAll("thead th")].map((th) => th.textContent);
 
-  it("is one row of aligned columns: record, source, state and time", () => {
+  it("is one row of aligned columns: record, source and time", () => {
     const host = table();
-    expect(headers(host)).toEqual(["Record", "Source", "State", "Occurred"]);
+    expect(headers(host)).toEqual(["Record", "Source", "Occurred"]);
     const row = host
       .querySelector(`a[href="/r/${byKind("browsing_day").id}"]`)!
       .closest("tr")!;
@@ -207,8 +207,9 @@ describe("record rows", () => {
     );
     const cells = row.querySelectorAll("td");
     expect(cells[1]?.textContent).toContain("Synthetic browsing");
-    // The tier glyph sits in the state column, with any chip before it.
-    expect(cells[2]?.querySelector(".workspace-tier")).not.toBeNull();
+    expect(row.querySelector(".records-row-line")?.textContent).toBe(
+      "47 visits on github.com, example.org, docs.example.com, wikipedia.org",
+    );
   });
 
   it("dates each row by when it occurred, the key the reader sorts by (A-28)", () => {
@@ -233,7 +234,7 @@ describe("record rows", () => {
     );
   });
 
-  it("keeps excerpts outside the table's hidden compact metadata", () => {
+  it("shows a search's excerpt as the row's line", () => {
     const record = { ...records[0]!, excerpt: "Unique synthetic excerpt" };
     const host = document.createElement("div");
     host.innerHTML = renderToStaticMarkup(
@@ -245,34 +246,37 @@ describe("record rows", () => {
         columns={recordColumns({ href: (row) => `/r/${row.id}` })}
       />,
     );
-    const excerpt = host.querySelector(".data-record-excerpt")!;
+    const excerpt = host.querySelector(".records-row-line")!;
     expect(excerpt.textContent).toBe(record.excerpt);
     expect(excerpt.closest('[data-compact-only="true"]')).toBeNull();
-    expect(host.querySelectorAll(".data-record-excerpt")).toHaveLength(1);
+    expect(host.querySelectorAll(".records-row-line")).toHaveLength(1);
   });
 
-  it("puts a state other than the default before the tier", () => {
-    const host = table();
+  it("names a state other than the default beside the title", () => {
     const superseded = records.find((row) => row.status === "superseded")!;
-    const cell = host
+    const row = table()
       .querySelector(`a[href="/r/${superseded.id}"]`)!
-      .closest("tr")!
-      .querySelectorAll("td")[2]!;
-    expect(cell.textContent).toContain("Superseded");
-    // The kit wraps a cell past the lead (DataTable's .workspace-cell).
-    const content = cell.querySelector(".workspace-cell") ?? cell;
-    expect(content.querySelector(".workspace-tier")).not.toBeNull();
+      .closest("tr")!;
+    expect(row.querySelectorAll("td")[0]!.textContent).toContain("Superseded");
+  });
+
+  it("shows the time of day alone under a day heading", () => {
+    const host = table({ byDay: true });
+    expect(headers(host).at(-1)).toBe("Time");
+    const time = (kind: string) =>
+      host
+        .querySelector(`a[href="/r/${byKind(kind).id}"]`)!
+        .closest("tr")!
+        .querySelector("td:last-child")!.textContent;
+    expect(time("message")).toBe("16:58");
+    // A day's record has no time of day, and none is made up.
+    expect(time("browsing_day")).toBe("");
   });
 
   it("drops the source beside an open record, or when one source is shown", () => {
-    expect(headers(table({ beside: true }))).toEqual([
-      "Record",
-      "State",
-      "Occurred",
-    ]);
+    expect(headers(table({ beside: true }))).toEqual(["Record", "Occurred"]);
     expect(headers(table({ hideSource: true }))).toEqual([
       "Record",
-      "State",
       "Occurred",
     ]);
   });

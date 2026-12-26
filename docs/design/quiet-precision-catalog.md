@@ -28,7 +28,7 @@ absent from navigation and production smoke routes.
 
 The fixture imports `ReviewHeading`, `ReviewChanges`, `SaveStatus`, and the real
 `HomeAutosave` controller. Its transport outcomes stay in memory. It never calls
-an editorial API, reads browser recovery, opens a draft store, or publishes. A
+an editorial API, opens a draft store, or publishes. A
 visible explanation identifies the save labels as synthetic examples.
 
 Use **Save scenario** to inspect unchanged, unsaved, saving, saved locally, saved

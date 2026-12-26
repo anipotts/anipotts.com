@@ -1,9 +1,3 @@
-import {
-  unlockRecoveryFixture,
-  settleRecoveryFixture,
-  readRecoveryFixture,
-  openRecoveryExportFixture,
-} from "../../../test/recovery-key-fixture";
 import { jsonResponse } from "../../lib/test-json-response";
 // @vitest-environment jsdom
 import React, { act } from "react";
@@ -80,7 +74,6 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await unlockRecoveryFixture();
 });
 afterEach(async () => {
   act(() => root.unmount());

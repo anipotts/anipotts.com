@@ -91,12 +91,31 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+/** Sources with its route held here, as the shell holds it. */
+function Sources(
+  props: Omit<
+    React.ComponentProps<typeof SourcesExplorer>,
+    "route" | "navigate"
+  >,
+) {
+  const [id, setId] = React.useState<string | null>(null);
+  return (
+    <SourcesExplorer
+      {...props}
+      route={{ view: "sources", id }}
+      navigate={(href) =>
+        setId(new URL(href, "https://admin.invalid").searchParams.get("source"))
+      }
+    />
+  );
+}
+
 async function render(withOps = true) {
   const onCount = vi.fn();
   const reader = createFixtureReader({ status: {}, records: [], sources });
   await act(async () =>
     root.render(
-      <SourcesExplorer
+      <Sources
         reader={reader}
         onCount={onCount}
         ops={withOps ? { enabled: false, fixture: opsSample } : undefined}
@@ -124,7 +143,7 @@ describe("Sources by connector", () => {
       await waiting;
       return fixture(request);
     };
-    await act(async () => root.render(<SourcesExplorer reader={reader} />));
+    await act(async () => root.render(<Sources reader={reader} />));
     const schema = () =>
       [...host.querySelectorAll('table[aria-label="Sources" i] thead th')].map(
         (cell) => ({
@@ -136,12 +155,11 @@ describe("Sources by connector", () => {
     const pending = schema();
     expect(pending.map((column) => column.title)).toEqual([
       "Source",
+      "Covers",
       "Device",
       "State",
       "Records",
-      "Revisions",
       "Last sync",
-      "Last seen",
     ]);
     expect(host.querySelector("[data-loading-row]")).not.toBeNull();
     await act(async () => release());
@@ -158,9 +176,9 @@ describe("Sources by connector", () => {
       (cell) => cell.querySelector("button > span")?.textContent,
     );
     expect(headings.slice(0, 5)).toEqual([
-      "Live",
       // Messages' job is stale in System's sample.
       "Needs attention",
+      "Syncing",
       "Imported once",
       // Records but no status or lifecycle from System: not "Connected".
       "Status not reported",
@@ -186,12 +204,12 @@ describe("Sources by connector", () => {
     expect(gmail.textContent).not.toContain("Never");
   });
 
-  it("mirrors each live source's job, and shows only exceptions as chips", async () => {
+  it("mirrors each live source's job, and always in words", async () => {
     await render();
     const table = host.querySelector('table[aria-label="Sources"]')!;
     // Browsing's job is ok; Messages' job is stale in System's sample.
-    expect(table.querySelector('[aria-label="Live"]')).not.toBeNull();
-    expect(table.textContent).toContain("Stale");
+    expect(table.textContent).toContain("Up to date");
+    expect(table.textContent).toContain("Behind");
     expect(table.textContent).not.toContain("Failed");
     expect(table.textContent).not.toContain("Unjudged");
   });
@@ -199,27 +217,27 @@ describe("Sources by connector", () => {
   it("A-7: calls a live source Unjudged, never Live, without the ops snapshot", async () => {
     await render(false);
     const table = host.querySelector('table[aria-label="Sources"]')!;
-    expect(table.textContent).not.toContain("Stale");
-    expect(table.querySelector('[aria-label="Live"]')).toBeNull();
+    expect(table.textContent).not.toContain("Behind");
+    expect(table.textContent).not.toContain("Up to date");
     expect(table.textContent).toContain("Unjudged");
   });
 
-  it("A-3: shows an excluded source apart, with nothing to open and System's own count", async () => {
+  it("A-3: shows an excluded source apart, with no records to open", async () => {
     await render();
     const heading = [...host.querySelectorAll("th[scope=rowgroup]")].find(
       (cell) => cell.querySelector("button > span")?.textContent === "Excluded",
     )!;
     const row = heading.closest("tr")!.nextElementSibling!;
     expect(row.textContent).toContain("Excluded");
-    // System's counts as served: no retrievable records, 92 revisions kept.
     const cells = [...row.querySelectorAll("td")].map(
       (cell) => cell.querySelector(".admin-table-value")?.textContent,
     );
     expect(cells).toContain("0");
-    expect(cells).toContain("92");
-    expect(row.querySelector("a")).toBeNull();
-    expect(row.textContent).toContain("Withdrawn");
-    expect(host.querySelector('a[href*="ani-health"]')).toBeNull();
+    await act(async () => row.querySelector("a")!.click());
+    const panel = host.querySelector(".admin-split-panel")!;
+    // Its records are withdrawn; the revisions System keeps are counted.
+    expect(panel.textContent).toContain("92");
+    expect(panel.textContent).not.toContain("Show its records");
   });
 
   it("A-3: names each status System serves, and Live only for current", async () => {
@@ -248,18 +266,14 @@ describe("Sources by connector", () => {
         }),
       ] as typeof sources,
     });
-    await act(async () => root.render(<SourcesExplorer reader={reader} />));
+    await act(async () => root.render(<Sources reader={reader} />));
     await settle();
     const table = host.querySelector('table[aria-label="Sources"]')!;
+    expect(table.textContent!.match(/Up to date/g)).toHaveLength(1);
     expect(
-      table.querySelectorAll('.workspace-state-quiet[aria-label="Live"]'),
-    ).toHaveLength(1);
-    expect(
-      host
-        .querySelector('a[aria-label="Food orders records"]')!
-        .closest("tr")!
-        .querySelector('[aria-label="Live"]'),
-    ).not.toBeNull();
+      host.querySelector('a[aria-label="Food orders"]')!.closest("tr")!
+        .textContent,
+    ).toContain("Up to date");
     for (const label of [
       "Pending",
       "Partial",
@@ -270,7 +284,6 @@ describe("Sources by connector", () => {
       "Excluded",
     ])
       expect(table.textContent).toContain(label);
-    expect(table.textContent).not.toContain("Syncing");
     // The group follows the status: nothing Failed sits under Live, and
     // nothing here reads as not reported.
     const cells = [...host.querySelectorAll("th[scope=rowgroup]")];
@@ -278,8 +291,8 @@ describe("Sources by connector", () => {
       (cell) => cell.querySelector("button > span")?.textContent,
     );
     expect(headings.slice(0, 5)).toEqual([
-      "Live",
       "Needs attention",
+      "Syncing",
       "Connected",
       "Paused",
       "Excluded",
@@ -294,8 +307,8 @@ describe("Sources by connector", () => {
       }
       return texts.join(" | ");
     };
-    expect(under("Live")).toContain("Food orders");
-    expect(under("Live")).not.toMatch(/Failed|Paused|Unjudged|Unavailable/);
+    expect(under("Syncing")).toContain("Food orders");
+    expect(under("Syncing")).not.toMatch(/Failed|Paused|Unjudged|Unavailable/);
     for (const label of ["Failed", "Unavailable", "Unjudged"])
       expect(under("Needs attention")).toContain(label);
     expect(under("Paused")).toContain("Paused");
@@ -303,12 +316,10 @@ describe("Sources by connector", () => {
     expect(under("Connected")).toContain("Partial");
     // Partial and Pending carry System's meaning as their tooltip.
     expect(
-      table.querySelector(
-        '.sources-state-hint[title^="Records are retrievable"]',
-      ),
+      table.querySelector('.sources-state-hint[title^="Its records are here"]'),
     ).not.toBeNull();
     expect(
-      table.querySelector('.sources-state-hint[title^="A capture attempt"]'),
+      table.querySelector('.sources-state-hint[title^="A sync started"]'),
     ).not.toBeNull();
   });
 
@@ -326,13 +337,13 @@ describe("Sources by connector", () => {
         }),
       ] as typeof sources,
     });
-    await act(async () => root.render(<SourcesExplorer reader={reader} />));
+    await act(async () => root.render(<Sources reader={reader} />));
     await settle();
     const cells = [...host.querySelectorAll("th[scope=rowgroup]")];
     const headings = cells.map(
       (cell) => cell.querySelector("button > span")?.textContent,
     );
-    expect(headings).toEqual(["Live", "Connected", "Imported once"]);
+    expect(headings).toEqual(["Syncing", "Connected", "Imported once"]);
     const under = (heading: string) => {
       const rows: Element[] = [];
       let row =
@@ -343,7 +354,7 @@ describe("Sources by connector", () => {
       }
       return rows;
     };
-    const live = under("Live");
+    const live = under("Syncing");
     expect(live).toHaveLength(1);
     expect(live[0]!.textContent).toContain("ani-github-ledger");
     expect(live[0]!.textContent).not.toContain("manual");
@@ -351,11 +362,8 @@ describe("Sources by connector", () => {
     expect(connected).toHaveLength(1);
     expect(connected[0]!.textContent).toContain("manual");
     expect(connected[0]!.textContent).toContain("Unjudged");
-    expect(connected[0]!.querySelector('[aria-label="Live"]')).toBeNull();
+    expect(connected[0]!.textContent).not.toContain("Up to date");
     expect(under("Imported once")[0]!.textContent).toContain("ani-food-orders");
-    expect(
-      host.querySelectorAll('.workspace-state-quiet[aria-label="Live"]'),
-    ).toHaveLength(1);
   });
 
   // A-3: the newest record's observation is not a sync (Messages read
@@ -368,7 +376,6 @@ describe("Sources by connector", () => {
       );
     // The fixture's live sources carry last_success_at.
     expect(heads()).toContain("Last sync");
-    expect(heads()).toContain("Last seen");
     // The live reader today: no source sends last_success_at.
     const reader = createFixtureReader({
       status: {},
@@ -381,14 +388,11 @@ describe("Sources by connector", () => {
         return rest;
       }) as typeof sources,
     });
-    await act(async () => root.render(<SourcesExplorer reader={reader} />));
+    await act(async () => root.render(<Sources reader={reader} />));
     await settle();
     expect(heads()).toContain("Last sync");
-    expect(heads()).toContain("Last seen");
     const contacts = host
-      .querySelector(
-        'a[aria-label="Contacts records"], button[aria-label^="Contacts"]',
-      )
+      .querySelector('a[aria-label="Contacts"], button[aria-label^="Contacts"]')
       ?.closest("tr");
     expect(contacts?.textContent).toContain("30m ago");
   });
@@ -400,34 +404,97 @@ describe("Sources by connector", () => {
       sources: [
         source("ani-browsing", {
           record_count: 1_234_567,
-          revision_count: Number.MAX_SAFE_INTEGER,
+          revision_count: 1_234_568,
         }),
       ] as typeof sources,
     });
-    await act(async () => root.render(<SourcesExplorer reader={reader} />));
+    await act(async () => root.render(<Sources reader={reader} />));
     await settle();
-    for (const value of [1_234_567, Number.MAX_SAFE_INTEGER]) {
-      const cell = host.querySelector(
-        `.workspace-figure[title="${value.toLocaleString("en-US")}"]`,
-      )!;
-      expect(cell).not.toBeNull();
-      expect(cell.getAttribute("title")).toBe(value.toLocaleString("en-US"));
-      expect(
-        cell.querySelector('[aria-hidden="true"]')!.textContent!.length,
-      ).toBeLessThanOrEqual(6);
-      expect(cell.querySelector(".sr-only")?.textContent).toBe(
-        value.toLocaleString("en-US"),
-      );
-    }
+    const cell = host.querySelector('.workspace-figure[title="1,234,567"]')!;
+    expect(cell.querySelector('[aria-hidden="true"]')!.textContent).toBe(
+      "1.2M",
+    );
+    expect(cell.querySelector(".sr-only")?.textContent).toBe("1,234,567");
   });
 
-  it("opens Records filtered to a source from its row", async () => {
-    await render();
+  it("opens a source in the panel: its last sync, its schedule and its records", async () => {
+    const reader = createFixtureReader({
+      status: {},
+      records: [],
+      sources: [
+        source("ani-browsing", {
+          status: "partial",
+          collection: "live",
+          interval_seconds: 3600,
+          last_sync_at: ago(20),
+          last_sync_records: 0,
+          job: "pro.pc-send",
+        }),
+      ] as typeof sources,
+    });
+    await act(async () => root.render(<Sources reader={reader} />));
+    await settle();
     const link = host.querySelector<HTMLAnchorElement>(
-      'a[aria-label="Browsing records"]',
+      'a[aria-label="Browsing"]',
     )!;
-    expect(link.getAttribute("href")).toBe("/data/records?source=ani-browsing");
+    expect(link.getAttribute("href")).toBe("/data/sources?source=ani-browsing");
     expect(link.getAttribute("title")).toBe("ani-browsing");
+    await act(async () => link.click());
+    expect(link.getAttribute("aria-current")).toBe("true");
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const panel = host.querySelector('[aria-label="Browsing details"]')!;
+    for (const words of ["Up to date", "20m ago, nothing new", "Every hour"])
+      expect(panel.textContent).toContain(words);
+    expect(panel.textContent).toMatch(/Next syncin (39|40)m/);
+    expect(
+      panel.querySelector('a[href="/data/records?source=ani-browsing"]')
+        ?.textContent,
+    ).toContain("Show its records");
+    await act(async () =>
+      panel
+        .querySelector<HTMLButtonElement>('[aria-label="Back to sources"]')!
+        .click(),
+    );
+    // Opening it added an entry, so closing goes back to the list.
+    expect(back).toHaveBeenCalledOnce();
+  });
+
+  it("says so when a link names a source that is not there", async () => {
+    const reader = createFixtureReader({ status: {}, records: [], sources });
+    await act(async () =>
+      root.render(
+        <SourcesExplorer
+          reader={reader}
+          route={{ view: "sources", id: "gone" }}
+          navigate={vi.fn()}
+        />,
+      ),
+    );
+    await settle();
+    expect(host.querySelector(".admin-split-panel")?.textContent).toContain(
+      "Source not found",
+    );
+  });
+
+  it("steps past a family's fold: Previous and Next only open sources", async () => {
+    await render();
+    await act(async () => button("Discovered, not connected")!.click());
+    await act(async () => button("Gmail, 3 accounts")!.click());
+    const links = [...host.querySelectorAll<HTMLElement>("[data-row-link]")];
+    expect(links.every((link) => link.matches("a[href]"))).toBe(true);
+    const gmail = button("Gmail, 3 accounts")!;
+    const first = links.find(
+      (link) =>
+        gmail.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+    )!;
+    await act(async () => first.click());
+    await act(async () => button("Next")!.click());
+    await act(async () => button("Previous")!.click());
+    expect(first.getAttribute("aria-current")).toBe("true");
+    expect(gmail.getAttribute("aria-expanded")).toBe("true");
+    expect(host.textContent).toContain(
+      `${links.indexOf(first) + 1} of ${links.length}`,
+    );
   });
 
   it("folds a connector's accounts into one row that opens and closes", async () => {
@@ -438,16 +505,16 @@ describe("Sources by connector", () => {
     expect(gmail.closest("tr")!.textContent).toContain(
       "Personal, School, Work, 40 found",
     );
-    expect(host.querySelector('a[aria-label="Gmail Work records"]')).toBeNull();
+    expect(host.querySelector('a[aria-label="Gmail Work"]')).toBeNull();
     await act(async () => gmail.click());
     expect(gmail.getAttribute("aria-expanded")).toBe("true");
     const work = host.querySelector<HTMLAnchorElement>(
-      'a[aria-label="Gmail Work records"]',
+      'a[aria-label="Gmail Work"]',
     )!;
-    expect(work.getAttribute("href")).toBe("/data/records?source=gmail-work");
+    expect(work.getAttribute("href")).toBe("/data/sources?source=gmail-work");
     expect(work.closest(".sources-account")).not.toBeNull();
     await act(async () => gmail.click());
-    expect(host.querySelector('a[aria-label="Gmail Work records"]')).toBeNull();
+    expect(host.querySelector('a[aria-label="Gmail Work"]')).toBeNull();
     // A discovered source is never drawn as broken.
     expect(host.textContent).not.toContain("Failed");
   });
@@ -467,7 +534,7 @@ describe("Sources by connector", () => {
           message: "",
           ...(hop ? { hop } : {}),
         }) as const;
-      await act(async () => root.render(<SourcesExplorer reader={reader} />));
+      await act(async () => root.render(<Sources reader={reader} />));
       await settle();
       expect(host.textContent).toContain(title);
       expect(button("Try again")).toBeTruthy();

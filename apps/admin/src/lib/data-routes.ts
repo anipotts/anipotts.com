@@ -15,11 +15,8 @@ const LEGACY_WIKI_PATH = "/data/knowledge";
  * really write (ledger A-30), each keyed and read by its own name, since
  * the reader's search takes one exact kind. In order of what they hold:
  * activity, people, notes and documents, then the legacy vault archive.
- * The store's other kinds (handle classifications, connections, group
- * memberships, assertions, moments, profiles) stay under All kinds.
- * Counts in the store on 2026-09-22 (read-only): legacy_event 5,610,
- * message 5,000, document 2,751, contact 969, work_day 435, note 424,
- * browsing_day 212, voice_memo 44.
+ * Every kind the store holds is listed. The reader's counts decide which
+ * ones the menu offers and in what order.
  */
 export const DATA_KINDS = {
   all: { label: "All kinds", reader: undefined },
@@ -30,6 +27,25 @@ export const DATA_KINDS = {
   note: { label: "Notes", reader: "note" },
   voice_memo: { label: "Voice memos", reader: "voice_memo" },
   document: { label: "Documents", reader: "document" },
+  person: { label: "People", reader: "person" },
+  assertion: { label: "Facts", reader: "assertion" },
+  connection: { label: "Connections", reader: "connection" },
+  relationship_profile: {
+    label: "Relationships",
+    reader: "relationship_profile",
+  },
+  life_event: { label: "Life events", reader: "life_event" },
+  moment: { label: "Moments", reader: "moment" },
+  moment_candidate: { label: "Possible moments", reader: "moment_candidate" },
+  idea: { label: "Ideas", reader: "idea" },
+  food_order: { label: "Food orders", reader: "food_order" },
+  health_day: { label: "Health days", reader: "health_day" },
+  group_membership: { label: "Group chats", reader: "group_membership" },
+  handle_classification: {
+    label: "Contact labels",
+    reader: "handle_classification",
+  },
+  legacy_assertion: { label: "Legacy facts", reader: "legacy_assertion" },
   // The legacy vaults' events, as Sources names the family.
   legacy_event: { label: "Legacy", reader: "legacy_event" },
 } as const;
@@ -113,8 +129,17 @@ export type KnowledgeRoute = {
   id: string | null;
   kind: EntityKind | null;
 };
+/** The source list, or the list with one source's panel open. */
+export type SourcesRoute = { view: "sources"; id: string | null };
 export type DataRoute =
-  RecordsRoute | KnowledgeRoute | { view: "sources" } | { view: "health" };
+  RecordsRoute | KnowledgeRoute | SourcesRoute | { view: "health" };
+
+/** `/data/sources`, with one source open when it names one. */
+export function dataSourcesHref(id: string | null = null): string {
+  return id
+    ? `${DATA_SOURCES_PATH}?source=${encodeURIComponent(id)}`
+    : DATA_SOURCES_PATH;
+}
 
 /** `/wiki`, with its kind filter. */
 export function knowledgeHref(kind: EntityKind | null = null): string {
@@ -142,7 +167,10 @@ export function dataRoute(url: URL): DataRoute | null {
   const path = url.pathname.replace(/\/$/, "");
   switch (path) {
     case DATA_SOURCES_PATH:
-      return { view: "sources" };
+      return {
+        view: "sources",
+        id: dataSource(url.searchParams.get("source")),
+      };
     case DATA_HEALTH_PATH:
       return { view: "health" };
     case WIKI_PATH:

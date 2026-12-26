@@ -3,11 +3,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { adminDocumentBootstrap } from "../../src/lib/admin-document-bootstrap";
 import { adminDocumentSessionKey } from "../../src/lib/admin-document-session";
 import {
-  recoveryLogoutGenerationKey,
-  recoveryLogoutIntentKey,
-} from "../../src/lib/browser-recovery";
+  logoutGenerationKey,
+  logoutIntentKey,
+} from "../../src/lib/editorial-logout";
 let dom;
-const key = recoveryLogoutGenerationKey;
+const key = logoutGenerationKey;
 const marker = "Synthetic private SSR sentinel";
 function html({
   baseline = null,
@@ -23,7 +23,7 @@ function html({
       beforeParse(window) {
         if (baseline !== null) window.localStorage.setItem(key, baseline);
         if (intent !== null)
-          window.localStorage.setItem(recoveryLogoutIntentKey, intent);
+          window.localStorage.setItem(logoutIntentKey, intent);
         if (failStorage)
           Object.defineProperty(window, "localStorage", {
             get() {
@@ -336,9 +336,9 @@ it("a new document opened during cleanup latches intent before any generation ad
   await expect(
     api.protectedAdminJson("/api/private-reader/credential", {}, fetcher),
   ).rejects.toMatchObject({ kind: "locked" });
-  dom.window.localStorage.removeItem(recoveryLogoutIntentKey);
+  dom.window.localStorage.removeItem(logoutIntentKey);
   dom.window.dispatchEvent(
-    new dom.window.StorageEvent("storage", { key: recoveryLogoutIntentKey }),
+    new dom.window.StorageEvent("storage", { key: logoutIntentKey }),
   );
   await settle();
   expect(state.locked).toBe(true);
@@ -361,7 +361,7 @@ it("existing documents latch intent creation even before logout generation chang
       }),
   );
   await api.protectedAdminJson("/api/editorial/record", {}, fetcher);
-  dom.window.localStorage.setItem(recoveryLogoutIntentKey, "pending");
+  dom.window.localStorage.setItem(logoutIntentKey, "pending");
   // The transport reconciles intent even while the cross-tab event is delayed.
   await expect(
     api.protectedAdminJson("/api/editorial/record", {}, fetcher),
@@ -394,7 +394,7 @@ it("intent events latch an already parsed document even after another tab finish
   await settle();
   dom.window.dispatchEvent(
     new dom.window.StorageEvent("storage", {
-      key: recoveryLogoutIntentKey,
+      key: logoutIntentKey,
       oldValue: "completed",
       newValue: null,
     }),
