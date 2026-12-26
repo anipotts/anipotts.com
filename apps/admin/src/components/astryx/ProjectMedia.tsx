@@ -16,6 +16,7 @@ import {
   type ProjectMediaEdit,
   type ProjectBaseMediaEdit,
 } from "../../lib/project-media";
+import type { EditorialImages } from "../../lib/editorial-images";
 import { projectMediaPreview } from "../../lib/project-media-preview";
 
 export function ProjectMedia({
@@ -23,6 +24,7 @@ export function ProjectMedia({
   errors,
   disabled,
   siteUrl,
+  images,
   onEdit,
   onPendingChange,
   storyIndex,
@@ -32,6 +34,7 @@ export function ProjectMedia({
   errors: Map<string, string>;
   disabled?: boolean;
   siteUrl: string;
+  images: EditorialImages;
   onEdit: (edit: ProjectMediaEdit) => void;
   onPendingChange: (pending: boolean) => void;
 }) {
@@ -139,6 +142,7 @@ export function ProjectMedia({
             </HStack>
           )}
           <ArticleImageUpload
+            images={images}
             key={String(identity.logo_src ?? "no-logo")}
             disabled={disabled}
             existingSrc={
@@ -217,6 +221,7 @@ export function ProjectMedia({
           </HStack>
         )}
         <ArticleImageUpload
+          images={images}
           key={String(preview?.src ?? "no-preview")}
           disabled={disabled}
           existingSrc={

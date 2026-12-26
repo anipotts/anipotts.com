@@ -3,7 +3,11 @@ import { jsonResponse } from "../../lib/test-json-response";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ArticleImageUpload, uploadEditorialImage } from "./ArticleImageUpload";
+import { ArticleImageUpload } from "./ArticleImageUpload";
+import {
+  editorialImages,
+  uploadEditorialImage,
+} from "../../lib/editorial-images";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let host: HTMLDivElement;
@@ -86,6 +90,7 @@ it.each([false, true])(
     await act(async () => {
       root.render(
         <ArticleImageUpload
+          images={editorialImages}
           initialFile={file}
           onUploaded={uploaded}
           onPendingChange={pending}
@@ -157,6 +162,7 @@ it("an aborted original image load releases the crop controls", async () => {
     act(async () =>
       root.render(
         <ArticleImageUpload
+          images={editorialImages}
           existingSrc={existingSrc}
           startCropping
           onUploaded={() => {}}
@@ -224,6 +230,7 @@ it("disabling during a crop upload keeps the upload busy", async () => {
     act(async () =>
       root.render(
         <ArticleImageUpload
+          images={editorialImages}
           existingSrc={`/images/editorial/${"a".repeat(64)}.png`}
           startCropping
           disabled={disabled}
@@ -274,6 +281,7 @@ it("canceling while decoding prevents any network request", async () => {
   await act(async () =>
     root.render(
       <ArticleImageUpload
+        images={editorialImages}
         initialFile={new File(["x"], "test.png")}
         onUploaded={uploaded}
         onPendingChange={() => {}}
@@ -336,6 +344,7 @@ it("does not expose transport errors while reopening an uploaded image", async (
   await act(async () =>
     root.render(
       <ArticleImageUpload
+        images={editorialImages}
         existingSrc={`/images/editorial/${"a".repeat(64)}.png`}
         onUploaded={() => {}}
         onPendingChange={() => {}}
@@ -368,6 +377,7 @@ it("releases pending state when reopening an image reaches its deadline", async 
   await act(async () =>
     root.render(
       <ArticleImageUpload
+        images={editorialImages}
         existingSrc={`/images/editorial/${"a".repeat(64)}.png`}
         onUploaded={() => {}}
         onPendingChange={pending}
@@ -384,4 +394,29 @@ it("releases pending state when reopening an image reaches its deadline", async 
   expect(
     host.querySelector<HTMLInputElement>('input[type="file"]')?.disabled,
   ).toBe(false);
+});
+
+it("saves through the images it is given and never calls the server itself", async () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const src = `/images/editorial/${"a".repeat(64)}.png`;
+  const images = { upload: vi.fn(async () => src), load: vi.fn() };
+  const uploaded = vi.fn();
+  const file = new File(["x"], "test.png", { type: "image/png" });
+  await act(async () =>
+    root.render(
+      <ArticleImageUpload
+        images={images}
+        initialFile={file}
+        onUploaded={uploaded}
+        onPendingChange={() => {}}
+      />,
+    ),
+  );
+  expect(images.upload).toHaveBeenCalledExactlyOnceWith(
+    file,
+    expect.any(AbortSignal),
+  );
+  expect(uploaded).toHaveBeenCalledExactlyOnceWith(src);
+  expect(fetcher).not.toHaveBeenCalled();
 });

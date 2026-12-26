@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import type { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ArticleBody } from "./ArticleBody";
+import { editorialImages } from "../../lib/editorial-images";
 let editor: Editor | null;
 vi.mock("@tiptap/react", async (original) => {
   const actual = await original<typeof import("@tiptap/react")>();
@@ -64,6 +65,7 @@ it("keeps GIFs animated by offering crop only for the selected static image", as
   await act(async () =>
     root.render(
       <ArticleBody
+        images={editorialImages}
         value={
           "![Animated](https://example.com/a.GIF?version=1)\n\n![Still](https://example.com/b.png)"
         }
@@ -99,6 +101,7 @@ it("keeps the update label for the image the panel opened on after the caret mov
   await act(async () =>
     root.render(
       <ArticleBody
+        images={editorialImages}
         value={"![Opened alt](https://example.com/a.png)\n\nText"}
         onChange={() => {}}
       />,
@@ -141,6 +144,7 @@ it.each(["paste", "drop"])(
     await act(async () =>
       root.render(
         <ArticleBody
+          images={editorialImages}
           value={"![Previous alt](https://example.com/a.png)\n\nText"}
           onChange={() => {}}
         />,

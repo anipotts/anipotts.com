@@ -45,6 +45,7 @@ import {
 } from "@phosphor-icons/react";
 import { safeInlineUrl } from "@anipotts/content/public/inline";
 import { ArticleImageUpload } from "./ArticleImageUpload";
+import type { EditorialImages } from "../../lib/editorial-images";
 import { editorialImagePreviewUri } from "../../lib/editorial-media";
 
 const imageSelection = (selection: Selection): selection is NodeSelection =>
@@ -65,6 +66,7 @@ const insertionSource = createStaticSource([
 
 export function ArticleBody({
   value,
+  images,
   onChange,
   disabled,
   resetGeneration = 0,
@@ -72,6 +74,7 @@ export function ArticleBody({
   onDirty,
 }: {
   value: string;
+  images: EditorialImages;
   onChange: (value: string) => void;
   disabled?: boolean;
   resetGeneration?: number;
@@ -122,6 +125,7 @@ export function ArticleBody({
     </VStack>
   ) : (
     <VisualArticleBody
+      images={images}
       value={value}
       onChange={onChange}
       disabled={disabled}
@@ -135,6 +139,7 @@ export function ArticleBody({
 
 function VisualArticleBody({
   value,
+  images,
   onChange,
   disabled,
   resetGeneration = 0,
@@ -143,6 +148,7 @@ function VisualArticleBody({
   focusOnMount = false,
 }: {
   value: string;
+  images: EditorialImages;
   onChange: (value: string) => void;
   disabled?: boolean;
   resetGeneration?: number;
@@ -678,6 +684,7 @@ function VisualArticleBody({
             >
               {panel === "image" && imageMode !== "alt" && (
                 <ArticleImageUpload
+                  images={images}
                   key={panelGeneration}
                   existingSrc={imageMode === "crop" ? cropSrc : undefined}
                   startCropping={imageMode === "crop"}

@@ -54,6 +54,7 @@ import {
   editProjectSections,
   type ProjectSectionEdit,
 } from "../../lib/project-sections";
+import { editorialImages } from "../../lib/editorial-images";
 import { editProjectMedia } from "../../lib/project-media";
 import { ProjectSettings } from "./ProjectSettings";
 import { ArticleSettings } from "./ArticleSettings";
@@ -2128,6 +2129,7 @@ function HomeEditorImpl({
                 uploading={uploadPending}
                 replacement={replacement}
                 buffers={session.buffers}
+                images={editorialImages}
                 fieldError={inlineFieldError}
                 homepageWritingOptions={homepageWritingOptions}
                 onEdit={(change) => session.edit(change)}

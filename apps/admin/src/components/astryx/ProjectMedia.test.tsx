@@ -3,6 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { ProjectMedia } from "./ProjectMedia";
+import { editorialImages } from "../../lib/editorial-images";
 import { editProjectMedia } from "../../lib/project-media";
 import { setEditorialField } from "@anipotts/content/editorial/source";
 import { newProjectSource } from "../../lib/project-draft";
@@ -25,6 +26,7 @@ it("emits source-independent upload mutations and aggregates simultaneous pendin
   await act(async () =>
     root.render(
       <ProjectMedia
+        images={editorialImages}
         source={newProjectSource("example")}
         errors={new Map()}
         siteUrl="https://anipotts.com"
@@ -48,6 +50,7 @@ it("emits source-independent upload mutations and aggregates simultaneous pendin
   await act(async () =>
     root.render(
       <ProjectMedia
+        images={editorialImages}
         source={newProjectSource("example")}
         errors={new Map()}
         disabled
@@ -79,6 +82,7 @@ it("makes reference removal explicit and unavailable during image processing", a
   await act(async () =>
     root.render(
       <ProjectMedia
+        images={editorialImages}
         source={source}
         errors={new Map()}
         siteUrl="https://anipotts.com"
@@ -117,6 +121,7 @@ it("captures story identity for an upload and reuses preview controls without a 
   await act(async () =>
     root.render(
       <ProjectMedia
+        images={editorialImages}
         source={source}
         storyIndex={0}
         errors={new Map()}
@@ -138,6 +143,7 @@ it("captures story identity for an upload and reuses preview controls without a 
   await act(async () =>
     root.render(
       <ProjectMedia
+        images={editorialImages}
         source={current}
         storyIndex={0}
         errors={new Map()}
