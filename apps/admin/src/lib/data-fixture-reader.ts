@@ -23,12 +23,19 @@ export type DataFixture = {
 };
 
 const PAGE = 20;
+/** How much of a body a list item carries, as System cuts it. */
+const LIST_BODY = 1200;
+const opening = (body: unknown) =>
+  typeof body === "string" ? body.slice(0, LIST_BODY) : null;
+/** Messages on each side of the one a conversation is read around. */
+const AROUND = 12;
 
 /** Source times the fixture writes, moved to the reader's own now. */
 const SOURCE_TIMES = [
   "first_observed_at",
   "last_observed_at",
   "last_success_at",
+  "last_sync_at",
   "held_from",
   "held_to",
 ] as const;
@@ -89,7 +96,10 @@ export function createFixtureReader(fixture: DataFixture): DataReader {
               ) ||
               String(b.observed_at).localeCompare(String(a.observed_at)),
           )
-          .map(({ body: _body, revisions: _revisions, ...item }) => item);
+          .map(({ revisions: _revisions, ...item }) => ({
+            ...item,
+            body: opening(item.body),
+          }));
         return ready({
           ...page(matches, request.offset, request.limit),
           ...(request.source !== undefined ? { source: request.source } : {}),
@@ -102,6 +112,44 @@ export function createFixtureReader(fixture: DataFixture): DataReader {
         return record
           ? ready({ ...record, body_offset: 0, next_body_offset: null })
           : { state: "not_found", message: "Not in the fixture." };
+      }
+      case "conversation": {
+        const chatOf = (record: Record<string, unknown>) =>
+          (record.conversation as { id?: string } | undefined)?.id;
+        const open = fixture.records.find(
+          (item) => item.record_id === request.id,
+        );
+        const chat = open && chatOf(open);
+        if (!chat) return { state: "not_found", message: "Not a message." };
+        const thread = fixture.records
+          .filter((record) => chatOf(record) === chat)
+          .sort((a, b) =>
+            String(a.occurred_at).localeCompare(String(b.occurred_at)),
+          );
+        const at = thread.indexOf(open);
+        const from = Math.max(0, at - AROUND);
+        const to = at + AROUND + 1;
+        return ready({
+          items: thread.slice(from, to).map((record) => {
+            const metadata = record.metadata as {
+              direction?: string;
+              attachments?: unknown[];
+            };
+            return {
+              record_id: record.record_id,
+              kind: record.kind,
+              body: opening(record.body),
+              body_truncated: false,
+              occurred_at: record.occurred_at,
+              tier: record.tier,
+              conversation: record.conversation,
+              direction: metadata.direction,
+              attachments: metadata.attachments?.length ?? 0,
+            };
+          }),
+          earlier: from > 0,
+          later: to < thread.length,
+        });
       }
       default:
         return { state: "invalid", message: "Not in the fixture." };

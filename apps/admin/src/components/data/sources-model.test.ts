@@ -17,6 +17,8 @@ import {
   sourceHost,
   sourceRows,
   sourceState,
+  intervalText,
+  spanText,
   type SourceJobs,
 } from "./sources-model";
 
@@ -99,6 +101,9 @@ describe("source rows as System serves them", () => {
         excluded_count: 1,
         failed_count: 0,
         last_success_at: ago(10),
+        last_sync_at: ago(5),
+        last_sync_records: 2,
+        interval_seconds: 3600,
         held_from: ago(9000),
         held_to: ago(10),
       }),
@@ -117,6 +122,10 @@ describe("source rows as System serves them", () => {
       transport: "launchd",
       discoveredCount: 3,
       lastSuccessAt: ago(10),
+      lastSyncAt: ago(5),
+      lastSyncRecords: 2,
+      intervalSeconds: 3600,
+      heldFrom: ago(9000),
       heldTo: ago(10),
       unknownFields: [],
     });
@@ -315,7 +324,8 @@ describe("System's status for every source", () => {
     expect(sourceGroup(once("current"))).toBe("imported");
     expect(sourceState(once("current"))).toBe("imported");
     expect(sourceGroup(once("partial"))).toBe("imported");
-    expect(sourceState(once("partial"))).toBe("partial");
+    // "partial" is only the store's default for an entry with no status.
+    expect(sourceState(once("partial"))).toBe("imported");
     expect(sourceGroup(once("pending"))).toBe("connected");
     expect(sourceGroup(once("failed"))).toBe("attention");
     expect(sourceGroup(once("paused"))).toBe("paused");
@@ -488,17 +498,17 @@ describe("System's status for every source", () => {
       tally.set(item.state, (tally.get(item.state) ?? 0) + 1);
     expect(Object.fromEntries(tally)).toEqual({
       live: 3,
-      imported: 3,
+      imported: 16,
       unjudged: 1,
-      partial: 15,
+      partial: 2,
       discovered: 23,
       unavailable: 3,
       excluded: 1,
     });
     expect([...new Set(rows.map((item) => SOURCE_GROUPS[item.group]))]).toEqual(
       [
-        "Live",
         "Needs attention",
+        "Syncing",
         "Connected",
         "Imported once",
         "Excluded",
@@ -517,6 +527,98 @@ describe("System's status for every source", () => {
       ),
     ).toHaveLength(1);
     expect(rows.some((item) => item.group === "unreported")).toBe(false);
+  });
+});
+
+describe("a scheduled source, by its own syncs", () => {
+  const state = (syncedAgo: number | null, extra = {}) =>
+    sourceState(
+      served("ani-messages-1to1", "partial", {
+        collection: "live",
+        interval_seconds: 900,
+        ...(syncedAgo === null ? {} : { last_sync_at: ago(syncedAgo) }),
+        ...extra,
+      }),
+      null,
+      NOW,
+    );
+  const day = 24 * 60;
+
+  it("is up to date, behind or stopped by how long ago it synced", () => {
+    // A quarter-hour source has three hours of slack for a sleeping Mac.
+    expect(state(20)).toBe("live");
+    expect(state(179)).toBe("live");
+    expect(state(181)).toBe("stale");
+    expect(state(3 * day + 1)).toBe("stopped");
+    // A daily one has three days, then a week.
+    const daily = { interval_seconds: 86_400 };
+    expect(state(2 * day, daily)).toBe("live");
+    expect(state(4 * day, daily)).toBe("stale");
+    expect(state(8 * day, daily)).toBe("stopped");
+  });
+
+  it("puts the late ones first, whatever job collects them", () => {
+    const rows = sourceRows(
+      [
+        served("ani-browsing", "partial", {
+          collection: "live",
+          interval_seconds: 3600,
+          last_sync_at: ago(5),
+          job: "pro.pc-send",
+        }),
+        served("ani-contacts", "partial", {
+          collection: "live",
+          interval_seconds: 86_400,
+          last_sync_at: ago(30 * day),
+          job: "pro.pc-send",
+        }),
+      ],
+      new Map([["pro.pc-send", { state: "ok" }]]),
+      NOW,
+    );
+    expect(rows.map(({ group, state }) => [group, state])).toEqual([
+      ["attention", "stopped"],
+      ["live", "live"],
+    ]);
+  });
+
+  it("claims nothing without a sync, and never overrides System's own word", () => {
+    expect(state(null)).toBe("partial");
+    expect(
+      sourceState(
+        served("x", "failed", {
+          collection: "live",
+          interval_seconds: 900,
+          last_sync_at: ago(1),
+        }),
+        null,
+        NOW,
+      ),
+    ).toBe("failed");
+  });
+
+  it("reads a yearly archive as imported and a hand-written one as on demand", () => {
+    expect(state(null, { interval_seconds: 31_536_000 })).toBe("imported");
+    const manual = served("manual", "current", { transport: "manual" });
+    expect(sourceState(manual)).toBe("manual");
+    expect(sourceGroup(manual)).toBe("connected");
+  });
+
+  it("says how often it runs and what it covers in plain words", () => {
+    const every = (seconds: number) =>
+      intervalText(row("x", { interval_seconds: seconds }));
+    expect([900, 3600, 21_600, 86_400].map(every)).toEqual([
+      "Every 15 minutes",
+      "Every hour",
+      "Every 6 hours",
+      "Every day",
+    ]);
+    expect(every(31_536_000)).toBeNull();
+    expect(spanText({ oldest: "2019-01-05T00:00:00Z", newest: ago(0) })).toBe(
+      "Jan 2019 to Sep 2026",
+    );
+    expect(spanText({ oldest: ago(1), newest: ago(0) })).toBe("Sep 2026");
+    expect(spanText({ oldest: null, newest: ago(0) })).toBeNull();
   });
 });
 
@@ -799,7 +901,7 @@ describe("rows by connector", () => {
   it("groups by lifecycle with discovered last", () => {
     expect([...new Set(rows.map((item) => SOURCE_GROUPS[item.group]))]).toEqual(
       [
-        "Live",
+        "Syncing",
         "Imported once",
         "Status not reported",
         "Excluded",
@@ -912,4 +1014,10 @@ describe("the catalogs this view renders", () => {
       expect(["discovered", "unavailable"]).toContain(item.state);
     for (const item of listed) expect(item.name.trim()).not.toBe("");
   });
+});
+
+it("says a malformed count is unknown, never zero", () => {
+  const broken = row("ani-browsing", { record_count: "many" });
+  expect(broken.records).toBeNull();
+  expect(sourceRows([broken], null)[0]!.records).toBeNull();
 });

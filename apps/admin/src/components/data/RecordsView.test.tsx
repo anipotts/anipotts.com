@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DataResult } from "../../data/personal-context";
 import type { DataReader } from "../../lib/data-read-session";
 import { setHidePrivate } from "../../lib/hide-private";
-import { parseRecord } from "./data-model";
+import { isPrivateRecord, parseRecord } from "./data-model";
 import { RecordPanel } from "./RecordPanel";
 import { RecordsExplorer } from "./RecordsView";
 
@@ -246,4 +246,84 @@ it("covers an open private record while Hide private is on", async () => {
   expect(host.innerHTML).not.toContain("Fixture person 2");
   await act(async () => setHidePrivate(false));
   expect(host.textContent).toContain("Private body text");
+});
+
+it("covers a tier it does not know while Hide private is on", () => {
+  const covered = (tier: unknown) =>
+    isPrivateRecord(parseRecord({ ...record(1), tier })!);
+  expect(["open", "restricted"].map(covered)).toEqual([false, false]);
+  expect(["intimate", "sealed", null].map(covered)).toEqual([true, true, true]);
+});
+
+it("keeps the open record, marked busy, until the next one is read", async () => {
+  const waiting: ((result: DataResult) => void)[] = [];
+  const reader: DataReader = (request) =>
+    request.method === "get"
+      ? new Promise((resolve) => waiting.push(resolve))
+      : Promise.resolve(ready([], null));
+  const open = (id: number) =>
+    act(async () =>
+      root.render(
+        <RecordsExplorer
+          reader={reader}
+          route={{
+            view: "records",
+            id: record(id).record_id,
+            kind: "all",
+            source: null,
+          }}
+          navigate={vi.fn()}
+          split={false}
+        />,
+      ),
+    );
+  const answer = (result: DataResult) =>
+    act(async () => waiting.shift()!(result));
+  const got = (id: number): DataResult => ({
+    state: "ready",
+    scope: "owner",
+    observedAt: "2026-11-19",
+    data: record(id),
+  });
+  const panel = () => host.querySelector(".data-record")!;
+  await open(1);
+  await answer(got(1));
+  expect(panel().textContent).toContain("Fixture person 1");
+  expect(panel().hasAttribute("aria-busy")).toBe(false);
+  await open(2);
+  expect(panel().textContent).toContain("Fixture person 1");
+  expect(panel().getAttribute("aria-busy")).toBe("true");
+  await answer(got(2));
+  expect(panel().textContent).toContain("Fixture person 2");
+  expect(panel().hasAttribute("aria-busy")).toBe(false);
+  // A failed read never leaves the last record under the new address.
+  await open(3);
+  await answer({ state: "unavailable", message: "" });
+  expect(panel().textContent).not.toContain("Fixture person 2");
+});
+
+it("gives a record known only by its day no time of day", async () => {
+  const at = "2026-09-21T00:00:00Z";
+  await show(async () =>
+    ready(
+      [
+        { ...record(1), occurred_at: at, date_precision: "day" },
+        { ...record(2), occurred_at: at, date_precision: "second" },
+      ],
+      null,
+      "contacts",
+    ),
+  );
+  const times = [...host.querySelectorAll("time.workspace-time")];
+  expect(times.map((time) => time.textContent)).toEqual(["20:00"]);
+});
+
+it("keeps a record's warning beside its title, with or without the source column", async () => {
+  const items = [{ ...record(1), status: "superseded" }];
+  for (const source of ["contacts", null]) {
+    await show(async () => ready(items, null, source ?? undefined), source);
+    expect(host.querySelector("tbody [data-row-link]")!.textContent).toContain(
+      "Superseded",
+    );
+  }
 });

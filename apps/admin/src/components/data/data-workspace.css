@@ -87,21 +87,22 @@
     width: auto;
   }
 }
-.records-row-context {
-  min-inline-size: 0;
-  color: var(--color-text-secondary);
-}
-.data-records-list
-  .admin-data-table[data-table-id="data-records"][data-responsive="fit"]
+/* A record's row is its name and one line of what it says, at every width,
+   on Records and the overview. The line reads as part of its title. */
+.admin-data-table:is(
+    [data-table-id="data-records"],
+    [data-table-id="overview-records"]
+  )[data-responsive="fit"]
   .workspace-row-meta {
   display: flex !important;
+  margin-block: calc(-1 * var(--spacing-1)) var(--spacing-1);
 }
-.data-records-list .workspace-row-secondary {
-  margin-block-end: var(--spacing-2);
-}
-.records-row-context .data-source,
-.records-row-context .data-record-excerpt {
-  max-inline-size: 100%;
+.admin-data-table:is(
+    [data-table-id="data-records"],
+    [data-table-id="overview-records"]
+  )
+  .workspace-row-line {
+  min-height: 0;
 }
 .data-records-list .admin-table-group-label {
   display: block;
@@ -144,24 +145,6 @@
   padding-block: 2px;
 }
 
-/* A source's record and revision counts, glyph and figure. */
-.data-figures {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-3);
-  font-variant-numeric: tabular-nums;
-}
-.data-figures > span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-1);
-}
-.data-figures svg {
-  width: var(--spacing-4);
-  height: var(--spacing-4);
-  flex: none;
-}
-
 /* Records: the list and its open record (components/astryx/SplitView.tsx
    lays them out). The list is its own container, so the toolbar lays out by
    the list's width; the open record's row keeps a quiet tint. */
@@ -175,38 +158,10 @@
   background-color: var(--color-neutral);
 }
 
-/* A record row's state column: a chip for a state other than the default,
-   then the tier glyph at the column's end, so tiers read down one line.
-   It fills the cell where the cell is itself a flex box (641px to 1023px),
-   or the tier would follow the chip instead. */
-.data-record-state {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: var(--spacing-2);
-  min-width: 0;
-}
-.data-record-state > .workspace-state {
-  min-width: 0;
-}
-.data-record-state > .workspace-tier {
-  margin-inline-start: auto;
-}
-.data-record-excerpt {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 /* A tile and its name inside a sentence of facts or a detail value. */
 .data-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
   min-width: 0;
   max-width: 100%;
-  vertical-align: middle;
 }
 .data-inline > :is(.brand-tile, svg) {
   flex: none;
@@ -336,4 +291,70 @@
    column, where System's order puts it; muted, and named in its tooltip. */
 .workspace-time[data-observed] {
   color: var(--color-text-secondary);
+}
+
+/* A message's conversation: Ani's bubbles on the right, the other person's on
+   the left. The open message is the one at full strength. */
+.data-thread-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.data-thread-day {
+  padding-block: var(--spacing-3) var(--spacing-1);
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  text-align: center;
+}
+.data-thread-day:first-child {
+  padding-block-start: 0;
+}
+.data-bubble {
+  align-self: flex-start;
+  min-width: 0;
+}
+.data-bubble[data-sent="true"] {
+  align-self: flex-end;
+}
+.data-bubble > p {
+  margin: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-element);
+  background-color: var(--color-neutral);
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.data-bubble[data-sent="true"] > p {
+  background-color: var(--color-accent-muted);
+}
+.data-bubble[data-silent] > p {
+  color: var(--color-text-secondary);
+}
+.data-bubble[aria-current="true"] > p {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.data-bubble:has(> .astryx-text) {
+  margin-block-end: var(--spacing-2);
+}
+
+/* A record's line of content under its name, and how many messages a folded
+   conversation holds. */
+.records-row-line {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.records-row-state {
+  flex: none;
+  margin-inline-start: var(--spacing-2);
+}
+.records-row-count {
+  flex: none;
+  margin-inline-start: var(--spacing-2);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-normal, 400);
+  font-variant-numeric: tabular-nums;
 }

@@ -123,7 +123,10 @@ describe("the overview and Data shell", () => {
       source: null,
     });
     expect(route("/data/records/not-an-id")).toBeNull();
-    expect(route("/data/sources?view=health")).toEqual({ view: "sources" });
+    expect(route("/data/sources?view=health")).toEqual({
+      view: "sources",
+      id: null,
+    });
     // Every Data view reads in the browser, so each is drawn in place.
     expect(route("/data/health")).toEqual({ view: "health" });
     expect(route("/wiki?kind=place")).toEqual({
@@ -819,7 +822,7 @@ describe("Health and Knowledge", () => {
 });
 
 describe("Records paging and the split", () => {
-  const many = Array.from({ length: 25 }, (_, index) => ({
+  const many = Array.from({ length: 65 }, (_, index) => ({
     record_id: `rec-${String(index).padStart(32, "0")}`,
     revision_id: `rev-${String(index).padStart(32, "0")}`,
     kind: index % 2 ? "note" : "event",
@@ -828,7 +831,7 @@ describe("Records paging and the split", () => {
     source_id: "synthetic-notes",
     status: "observed",
     tier: "open",
-    observed_at: new Date(Date.UTC(2026, 8, 21, 0, 60 - index)).toISOString(),
+    observed_at: new Date(Date.UTC(2026, 8, 21, 0, 70 - index)).toISOString(),
   }));
   const fixture = {
     status: { database: { exists: true } },
@@ -849,14 +852,14 @@ describe("Records paging and the split", () => {
     );
     await settle();
     const rows = () => host.querySelectorAll("tbody tr[data-record-id]");
-    expect(rows()).toHaveLength(20);
+    expect(rows()).toHaveLength(60);
     expect(host.querySelector(".workspace-count")?.textContent).toBe(
-      "25 records",
+      "65 records",
     );
     // The listed records are what the palette finds under Data.
     const found = () =>
       providedSearchEntries().filter((row) => row.domain === "data");
-    expect(found()).toHaveLength(20);
+    expect(found()).toHaveLength(60);
     expect(found()[0]).toMatchObject({
       label: "Synthetic record 0",
       href: `/data/records/${many[0]!.record_id}`,
@@ -869,9 +872,9 @@ describe("Records paging and the split", () => {
       more.click();
     });
     await settle();
-    expect(rows()).toHaveLength(25);
-    expect(found()).toHaveLength(25);
-    expect(document.activeElement?.textContent).toBe("Synthetic record 20");
+    expect(rows()).toHaveLength(65);
+    expect(found()).toHaveLength(65);
+    expect(document.activeElement?.textContent).toBe("Synthetic record 60");
     expect(
       [...host.querySelectorAll("button")].some(
         (button) => button.textContent === "Load more",

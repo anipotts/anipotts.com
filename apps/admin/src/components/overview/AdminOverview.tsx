@@ -56,7 +56,12 @@ import { recordColumns } from "../data/RecordsView";
 import type { EditorialInventoryStatus } from "../../lib/editorial-inventory-projection";
 import { ContentActivity, PageRouteMark } from "./ContentActivity";
 import type { ActivityRecord } from "./content-activity";
-import { coverRecord, parseItems, parseRecord } from "../data/data-model";
+import {
+  coverRecord,
+  foldConversations,
+  parseItems,
+  parseRecord,
+} from "../data/data-model";
 import { useHidePrivate } from "../../lib/hide-private";
 import {
   SourceNamesContext,
@@ -375,6 +380,9 @@ function RecentContent({
 }
 
 const RECENT = 5;
+/** Enough records that a busy chat, which folds to one row, still leaves
+ * five things to show. */
+const RECENT_READ = 60;
 
 function RecentRecords({
   enabled,
@@ -409,7 +417,7 @@ function RecentRecords({
         method: "search",
         q: "",
         offset: 0,
-        limit: RECENT,
+        limit: RECENT_READ,
       })
       .then(
         (next) => next && setLoaded({ reader: session.reader, result: next }),
@@ -419,9 +427,11 @@ function RecentRecords({
   const hidePrivate = useHidePrivate();
   const items =
     result?.state === "ready"
-      ? parseItems(result.data, parseRecord)
+      ? foldConversations(parseItems(result.data, parseRecord))
           .slice(0, RECENT)
-          .map((item) => (hidePrivate ? coverRecord(item) : item))
+          .map((row) =>
+            hidePrivate ? { ...coverRecord(row), members: row.members } : row,
+          )
       : [];
   return (
     <WorkspaceSection title="Recent records" href="/data/records">
@@ -434,7 +444,6 @@ function RecentRecords({
           rows={RECENT}
           columns={recordColumns({
             href: (item) => dataRecordHref(item.id),
-            tiersOnly: false,
           })}
         />
       ) : session.status !== "ready" ? (
@@ -452,7 +461,6 @@ function RecentRecords({
             footer={false}
             columns={recordColumns({
               href: (item) => dataRecordHref(item.id),
-              tiersOnly: false,
             })}
           />
         </SourceNamesContext>

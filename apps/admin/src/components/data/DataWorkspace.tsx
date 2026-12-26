@@ -1,5 +1,9 @@
 import React, { useState } from "react";
-import { DATA_VIEW_TITLES, type RecordsRoute } from "../../lib/data-routes";
+import {
+  DATA_VIEW_TITLES,
+  type RecordsRoute,
+  type SourcesRoute,
+} from "../../lib/data-routes";
 import type { DataFixture } from "../../lib/data-fixture-reader";
 import type { PrivateReaderSession } from "../../lib/private-reader-client";
 import type { OpsViewProps } from "../observability/frame";
@@ -32,7 +36,7 @@ export function DataWorkspace({
   fetch: fetcher,
   ops,
 }: {
-  route: RecordsRoute | { view: "sources" };
+  route: RecordsRoute | SourcesRoute;
   navigate: DataNavigate;
   enabled: boolean;
   fixture?: DataFixture;
@@ -50,7 +54,7 @@ export function DataWorkspace({
   const [count, setCount] = useState<number | undefined>(undefined);
   const split = usePanelBeside();
   const ready = session.status === "ready" && session.reader;
-  const recordOpen = route.view === "records" && route.id !== null;
+  const recordOpen = route.id !== null;
   const label = DATA_VIEW_TITLES[route.view].toLowerCase();
   let body: React.ReactNode;
   if (!ready) {
@@ -80,6 +84,8 @@ export function DataWorkspace({
       <SourcesExplorer
         key={session.generation}
         reader={session.reader!}
+        route={route}
+        navigate={navigate}
         onCount={setCount}
         ops={ops}
       />
