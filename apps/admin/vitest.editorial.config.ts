@@ -10,6 +10,7 @@ export default defineConfig({
   ],
   test: {
     include: ["test/editorial/**/*.test.ts"],
+    setupFiles: ["./test/support/draft-schema.ts"],
     // Keep workerd instances within the same shared-host budget as DOM tests.
     maxWorkers: 2,
   },

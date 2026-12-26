@@ -17,7 +17,8 @@ import type { EditorialDirectory } from "@anipotts/content/editorial/layout";
 
 /** Private authoring tables share CONTENT_DB with published snapshots. The
  * existing named object serializes calls; D1 batches commit source, immutable
- * history and retry receipts together. Legacy storage is never deleted. */
+ * history and retry receipts together. editorial_draft_imports records the one
+ * import from the object's own tables, finished in November 2026. */
 export const D1_DRAFT_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS editorial_drafts (store TEXT NOT NULL,key TEXT NOT NULL,source TEXT NOT NULL,baseCommit TEXT NOT NULL,baseFileHash TEXT,revision INTEGER NOT NULL,updatedAt INTEGER NOT NULL,discardedAt INTEGER,PRIMARY KEY(store,key))`,
   `CREATE TABLE IF NOT EXISTS editorial_draft_history (store TEXT NOT NULL,key TEXT NOT NULL,revision INTEGER NOT NULL,snapshot TEXT NOT NULL,PRIMARY KEY(store,key,revision))`,
@@ -29,135 +30,16 @@ export const D1_DRAFT_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS editorial_draft_bases (store TEXT NOT NULL,key TEXT NOT NULL,publicationId TEXT NOT NULL,inventoryVersion INTEGER NOT NULL,PRIMARY KEY(store,key))`,
   `CREATE TABLE IF NOT EXISTS editorial_draft_imports (store TEXT PRIMARY KEY,completedAt INTEGER NOT NULL,counts TEXT NOT NULL)`,
 ] as const;
-const imports = [
-  [
-    "direct_published_bases",
-    "editorial_draft_bases",
-    ["key", "publicationId", "inventoryVersion"],
-  ],
-  [
-    "drafts",
-    "editorial_drafts",
-    [
-      "key",
-      "source",
-      "baseCommit",
-      "baseFileHash",
-      "revision",
-      "updatedAt",
-      "discardedAt",
-    ],
-  ],
-  ["revisions", "editorial_draft_history", ["key", "revision", "snapshot"]],
-  [
-    "conflicts",
-    "editorial_draft_conflicts",
-    ["id", "key", "source", "expectedRevision", "createdAt"],
-  ],
-  [
-    "save_requests",
-    "editorial_draft_requests",
-    ["id", "key", "payloadHash", "result"],
-  ],
-  [
-    "save_request_identities",
-    "editorial_draft_identities",
-    [
-      "id",
-      "key",
-      "payloadHash",
-      "clientHash",
-      "outcome",
-      "revision",
-      "legacyResult",
-    ],
-  ],
-] as const;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const columns =
   "key,source,baseCommit,baseFileHash,revision,updatedAt,discardedAt";
 export class D1DraftRepository {
   constructor(
     private db: D1Database,
-    private legacy: DurableObjectStorage,
     private store: string,
   ) {}
   private stmt(sql: string, ...values: unknown[]) {
     return this.db.prepare(sql).bind(this.store, ...values);
-  }
-  async migrate() {
-    if (
-      await this.stmt(
-        "SELECT store FROM editorial_draft_imports WHERE store=?",
-      ).first()
-    )
-      return;
-    const counts: Record<string, number> = {};
-    for (const [oldName, newName, fields] of imports) {
-      let count = 0;
-      // Copy bounded pages atomically. Retrying an interrupted page is safe;
-      // compare every original value before acknowledging the import.
-      let page: Record<string, string | number | null>[] = [];
-      let pageBytes = 0;
-      const copyPage = async () => {
-        if (!page.length) return;
-        const keys =
-          oldName === "revisions"
-            ? ["key", "revision"]
-            : ["drafts", "direct_published_bases"].includes(oldName)
-              ? ["key"]
-              : ["id"];
-        const statements = page.flatMap((row) => [
-          this.stmt(
-            `INSERT OR IGNORE INTO ${newName} (store,${fields.join(",")}) VALUES (${Array(
-              fields.length + 1,
-            )
-              .fill("?")
-              .join(",")})`,
-            ...fields.map((field) => row[field]),
-          ),
-          this.stmt(
-            `SELECT ${fields.join(",")} FROM ${newName} WHERE store=? AND ${keys.map((k) => `${k}=?`).join(" AND ")}`,
-            ...keys.map((k) => row[k]),
-          ),
-        ]);
-        const results =
-          await this.db.batch<Record<string, unknown>>(statements);
-        if (results.some((result) => !result.success))
-          throw new Error("draft_import_failed");
-        page.forEach((row, index) => {
-          const saved = results[index * 2 + 1]?.results[0];
-          if (!saved || fields.some((field) => saved[field] !== row[field]))
-            throw new Error("draft_import_mismatch");
-        });
-        count += page.length;
-        page = [];
-        pageBytes = 0;
-      };
-      for (const row of this.legacy.sql.exec<
-        Record<string, string | number | null>
-      >(`SELECT ${fields.join(",")} FROM ${oldName}`)) {
-        const bytes = new TextEncoder().encode(JSON.stringify(row)).byteLength;
-        if (
-          page.length &&
-          (page.length >= 20 || pageBytes + bytes > 1024 * 1024)
-        )
-          await copyPage();
-        page.push(row);
-        pageBytes += bytes;
-      }
-      await copyPage();
-      const actual = await this.stmt(
-        `SELECT COUNT(*) AS n FROM ${newName} WHERE store=?`,
-      ).first<{ n: number }>();
-      if (actual?.n !== count) throw new Error("draft_import_count_mismatch");
-      counts[oldName] = count;
-    }
-    await this.stmt(
-      "INSERT INTO editorial_draft_imports VALUES (?,?,?)",
-      Date.now(),
-      JSON.stringify(counts),
-    ).run();
   }
   async get(record: EditorialRecord) {
     return this.read(editorialRecordPath(record));

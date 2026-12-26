@@ -8,18 +8,19 @@ conflict comparison and the owner CLI all use the same D1 draft revisions.
 Private media is stored in R2 and stays private until a reviewed publication.
 GIF uploads retain their animation; crop controls are for static images.
 
-The existing named object serializes saves and coordinates accepted publications;
-it no longer owns the authoritative draft text. On first use it copies all legacy
-drafts, exact history snapshots, conflicts and retry receipts into CONTENT_DB.
-Every imported value and row count is verified before authoring opens. Original
-rows and media chunks remain intact. Private R2 keys use `editorial-private/`;
-only referenced, published media is copied to a public content-addressed key.
+The `EDITORIAL` Durable Object serializes saves and owns the publishing queue
+(`direct_publication_intents`). It holds no draft that any code reads. Publishing
+moves a draft's base in D1 only, in one batch. Private images are in R2 under
+`editorial-private/`; publishing copies a referenced image to a public
+content-addressed key.
 
-`GET /api/editorial/storage` returns owner-only migration counts and backend status.
-A missing schema or mismatched import fails closed; do not overwrite a conflict.
-The approved additive schema is `migrations/content-publication/0004_private_drafts.sql`
-under `apps/admin`. Apply it to `anipotts-content` before deploying the D1-enabled
-Admin. Published snapshots and their active pointers are unchanged by this migration.
+The object's own draft tables and image chunks were copied to D1 and R2 before
+the code that read them was removed. They are still in the object. Deleting them
+needs its own approved batch in anipotts/system.
+
+`GET /api/editorial/storage` returns the owner-only record of that import. The
+draft schema is `migrations/content-publication/0004_private_drafts.sql` under
+`apps/admin`.
 
 The open tab holds unsaved text during connection failure. Session expiry stops
 writes and offers a Markdown download before reentry. A crash before a successful
@@ -27,11 +28,20 @@ save may lose the latest input. Browsers no longer
 keep a second copy of drafts. Copies left by releases before 2026-12-26 are never
 read, and signing out of admin removes them.
 
-Rollback after new D1 saves must keep the D1 reader enabled; use a forward fix or
-a compatible prior build. Do not deploy a legacy-only draft writer over newer D1
-revisions. D1 Time Travel and the existing System-owned D1 exports cover the new
-private tables. Older paired DO/content capture adapters remain a historical
-format and are not a complete backup of new D1 drafts.
+### rolling back
+
+D1 is the only draft store, so no rollback moves drafts back to the object.
+
+- A bad admin release: restore the previous Worker version, as the release
+  workflow does. Any version since November 2026 reads and writes the same D1
+  drafts, so no draft moves. The release just before this change also updates the
+  object's old tables. That copy is unused and can be ignored.
+- Bad draft data: publishing can be switched off with
+  `EDITORIAL_PUBLISH_ENABLED = "false"` while drafts are repaired. Use D1 Time
+  Travel, or the nightly System export of `anipotts-content`, and compare before
+  writing. Time Travel rewinds the whole database, published snapshots included.
+- Never deploy an admin version from before November 2026. It writes drafts to
+  the object.
 
 Coding agents can use the existing owner editorial API or operate the editor
 through a browser MCP session. Production Admin remains the normal authoring
@@ -225,8 +235,7 @@ pnpm editorial readiness --release "$release_sha" --schema "$schema_version"
 ```
 
 The readiness report checks the published inventory and private draft D1
-tables independently. It reads metadata only and does not trigger a legacy
-draft import. A successful storage probe confirms read availability. Check
+tables independently. It reads metadata only. A successful storage probe confirms read availability. Check
 backup freshness and restore separately. The CI provider and anonymous
 boundary checks continue to run without owner credentials.
 
