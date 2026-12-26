@@ -190,6 +190,9 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
     "loading",
   );
   const [refresh, setRefresh] = useState(0);
+  // Hidden, the tracker is not read and nothing read before is kept.
+  const covered = useHidePrivate();
+  const live = enabled && !covered;
 
   useEffect(() => {
     if (!enabled) return;
@@ -208,7 +211,11 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
   }, [enabled, session]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!live) {
+      setSnapshot(null);
+      setStatus("loading");
+      return;
+    }
     const controller = new AbortController();
     let pending = false;
     const load = async () => {
@@ -284,9 +291,8 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [enabled, session, refresh]);
+  }, [live, session, refresh]);
 
-  const covered = useHidePrivate();
   const columns = actionColumns(covered);
   const first = snapshot?.attention[0];
   const practice =
@@ -301,11 +307,10 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
       Date.now() - Date.parse(snapshot.updatedAt) > 15 * 60_000);
   const tracker =
     snapshot &&
-    !covered &&
     `https://docs.google.com/spreadsheets/d/${snapshot.tracker}/edit`;
 
   const rows =
-    snapshot && covered
+    covered && enabled
       ? COVERED_ROWS
       : snapshot?.attention.map((row) => ({
           ...row,
@@ -324,7 +329,7 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
         )
       }
       actions={
-        enabled && (
+        live && (
           <>
             <Button
               label="Refresh"

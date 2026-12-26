@@ -6,6 +6,8 @@ import {
 } from "../../lib/private-reader-client";
 import { usePrivateReader } from "../../lib/private-reader-fetch";
 import type { DataReader } from "../../lib/data-read-session";
+import { coveredReader } from "../../lib/covered-reader";
+import { useHidePrivate } from "../../lib/hide-private";
 import {
   createFixtureReader,
   type DataFixture,
@@ -24,7 +26,8 @@ export type DataSession = {
   /** A reopen from a notice is under way; the notice stays in place. */
   busy: boolean;
   reader: DataReader | null;
-  /** Bumps with every new session, so views keyed on it start clean. */
+  /** Changes with every new session, and when "Hide private" is switched, so
+   * views keyed on it start clean. */
   generation: number;
   fixture: boolean;
   open: () => Promise<void>;
@@ -101,10 +104,11 @@ export function useDataSession({
     if (sessionPolicy(session).endedByOwner) return;
     void session.start();
   }, [live, session]);
-  const fixtureReader = useMemo(
-    () => (fixture ? createFixtureReader(fixture) : null),
-    [fixture],
-  );
+  const covered = useHidePrivate();
+  const fixtureReader = useMemo(() => {
+    const sample = fixture ? createFixtureReader(fixture) : null;
+    return sample && covered ? coveredReader(sample) : sample;
+  }, [fixture, covered]);
   const [fixtureOpen, setFixtureOpen] = useState(true);
   if (fixtureReader)
     return {
@@ -112,7 +116,7 @@ export function useDataSession({
       reason: fixtureOpen ? undefined : "logout",
       busy: false,
       reader: fixtureOpen ? fixtureReader : null,
-      generation: fixtureOpen ? 1 : 0,
+      generation: fixtureOpen ? (covered ? 2 : 1) : 0,
       fixture: true,
       open: async () => setFixtureOpen(true),
       end: () => setFixtureOpen(false),

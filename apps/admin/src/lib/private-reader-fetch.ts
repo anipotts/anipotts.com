@@ -12,6 +12,8 @@ import {
 import { dataSource, ENTITY_ID } from "./data-routes";
 import { discardBody } from "./response-body";
 import { fetchReader } from "./reader-reach";
+import { coveredReader, NO_TEXT } from "./covered-reader";
+import { useHidePrivate } from "./hide-private";
 import { PRIVATE_READER_AUDIENCE } from "./generated/private-reader";
 import { OPS_EVENTS_PATH } from "./generated/ops";
 import type { DataReader } from "./data-read-session";
@@ -138,11 +140,18 @@ const ALLOWED_PARAMS: Record<ReaderMode, Record<string, readonly string[]>> = {
   json: {
     [PRIVATE_READER_ROUTES.status]: [],
     [PRIVATE_READER_ROUTES.sources]: ["limit", "offset"],
-    [PRIVATE_READER_ROUTES.search]: ["q", "limit", "offset", "kind", "source"],
-    [PRIVATE_READER_ROUTES.record]: ["body_offset", "body_limit"],
+    [PRIVATE_READER_ROUTES.search]: [
+      "q",
+      "limit",
+      "offset",
+      "kind",
+      "source",
+      "covered",
+    ],
+    [PRIVATE_READER_ROUTES.record]: ["body_offset", "body_limit", "covered"],
     [CONVERSATION_ROUTE]: [],
     [PRIVATE_READER_ROUTES.activity]: ["after", "limit"],
-    [PRIVATE_READER_ROUTES.panel]: [],
+    [PRIVATE_READER_ROUTES.panel]: ["covered"],
     [PRIVATE_READER_ROUTES.entities]: ["q", "kind", "limit", "offset"],
     [PRIVATE_READER_ROUTES.entity]: [],
     [PRIVATE_READER_ROUTES.wiki]: [],
@@ -175,9 +184,10 @@ function bounded(value: number | undefined, max: number, min = 0): string {
 /**
  * Maps a read to its v1 route, validating every argument before anything is
  * sent. Search always carries `q`, which may be empty (recent records).
- * Timeline and preview are not served by this reader.
+ * Timeline and preview are not served by this reader. A covered read asks for
+ * a record's shape without its words.
  */
-export function privateReaderPath(request: DataRead): string {
+export function privateReaderPath(request: DataRead, covered = false): string {
   const b = PRIVATE_READER_BOUNDS;
   const params = new URLSearchParams();
   let path: string;
@@ -236,6 +246,8 @@ export function privateReaderPath(request: DataRead): string {
     default:
       throw new Error("The private reader does not serve this read");
   }
+  if (covered && (request.method === "search" || request.method === "get"))
+    params.set("covered", "1");
   return params.size ? `${path}?${params}` : path;
 }
 
@@ -283,6 +295,7 @@ function readerUrl(path: string, mode: ReaderMode): string {
     new Set(keys).size !== keys.length ||
     (url.searchParams.has("source") &&
       !dataSource(url.searchParams.get("source"))) ||
+    (url.searchParams.get("covered") ?? "1") !== "1" ||
     (REQUIRED_PARAMS[route] ?? []).some((key) => !url.searchParams.has(key))
   )
     throw new PrivateReaderError(400, "malformed");
@@ -437,21 +450,32 @@ export function readerFetch(
   });
 }
 
-/** The Data workspace reader: owner Data reads plus metadata-only activity. */
+/** The Data workspace reader: owner Data reads plus metadata-only activity.
+ * With `covered`, private content stays on ap-mini (lib/covered-reader.ts). */
 export function createPrivateDataReader(
   session: BearerSource,
-  options: { fetch?: typeof fetch } = {},
+  options: { fetch?: typeof fetch; covered?: boolean } = {},
 ): DataReader {
-  const read = (path: string, signal: AbortSignal, hold?: DeadlineHold) =>
-    readerFetch(session, path, {
+  const covered = options.covered ?? false;
+  const read = async (
+    path: string,
+    signal: AbortSignal,
+    hold?: DeadlineHold,
+  ) => {
+    const reply = await readerFetch(session, path, {
       fetch: options.fetch,
       signal,
       renewing: hold,
     });
+    if (!covered || !path.startsWith(PRIVATE_READER_ROUTES.record))
+      return reply;
+    const { data, ...envelope } = reply as { data: object | null };
+    return { ...envelope, data: data && { ...data, ...NO_TEXT } };
+  };
   const data: DataTransport = {
     protocol: "personal_context_data_v1",
     scope: "owner",
-    path: privateReaderPath,
+    path: (request) => privateReaderPath(request, covered),
     read,
   };
   const activity: DataTransport = {
@@ -460,18 +484,20 @@ export function createPrivateDataReader(
     path: privateReaderPath,
     read,
   };
-  return (request, signal) =>
+  const reader: DataReader = (request, signal) =>
     readPersonalContext(
       request,
       request.method === "activity" ? activity : data,
       signal,
     );
+  return covered ? coveredReader(reader) : reader;
 }
 
 /**
  * Binds the session to a Data reader. The reader exists only while the session
  * is ready, and a new one is created for each new session, so every consumer
- * keyed on it drops its private state on logout, denial or expiry.
+ * keyed on it drops its private state on logout, denial or expiry, and when
+ * "Hide private" is switched.
  */
 export function usePrivateReader(
   session: PrivateReaderSession,
@@ -480,9 +506,13 @@ export function usePrivateReader(
   const state = usePrivateReaderState(session);
   const ready = state.status === "ready";
   const fetcher = options.fetch;
+  const covered = useHidePrivate();
   const reader = useMemo(
-    () => (ready ? createPrivateDataReader(session, { fetch: fetcher }) : null),
-    [session, ready, fetcher],
+    () =>
+      ready
+        ? createPrivateDataReader(session, { fetch: fetcher, covered })
+        : null,
+    [session, ready, fetcher, covered],
   );
   return { state, reader };
 }

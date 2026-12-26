@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CareerWorkspace } from "./CareerWorkspace";
+import { setHidePrivate } from "../../lib/hide-private";
 
 const csrf = "/api/editorial/csrf";
 const issuance = "/api/private-reader/career-credential";
@@ -71,6 +72,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  act(() => setHidePrivate(false));
   act(() => root.unmount());
   host.remove();
   vi.restoreAllMocks();
@@ -114,6 +116,19 @@ it("loads again immediately when interaction reopens the idle session", async ()
   expect(host.textContent).not.toContain("Check the invite");
   const before = reads;
   await act(async () => window.dispatchEvent(new Event("keydown")));
+  expect(reads).toBe(before + 1);
+  expect(host.textContent).toContain("Check the invite");
+});
+
+it("reads nothing while hidden, and reads again once shown", async () => {
+  await render();
+  const before = reads;
+  await act(async () => setHidePrivate(true));
+  await act(async () => vi.advanceTimersByTimeAsync(6 * 60_000));
+  expect(reads).toBe(before);
+  expect(host.textContent).not.toContain("Check the invite");
+  expect(host.querySelectorAll("tbody tr").length).toBeGreaterThanOrEqual(3);
+  await act(async () => setHidePrivate(false));
   expect(reads).toBe(before + 1);
   expect(host.textContent).toContain("Check the invite");
 });
