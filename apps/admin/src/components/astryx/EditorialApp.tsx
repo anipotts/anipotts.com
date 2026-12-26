@@ -12,6 +12,7 @@ import {
   libraryReturnPath,
 } from "../../lib/content-library-state";
 import { registerClientRoutes } from "../../lib/client-routes";
+import { moveView, pageTop } from "../../lib/motion";
 import {
   DefinitionList,
   InlineNotice,
@@ -255,20 +256,28 @@ export function EditorialApp({
           : null;
   useEffect(() => {
     if (!groups || sessionLocked.current) return;
-    const show = (url: URL) => {
+    const show = (url: URL, event?: PopStateEvent) => {
       if (sessionLocked.current) return;
       const next = libraryShown(url);
       if (!next) return;
-      setShown(next);
+      moveView(
+        () => {
+          if (sessionLocked.current) return;
+          setShown(next);
+          if (!event) pageTop();
+        },
+        { event, page: true },
+      );
       document.title = `${next.title} | Admin`;
       // The shell's library links follow the page's own query and ordering.
       window.dispatchEvent(new Event("editorial:library-state"));
     };
     const unregister = registerClientRoutes({
       handles: (url) => libraryShown(url) !== null,
-      show,
+      show: (url) => show(url),
     });
-    const back = () => show(new URL(window.location.href));
+    const back = (event: PopStateEvent) =>
+      show(new URL(window.location.href), event);
     const stop = () => {
       unregister();
       window.removeEventListener("popstate", back);
@@ -381,8 +390,10 @@ export function EditorialApp({
   const comparisonSiteUrl = localPreview ? "https://anipotts.com/" : siteUrl;
   useEffect(() => setMode(savedTheme()), []);
   function changeTheme(next: ThemePreference) {
-    setMode(next);
-    saveTheme(next);
+    moveView(() => {
+      setMode(next);
+      saveTheme(next);
+    });
   }
   if (locked && !retainEditor)
     return (

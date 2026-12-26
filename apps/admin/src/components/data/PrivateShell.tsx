@@ -12,9 +12,11 @@ import {
   watchProtectedSession,
 } from "../../lib/protected-admin-json";
 import { workspaceReturnPath } from "../../lib/workspace-navigation";
+import { moveView, pageTop } from "../../lib/motion";
 import { AdminOverview } from "../overview/AdminOverview";
 import { useOverviewInventory } from "../../lib/use-overview-inventory";
 import { DataWorkspace, type DataNavigate } from "./DataWorkspace";
+import { PANEL_MIN_WIDTH } from "../astryx/SplitView";
 import { HealthView } from "./HealthView";
 import { KnowledgeView } from "./KnowledgeView";
 import type { CatalogRecord } from "../astryx/EditorialApp";
@@ -50,11 +52,6 @@ const title = (route: Route) =>
   route.view === "overview" ? "Overview" : DATA_VIEW_TITLES[route.view];
 
 /** A new place starts at the top of the page. */
-function scrollTop() {
-  document.getElementById("astryx-app-shell-main")?.scrollTo?.(0, 0);
-  if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
-}
-
 /**
  * One mounted shell for the overview and Data. Moving between them, or
  * opening a record from the overview, stays in this document, so the private
@@ -133,22 +130,32 @@ export function PrivateShell({
   }, [route.view]);
   useEffect(() => {
     if (inactive.current || protectedSessionIsLocked()) return;
-    const show = (url: URL, top: boolean) => {
+    const show = (url: URL, event?: PopStateEvent) => {
       if (inactive.current || protectedSessionIsLocked()) return;
       const next = resolve(url);
       if (!next) return;
-      setRoute(next);
+      const page = next.view !== previousView.current;
+      moveView(
+        () => {
+          if (inactive.current || protectedSessionIsLocked()) return;
+          // Opening a row beside its list keeps the list where it was.
+          const beside = !page && window.innerWidth >= PANEL_MIN_WIDTH;
+          setRoute(next);
+          if (!event && !beside) pageTop();
+        },
+        { event, page },
+      );
       document.title = `${title(next)} | Admin`;
-      if (top) scrollTop();
     };
     const unregister = registerClientRoutes({
       handles: (url) =>
         !inactive.current &&
         !protectedSessionIsLocked() &&
         resolve(url) !== null,
-      show: (url) => show(url, true),
+      show: (url) => show(url),
     });
-    const back = () => show(new URL(window.location.href), false);
+    const back = (event: PopStateEvent) =>
+      show(new URL(window.location.href), event);
     window.addEventListener("popstate", back);
     const stop = () => {
       unregister();
