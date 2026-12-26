@@ -4,7 +4,7 @@ import {
   siteConfig,
   siteLinks,
   footerProfileDefaults,
-} from "@anipotts/content/public/site";
+} from "@anipotts/content/public/site-config";
 export type EditorialField = {
   label: string;
   defaultValue?: string;

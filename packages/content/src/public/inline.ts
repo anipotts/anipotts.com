@@ -1,6 +1,10 @@
 import { Lexer, type Token } from "marked";
-import { safeAssetUrl, safeContentLinkUrl } from "./urls.ts";
+import { safeInlineUrl } from "./urls.ts";
+export { safeInlineUrl };
 
+/** A closed inline vocabulary shared by the editor, previews, and public pages.
+ * Raw HTML is text except paired <u> tags. Never execute author-supplied HTML.
+ */
 export type InlineNode =
   | { type: "text"; text: string }
   | { type: "break" }
@@ -10,13 +14,6 @@ export type InlineNode =
       children: InlineNode[];
       href?: string;
     };
-
-/** A closed inline vocabulary shared by the editor, previews, and public pages.
- * Raw HTML is text except paired <u> tags. Never execute author-supplied HTML.
- */
-export function safeInlineUrl(value: string, image = false): boolean {
-  return image ? safeAssetUrl(value) : safeContentLinkUrl(value);
-}
 
 function nodes(tokens: Token[]): InlineNode[] {
   const result: InlineNode[] = [];

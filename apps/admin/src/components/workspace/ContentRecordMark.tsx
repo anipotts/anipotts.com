@@ -15,7 +15,7 @@ import {
   type Icon,
   WaveformIcon,
 } from "@phosphor-icons/react";
-import { projectMediaPreview } from "../../lib/project-media";
+import { projectMediaPreview } from "../../lib/project-media-preview";
 import type { CatalogRecord } from "../astryx/EditorialApp";
 /** One project identity renderer for library rows and other catalog surfaces. */
 export function ContentRecordMark({

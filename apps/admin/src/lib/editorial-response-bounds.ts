@@ -1,4 +1,4 @@
-import { MAX_SOURCE_BYTES } from "@anipotts/content/editorial/record";
+import { MAX_SOURCE_BYTES } from "@anipotts/content/editorial/limits";
 
 /** DraftStore budgets encoded revision snapshots before the history wrapper. */
 export const MAX_HISTORY_PAGE_BYTES = 4 * 1024 * 1024;

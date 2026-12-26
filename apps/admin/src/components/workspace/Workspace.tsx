@@ -141,7 +141,6 @@ export {
   AdminMenuContent,
   AdminPortalScope,
 } from "./AdminUI";
-export { WorkspaceMarkdown, PersistenceStatus } from "./OpenAIContent";
 
 /** Notice and chip copy never ends on a period. */
 const unpunctuated = (text: string) => text.replace(/\.\s*$/, "");

@@ -1,7 +1,5 @@
-import {
-  editorialRecordSchema,
-  type EditorialRecord,
-} from "@anipotts/content/editorial/record";
+import type { EditorialRecord } from "@anipotts/content/editorial/record";
+import { parseEditorialIdentity } from "@anipotts/content/editorial/identity";
 import { libraryPaths } from "./content-library-state";
 import { newProjectSource } from "./project-draft";
 import { newWritingSource } from "./writing-draft";
@@ -49,12 +47,12 @@ export function legacyEditRedirect(pageKey = ""): string {
   const key = pageKey.replace(/%3a/gi, ":");
   if (key === "new" || key === "writing:new") return "/content/new";
   const [, prefix, id] = /^(writing|project):(.+)$/.exec(key) ?? [];
-  const record = editorialRecordSchema.safeParse({
+  const record = parseEditorialIdentity({
     kind: prefix === "project" ? "work" : "writing",
     id,
   });
-  if (prefix && record.success)
-    return `/content/${recordCollection(record.data)}/${record.data.id}`;
+  if (prefix && record)
+    return `/content/${recordCollection(record)}/${record.id}`;
   const page = Object.hasOwn(LEGACY_PAGE_KEYS, key) && LEGACY_PAGE_KEYS[key];
   return page
     ? `/content/${PAGE_COLLECTIONS[page]}/${page}`

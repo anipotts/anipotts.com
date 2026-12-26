@@ -1,4 +1,4 @@
-import { MAX_SOURCE_BYTES } from "@anipotts/content/editorial/record";
+import { MAX_SOURCE_BYTES } from "@anipotts/content/editorial/limits";
 import type { Draft, SaveResult } from "../editorial/draft-store";
 import { discardBody } from "./response-body";
 

@@ -53,33 +53,19 @@ Read-only checks used for this pass:
   A retired schedule therefore stays as an explicit `crons = []`, which
   removes the trigger on the next deploy.
 
-## retired from this repo, still deployed
+## retired and deleted
 
-`anipotts-state` (`api.anipotts.com`), `anipotts-weekly-email`,
-`anipotts-ingest` and `anipotts-newsletter-worker` left this repo on 2026-12-25.
-Nothing found in the account traffic, this repo or either Mac used the first
-two. The last source of the first three is at `e26528c4`, and the newsletter's is
-at `bd483d1d`. The deployed workers keep running until Ani approves deleting
-each one.
+`anipotts-state` (with `api.anipotts.com` and its stored data),
+`anipotts-weekly-email`, `anipotts-ingest`, the old `anipotts-www`, and
+`anipotts-newsletter-worker` with its queues `newsletter-send` and
+`newsletter-send-dlq` were deleted from Cloudflare on 2026-12-26, each with
+Ani's approval. `anipotts-db` was deleted with the newsletter worker, after a
+restored export matched it on every table. The tables further down show the
+account as it was on 2026-09-23.
 
-- Deleting `anipotts-state` also deletes its Durable Object data for good, so
-  export the saved links first.
-- `anipotts-ingest` last stored a brand email on 2026-06-24. Whether the Gmail
-  Apps Script still sends to it is unchecked; if it does, its sends fail once
-  the worker is gone.
-- `anipotts-newsletter-worker` consumes the `newsletter-send` queue, which
-  nothing writes to any more. Every newsletter table was empty on 2026-12-25, so
-  it never sent anything. The queue and its dead-letter queue go with it.
-- `anipotts-db` has no reader or writer left in this repo. System's
-  brand-deals-triage job still reads `brands_emails` until its move to a saved
-  export lands, so the database is the last thing to delete.
-
-Secrets that no code reads any more may still be set in Cloudflare:
-`GITHUB_TOKEN` and `CF_API_TOKEN` on `anipotts-ingest`; the Resend, Mercury
-(the API token and both account ids) and mini secrets on
-`anipotts-weekly-email`; and `BUTTONDOWN_API_KEY` and `RESEND_API_KEY` on
-`anipotts-www-astro`, which no `apps/www` code reads. Removing and rotating the
-unread secrets (the Mercury token first) is an account change for Ani.
+The last source of the state, weekly email and ingest workers is at `e26528c4`.
+The newsletter worker's and the database migrations' are at `bd483d1d`. System
+keeps the final `anipotts-db` export, and brand-deals-triage reads it.
 
 ## outside this repo
 
@@ -287,6 +273,6 @@ worker only after current evidence proves all of these are true:
 
 ## current conclusion
 
-This repo deploys two Workers, `apps/www` and `apps/admin`. Deleting a retired
-Worker, its queue or `anipotts-db`, removing unread secrets or turning off a
-workers.dev URL waits for Ani.
+This repo deploys two Workers, `apps/www` and `apps/admin`. Deleting anything
+else on the account, removing unread secrets or turning off a workers.dev URL
+waits for Ani.
