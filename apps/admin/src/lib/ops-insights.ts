@@ -56,7 +56,7 @@ export type OpsHistory = {
 };
 
 /** Midnight in Eastern Time at the start of a day key. */
-function dayStart(day: string): number {
+export function opsDayStart(day: string): number {
   const utc = Date.parse(`${day}T00:00:00Z`);
   // Eastern Time is four or five hours behind UTC.
   return dayKey(utc + 4 * 3_600_000) === day
@@ -99,9 +99,9 @@ export function opsHistory(
   let recorded = 0;
   let problem = 0;
   const days = keys.map((day, index): OpsDay => {
-    const start = dayStart(day);
+    const start = opsDayStart(day);
     // Today runs to now: a day is 23 or 25 hours when the clocks change.
-    const end = index + 1 < keys.length ? dayStart(keys[index + 1]!) : now;
+    const end = index + 1 < keys.length ? opsDayStart(keys[index + 1]!) : now;
     let state: OpsState | null = null;
     let problemMs = 0;
     for (const span of spans) {
@@ -305,11 +305,15 @@ export function opsDigest(rows: readonly OpsActivityRow[]): OpsActivityRow[] {
         event.kind === "transition" ? worse(state, event.to) : state,
       latest.to,
     );
+    // Each time it left where it began and came back.
+    const left = events.filter(
+      (event) => event.kind === "transition" && event.from === earliest.from,
+    ).length;
     return [
       {
         ...merged,
         via: peak === latest.to || peak === earliest.from ? null : peak,
-        flaps: 0,
+        flaps: latest.to === earliest.from ? left : left - 1,
       },
     ];
   });

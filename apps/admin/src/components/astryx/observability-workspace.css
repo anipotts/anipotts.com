@@ -248,6 +248,8 @@
 /* Equal columns, each wide enough for a host's detail on two lines beside
    its sampled time; a row's cards stretch to the tallest. */
 .ops-hosts {
+  /* The machine's tile, which its checks line up after. */
+  --ops-tile: calc(var(--spacing-6) + var(--spacing-1));
   display: grid;
   flex: 1 1 auto;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
@@ -370,7 +372,7 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   align-items: flex-start;
 }
 .ops-hosts .ops-card-tile {
-  margin-block-start: calc((2 * var(--spacing-6) - 28px) / 2);
+  margin-block-start: calc((2 * var(--spacing-6) - var(--ops-tile)) / 2);
 }
 /* The second line sits at the card's foot, so disk bars and sampled times
    line up across a row whatever wraps above them. */
@@ -442,7 +444,7 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   gap: var(--spacing-2);
   min-height: var(--spacing-9);
   /* Under the machine's name: the card's inset, its tile and their gap. */
-  padding-inline: calc(28px + 2 * var(--spacing-3)) var(--spacing-3);
+  padding-inline: calc(var(--ops-tile) + 2 * var(--spacing-3)) var(--spacing-3);
   color: inherit;
   font-size: var(--text-supporting-size);
   text-decoration: none;
@@ -480,7 +482,8 @@ html[data-astryx-theme] .ops-check:focus-visible {
   .ops-check {
     min-height: var(--spacing-11);
     padding-inline: calc(
-        var(--admin-gutter, var(--spacing-3)) + 28px + var(--spacing-3)
+        var(--admin-gutter, var(--spacing-3)) + var(--ops-tile) +
+          var(--spacing-3)
       )
       var(--admin-gutter, var(--spacing-3));
   }

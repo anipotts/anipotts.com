@@ -22,7 +22,11 @@ import {
   opsRecordsRuns,
   opsRunHistory,
 } from "../../lib/ops-view";
-import { opsHealthyText, opsHistory } from "../../lib/ops-insights";
+import {
+  opsHealthyText,
+  opsDayStart,
+  opsHistory,
+} from "../../lib/ops-insights";
 import { opsTransitionsFrom } from "../../lib/ops-events";
 import { brandMark } from "@anipotts/brand/marks";
 import { deviceName, syncedApps } from "../../lib/naming";
@@ -274,7 +278,8 @@ function PastDays({
   const first = history.days[0]!.day;
   const count = incidents.filter(
     (incident) =>
-      (incident.resolvedAt ?? new Date(now).toISOString()) >= `${first}T05`,
+      !incident.resolvedAt ||
+      Date.parse(incident.resolvedAt) > opsDayStart(first),
   ).length;
   return (
     <FactSection title={`Last ${PANEL_DAYS} days`}>

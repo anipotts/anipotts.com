@@ -6,6 +6,7 @@ import { opsActivityRows } from "./ops-view";
 import {
   opsDayCounts,
   opsDayKeys,
+  opsDayStart,
   opsDigest,
   opsHealthyText,
   opsHistories,
@@ -67,6 +68,11 @@ const read = (seq: number, status: number): OpsEvent => ({
 });
 
 describe("day keys", () => {
+  it("starts a day at Eastern midnight, in summer and winter time", () => {
+    expect(opsDayStart("2026-07-01")).toBe(Date.parse("2026-07-01T04:00:00Z"));
+    expect(opsDayStart("2026-12-01")).toBe(Date.parse("2026-12-01T05:00:00Z"));
+  });
+
   it("counts Eastern calendar days, across a change to winter time", () => {
     // 03:30 UTC is still the evening before in New York.
     expect(opsDayKeys(Date.parse("2026-11-02T03:30:00Z"), 3)).toEqual([
@@ -277,7 +283,7 @@ describe("a day told once", () => {
     expect(rows).toHaveLength(6);
     const [row, ...rest] = opsDigest(rows);
     expect(rest).toEqual([]);
-    expect(row).toMatchObject({ count: 6, via: "degraded" });
+    expect(row).toMatchObject({ count: 6, via: "degraded", flaps: 3 });
     expect(row!.events).toHaveLength(6);
     expect(row!.latest.seq).toBe(6);
     expect(row!.earliest.seq).toBe(1);
