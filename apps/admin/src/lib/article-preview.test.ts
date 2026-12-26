@@ -55,7 +55,7 @@ it("renders the document the Astro Markdown engine rendered", async () => {
   // The public site's own renderer: Astro's Markdown engine with the heading
   // ids published articles have always carried.
   const { publicMarkdownHtml } =
-    await import("../../../www/src/lib/public-markdown");
+    await import("@anipotts/site/lib/public-markdown");
   const bodies = [
     ...Object.values(published).map((source) =>
       source.replace(/^---\n[\s\S]*?\n---\n/, ""),

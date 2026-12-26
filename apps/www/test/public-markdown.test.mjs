@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { publicMarkdownHtml } from "../src/lib/public-markdown.ts";
+import { publicMarkdownHtml } from "@anipotts/site/lib/public-markdown";
 
 // Pinned to the exact HTML Astro 5 (markdown-remark 6.3.11) rendered for published articles, so a Markdown
 // engine upgrade cannot move anchors or change markup unnoticed.

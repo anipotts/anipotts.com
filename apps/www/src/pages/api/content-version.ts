@@ -1,13 +1,13 @@
 import type { APIRoute } from "astro";
 import { getPublishedRecord } from "@anipotts/content/editorial/direct-publication";
-import { runtimeEnv } from "../../lib/runtime-env";
+import { runtimeEnv } from "@anipotts/site/lib/runtime-env";
 import { editorialRecordSchema } from "@anipotts/content/editorial/source";
 import { CONTENT_SCHEMA_VERSION } from "@anipotts/content/editorial/publication-contract";
 import {
   publicContentContext,
   publicationIsVisible,
   publicVersionHeaders,
-} from "../../lib/published-runtime";
+} from "@anipotts/site/lib/published-runtime";
 export const prerender = false;
 export const GET: APIRoute = async ({ locals, url }) => {
   const context = publicContentContext(locals);

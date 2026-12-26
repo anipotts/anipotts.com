@@ -18,7 +18,7 @@
       // cloudflare:* are workerd runtime modules. astro.config.mjs registers
       // the astro-icon integration with include ph, which reads @iconify-json/ph
       // at build; --production does not count config integrations. The
-      // pages/preview routes render www components (HomePage, WritingDetail)
+      // pages/preview routes render @anipotts/site components (HomePage, WritingDetail)
       // that draw astro-icon Icons, so admin keeps the pair (#358).
       // jetbrains-mono is a CSS @import, which knip does not read.
       "ignoreDependencies": [
@@ -28,21 +28,28 @@
         "@fontsource-variable/jetbrains-mono",
       ],
     },
-    "apps/www": {
+    "packages/site": {
       "entry": [
         // Shell.astro imports this in a <script> that follows a self-closing
         // <script />, which knip's Astro script extraction misreads.
         "src/scripts/writing-transitions.ts!",
+      ],
+      // Fonts load from global.css.
+      "ignoreDependencies": [
+        "@fontsource-variable/instrument-sans",
+        "@fontsource-variable/jetbrains-mono",
+      ],
+    },
+    "apps/www": {
+      "entry": [
         // astro.config.mjs names this as the Cloudflare workerEntryPoint.
         "src/worker.ts!",
       ],
-      // Icon sets load by name through astro-icon. Fonts load from global.css.
+      // Icon sets load by name through astro-icon.
       "ignoreDependencies": [
         "@iconify-json/ph",
         "@iconify-json/logos",
         "@iconify-json/simple-icons",
-        "@fontsource-variable/instrument-sans",
-        "@fontsource-variable/jetbrains-mono",
       ],
     },
   },

@@ -2,8 +2,12 @@ import {
   publicMarkdownHtml,
   publicationFor,
   type PublicContentContext,
-} from "./published-runtime";
-import { publishedWriting, visibleProjects, publicPage } from "./content";
+} from "@anipotts/site/lib/published-runtime";
+import {
+  publishedWriting,
+  visibleProjects,
+  publicPage,
+} from "@anipotts/site/lib/content";
 export const publicMediaId = /^[a-f0-9]{64}\.(?:jpg|png|webp|gif)$/u;
 
 /** Resolve references from the active public projection, never private history

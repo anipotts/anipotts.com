@@ -9,7 +9,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const EXPECTED_APPS = ["admin", "www"];
-const EXPECTED_PACKAGES = ["brand", "content", "runtime-contract", "types"];
+const EXPECTED_PACKAGES = [
+  "brand",
+  "content",
+  "runtime-contract",
+  "site",
+  "types",
+];
 const EXPECTED_WORKSPACE_GLOBS = ['"apps/*"', '"packages/*"'];
 const FORBIDDEN_PATHS = [
   ["apps/labs", "apps/labs must stay archived"],

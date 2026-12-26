@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "4d1cb658e79dfea52994239b8edee36d872c136d",
+  "source": "84b723447b54b2916103d445decd0bec0aa2bcc5",
   "options": {
     "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "eventName": "pull_request"
@@ -423,19 +423,6 @@
     {
       "id": 25,
       "release": {
-        "risk": "automatic",
-        "deploy_targets": { "www": true, "admin": true }
-      },
-      "outputs": { "www": "true", "admin": "true" },
-      "unclassified": [],
-      "ignored": [false],
-      "sensitive": [false],
-      "deployTargets": { "www": true, "admin": true },
-      "broad": false
-    },
-    {
-      "id": 26,
-      "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": false },
         "reasons": ["route contract changed: {0}"]
@@ -448,7 +435,7 @@
       "broad": false
     },
     {
-      "id": 27,
+      "id": 26,
       "release": {
         "risk": "automatic",
         "public_browser_changed": true,
@@ -462,7 +449,7 @@
       "broad": false
     },
     {
-      "id": 28,
+      "id": 27,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": false },
@@ -476,7 +463,7 @@
       "broad": false
     },
     {
-      "id": 29,
+      "id": 28,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -494,7 +481,7 @@
       "broad": true
     },
     {
-      "id": 30,
+      "id": 29,
       "release": { "risk": "automatic", "ci_policy_changed": true },
       "outputs": { "ci_policy_changed": "true" },
       "unclassified": [],
@@ -502,6 +489,19 @@
       "sensitive": [true],
       "deployTargets": {},
       "broad": true
+    },
+    {
+      "id": 30,
+      "release": {
+        "risk": "automatic",
+        "deploy_targets": { "www": true, "admin": true }
+      },
+      "outputs": { "www": "true", "admin": "true" },
+      "unclassified": [],
+      "ignored": [false],
+      "sensitive": [false],
+      "deployTargets": { "www": true, "admin": true },
+      "broad": false
     },
     {
       "id": 31,
@@ -905,14 +905,14 @@
       "id": 59,
       "release": {
         "risk": "approval",
-        "deploy_targets": { "www": true, "admin": true },
+        "deploy_targets": { "www": true, "admin": false },
         "reasons": ["protected surface: {1}"]
       },
-      "outputs": { "www": "true", "admin": "true" },
+      "outputs": { "www": "true" },
       "unclassified": [],
       "ignored": [false, false],
       "sensitive": [false, true],
-      "deployTargets": { "www": true, "admin": true },
+      "deployTargets": { "www": true },
       "broad": false
     },
     {
@@ -1752,6 +1752,20 @@
     {
       "id": 117,
       "release": {
+        "risk": "approval",
+        "deploy_targets": { "www": true, "admin": true },
+        "reasons": ["protected surface: {1}"]
+      },
+      "outputs": { "www": "true", "admin": "true" },
+      "unclassified": [],
+      "ignored": [false, false],
+      "sensitive": [false, true],
+      "deployTargets": { "www": true, "admin": true },
+      "broad": false
+    },
+    {
+      "id": 118,
+      "release": {
         "risk": "automatic",
         "deploy_targets": { "www": true, "admin": true }
       },
@@ -1763,7 +1777,7 @@
       "broad": true
     },
     {
-      "id": 118,
+      "id": 119,
       "release": {
         "risk": "unknown",
         "deploy_targets": { "www": true, "admin": true },
@@ -1777,7 +1791,7 @@
       "broad": false
     },
     {
-      "id": 119,
+      "id": 120,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -1792,7 +1806,7 @@
       "broad": false
     },
     {
-      "id": 120,
+      "id": 121,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -1812,7 +1826,7 @@
       "broad": false
     },
     {
-      "id": 121,
+      "id": 122,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": true },
@@ -1826,7 +1840,7 @@
       "broad": false
     },
     {
-      "id": 122,
+      "id": 123,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": true },
@@ -1840,7 +1854,7 @@
       "broad": false
     },
     {
-      "id": 123,
+      "id": 124,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -1855,7 +1869,7 @@
       "broad": true
     },
     {
-      "id": 124,
+      "id": 125,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -1875,7 +1889,7 @@
       "broad": true
     },
     {
-      "id": 125,
+      "id": 126,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -1890,7 +1904,7 @@
       "broad": true
     },
     {
-      "id": 126,
+      "id": 127,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": false },
@@ -1904,7 +1918,7 @@
       "broad": false
     },
     {
-      "id": 127,
+      "id": 128,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": false },
@@ -1918,7 +1932,7 @@
       "broad": false
     },
     {
-      "id": 128,
+      "id": 129,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": true },
@@ -1932,7 +1946,7 @@
       "broad": true
     },
     {
-      "id": 129,
+      "id": 130,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -1951,7 +1965,7 @@
       "broad": true
     },
     {
-      "id": 130,
+      "id": 131,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -1965,7 +1979,7 @@
       "broad": false
     },
     {
-      "id": 131,
+      "id": 132,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -1984,7 +1998,7 @@
       "broad": false
     },
     {
-      "id": 132,
+      "id": 133,
       "release": {
         "risk": "automatic",
         "deploy_targets": { "www": true, "admin": true }
@@ -1997,7 +2011,7 @@
       "broad": false
     },
     {
-      "id": 133,
+      "id": 134,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": true },
@@ -2011,7 +2025,7 @@
       "broad": false
     },
     {
-      "id": 134,
+      "id": 135,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2026,7 +2040,7 @@
       "broad": true
     },
     {
-      "id": 135,
+      "id": 136,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2045,7 +2059,7 @@
       "broad": true
     },
     {
-      "id": 136,
+      "id": 137,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2059,7 +2073,7 @@
       "broad": true
     },
     {
-      "id": 137,
+      "id": 138,
       "error": "historical migration cannot be changed: 0001_published_snapshots.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -2068,7 +2082,7 @@
       "broad": false
     },
     {
-      "id": 138,
+      "id": 139,
       "error": "historical migration cannot be changed: 0004_private_drafts.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -2077,7 +2091,7 @@
       "broad": false
     },
     {
-      "id": 139,
+      "id": 140,
       "release": {
         "risk": "automatic",
         "deploy_targets": { "www": false, "admin": true }
@@ -2090,7 +2104,7 @@
       "broad": false
     },
     {
-      "id": 140,
+      "id": 141,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": false, "admin": true },
@@ -2104,7 +2118,7 @@
       "broad": false
     },
     {
-      "id": 141,
+      "id": 142,
       "release": {
         "risk": "automatic",
         "deploy_targets": { "www": false, "admin": true }
@@ -2117,7 +2131,7 @@
       "broad": true
     },
     {
-      "id": 142,
+      "id": 143,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2135,7 +2149,7 @@
       "broad": true
     },
     {
-      "id": 143,
+      "id": 144,
       "release": {
         "risk": "unknown",
         "deploy_targets": { "www": false, "admin": true },
@@ -2149,7 +2163,7 @@
       "broad": false
     },
     {
-      "id": 144,
+      "id": 145,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2163,7 +2177,7 @@
       "broad": true
     },
     {
-      "id": 145,
+      "id": 146,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2178,7 +2192,7 @@
       "broad": true
     },
     {
-      "id": 146,
+      "id": 147,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2197,7 +2211,7 @@
       "broad": true
     },
     {
-      "id": 147,
+      "id": 148,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2212,7 +2226,7 @@
       "broad": true
     },
     {
-      "id": 148,
+      "id": 149,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2227,7 +2241,7 @@
       "broad": true
     },
     {
-      "id": 149,
+      "id": 150,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2245,7 +2259,7 @@
       "broad": true
     },
     {
-      "id": 150,
+      "id": 151,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2259,7 +2273,7 @@
       "broad": true
     },
     {
-      "id": 151,
+      "id": 152,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2273,7 +2287,7 @@
       "broad": true
     },
     {
-      "id": 152,
+      "id": 153,
       "error": "historical migration cannot be changed: 0001_published_snapshots.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -2282,7 +2296,7 @@
       "broad": true
     },
     {
-      "id": 153,
+      "id": 154,
       "error": "historical migration cannot be changed: 0004_private_drafts.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -2291,7 +2305,7 @@
       "broad": true
     },
     {
-      "id": 154,
+      "id": 155,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2305,7 +2319,7 @@
       "broad": true
     },
     {
-      "id": 155,
+      "id": 156,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2320,7 +2334,7 @@
       "broad": true
     },
     {
-      "id": 156,
+      "id": 157,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2339,7 +2353,7 @@
       "broad": true
     },
     {
-      "id": 157,
+      "id": 158,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2358,7 +2372,7 @@
       "broad": false
     },
     {
-      "id": 158,
+      "id": 159,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2378,7 +2392,7 @@
       "broad": false
     },
     {
-      "id": 159,
+      "id": 160,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2398,7 +2412,7 @@
       "broad": false
     },
     {
-      "id": 160,
+      "id": 161,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2417,7 +2431,7 @@
       "broad": false
     },
     {
-      "id": 161,
+      "id": 162,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2435,7 +2449,7 @@
       "broad": true
     },
     {
-      "id": 162,
+      "id": 163,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2452,7 +2466,7 @@
       "broad": false
     },
     {
-      "id": 163,
+      "id": 164,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2470,7 +2484,7 @@
       "broad": false
     },
     {
-      "id": 164,
+      "id": 165,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2489,7 +2503,7 @@
       "broad": true
     },
     {
-      "id": 165,
+      "id": 166,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2509,7 +2523,7 @@
       "broad": true
     },
     {
-      "id": 166,
+      "id": 167,
       "release": {
         "risk": "unknown",
         "ci_policy_changed": true,
@@ -2527,7 +2541,7 @@
       "broad": false
     },
     {
-      "id": 167,
+      "id": 168,
       "release": { "risk": "automatic", "ci_policy_changed": true },
       "outputs": { "ci_policy_changed": "true" },
       "unclassified": [],
@@ -2537,7 +2551,7 @@
       "broad": false
     },
     {
-      "id": 168,
+      "id": 169,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2551,7 +2565,7 @@
       "broad": false
     },
     {
-      "id": 169,
+      "id": 170,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2569,7 +2583,7 @@
       "broad": false
     },
     {
-      "id": 170,
+      "id": 171,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2584,7 +2598,7 @@
       "broad": false
     },
     {
-      "id": 171,
+      "id": 172,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2598,7 +2612,7 @@
       "broad": false
     },
     {
-      "id": 172,
+      "id": 173,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2612,7 +2626,7 @@
       "broad": true
     },
     {
-      "id": 173,
+      "id": 174,
       "release": { "risk": "automatic", "ci_policy_changed": true },
       "outputs": { "ci_policy_changed": "true" },
       "unclassified": [],
@@ -2622,7 +2636,7 @@
       "broad": false
     },
     {
-      "id": 174,
+      "id": 175,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -2636,7 +2650,7 @@
       "broad": false
     },
     {
-      "id": 175,
+      "id": 176,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -2650,7 +2664,7 @@
       "broad": true
     },
     {
-      "id": 176,
+      "id": 177,
       "release": {
         "risk": "unknown",
         "ci_policy_changed": true,
@@ -2664,7 +2678,7 @@
       "broad": false
     },
     {
-      "id": 177,
+      "id": 178,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -2690,7 +2704,7 @@
       "broad": false
     },
     {
-      "id": 178,
+      "id": 179,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -2718,31 +2732,6 @@
       "broad": false
     },
     {
-      "id": 179,
-      "release": {
-        "risk": "approval",
-        "migration_preflight_required": true,
-        "public_browser_changed": true,
-        "deploy_targets": { "www": true, "admin": true },
-        "d1_changed": true,
-        "migration_risk": "approval",
-        "reasons": ["0001_published_snapshots.sql: removed migration"]
-      },
-      "outputs": {
-        "migration_preflight_required": "true",
-        "public_browser_changed": "true",
-        "d1_changed": "true",
-        "migration_risk": "approval",
-        "www": "true",
-        "admin": "true"
-      },
-      "unclassified": [],
-      "ignored": [false, false],
-      "sensitive": [true, false],
-      "deployTargets": { "www": true, "admin": true },
-      "broad": false
-    },
-    {
       "id": 180,
       "release": {
         "risk": "approval",
@@ -2751,10 +2740,7 @@
         "deploy_targets": { "www": true, "admin": true },
         "d1_changed": true,
         "migration_risk": "approval",
-        "reasons": [
-          "0001_published_snapshots.sql: removed migration",
-          "route contract changed: {1}"
-        ]
+        "reasons": ["0001_published_snapshots.sql: removed migration"]
       },
       "outputs": {
         "migration_preflight_required": "true",
@@ -2776,6 +2762,34 @@
         "risk": "approval",
         "migration_preflight_required": true,
         "public_browser_changed": true,
+        "deploy_targets": { "www": true, "admin": true },
+        "d1_changed": true,
+        "migration_risk": "approval",
+        "reasons": [
+          "0001_published_snapshots.sql: removed migration",
+          "route contract changed: {1}"
+        ]
+      },
+      "outputs": {
+        "migration_preflight_required": "true",
+        "public_browser_changed": "true",
+        "d1_changed": "true",
+        "migration_risk": "approval",
+        "www": "true",
+        "admin": "true"
+      },
+      "unclassified": [],
+      "ignored": [false, false],
+      "sensitive": [true, false],
+      "deployTargets": { "www": true, "admin": true },
+      "broad": false
+    },
+    {
+      "id": 182,
+      "release": {
+        "risk": "approval",
+        "migration_preflight_required": true,
+        "public_browser_changed": true,
         "deploy_targets": { "www": false, "admin": true },
         "d1_changed": true,
         "migration_risk": "approval",
@@ -2795,7 +2809,7 @@
       "broad": false
     },
     {
-      "id": 182,
+      "id": 183,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -2808,32 +2822,6 @@
           "0001_published_snapshots.sql: removed migration",
           "protected surface: {1}"
         ]
-      },
-      "outputs": {
-        "migration_preflight_required": "true",
-        "ci_policy_changed": "true",
-        "public_browser_changed": "true",
-        "d1_changed": "true",
-        "migration_risk": "approval",
-        "admin": "true"
-      },
-      "unclassified": [],
-      "ignored": [false, false],
-      "sensitive": [true, true],
-      "deployTargets": { "admin": true },
-      "broad": true
-    },
-    {
-      "id": 183,
-      "release": {
-        "risk": "approval",
-        "migration_preflight_required": true,
-        "ci_policy_changed": true,
-        "public_browser_changed": true,
-        "deploy_targets": { "www": false, "admin": true },
-        "d1_changed": true,
-        "migration_risk": "approval",
-        "reasons": ["0001_published_snapshots.sql: removed migration"]
       },
       "outputs": {
         "migration_preflight_required": "true",
@@ -2854,6 +2842,32 @@
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
+        "ci_policy_changed": true,
+        "public_browser_changed": true,
+        "deploy_targets": { "www": false, "admin": true },
+        "d1_changed": true,
+        "migration_risk": "approval",
+        "reasons": ["0001_published_snapshots.sql: removed migration"]
+      },
+      "outputs": {
+        "migration_preflight_required": "true",
+        "ci_policy_changed": "true",
+        "public_browser_changed": "true",
+        "d1_changed": "true",
+        "migration_risk": "approval",
+        "admin": "true"
+      },
+      "unclassified": [],
+      "ignored": [false, false],
+      "sensitive": [true, true],
+      "deployTargets": { "admin": true },
+      "broad": true
+    },
+    {
+      "id": 185,
+      "release": {
+        "risk": "approval",
+        "migration_preflight_required": true,
         "public_browser_changed": true,
         "deploy_targets": { "www": false, "admin": true },
         "d1_changed": true,
@@ -2874,7 +2888,7 @@
       "broad": false
     },
     {
-      "id": 185,
+      "id": 186,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -2901,7 +2915,7 @@
       "broad": false
     },
     {
-      "id": 186,
+      "id": 187,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -2925,7 +2939,7 @@
       "broad": true
     },
     {
-      "id": 187,
+      "id": 188,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -2952,7 +2966,7 @@
       "broad": true
     },
     {
-      "id": 188,
+      "id": 189,
       "release": {
         "risk": "unknown",
         "migration_preflight_required": true,
@@ -2979,7 +2993,7 @@
       "broad": false
     },
     {
-      "id": 189,
+      "id": 190,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -3005,7 +3019,7 @@
       "broad": false
     },
     {
-      "id": 190,
+      "id": 191,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -3033,7 +3047,7 @@
       "broad": false
     },
     {
-      "id": 191,
+      "id": 192,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -3058,7 +3072,7 @@
       "broad": false
     },
     {
-      "id": 192,
+      "id": 193,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -3086,7 +3100,7 @@
       "broad": false
     },
     {
-      "id": 193,
+      "id": 194,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -3110,7 +3124,7 @@
       "broad": false
     },
     {
-      "id": 194,
+      "id": 195,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -3123,32 +3137,6 @@
           "0004_private_drafts.sql: removed migration",
           "protected surface: {1}"
         ]
-      },
-      "outputs": {
-        "migration_preflight_required": "true",
-        "ci_policy_changed": "true",
-        "public_browser_changed": "true",
-        "d1_changed": "true",
-        "migration_risk": "approval",
-        "admin": "true"
-      },
-      "unclassified": [],
-      "ignored": [false, false],
-      "sensitive": [true, true],
-      "deployTargets": { "admin": true },
-      "broad": true
-    },
-    {
-      "id": 195,
-      "release": {
-        "risk": "approval",
-        "migration_preflight_required": true,
-        "ci_policy_changed": true,
-        "public_browser_changed": true,
-        "deploy_targets": { "www": false, "admin": true },
-        "d1_changed": true,
-        "migration_risk": "approval",
-        "reasons": ["0004_private_drafts.sql: removed migration"]
       },
       "outputs": {
         "migration_preflight_required": "true",
@@ -3169,6 +3157,32 @@
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
+        "ci_policy_changed": true,
+        "public_browser_changed": true,
+        "deploy_targets": { "www": false, "admin": true },
+        "d1_changed": true,
+        "migration_risk": "approval",
+        "reasons": ["0004_private_drafts.sql: removed migration"]
+      },
+      "outputs": {
+        "migration_preflight_required": "true",
+        "ci_policy_changed": "true",
+        "public_browser_changed": "true",
+        "d1_changed": "true",
+        "migration_risk": "approval",
+        "admin": "true"
+      },
+      "unclassified": [],
+      "ignored": [false, false],
+      "sensitive": [true, true],
+      "deployTargets": { "admin": true },
+      "broad": true
+    },
+    {
+      "id": 197,
+      "release": {
+        "risk": "approval",
+        "migration_preflight_required": true,
         "public_browser_changed": true,
         "deploy_targets": { "www": false, "admin": true },
         "d1_changed": true,
@@ -3189,7 +3203,7 @@
       "broad": false
     },
     {
-      "id": 197,
+      "id": 198,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -3216,7 +3230,7 @@
       "broad": false
     },
     {
-      "id": 198,
+      "id": 199,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -3240,7 +3254,7 @@
       "broad": true
     },
     {
-      "id": 199,
+      "id": 200,
       "release": {
         "risk": "approval",
         "migration_preflight_required": true,
@@ -3267,7 +3281,7 @@
       "broad": true
     },
     {
-      "id": 200,
+      "id": 201,
       "release": {
         "risk": "unknown",
         "migration_preflight_required": true,
@@ -3294,7 +3308,7 @@
       "broad": false
     },
     {
-      "id": 201,
+      "id": 202,
       "release": { "risk": "automatic", "ci_policy_changed": true },
       "outputs": { "ci_policy_changed": "true" },
       "unclassified": [],
@@ -3304,7 +3318,7 @@
       "broad": false
     },
     {
-      "id": 202,
+      "id": 203,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -3318,7 +3332,7 @@
       "broad": false
     },
     {
-      "id": 203,
+      "id": 204,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": false },
@@ -3332,7 +3346,7 @@
       "broad": false
     },
     {
-      "id": 204,
+      "id": 205,
       "release": {
         "risk": "automatic",
         "deploy_targets": { "www": false, "admin": true }
@@ -3345,7 +3359,7 @@
       "broad": false
     },
     {
-      "id": 205,
+      "id": 206,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -3359,7 +3373,7 @@
       "broad": true
     },
     {
-      "id": 206,
+      "id": 207,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -3376,7 +3390,7 @@
       "broad": true
     },
     {
-      "id": 207,
+      "id": 208,
       "release": { "risk": "automatic", "ci_policy_changed": true },
       "outputs": { "ci_policy_changed": "true" },
       "unclassified": [],
@@ -3386,7 +3400,7 @@
       "broad": true
     },
     {
-      "id": 208,
+      "id": 209,
       "error": "historical migration cannot be changed: 0001_published_snapshots.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -3395,7 +3409,7 @@
       "broad": false
     },
     {
-      "id": 209,
+      "id": 210,
       "error": "historical migration cannot be changed: 0004_private_drafts.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -3404,7 +3418,7 @@
       "broad": false
     },
     {
-      "id": 210,
+      "id": 211,
       "release": { "risk": "approval", "reasons": ["protected surface: {1}"] },
       "outputs": {},
       "unclassified": [],
@@ -3414,7 +3428,7 @@
       "broad": false
     },
     {
-      "id": 211,
+      "id": 212,
       "release": {
         "risk": "automatic",
         "deploy_targets": { "www": false, "admin": true }
@@ -3427,7 +3441,7 @@
       "broad": true
     },
     {
-      "id": 212,
+      "id": 213,
       "release": { "risk": "unknown", "reasons": ["unclassified path: {1}"] },
       "outputs": {},
       "unclassified": ["{1}"],
@@ -3437,7 +3451,7 @@
       "broad": false
     },
     {
-      "id": 213,
+      "id": 214,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -3451,7 +3465,7 @@
       "broad": false
     },
     {
-      "id": 214,
+      "id": 215,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -3466,7 +3480,7 @@
       "broad": false
     },
     {
-      "id": 215,
+      "id": 216,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": true },
@@ -3480,7 +3494,7 @@
       "broad": false
     },
     {
-      "id": 216,
+      "id": 217,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": false },
@@ -3494,7 +3508,7 @@
       "broad": false
     },
     {
-      "id": 217,
+      "id": 218,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": false, "admin": true },
@@ -3508,7 +3522,7 @@
       "broad": false
     },
     {
-      "id": 218,
+      "id": 219,
       "release": { "risk": "approval", "reasons": ["protected surface: {0}"] },
       "outputs": {},
       "unclassified": [],
@@ -3518,7 +3532,7 @@
       "broad": false
     },
     {
-      "id": 219,
+      "id": 220,
       "release": {
         "risk": "approval",
         "reasons": ["protected surface: {0}", "protected surface: {1}"]
@@ -3531,7 +3545,7 @@
       "broad": false
     },
     {
-      "id": 220,
+      "id": 221,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": false, "admin": true },
@@ -3545,7 +3559,7 @@
       "broad": true
     },
     {
-      "id": 221,
+      "id": 222,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -3559,7 +3573,7 @@
       "broad": true
     },
     {
-      "id": 222,
+      "id": 223,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -3578,7 +3592,7 @@
       "broad": true
     },
     {
-      "id": 223,
+      "id": 224,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": true, "admin": true },
@@ -3592,7 +3606,7 @@
       "broad": true
     },
     {
-      "id": 224,
+      "id": 225,
       "release": {
         "risk": "automatic",
         "deploy_targets": { "www": false, "admin": true }
@@ -3605,7 +3619,7 @@
       "broad": true
     },
     {
-      "id": 225,
+      "id": 226,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -3620,7 +3634,7 @@
       "broad": true
     },
     {
-      "id": 226,
+      "id": 227,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -3639,7 +3653,7 @@
       "broad": true
     },
     {
-      "id": 227,
+      "id": 228,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -3653,7 +3667,7 @@
       "broad": true
     },
     {
-      "id": 228,
+      "id": 229,
       "error": "historical migration cannot be changed: 0001_published_snapshots.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -3662,7 +3676,7 @@
       "broad": true
     },
     {
-      "id": 229,
+      "id": 230,
       "error": "historical migration cannot be changed: 0004_private_drafts.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -3671,7 +3685,7 @@
       "broad": true
     },
     {
-      "id": 230,
+      "id": 231,
       "release": {
         "risk": "approval",
         "deploy_targets": { "www": false, "admin": true },
@@ -3685,7 +3699,7 @@
       "broad": true
     },
     {
-      "id": 231,
+      "id": 232,
       "release": {
         "risk": "unknown",
         "deploy_targets": { "www": false, "admin": true },
@@ -3699,7 +3713,7 @@
       "broad": true
     },
     {
-      "id": 232,
+      "id": 233,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -3717,7 +3731,7 @@
       "broad": true
     },
     {
-      "id": 233,
+      "id": 234,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -3737,30 +3751,11 @@
       "broad": true
     },
     {
-      "id": 234,
+      "id": 235,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
         "deploy_targets": { "www": true, "admin": true }
-      },
-      "outputs": {
-        "ci_policy_changed": "true",
-        "www": "true",
-        "admin": "true"
-      },
-      "unclassified": [],
-      "ignored": [false, false],
-      "sensitive": [true, false],
-      "deployTargets": { "www": true, "admin": true },
-      "broad": true
-    },
-    {
-      "id": 235,
-      "release": {
-        "risk": "approval",
-        "ci_policy_changed": true,
-        "deploy_targets": { "www": true, "admin": true },
-        "reasons": ["route contract changed: {1}"]
       },
       "outputs": {
         "ci_policy_changed": "true",
@@ -3779,6 +3774,25 @@
         "risk": "approval",
         "ci_policy_changed": true,
         "deploy_targets": { "www": true, "admin": true },
+        "reasons": ["route contract changed: {1}"]
+      },
+      "outputs": {
+        "ci_policy_changed": "true",
+        "www": "true",
+        "admin": "true"
+      },
+      "unclassified": [],
+      "ignored": [false, false],
+      "sensitive": [true, false],
+      "deployTargets": { "www": true, "admin": true },
+      "broad": true
+    },
+    {
+      "id": 237,
+      "release": {
+        "risk": "approval",
+        "ci_policy_changed": true,
+        "deploy_targets": { "www": true, "admin": true },
         "reasons": ["protected surface: {1}"]
       },
       "outputs": {
@@ -3793,7 +3807,7 @@
       "broad": true
     },
     {
-      "id": 237,
+      "id": 238,
       "error": "historical migration cannot be changed: 0001_published_snapshots.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -3802,7 +3816,7 @@
       "broad": true
     },
     {
-      "id": 238,
+      "id": 239,
       "error": "historical migration cannot be changed: 0004_private_drafts.sql",
       "unclassified": [],
       "ignored": [false, false],
@@ -3811,7 +3825,7 @@
       "broad": true
     },
     {
-      "id": 239,
+      "id": 240,
       "release": {
         "risk": "unknown",
         "ci_policy_changed": true,
@@ -3830,7 +3844,7 @@
       "broad": true
     },
     {
-      "id": 240,
+      "id": 241,
       "release": {
         "risk": "unknown",
         "ci_policy_changed": true,
@@ -3844,7 +3858,7 @@
       "broad": false
     },
     {
-      "id": 241,
+      "id": 242,
       "release": {
         "risk": "unknown",
         "ci_policy_changed": true,
@@ -3859,7 +3873,7 @@
       "broad": false
     },
     {
-      "id": 242,
+      "id": 243,
       "release": {
         "risk": "unknown",
         "deploy_targets": { "www": true, "admin": true },
@@ -3873,7 +3887,7 @@
       "broad": false
     },
     {
-      "id": 243,
+      "id": 244,
       "release": {
         "risk": "unknown",
         "deploy_targets": { "www": true, "admin": false },
@@ -3887,7 +3901,7 @@
       "broad": false
     },
     {
-      "id": 244,
+      "id": 245,
       "release": {
         "risk": "unknown",
         "deploy_targets": { "www": false, "admin": true },
@@ -3901,7 +3915,7 @@
       "broad": false
     },
     {
-      "id": 245,
+      "id": 246,
       "release": {
         "risk": "unknown",
         "ci_policy_changed": true,
@@ -3919,7 +3933,7 @@
       "broad": true
     },
     {
-      "id": 246,
+      "id": 247,
       "release": {
         "risk": "unknown",
         "ci_policy_changed": true,
@@ -3933,7 +3947,7 @@
       "broad": true
     },
     {
-      "id": 247,
+      "id": 248,
       "error": "historical migration cannot be changed: 0001_published_snapshots.sql",
       "unclassified": ["{0}"],
       "ignored": [false, false],
@@ -3942,7 +3956,7 @@
       "broad": false
     },
     {
-      "id": 248,
+      "id": 249,
       "error": "historical migration cannot be changed: 0004_private_drafts.sql",
       "unclassified": ["{0}"],
       "ignored": [false, false],
@@ -3951,7 +3965,7 @@
       "broad": false
     },
     {
-      "id": 249,
+      "id": 250,
       "release": { "risk": "unknown", "reasons": ["unclassified path: {0}"] },
       "outputs": {},
       "unclassified": ["{0}"],
@@ -3961,7 +3975,7 @@
       "broad": false
     },
     {
-      "id": 250,
+      "id": 251,
       "release": {
         "risk": "unknown",
         "reasons": ["unclassified path: {0}", "protected surface: {1}"]
@@ -3974,7 +3988,7 @@
       "broad": false
     },
     {
-      "id": 251,
+      "id": 252,
       "release": {
         "risk": "unknown",
         "deploy_targets": { "www": false, "admin": true },
@@ -3988,7 +4002,7 @@
       "broad": true
     },
     {
-      "id": 252,
+      "id": 253,
       "release": {
         "risk": "unknown",
         "ci_policy_changed": true,
@@ -4007,7 +4021,7 @@
       "broad": true
     },
     {
-      "id": 253,
+      "id": 254,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -4021,7 +4035,7 @@
       "broad": false
     },
     {
-      "id": 254,
+      "id": 255,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -4040,7 +4054,7 @@
       "broad": false
     },
     {
-      "id": 255,
+      "id": 256,
       "release": {
         "risk": "approval",
         "ci_policy_changed": true,
@@ -4055,7 +4069,7 @@
       "broad": true
     },
     {
-      "id": 256,
+      "id": 257,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -4074,7 +4088,7 @@
       "broad": true
     },
     {
-      "id": 257,
+      "id": 258,
       "release": {
         "risk": "automatic",
         "ci_policy_changed": true,
@@ -4088,7 +4102,7 @@
       "broad": true
     },
     {
-      "id": 258,
+      "id": 259,
       "release": {
         "risk": "automatic",
         "deploy_targets": { "www": true, "admin": false }
@@ -4097,20 +4111,6 @@
       "unclassified": [],
       "ignored": [false, false],
       "sensitive": [false, false],
-      "deployTargets": { "www": true },
-      "broad": false
-    },
-    {
-      "id": 259,
-      "release": {
-        "risk": "approval",
-        "deploy_targets": { "www": true, "admin": false },
-        "reasons": ["protected surface: {1}"]
-      },
-      "outputs": { "www": "true" },
-      "unclassified": [],
-      "ignored": [false, false],
-      "sensitive": [false, true],
       "deployTargets": { "www": true },
       "broad": false
     },
@@ -4594,6 +4594,12 @@
       10, 10, 10
     ],
     "apps/admin/src/components/workspace/WorkspaceControls.tsx": [10, 10, 10],
+    "apps/admin/src/components/workspace/cells.tsx": [10, 10, 10],
+    "apps/admin/src/components/workspace/clock.tsx": [10, 10, 10],
+    "apps/admin/src/components/workspace/column-widths.fixture.ts": [
+      10, 10, 10
+    ],
+    "apps/admin/src/components/workspace/details.tsx": [10, 10, 10],
     "apps/admin/src/components/workspace/dev-kit-catalog.tsx": [10, 10, 10],
     "apps/admin/src/components/workspace/dev-openai-catalog.css": [10, 10, 10],
     "apps/admin/src/components/workspace/dev-openai-catalog.test.tsx": [
@@ -4613,13 +4619,21 @@
     "apps/admin/src/components/workspace/dev-table-loading-catalog.tsx": [
       10, 10, 10
     ],
+    "apps/admin/src/components/workspace/filters.tsx": [10, 10, 10],
     "apps/admin/src/components/workspace/format.test.ts": [10, 10, 10],
     "apps/admin/src/components/workspace/format.ts": [10, 10, 10],
+    "apps/admin/src/components/workspace/notice.tsx": [10, 10, 10],
     "apps/admin/src/components/workspace/openai-scope.test.ts": [10, 10, 10],
     "apps/admin/src/components/workspace/openai-table.css": [10, 10, 10],
     "apps/admin/src/components/workspace/openai-workspace.css": [10, 10, 10],
+    "apps/admin/src/components/workspace/page.tsx": [10, 10, 10],
+    "apps/admin/src/components/workspace/row.tsx": [10, 10, 10],
+    "apps/admin/src/components/workspace/sample.tsx": [10, 10, 10],
+    "apps/admin/src/components/workspace/state.tsx": [10, 10, 10],
     "apps/admin/src/components/workspace/table-layout.test.tsx": [10, 10, 10],
     "apps/admin/src/components/workspace/table-layout.ts": [10, 10, 10],
+    "apps/admin/src/components/workspace/table.tsx": [10, 10, 10],
+    "apps/admin/src/components/workspace/time.tsx": [10, 10, 10],
     "apps/admin/src/components/workspace/workspace.css": [10, 10, 10],
     "apps/admin/src/data/admin-search.test.ts": [19, 19, 19],
     "apps/admin/src/data/admin-search.ts": [19, 19, 19],
@@ -4867,6 +4881,7 @@
     "apps/admin/src/lib/server-timing.ts": [19, 19, 19],
     "apps/admin/src/lib/shell-fixtures.test.ts": [19, 19, 19],
     "apps/admin/src/lib/shell-fixtures.ts": [19, 19, 19],
+    "apps/admin/src/lib/strict-json.test.ts": [19, 19, 19],
     "apps/admin/src/lib/strict-json.ts": [19, 19, 19],
     "apps/admin/src/lib/structured-review.test.ts": [19, 19, 19],
     "apps/admin/src/lib/structured-review.ts": [19, 19, 19],
@@ -5081,122 +5096,55 @@
     ],
     "apps/www/public/images/work/structured-drawing-chat.webp": [24, 24, 24],
     "apps/www/public/og-image.png": [24, 24, 24],
-    "apps/www/src/components/AmbientFlow.astro": [25, 25, 25],
-    "apps/www/src/components/CardAction.astro": [25, 25, 25],
-    "apps/www/src/components/CodingAgentTipsCard.astro": [25, 25, 25],
-    "apps/www/src/components/DetailWaves.astro": [25, 25, 25],
-    "apps/www/src/components/ExperienceFeatureCard.astro": [25, 25, 25],
-    "apps/www/src/components/FittedDisplayHeading.astro": [25, 25, 25],
-    "apps/www/src/components/Footer.astro": [25, 25, 25],
-    "apps/www/src/components/HomePage.astro": [25, 25, 25],
-    "apps/www/src/components/HomepageRichSummary.astro": [25, 25, 25],
-    "apps/www/src/components/InlineMention.astro": [25, 25, 25],
-    "apps/www/src/components/InlineText.astro": [25, 25, 25],
-    "apps/www/src/components/Nav.astro": [25, 25, 25],
-    "apps/www/src/components/NotFoundPage.astro": [25, 25, 25],
-    "apps/www/src/components/PageCurrent.astro": [25, 25, 25],
-    "apps/www/src/components/PageHero.astro": [25, 25, 25],
-    "apps/www/src/components/PressMention.astro": [25, 25, 25],
-    "apps/www/src/components/ProjectMediaStage.astro": [25, 25, 25],
-    "apps/www/src/components/ProjectMeta.astro": [25, 25, 25],
-    "apps/www/src/components/ResponsiveCopy.astro": [25, 25, 25],
-    "apps/www/src/components/SystemMap.astro": [25, 25, 25],
-    "apps/www/src/components/WorkCard.astro": [25, 25, 25],
-    "apps/www/src/components/WorkDetail.astro": [25, 25, 25],
-    "apps/www/src/components/WorkflowMark.astro": [25, 25, 25],
-    "apps/www/src/components/WritingDetail.astro": [25, 25, 25],
-    "apps/www/src/components/WritingRow.astro": [25, 25, 25],
-    "apps/www/src/components/admin-entry/AdminEntry.astro": [25, 25, 25],
-    "apps/www/src/components/editorial/EditorialEmbed.astro": [25, 25, 25],
-    "apps/www/src/components/editorial/EditorialFigure.astro": [25, 25, 25],
-    "apps/www/src/components/editorial/EditorialVideo.astro": [25, 25, 25],
-    "apps/www/src/components/editorial/editorial-media.css": [25, 25, 25],
-    "apps/www/src/components/editorial/media.ts": [25, 25, 25],
+    "apps/www/src/components/NotFoundPage.astro": [24, 24, 24],
+    "apps/www/src/components/admin-entry/AdminEntry.astro": [24, 24, 24],
+    "apps/www/src/components/editorial/EditorialEmbed.astro": [24, 24, 24],
+    "apps/www/src/components/editorial/EditorialFigure.astro": [24, 24, 24],
+    "apps/www/src/components/editorial/EditorialVideo.astro": [24, 24, 24],
+    "apps/www/src/components/editorial/media.ts": [24, 24, 24],
     "apps/www/src/env.d.ts": [24, 24, 24],
-    "apps/www/src/layouts/Shell.astro": [25, 25, 25],
-    "apps/www/src/lib/admin-motion.ts": [25, 25, 25],
-    "apps/www/src/lib/astro-schema.ts": [25, 25, 25],
-    "apps/www/src/lib/content-paths.ts": [25, 25, 25],
-    "apps/www/src/lib/content.ts": [25, 25, 25],
-    "apps/www/src/lib/current-tuner.ts": [25, 25, 25],
-    "apps/www/src/lib/identity.ts": [25, 25, 25],
-    "apps/www/src/lib/link-destination.ts": [25, 25, 25],
-    "apps/www/src/lib/listing-order.ts": [25, 25, 25],
-    "apps/www/src/lib/public-markdown.ts": [25, 25, 25],
-    "apps/www/src/lib/published-heading-ids.d.mts": [25, 25, 25],
-    "apps/www/src/lib/published-heading-ids.mjs": [25, 25, 25],
-    "apps/www/src/lib/published-media.ts": [25, 25, 25],
-    "apps/www/src/lib/published-runtime.ts": [25, 25, 25],
-    "apps/www/src/lib/responsive-image.ts": [25, 25, 25],
-    "apps/www/src/lib/runtime-contract.ts": [25, 25, 25],
-    "apps/www/src/lib/runtime-env.ts": [25, 25, 25],
-    "apps/www/src/lib/security-headers.ts": [25, 25, 25],
-    "apps/www/src/lib/shared-currents.ts": [25, 25, 25],
-    "apps/www/src/lib/site-settings.ts": [25, 25, 25],
-    "apps/www/src/lib/social-card/card.d.mts": [25, 25, 25],
-    "apps/www/src/lib/social-card/card.mjs": [25, 25, 25],
-    "apps/www/src/lib/social-card/raster.mjs": [25, 25, 25],
-    "apps/www/src/lib/social-card/routes.ts": [25, 25, 25],
-    "apps/www/src/lib/social-card/truetype.mjs": [25, 25, 25],
-    "apps/www/src/lib/static-assets.ts": [25, 25, 25],
-    "apps/www/src/lib/vite-dev-request.ts": [25, 25, 25],
-    "apps/www/src/lib/wave-geometry.ts": [25, 25, 25],
-    "apps/www/src/lib/work-status.ts": [25, 25, 25],
-    "apps/www/src/lib/writing-timeline.ts": [25, 25, 25],
+    "apps/www/src/lib/astro-schema.ts": [24, 24, 24],
+    "apps/www/src/lib/content-paths.ts": [24, 24, 24],
+    "apps/www/src/lib/published-media.ts": [24, 24, 24],
+    "apps/www/src/lib/runtime-contract.ts": [24, 24, 24],
+    "apps/www/src/lib/security-headers.ts": [24, 24, 24],
+    "apps/www/src/lib/social-card/card.d.mts": [24, 24, 24],
+    "apps/www/src/lib/social-card/card.mjs": [24, 24, 24],
+    "apps/www/src/lib/social-card/raster.mjs": [24, 24, 24],
+    "apps/www/src/lib/static-assets.ts": [24, 24, 24],
     "apps/www/src/middleware.ts": [24, 24, 24],
-    "apps/www/src/pages/404.astro": [24, 26, 26],
-    "apps/www/src/pages/[...catchall].ts": [24, 26, 26],
-    "apps/www/src/pages/admin.astro": [24, 26, 26],
-    "apps/www/src/pages/api/content-version.ts": [24, 26, 26],
-    "apps/www/src/pages/api/health.ts": [24, 26, 26],
-    "apps/www/src/pages/api/icon.ts": [24, 26, 26],
-    "apps/www/src/pages/business.astro": [24, 26, 26],
-    "apps/www/src/pages/feed.xml.ts": [24, 26, 26],
-    "apps/www/src/pages/images/editorial/[id].ts": [24, 26, 26],
-    "apps/www/src/pages/index.astro": [24, 26, 26],
-    "apps/www/src/pages/links.astro": [24, 26, 26],
-    "apps/www/src/pages/robots.txt.ts": [24, 26, 26],
-    "apps/www/src/pages/search-index.json.ts": [24, 26, 26],
-    "apps/www/src/pages/sitemap.xml.ts": [24, 26, 26],
-    "apps/www/src/pages/social/site.png.ts": [24, 26, 26],
-    "apps/www/src/pages/systems.astro": [24, 26, 26],
-    "apps/www/src/pages/work/[slug].astro": [24, 26, 26],
-    "apps/www/src/pages/work/index.astro": [24, 26, 26],
-    "apps/www/src/pages/writing/[slug].astro": [24, 26, 26],
-    "apps/www/src/pages/writing/index.astro": [24, 26, 26],
-    "apps/www/src/scripts/admin-entry.ts": [25, 25, 25],
-    "apps/www/src/scripts/admin-transitions.ts": [25, 25, 25],
-    "apps/www/src/scripts/page-canvas.ts": [25, 25, 25],
-    "apps/www/src/scripts/pointer-modality.ts": [25, 25, 25],
-    "apps/www/src/scripts/preview-client.js": [25, 25, 25],
-    "apps/www/src/scripts/workflow-animation.ts": [25, 25, 25],
-    "apps/www/src/scripts/workflow-motion.ts": [25, 25, 25],
-    "apps/www/src/scripts/writing-ghost.ts": [25, 25, 25],
-    "apps/www/src/scripts/writing-input.ts": [25, 25, 25],
-    "apps/www/src/scripts/writing-transitions.ts": [25, 25, 25],
-    "apps/www/src/styles/focus.css": [25, 25, 25],
-    "apps/www/src/styles/global.css": [25, 25, 25],
+    "apps/www/src/pages/404.astro": [24, 25, 25],
+    "apps/www/src/pages/[...catchall].ts": [24, 25, 25],
+    "apps/www/src/pages/admin.astro": [24, 25, 25],
+    "apps/www/src/pages/api/content-version.ts": [24, 25, 25],
+    "apps/www/src/pages/api/health.ts": [24, 25, 25],
+    "apps/www/src/pages/api/icon.ts": [24, 25, 25],
+    "apps/www/src/pages/business.astro": [24, 25, 25],
+    "apps/www/src/pages/feed.xml.ts": [24, 25, 25],
+    "apps/www/src/pages/images/editorial/[id].ts": [24, 25, 25],
+    "apps/www/src/pages/index.astro": [24, 25, 25],
+    "apps/www/src/pages/links.astro": [24, 25, 25],
+    "apps/www/src/pages/robots.txt.ts": [24, 25, 25],
+    "apps/www/src/pages/search-index.json.ts": [24, 25, 25],
+    "apps/www/src/pages/sitemap.xml.ts": [24, 25, 25],
+    "apps/www/src/pages/social/site.png.ts": [24, 25, 25],
+    "apps/www/src/pages/systems.astro": [24, 25, 25],
+    "apps/www/src/pages/work/[slug].astro": [24, 25, 25],
+    "apps/www/src/pages/work/index.astro": [24, 25, 25],
+    "apps/www/src/pages/writing/[slug].astro": [24, 25, 25],
+    "apps/www/src/pages/writing/index.astro": [24, 25, 25],
     "apps/www/src/worker.ts": [24, 24, 24],
     "apps/www/test/accessibility.test.mjs": [24, 24, 24],
     "apps/www/test/admin-entry-routing.test.mjs": [24, 24, 24],
-    "apps/www/test/admin-entry.test.mjs": [24, 24, 24],
-    "apps/www/test/admin-motion.test.mjs": [24, 24, 24],
-    "apps/www/test/admin-transition-contract.test.mjs": [24, 24, 24],
     "apps/www/test/astro-schema.test.mjs": [24, 24, 24],
     "apps/www/test/built-html.mjs": [24, 24, 24],
     "apps/www/test/cloudflare-workers.mjs": [24, 24, 24],
     "apps/www/test/cms-seed-routes.mjs": [24, 24, 24],
     "apps/www/test/content-database.mjs": [24, 24, 24],
-    "apps/www/test/current-scheduling.test.mjs": [24, 24, 24],
     "apps/www/test/display-font.test.mjs": [24, 24, 24],
-    "apps/www/test/e2e/public-discovery.agent.e2e.ts": [27, 27, 27],
-    "apps/www/test/e2e/public-journeys.e2e.ts": [27, 27, 27],
-    "apps/www/test/link-destination.test.mjs": [24, 24, 24],
-    "apps/www/test/listing-order.test.mjs": [24, 24, 24],
-    "apps/www/test/page-canvas.test.mjs": [24, 24, 24],
-    "apps/www/test/pointer-modality.test.mjs": [24, 24, 24],
+    "apps/www/test/e2e/public-discovery.agent.e2e.ts": [26, 26, 26],
+    "apps/www/test/e2e/public-journeys.e2e.ts": [26, 26, 26],
     "apps/www/test/portfolio-content.test.mjs": [24, 24, 24],
-    "apps/www/test/project-media-client.test.mjs": [24, 24, 24],
     "apps/www/test/project-media.test.mjs": [24, 24, 24],
     "apps/www/test/public-markdown.test.mjs": [24, 24, 24],
     "apps/www/test/published-runtime.test.mjs": [24, 24, 24],
@@ -5208,52 +5156,49 @@
     "apps/www/test/security-headers.test.mjs": [24, 24, 24],
     "apps/www/test/site-settings.test.mjs": [24, 24, 24],
     "apps/www/test/social-card.test.mjs": [24, 24, 24],
-    "apps/www/test/vite-dev-request.test.mjs": [24, 24, 24],
     "apps/www/test/wave-geometry.test.mjs": [24, 24, 24],
-    "apps/www/test/work-status.test.mjs": [24, 24, 24],
     "apps/www/test/worker-runtime.mjs": [24, 24, 24],
     "apps/www/test/workerd-publication-smoke.mjs": [24, 24, 24],
     "apps/www/test/workflow-animation.test.mjs": [24, 24, 24],
     "apps/www/test/writing-motion-html.test.mjs": [24, 24, 24],
-    "apps/www/test/writing-timeline.test.mjs": [24, 24, 24],
     "apps/www/tsconfig.json": [24, 24, 24],
-    "apps/www/wrangler.toml": [28, 28, 28],
-    "config/astro/advisory-guard.mjs": [29, 29, 29],
-    "config/astro/advisory-guard.test.mjs": [29, 29, 29],
-    "config/astro/public-icons.mjs": [29, 29, 29],
+    "apps/www/wrangler.toml": [27, 27, 27],
+    "config/astro/advisory-guard.mjs": [28, 28, 28],
+    "config/astro/advisory-guard.test.mjs": [28, 28, 28],
+    "config/astro/public-icons.mjs": [28, 28, 28],
     "config/release-train.json": [6, 6, 6],
-    "config/typescript/base.json": [30, 30, 30],
-    "content/public/pages/home.md": [25, 25, 25],
-    "content/public/pages/newsletter.md": [25, 25, 25],
-    "content/public/pages/newsletter_archive.md": [25, 25, 25],
-    "content/public/pages/systems.md": [25, 25, 25],
-    "content/public/pages/work.md": [25, 25, 25],
-    "content/public/pages/writing.md": [25, 25, 25],
-    "content/public/projects/agents.md": [25, 25, 25],
-    "content/public/projects/chainedchat.md": [25, 25, 25],
-    "content/public/projects/claudemon.md": [25, 25, 25],
-    "content/public/projects/habittracker-obh.md": [25, 25, 25],
-    "content/public/projects/imessage-mcp.md": [25, 25, 25],
-    "content/public/projects/nyu-purity-test.md": [25, 25, 25],
-    "content/public/projects/options-pricing-sensitivity.md": [25, 25, 25],
-    "content/public/projects/pgi-research-platform.md": [25, 25, 25],
-    "content/public/projects/quantercise-extension.md": [25, 25, 25],
-    "content/public/projects/quantercise.md": [25, 25, 25],
-    "content/public/projects/range-media-partners.md": [25, 25, 25],
-    "content/public/projects/saeshify.md": [25, 25, 25],
-    "content/public/projects/structured-ai.md": [25, 25, 25],
-    "content/public/writing/awareness-is-alpha.md": [25, 25, 25],
+    "config/typescript/base.json": [29, 29, 29],
+    "content/public/pages/home.md": [30, 30, 30],
+    "content/public/pages/newsletter.md": [30, 30, 30],
+    "content/public/pages/newsletter_archive.md": [30, 30, 30],
+    "content/public/pages/systems.md": [30, 30, 30],
+    "content/public/pages/work.md": [30, 30, 30],
+    "content/public/pages/writing.md": [30, 30, 30],
+    "content/public/projects/agents.md": [30, 30, 30],
+    "content/public/projects/chainedchat.md": [30, 30, 30],
+    "content/public/projects/claudemon.md": [30, 30, 30],
+    "content/public/projects/habittracker-obh.md": [30, 30, 30],
+    "content/public/projects/imessage-mcp.md": [30, 30, 30],
+    "content/public/projects/nyu-purity-test.md": [30, 30, 30],
+    "content/public/projects/options-pricing-sensitivity.md": [30, 30, 30],
+    "content/public/projects/pgi-research-platform.md": [30, 30, 30],
+    "content/public/projects/quantercise-extension.md": [30, 30, 30],
+    "content/public/projects/quantercise.md": [30, 30, 30],
+    "content/public/projects/range-media-partners.md": [30, 30, 30],
+    "content/public/projects/saeshify.md": [30, 30, 30],
+    "content/public/projects/structured-ai.md": [30, 30, 30],
+    "content/public/writing/awareness-is-alpha.md": [30, 30, 30],
     "content/public/writing/i-built-a-monitor-for-my-claude-code-sessions.md": [
-      25, 25, 25
+      30, 30, 30
     ],
-    "content/public/writing/jpegmafia-is-our-kanye-west.md": [25, 25, 25],
+    "content/public/writing/jpegmafia-is-our-kanye-west.md": [30, 30, 30],
     "content/public/writing/may-your-intelligence-be-ever-reliable.md": [
-      25, 25, 25
+      30, 30, 30
     ],
-    "content/public/writing/saturdays-are-for-claude-code.md": [25, 25, 25],
-    "content/public/writing/search-will-be-dead-by-2030.md": [25, 25, 25],
+    "content/public/writing/saturdays-are-for-claude-code.md": [30, 30, 30],
+    "content/public/writing/search-will-be-dead-by-2030.md": [30, 30, 30],
     "content/public/writing/stop-ending-your-day-with-fix-the-bug.md": [
-      25, 25, 25
+      30, 30, 30
     ],
     "content/publication.json": [31, 31, 31],
     "docs/DESIGN.md": [0, 0, 0],
@@ -5302,241 +5247,241 @@
     "e2e.www.config.ts": [7, 7, 7],
     "knip.jsonc": [2, 2, 2],
     "package.json": [33, 33, 33],
-    "packages/brand/RELEASE.json": [25, 25, 25],
+    "packages/brand/RELEASE.json": [30, 30, 30],
     "packages/brand/ap-structural-v0.1.0-candidate.1/MANIFEST.json": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/README.md": [0, 0, 0],
     "packages/brand/ap-structural-v0.1.0-candidate.1/coverage/unicode-codepoints.txt": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/css/ap-structural.css": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/fonts/APStructuralDisplayBlack-v0.1.0-candidate.1.ttf": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/fonts/APStructuralDisplayBlack-v0.1.0-candidate.1.woff2": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/app-icon-1024.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/app-icon-180.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/app-icon-512.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/app-icon.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/favicon-16.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/favicon-32.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/favicon-48.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/favicon-dark.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/favicon-light.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/icons/favicon.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/license/OFL.txt": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/license/PROVENANCE.md": [
       0, 0, 0
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/marks/ap-mark-on-dark.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/marks/ap-mark-on-light.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/qa/desktop.jpg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/qa/mobile.jpg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.1.0-candidate.1/qa/type-specimen.jpg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/MANIFEST.json": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/README.md": [0, 0, 0],
     "packages/brand/ap-structural-v0.2.0-candidate.1/coverage/unicode-codepoints.txt": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/css/ap-structural.css": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/fonts/APStructuralDisplayBlack-v0.2.0-candidate.1.ttf": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/fonts/APStructuralDisplayBlack-v0.2.0-candidate.1.woff2": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/app-icon-1024.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/app-icon-180.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/app-icon-512.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/app-icon.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/favicon-16.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/favicon-32.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/favicon-48.png": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/favicon-dark.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/favicon-light.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/icons/favicon.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/license/OFL.txt": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/license/PROVENANCE.md": [
       0, 0, 0
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/marks/ap-mark-on-dark.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/ap-structural-v0.2.0-candidate.1/marks/ap-mark-on-light.svg": [
-      25, 25, 25
+      30, 30, 30
     ],
     "packages/brand/marks/MARKS.md": [0, 0, 0],
-    "packages/brand/marks/img/1password-112.png": [25, 25, 25],
-    "packages/brand/marks/img/1password-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/1password-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/ap-mini-112.png": [25, 25, 25],
-    "packages/brand/marks/img/ap-mini-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/ap-mini-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/ap-phone-112.png": [25, 25, 25],
-    "packages/brand/marks/img/ap-phone-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/ap-phone-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/ap-plus-112.png": [25, 25, 25],
-    "packages/brand/marks/img/ap-plus-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/ap-plus-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/ap-pro-112.png": [25, 25, 25],
-    "packages/brand/marks/img/ap-pro-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/ap-pro-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/applehealth-112.png": [25, 25, 25],
-    "packages/brand/marks/img/applehealth-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/applehealth-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/calendar-112.png": [25, 25, 25],
-    "packages/brand/marks/img/calendar-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/calendar-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/chatgpt-112.png": [25, 25, 25],
-    "packages/brand/marks/img/chatgpt-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/chatgpt-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/chatgpt-atlas-112.png": [25, 25, 25],
-    "packages/brand/marks/img/chatgpt-atlas-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/chatgpt-atlas-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/chrome-112.png": [25, 25, 25],
-    "packages/brand/marks/img/chrome-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/chrome-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/claude.svg": [25, 25, 25],
-    "packages/brand/marks/img/codex-112.png": [25, 25, 25],
-    "packages/brand/marks/img/codex-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/codex-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/contacts-112.png": [25, 25, 25],
-    "packages/brand/marks/img/contacts-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/contacts-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/gmail-112.png": [25, 25, 25],
-    "packages/brand/marks/img/gmail-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/gmail-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/googlecalendar-112.png": [25, 25, 25],
-    "packages/brand/marks/img/googlecalendar-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/googlecalendar-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/googledrive-112.png": [25, 25, 25],
-    "packages/brand/marks/img/googledrive-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/googledrive-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/granola-112.png": [25, 25, 25],
-    "packages/brand/marks/img/granola-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/granola-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/instagram-112.png": [25, 25, 25],
-    "packages/brand/marks/img/instagram-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/instagram-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/lexar-112.png": [25, 25, 25],
-    "packages/brand/marks/img/lexar-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/lexar-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/linkedin-112.png": [25, 25, 25],
-    "packages/brand/marks/img/linkedin-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/linkedin-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/mercury-112.png": [25, 25, 25],
-    "packages/brand/marks/img/mercury-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/mercury-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/messages-112.png": [25, 25, 25],
-    "packages/brand/marks/img/messages-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/messages-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/notes-112.png": [25, 25, 25],
-    "packages/brand/marks/img/notes-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/notes-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/obsidian-112.png": [25, 25, 25],
-    "packages/brand/marks/img/obsidian-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/obsidian-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/safari-112.png": [25, 25, 25],
-    "packages/brand/marks/img/safari-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/safari-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/spotify-112.png": [25, 25, 25],
-    "packages/brand/marks/img/spotify-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/spotify-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/stripe-112.png": [25, 25, 25],
-    "packages/brand/marks/img/stripe-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/stripe-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/tailscale-112.png": [25, 25, 25],
-    "packages/brand/marks/img/tailscale-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/tailscale-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/voicememos-112.png": [25, 25, 25],
-    "packages/brand/marks/img/voicememos-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/voicememos-56.webp": [25, 25, 25],
-    "packages/brand/marks/img/whatsapp-112.png": [25, 25, 25],
-    "packages/brand/marks/img/whatsapp-112.webp": [25, 25, 25],
-    "packages/brand/marks/img/whatsapp-56.webp": [25, 25, 25],
-    "packages/brand/marks/sprite.svg": [25, 25, 25],
-    "packages/brand/marks/svg/buttondown.svg": [25, 25, 25],
-    "packages/brand/marks/svg/cloudflare.svg": [25, 25, 25],
-    "packages/brand/marks/svg/github.svg": [25, 25, 25],
-    "packages/brand/marks/svg/linear.svg": [25, 25, 25],
-    "packages/brand/marks/svg/npm.svg": [25, 25, 25],
-    "packages/brand/marks/svg/resend.svg": [25, 25, 25],
-    "packages/brand/marks/svg/vercel.svg": [25, 25, 25],
-    "packages/brand/marks/svg/x.svg": [25, 25, 25],
-    "packages/brand/marks/svg/youtube.svg": [25, 25, 25],
-    "packages/brand/package.json": [25, 25, 25],
-    "packages/brand/src/BrandMark.astro": [25, 25, 25],
-    "packages/brand/src/marks.generated.ts": [25, 25, 25],
-    "packages/brand/src/marks.ts": [25, 25, 25],
-    "packages/brand/src/motion.css": [25, 25, 25],
-    "packages/brand/src/project-marks.ts": [25, 25, 25],
-    "packages/brand/src/public.css": [25, 25, 25],
-    "packages/brand/src/theme.ts": [25, 25, 25],
-    "packages/brand/src/tokens.css": [25, 25, 25],
-    "packages/brand/src/typography.css": [25, 25, 25],
+    "packages/brand/marks/img/1password-112.png": [30, 30, 30],
+    "packages/brand/marks/img/1password-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/1password-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/ap-mini-112.png": [30, 30, 30],
+    "packages/brand/marks/img/ap-mini-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/ap-mini-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/ap-phone-112.png": [30, 30, 30],
+    "packages/brand/marks/img/ap-phone-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/ap-phone-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/ap-plus-112.png": [30, 30, 30],
+    "packages/brand/marks/img/ap-plus-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/ap-plus-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/ap-pro-112.png": [30, 30, 30],
+    "packages/brand/marks/img/ap-pro-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/ap-pro-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/applehealth-112.png": [30, 30, 30],
+    "packages/brand/marks/img/applehealth-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/applehealth-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/calendar-112.png": [30, 30, 30],
+    "packages/brand/marks/img/calendar-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/calendar-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/chatgpt-112.png": [30, 30, 30],
+    "packages/brand/marks/img/chatgpt-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/chatgpt-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/chatgpt-atlas-112.png": [30, 30, 30],
+    "packages/brand/marks/img/chatgpt-atlas-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/chatgpt-atlas-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/chrome-112.png": [30, 30, 30],
+    "packages/brand/marks/img/chrome-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/chrome-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/claude.svg": [30, 30, 30],
+    "packages/brand/marks/img/codex-112.png": [30, 30, 30],
+    "packages/brand/marks/img/codex-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/codex-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/contacts-112.png": [30, 30, 30],
+    "packages/brand/marks/img/contacts-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/contacts-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/gmail-112.png": [30, 30, 30],
+    "packages/brand/marks/img/gmail-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/gmail-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/googlecalendar-112.png": [30, 30, 30],
+    "packages/brand/marks/img/googlecalendar-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/googlecalendar-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/googledrive-112.png": [30, 30, 30],
+    "packages/brand/marks/img/googledrive-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/googledrive-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/granola-112.png": [30, 30, 30],
+    "packages/brand/marks/img/granola-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/granola-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/instagram-112.png": [30, 30, 30],
+    "packages/brand/marks/img/instagram-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/instagram-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/lexar-112.png": [30, 30, 30],
+    "packages/brand/marks/img/lexar-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/lexar-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/linkedin-112.png": [30, 30, 30],
+    "packages/brand/marks/img/linkedin-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/linkedin-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/mercury-112.png": [30, 30, 30],
+    "packages/brand/marks/img/mercury-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/mercury-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/messages-112.png": [30, 30, 30],
+    "packages/brand/marks/img/messages-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/messages-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/notes-112.png": [30, 30, 30],
+    "packages/brand/marks/img/notes-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/notes-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/obsidian-112.png": [30, 30, 30],
+    "packages/brand/marks/img/obsidian-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/obsidian-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/safari-112.png": [30, 30, 30],
+    "packages/brand/marks/img/safari-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/safari-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/spotify-112.png": [30, 30, 30],
+    "packages/brand/marks/img/spotify-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/spotify-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/stripe-112.png": [30, 30, 30],
+    "packages/brand/marks/img/stripe-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/stripe-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/tailscale-112.png": [30, 30, 30],
+    "packages/brand/marks/img/tailscale-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/tailscale-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/voicememos-112.png": [30, 30, 30],
+    "packages/brand/marks/img/voicememos-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/voicememos-56.webp": [30, 30, 30],
+    "packages/brand/marks/img/whatsapp-112.png": [30, 30, 30],
+    "packages/brand/marks/img/whatsapp-112.webp": [30, 30, 30],
+    "packages/brand/marks/img/whatsapp-56.webp": [30, 30, 30],
+    "packages/brand/marks/sprite.svg": [30, 30, 30],
+    "packages/brand/marks/svg/buttondown.svg": [30, 30, 30],
+    "packages/brand/marks/svg/cloudflare.svg": [30, 30, 30],
+    "packages/brand/marks/svg/github.svg": [30, 30, 30],
+    "packages/brand/marks/svg/linear.svg": [30, 30, 30],
+    "packages/brand/marks/svg/npm.svg": [30, 30, 30],
+    "packages/brand/marks/svg/resend.svg": [30, 30, 30],
+    "packages/brand/marks/svg/vercel.svg": [30, 30, 30],
+    "packages/brand/marks/svg/x.svg": [30, 30, 30],
+    "packages/brand/marks/svg/youtube.svg": [30, 30, 30],
+    "packages/brand/package.json": [30, 30, 30],
+    "packages/brand/src/BrandMark.astro": [30, 30, 30],
+    "packages/brand/src/marks.generated.ts": [30, 30, 30],
+    "packages/brand/src/marks.ts": [30, 30, 30],
+    "packages/brand/src/motion.css": [30, 30, 30],
+    "packages/brand/src/project-marks.ts": [30, 30, 30],
+    "packages/brand/src/public.css": [30, 30, 30],
+    "packages/brand/src/theme.ts": [30, 30, 30],
+    "packages/brand/src/tokens.css": [30, 30, 30],
+    "packages/brand/src/typography.css": [30, 30, 30],
     "packages/content/package.json": [34, 34, 34],
     "packages/content/src/editorial/direct-publication.test.ts": [35, 35, 35],
     "packages/content/src/editorial/direct-publication.ts": [35, 35, 35],
@@ -5587,6 +5532,76 @@
     "packages/runtime-contract/src/index.test.ts": [37, 37, 37],
     "packages/runtime-contract/src/index.ts": [37, 37, 37],
     "packages/runtime-contract/tsconfig.json": [37, 37, 37],
+    "packages/site/src/components/AmbientFlow.astro": [30, 30, 30],
+    "packages/site/src/components/CardAction.astro": [30, 30, 30],
+    "packages/site/src/components/CodingAgentTipsCard.astro": [30, 30, 30],
+    "packages/site/src/components/DetailWaves.astro": [30, 30, 30],
+    "packages/site/src/components/ExperienceFeatureCard.astro": [30, 30, 30],
+    "packages/site/src/components/FittedDisplayHeading.astro": [30, 30, 30],
+    "packages/site/src/components/Footer.astro": [30, 30, 30],
+    "packages/site/src/components/HomePage.astro": [30, 30, 30],
+    "packages/site/src/components/HomepageRichSummary.astro": [30, 30, 30],
+    "packages/site/src/components/InlineMention.astro": [30, 30, 30],
+    "packages/site/src/components/InlineText.astro": [30, 30, 30],
+    "packages/site/src/components/Nav.astro": [30, 30, 30],
+    "packages/site/src/components/PageCurrent.astro": [30, 30, 30],
+    "packages/site/src/components/PageHero.astro": [30, 30, 30],
+    "packages/site/src/components/PressMention.astro": [30, 30, 30],
+    "packages/site/src/components/ProjectMediaStage.astro": [30, 30, 30],
+    "packages/site/src/components/ProjectMeta.astro": [30, 30, 30],
+    "packages/site/src/components/ResponsiveCopy.astro": [30, 30, 30],
+    "packages/site/src/components/SystemMap.astro": [30, 30, 30],
+    "packages/site/src/components/WorkCard.astro": [30, 30, 30],
+    "packages/site/src/components/WorkDetail.astro": [30, 30, 30],
+    "packages/site/src/components/WorkflowMark.astro": [30, 30, 30],
+    "packages/site/src/components/WritingDetail.astro": [30, 30, 30],
+    "packages/site/src/components/WritingRow.astro": [30, 30, 30],
+    "packages/site/src/components/editorial/editorial-media.css": [30, 30, 30],
+    "packages/site/src/layouts/Shell.astro": [30, 30, 30],
+    "packages/site/src/lib/admin-motion.ts": [30, 30, 30],
+    "packages/site/src/lib/content.ts": [30, 30, 30],
+    "packages/site/src/lib/current-tuner.ts": [30, 30, 30],
+    "packages/site/src/lib/identity.ts": [30, 30, 30],
+    "packages/site/src/lib/link-destination.ts": [30, 30, 30],
+    "packages/site/src/lib/listing-order.ts": [30, 30, 30],
+    "packages/site/src/lib/public-markdown.ts": [30, 30, 30],
+    "packages/site/src/lib/published-heading-ids.d.mts": [30, 30, 30],
+    "packages/site/src/lib/published-heading-ids.mjs": [30, 30, 30],
+    "packages/site/src/lib/published-runtime.ts": [30, 30, 30],
+    "packages/site/src/lib/responsive-image.ts": [30, 30, 30],
+    "packages/site/src/lib/runtime-env.ts": [30, 30, 30],
+    "packages/site/src/lib/shared-currents.ts": [30, 30, 30],
+    "packages/site/src/lib/site-settings.ts": [30, 30, 30],
+    "packages/site/src/lib/social-card/routes.ts": [30, 30, 30],
+    "packages/site/src/lib/social-card/truetype.mjs": [30, 30, 30],
+    "packages/site/src/lib/vite-dev-request.ts": [30, 30, 30],
+    "packages/site/src/lib/wave-geometry.ts": [30, 30, 30],
+    "packages/site/src/lib/work-status.ts": [30, 30, 30],
+    "packages/site/src/lib/writing-timeline.ts": [30, 30, 30],
+    "packages/site/src/scripts/admin-entry.ts": [30, 30, 30],
+    "packages/site/src/scripts/admin-transitions.ts": [30, 30, 30],
+    "packages/site/src/scripts/page-canvas.ts": [30, 30, 30],
+    "packages/site/src/scripts/pointer-modality.ts": [30, 30, 30],
+    "packages/site/src/scripts/preview-client.js": [30, 30, 30],
+    "packages/site/src/scripts/workflow-animation.ts": [30, 30, 30],
+    "packages/site/src/scripts/workflow-motion.ts": [30, 30, 30],
+    "packages/site/src/scripts/writing-ghost.ts": [30, 30, 30],
+    "packages/site/src/scripts/writing-input.ts": [30, 30, 30],
+    "packages/site/src/scripts/writing-transitions.ts": [30, 30, 30],
+    "packages/site/src/styles/focus.css": [30, 30, 30],
+    "packages/site/src/styles/global.css": [30, 30, 30],
+    "packages/site/test/admin-entry.test.mjs": [30, 30, 30],
+    "packages/site/test/admin-motion.test.mjs": [30, 30, 30],
+    "packages/site/test/admin-transition-contract.test.mjs": [30, 30, 30],
+    "packages/site/test/current-scheduling.test.mjs": [30, 30, 30],
+    "packages/site/test/link-destination.test.mjs": [30, 30, 30],
+    "packages/site/test/listing-order.test.mjs": [30, 30, 30],
+    "packages/site/test/page-canvas.test.mjs": [30, 30, 30],
+    "packages/site/test/pointer-modality.test.mjs": [30, 30, 30],
+    "packages/site/test/project-media-client.test.mjs": [30, 30, 30],
+    "packages/site/test/vite-dev-request.test.mjs": [30, 30, 30],
+    "packages/site/test/work-status.test.mjs": [30, 30, 30],
+    "packages/site/test/writing-timeline.test.mjs": [30, 30, 30],
     "packages/types/package.json": [38, 38, 38],
     "packages/types/src/cms.ts": [38, 38, 38],
     "packages/types/src/index.ts": [38, 38, 38],
@@ -5606,87 +5621,87 @@
     "scripts/admin/theme-contrast.mjs": [40, 40, 40],
     "scripts/brand/build-ap-structural-v0.2.py": [5, 5, 5],
     "scripts/brand/build-marks.mjs": [5, 5, 5],
-    "scripts/ci/admin-build-cache.test.mjs": [30, 30, 30],
-    "scripts/ci/admin-dev-entries.test.mjs": [30, 30, 30],
-    "scripts/ci/admin-e2e-server.mjs": [30, 30, 30],
-    "scripts/ci/admin-fixture-boundary.test.mjs": [30, 30, 30],
-    "scripts/ci/admin-local-owner-leak.mjs": [30, 30, 30],
-    "scripts/ci/admin-local-owner.test.mjs": [30, 30, 30],
-    "scripts/ci/admin-preview.test.mjs": [30, 30, 30],
+    "scripts/ci/admin-build-cache.test.mjs": [29, 29, 29],
+    "scripts/ci/admin-dev-entries.test.mjs": [29, 29, 29],
+    "scripts/ci/admin-e2e-server.mjs": [29, 29, 29],
+    "scripts/ci/admin-fixture-boundary.test.mjs": [29, 29, 29],
+    "scripts/ci/admin-local-owner-leak.mjs": [29, 29, 29],
+    "scripts/ci/admin-local-owner.test.mjs": [29, 29, 29],
+    "scripts/ci/admin-preview.test.mjs": [29, 29, 29],
     "scripts/ci/admin-route-inventory.mjs": [42, 42, 42],
-    "scripts/ci/admin-route-parity.test.mjs": [30, 30, 30],
-    "scripts/ci/admin-solid-retirement.test.mjs": [30, 30, 30],
-    "scripts/ci/agent-guidance.test.mjs": [30, 30, 30],
-    "scripts/ci/app-release-artifact.mjs": [30, 30, 30],
-    "scripts/ci/app-release-artifact.test.mjs": [30, 30, 30],
+    "scripts/ci/admin-route-parity.test.mjs": [29, 29, 29],
+    "scripts/ci/admin-solid-retirement.test.mjs": [29, 29, 29],
+    "scripts/ci/agent-guidance.test.mjs": [29, 29, 29],
+    "scripts/ci/app-release-artifact.mjs": [29, 29, 29],
+    "scripts/ci/app-release-artifact.test.mjs": [29, 29, 29],
     "scripts/ci/branch-protection.mjs": [6, 6, 6],
-    "scripts/ci/brand-contract.test.mjs": [30, 30, 30],
-    "scripts/ci/changed-files.mjs": [30, 30, 30],
-    "scripts/ci/changed-files.test.mjs": [30, 30, 30],
-    "scripts/ci/check-build-drift.mjs": [30, 30, 30],
-    "scripts/ci/check-build-drift.test.mjs": [30, 30, 30],
-    "scripts/ci/check-changed-scope.mjs": [30, 30, 30],
-    "scripts/ci/check-changed-scope.test.mjs": [30, 30, 30],
-    "scripts/ci/check-system-contracts.mjs": [30, 30, 30],
-    "scripts/ci/check-system-contracts.test.mjs": [30, 30, 30],
-    "scripts/ci/codex-action.test.mjs": [30, 30, 30],
-    "scripts/ci/compute-deploy-targets.mjs": [30, 30, 30],
-    "scripts/ci/compute-deploy-targets.test.mjs": [30, 30, 30],
-    "scripts/ci/content-d1-seed.test.mjs": [30, 30, 30],
-    "scripts/ci/content-platform.test.mjs": [30, 30, 30],
+    "scripts/ci/brand-contract.test.mjs": [29, 29, 29],
+    "scripts/ci/changed-files.mjs": [29, 29, 29],
+    "scripts/ci/changed-files.test.mjs": [29, 29, 29],
+    "scripts/ci/check-build-drift.mjs": [29, 29, 29],
+    "scripts/ci/check-build-drift.test.mjs": [29, 29, 29],
+    "scripts/ci/check-changed-scope.mjs": [29, 29, 29],
+    "scripts/ci/check-changed-scope.test.mjs": [29, 29, 29],
+    "scripts/ci/check-system-contracts.mjs": [29, 29, 29],
+    "scripts/ci/check-system-contracts.test.mjs": [29, 29, 29],
+    "scripts/ci/codex-action.test.mjs": [29, 29, 29],
+    "scripts/ci/compute-deploy-targets.mjs": [29, 29, 29],
+    "scripts/ci/compute-deploy-targets.test.mjs": [29, 29, 29],
+    "scripts/ci/content-d1-seed.test.mjs": [29, 29, 29],
+    "scripts/ci/content-platform.test.mjs": [29, 29, 29],
     "scripts/ci/content-publication-migration-proof.mjs": [43, 43, 43],
-    "scripts/ci/content-release-isolation.mjs": [30, 30, 30],
-    "scripts/ci/content-release-isolation.test.mjs": [30, 30, 30],
+    "scripts/ci/content-release-isolation.mjs": [29, 29, 29],
+    "scripts/ci/content-release-isolation.test.mjs": [29, 29, 29],
     "scripts/ci/d1-migration-conditions.mjs": [44, 44, 44],
     "scripts/ci/d1-migration-state.mjs": [43, 43, 43],
     "scripts/ci/d1-migration-state.test.mjs": [43, 43, 43],
     "scripts/ci/d1-schema-fingerprint.mjs": [44, 44, 44],
-    "scripts/ci/dependency-maintenance.mjs": [30, 30, 30],
-    "scripts/ci/dependency-maintenance.test.mjs": [30, 30, 30],
-    "scripts/ci/deployment-plan.mjs": [30, 30, 30],
-    "scripts/ci/deployment-plan.test.mjs": [30, 30, 30],
-    "scripts/ci/dev-servers.test.mjs": [30, 30, 30],
-    "scripts/ci/editorial-release-smoke.mjs": [30, 30, 30],
-    "scripts/ci/editorial-release-smoke.test.mjs": [30, 30, 30],
-    "scripts/ci/fixtures/release-corpus.json": [30, 30, 30],
-    "scripts/ci/landscape.test.mjs": [30, 30, 30],
-    "scripts/ci/local-content-db.test.mjs": [30, 30, 30],
+    "scripts/ci/dependency-maintenance.mjs": [29, 29, 29],
+    "scripts/ci/dependency-maintenance.test.mjs": [29, 29, 29],
+    "scripts/ci/deployment-plan.mjs": [29, 29, 29],
+    "scripts/ci/deployment-plan.test.mjs": [29, 29, 29],
+    "scripts/ci/dev-servers.test.mjs": [29, 29, 29],
+    "scripts/ci/editorial-release-smoke.mjs": [29, 29, 29],
+    "scripts/ci/editorial-release-smoke.test.mjs": [29, 29, 29],
+    "scripts/ci/fixtures/release-corpus.json": [29, 29, 29],
+    "scripts/ci/landscape.test.mjs": [29, 29, 29],
+    "scripts/ci/local-content-db.test.mjs": [29, 29, 29],
     "scripts/ci/migration-local-proof.mjs": [44, 44, 44],
     "scripts/ci/migration-policy.mjs": [44, 44, 44],
-    "scripts/ci/navigation.test.mjs": [30, 30, 30],
-    "scripts/ci/path-hygiene.test.mjs": [30, 30, 30],
+    "scripts/ci/navigation.test.mjs": [29, 29, 29],
+    "scripts/ci/path-hygiene.test.mjs": [29, 29, 29],
     "scripts/ci/path-manifest.mjs": [6, 6, 6],
-    "scripts/ci/path-manifest.test.mjs": [30, 30, 30],
-    "scripts/ci/preview-config.mjs": [30, 30, 30],
-    "scripts/ci/preview-config.test.mjs": [30, 30, 30],
-    "scripts/ci/preview-script-urls.test.mjs": [30, 30, 30],
-    "scripts/ci/production-rollback.mjs": [30, 30, 30],
-    "scripts/ci/production-rollback.test.mjs": [30, 30, 30],
-    "scripts/ci/public-api.test.mjs": [30, 30, 30],
-    "scripts/ci/public-app-boundary.test.mjs": [30, 30, 30],
+    "scripts/ci/path-manifest.test.mjs": [29, 29, 29],
+    "scripts/ci/preview-config.mjs": [29, 29, 29],
+    "scripts/ci/preview-config.test.mjs": [29, 29, 29],
+    "scripts/ci/preview-script-urls.test.mjs": [29, 29, 29],
+    "scripts/ci/production-rollback.mjs": [29, 29, 29],
+    "scripts/ci/production-rollback.test.mjs": [29, 29, 29],
+    "scripts/ci/public-api.test.mjs": [29, 29, 29],
+    "scripts/ci/public-app-boundary.test.mjs": [29, 29, 29],
     "scripts/ci/public-built-output.test.mjs": [45, 45, 45],
-    "scripts/ci/public-copy-lint.mjs": [30, 30, 30],
-    "scripts/ci/public-copy-lint.test.mjs": [30, 30, 30],
+    "scripts/ci/public-copy-lint.mjs": [29, 29, 29],
+    "scripts/ci/public-copy-lint.test.mjs": [29, 29, 29],
     "scripts/ci/public-e2e-migrations.mjs": [33, 33, 33],
-    "scripts/ci/public-e2e-migrations.test.mjs": [30, 30, 30],
+    "scripts/ci/public-e2e-migrations.test.mjs": [29, 29, 29],
     "scripts/ci/public-e2e-server.mjs": [33, 33, 33],
-    "scripts/ci/public-freshness.test.mjs": [30, 30, 30],
-    "scripts/ci/public-route-inventory.mjs": [30, 30, 30],
-    "scripts/ci/public-route-inventory.test.mjs": [30, 30, 30],
-    "scripts/ci/public-route-parity.test.mjs": [30, 30, 30],
-    "scripts/ci/release-baseline.mjs": [30, 30, 30],
-    "scripts/ci/release-baseline.test.mjs": [30, 30, 30],
+    "scripts/ci/public-freshness.test.mjs": [29, 29, 29],
+    "scripts/ci/public-route-inventory.mjs": [29, 29, 29],
+    "scripts/ci/public-route-inventory.test.mjs": [29, 29, 29],
+    "scripts/ci/public-route-parity.test.mjs": [29, 29, 29],
+    "scripts/ci/release-baseline.mjs": [29, 29, 29],
+    "scripts/ci/release-baseline.test.mjs": [29, 29, 29],
     "scripts/ci/release-policy.mjs": [6, 6, 6],
-    "scripts/ci/release-policy.test.mjs": [30, 30, 30],
+    "scripts/ci/release-policy.test.mjs": [29, 29, 29],
     "scripts/ci/release-smoke.mjs": [6, 6, 6],
-    "scripts/ci/release-smoke.test.mjs": [30, 30, 30],
-    "scripts/ci/security-review.mjs": [30, 30, 30],
-    "scripts/ci/security-review.test.mjs": [30, 30, 30],
-    "scripts/ci/work-migration.test.mjs": [30, 30, 30],
+    "scripts/ci/release-smoke.test.mjs": [29, 29, 29],
+    "scripts/ci/security-review.mjs": [29, 29, 29],
+    "scripts/ci/security-review.test.mjs": [29, 29, 29],
+    "scripts/ci/work-migration.test.mjs": [29, 29, 29],
     "scripts/ci/worker-version.mjs": [6, 6, 6],
-    "scripts/ci/workflow-inventory.test.mjs": [30, 30, 30],
-    "scripts/ci/workflow-motion.test.mjs": [30, 30, 30],
-    "scripts/ci/workspace-inventory.test.mjs": [30, 30, 30],
+    "scripts/ci/workflow-inventory.test.mjs": [29, 29, 29],
+    "scripts/ci/workflow-motion.test.mjs": [29, 29, 29],
+    "scripts/ci/workspace-inventory.test.mjs": [29, 29, 29],
     "scripts/codex-action": [40, 40, 40],
     "scripts/content/content-d1-seed.mjs": [46, 46, 46],
     "scripts/content/generate-public-content.mjs": [47, 47, 47],
@@ -5716,7 +5731,7 @@
     "scripts/editorial/editorial.mjs": [5, 5, 5],
     "solo.yml": [3, 3, 3],
     "tsconfig.json": [2, 2, 2],
-    "turbo.json": [30, 30, 30]
+    "turbo.json": [29, 29, 29]
   },
   "lineSets": {
     "docs/release.md": 0,
@@ -5738,7 +5753,7 @@
     "A\tknip.jsonc.bak": 50,
     "A\tconfig-knip.jsonc": 50,
     "A\te2e.production.config.ts": 50,
-    "A\tconfig/astronomy/other.mjs": 30,
+    "A\tconfig/astronomy/other.mjs": 29,
     "A\tpatches/@astryxdesign__core@0.4.7.patch": 51,
     "A\tpatches/other.patch": 51,
     "A\t.gitignore-extra": 50,
@@ -5866,7 +5881,7 @@
     "M\t.github/workflows/ci.yml\nA\tc1c4-probe-unclassified.txt\nM\tscripts/ci/check-changed-scope.mjs\nM\tscripts/ci/check-changed-scope.test.mjs\nM\tscripts/ci/release-policy.mjs\nM\tscripts/ci/release-policy.test.mjs\nM\tscripts/ci/workflow-inventory.test.mjs": 71,
     "A\tscripts/ci/content-release-isolation.mjs\nA\tscripts/ci/content-release-isolation.test.mjs\nM\tpackage.json": 72,
     "": 73,
-    "A\tapps/www/src/pages/new.astro": 26,
+    "A\tapps/www/src/pages/new.astro": 25,
     "A\tdocs/renamed.astro": 0,
     "D\tapps/www/src/pages/index.astro\nA\tdocs/renamed.astro": 56,
     "A\tscripts/local-helper.mjs": 5,
@@ -5965,235 +5980,235 @@
     "R100\tcontent/public/pages/home.md\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 115,
     "R100\tcontent/public/pages/home.md\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 116,
     "R100\tcontent/public/pages/home.md\tdrizzle/meta/_journal.json": 49,
-    "R100\tcontent/public/pages/home.md\tworkers/state/src/index.ts": 59,
-    "R100\tcontent/public/pages/home.md\t.env.example": 59,
-    "R100\tcontent/public/pages/home.md\tpackages/types/src/cms.ts": 117,
+    "R100\tcontent/public/pages/home.md\tworkers/state/src/index.ts": 117,
+    "R100\tcontent/public/pages/home.md\t.env.example": 117,
+    "R100\tcontent/public/pages/home.md\tpackages/types/src/cms.ts": 118,
     "R100\tcontent/public/pages/home.md\tconfig/astro/advisory-guard.mjs": 114,
-    "R100\tcontent/public/pages/home.md\tnotes.txt": 118,
-    "R100\tapps/www/src/pages/index.astro\tdocs/worker-inventory.md": 119,
-    "R100\tapps/www/src/pages/index.astro\tCLAUDE.md": 120,
-    "R100\tapps/www/src/pages/index.astro\tcontent/public/pages/home.md": 121,
-    "R100\tapps/www/src/pages/index.astro\tapps/admin/src/lib/editorial-security.ts": 122,
-    "R100\tapps/www/src/pages/index.astro\tscripts/ci/release-policy.mjs": 123,
-    "R100\tapps/www/src/pages/index.astro\tpackage.json": 124,
-    "R100\tapps/www/src/pages/index.astro\tturbo.json": 125,
-    "R100\tapps/www/src/pages/index.astro\t.github/workflows/ci.yml": 123,
+    "R100\tcontent/public/pages/home.md\tnotes.txt": 119,
+    "R100\tapps/www/src/pages/index.astro\tdocs/worker-inventory.md": 120,
+    "R100\tapps/www/src/pages/index.astro\tCLAUDE.md": 121,
+    "R100\tapps/www/src/pages/index.astro\tcontent/public/pages/home.md": 122,
+    "R100\tapps/www/src/pages/index.astro\tapps/admin/src/lib/editorial-security.ts": 123,
+    "R100\tapps/www/src/pages/index.astro\tscripts/ci/release-policy.mjs": 124,
+    "R100\tapps/www/src/pages/index.astro\tpackage.json": 125,
+    "R100\tapps/www/src/pages/index.astro\tturbo.json": 126,
+    "R100\tapps/www/src/pages/index.astro\t.github/workflows/ci.yml": 124,
     "R100\tapps/www/src/pages/index.astro\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 115,
     "R100\tapps/www/src/pages/index.astro\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 116,
-    "R100\tapps/www/src/pages/index.astro\tdrizzle/meta/_journal.json": 126,
-    "R100\tapps/www/src/pages/index.astro\tworkers/state/src/index.ts": 127,
-    "R100\tapps/www/src/pages/index.astro\t.env.example": 127,
-    "R100\tapps/www/src/pages/index.astro\tpackages/types/src/cms.ts": 128,
-    "R100\tapps/www/src/pages/index.astro\tconfig/astro/advisory-guard.mjs": 129,
+    "R100\tapps/www/src/pages/index.astro\tdrizzle/meta/_journal.json": 127,
+    "R100\tapps/www/src/pages/index.astro\tworkers/state/src/index.ts": 128,
+    "R100\tapps/www/src/pages/index.astro\t.env.example": 128,
+    "R100\tapps/www/src/pages/index.astro\tpackages/types/src/cms.ts": 129,
+    "R100\tapps/www/src/pages/index.astro\tconfig/astro/advisory-guard.mjs": 130,
     "R100\tapps/www/src/pages/index.astro\tnotes.txt": 70,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tdocs/worker-inventory.md": 130,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tCLAUDE.md": 131,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tcontent/public/pages/home.md": 132,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tapps/www/src/pages/index.astro": 133,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tscripts/ci/release-policy.mjs": 134,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tpackage.json": 135,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tturbo.json": 136,
-    "R100\tapps/admin/src/lib/editorial-security.ts\t.github/workflows/ci.yml": 134,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tdrizzle/meta/_journal.json": 139,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tworkers/state/src/index.ts": 140,
-    "R100\tapps/admin/src/lib/editorial-security.ts\t.env.example": 140,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tpackages/types/src/cms.ts": 141,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tconfig/astro/advisory-guard.mjs": 142,
-    "R100\tapps/admin/src/lib/editorial-security.ts\tnotes.txt": 143,
-    "R100\tscripts/ci/release-policy.mjs\tdocs/worker-inventory.md": 144,
-    "R100\tscripts/ci/release-policy.mjs\tCLAUDE.md": 145,
-    "R100\tscripts/ci/release-policy.mjs\tcontent/public/pages/home.md": 146,
-    "R100\tscripts/ci/release-policy.mjs\tapps/www/src/pages/index.astro": 147,
-    "R100\tscripts/ci/release-policy.mjs\tapps/admin/src/lib/editorial-security.ts": 148,
-    "R100\tscripts/ci/release-policy.mjs\tpackage.json": 149,
-    "R100\tscripts/ci/release-policy.mjs\tturbo.json": 150,
-    "R100\tscripts/ci/release-policy.mjs\t.github/workflows/ci.yml": 151,
-    "R100\tscripts/ci/release-policy.mjs\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 152,
-    "R100\tscripts/ci/release-policy.mjs\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 153,
-    "R100\tscripts/ci/release-policy.mjs\tdrizzle/meta/_journal.json": 154,
-    "R100\tscripts/ci/release-policy.mjs\tworkers/state/src/index.ts": 151,
-    "R100\tscripts/ci/release-policy.mjs\t.env.example": 151,
-    "R100\tscripts/ci/release-policy.mjs\tpackages/types/src/cms.ts": 155,
-    "R100\tscripts/ci/release-policy.mjs\tconfig/astro/advisory-guard.mjs": 156,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tdocs/worker-inventory.md": 131,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tCLAUDE.md": 132,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tcontent/public/pages/home.md": 133,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tapps/www/src/pages/index.astro": 134,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tscripts/ci/release-policy.mjs": 135,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tpackage.json": 136,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tturbo.json": 137,
+    "R100\tapps/admin/src/lib/editorial-security.ts\t.github/workflows/ci.yml": 135,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tdrizzle/meta/_journal.json": 140,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tworkers/state/src/index.ts": 141,
+    "R100\tapps/admin/src/lib/editorial-security.ts\t.env.example": 141,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tpackages/types/src/cms.ts": 142,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tconfig/astro/advisory-guard.mjs": 143,
+    "R100\tapps/admin/src/lib/editorial-security.ts\tnotes.txt": 144,
+    "R100\tscripts/ci/release-policy.mjs\tdocs/worker-inventory.md": 145,
+    "R100\tscripts/ci/release-policy.mjs\tCLAUDE.md": 146,
+    "R100\tscripts/ci/release-policy.mjs\tcontent/public/pages/home.md": 147,
+    "R100\tscripts/ci/release-policy.mjs\tapps/www/src/pages/index.astro": 148,
+    "R100\tscripts/ci/release-policy.mjs\tapps/admin/src/lib/editorial-security.ts": 149,
+    "R100\tscripts/ci/release-policy.mjs\tpackage.json": 150,
+    "R100\tscripts/ci/release-policy.mjs\tturbo.json": 151,
+    "R100\tscripts/ci/release-policy.mjs\t.github/workflows/ci.yml": 152,
+    "R100\tscripts/ci/release-policy.mjs\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 153,
+    "R100\tscripts/ci/release-policy.mjs\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 154,
+    "R100\tscripts/ci/release-policy.mjs\tdrizzle/meta/_journal.json": 155,
+    "R100\tscripts/ci/release-policy.mjs\tworkers/state/src/index.ts": 152,
+    "R100\tscripts/ci/release-policy.mjs\t.env.example": 152,
+    "R100\tscripts/ci/release-policy.mjs\tpackages/types/src/cms.ts": 156,
+    "R100\tscripts/ci/release-policy.mjs\tconfig/astro/advisory-guard.mjs": 157,
     "R100\tscripts/ci/release-policy.mjs\tnotes.txt": 66,
     "R100\tpackage.json\tdocs/worker-inventory.md": 55,
-    "R100\tpackage.json\tCLAUDE.md": 157,
-    "R100\tpackage.json\tcontent/public/pages/home.md": 158,
-    "R100\tpackage.json\tapps/www/src/pages/index.astro": 159,
-    "R100\tpackage.json\tapps/admin/src/lib/editorial-security.ts": 160,
-    "R100\tpackage.json\tscripts/ci/release-policy.mjs": 161,
+    "R100\tpackage.json\tCLAUDE.md": 158,
+    "R100\tpackage.json\tcontent/public/pages/home.md": 159,
+    "R100\tpackage.json\tapps/www/src/pages/index.astro": 160,
+    "R100\tpackage.json\tapps/admin/src/lib/editorial-security.ts": 161,
+    "R100\tpackage.json\tscripts/ci/release-policy.mjs": 162,
     "R100\tpackage.json\tturbo.json": 54,
-    "R100\tpackage.json\t.github/workflows/ci.yml": 161,
-    "R100\tpackage.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "R100\tpackage.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "R100\tpackage.json\tdrizzle/meta/_journal.json": 162,
-    "R100\tpackage.json\tworkers/state/src/index.ts": 163,
-    "R100\tpackage.json\t.env.example": 163,
-    "R100\tpackage.json\tpackages/types/src/cms.ts": 164,
-    "R100\tpackage.json\tconfig/astro/advisory-guard.mjs": 165,
-    "R100\tpackage.json\tnotes.txt": 166,
-    "R100\tturbo.json\tdocs/worker-inventory.md": 167,
-    "R100\tturbo.json\tCLAUDE.md": 168,
-    "R100\tturbo.json\tcontent/public/pages/home.md": 169,
-    "R100\tturbo.json\tapps/www/src/pages/index.astro": 170,
-    "R100\tturbo.json\tapps/admin/src/lib/editorial-security.ts": 171,
-    "R100\tturbo.json\tscripts/ci/release-policy.mjs": 172,
+    "R100\tpackage.json\t.github/workflows/ci.yml": 162,
+    "R100\tpackage.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "R100\tpackage.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "R100\tpackage.json\tdrizzle/meta/_journal.json": 163,
+    "R100\tpackage.json\tworkers/state/src/index.ts": 164,
+    "R100\tpackage.json\t.env.example": 164,
+    "R100\tpackage.json\tpackages/types/src/cms.ts": 165,
+    "R100\tpackage.json\tconfig/astro/advisory-guard.mjs": 166,
+    "R100\tpackage.json\tnotes.txt": 167,
+    "R100\tturbo.json\tdocs/worker-inventory.md": 168,
+    "R100\tturbo.json\tCLAUDE.md": 169,
+    "R100\tturbo.json\tcontent/public/pages/home.md": 170,
+    "R100\tturbo.json\tapps/www/src/pages/index.astro": 171,
+    "R100\tturbo.json\tapps/admin/src/lib/editorial-security.ts": 172,
+    "R100\tturbo.json\tscripts/ci/release-policy.mjs": 173,
     "R100\tturbo.json\tpackage.json": 54,
-    "R100\tturbo.json\t.github/workflows/ci.yml": 172,
-    "R100\tturbo.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "R100\tturbo.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "R100\tturbo.json\tdrizzle/meta/_journal.json": 173,
-    "R100\tturbo.json\tworkers/state/src/index.ts": 174,
-    "R100\tturbo.json\t.env.example": 174,
-    "R100\tturbo.json\tpackages/types/src/cms.ts": 175,
-    "R100\tturbo.json\tconfig/astro/advisory-guard.mjs": 142,
-    "R100\tturbo.json\tnotes.txt": 176,
-    "R100\t.github/workflows/ci.yml\tdocs/worker-inventory.md": 144,
-    "R100\t.github/workflows/ci.yml\tCLAUDE.md": 145,
-    "R100\t.github/workflows/ci.yml\tcontent/public/pages/home.md": 146,
-    "R100\t.github/workflows/ci.yml\tapps/www/src/pages/index.astro": 147,
-    "R100\t.github/workflows/ci.yml\tapps/admin/src/lib/editorial-security.ts": 148,
-    "R100\t.github/workflows/ci.yml\tscripts/ci/release-policy.mjs": 151,
-    "R100\t.github/workflows/ci.yml\tpackage.json": 149,
-    "R100\t.github/workflows/ci.yml\tturbo.json": 150,
-    "R100\t.github/workflows/ci.yml\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 152,
-    "R100\t.github/workflows/ci.yml\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 153,
-    "R100\t.github/workflows/ci.yml\tdrizzle/meta/_journal.json": 154,
-    "R100\t.github/workflows/ci.yml\tworkers/state/src/index.ts": 151,
-    "R100\t.github/workflows/ci.yml\t.env.example": 151,
-    "R100\t.github/workflows/ci.yml\tpackages/types/src/cms.ts": 155,
-    "R100\t.github/workflows/ci.yml\tconfig/astro/advisory-guard.mjs": 156,
+    "R100\tturbo.json\t.github/workflows/ci.yml": 173,
+    "R100\tturbo.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "R100\tturbo.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "R100\tturbo.json\tdrizzle/meta/_journal.json": 174,
+    "R100\tturbo.json\tworkers/state/src/index.ts": 175,
+    "R100\tturbo.json\t.env.example": 175,
+    "R100\tturbo.json\tpackages/types/src/cms.ts": 176,
+    "R100\tturbo.json\tconfig/astro/advisory-guard.mjs": 143,
+    "R100\tturbo.json\tnotes.txt": 177,
+    "R100\t.github/workflows/ci.yml\tdocs/worker-inventory.md": 145,
+    "R100\t.github/workflows/ci.yml\tCLAUDE.md": 146,
+    "R100\t.github/workflows/ci.yml\tcontent/public/pages/home.md": 147,
+    "R100\t.github/workflows/ci.yml\tapps/www/src/pages/index.astro": 148,
+    "R100\t.github/workflows/ci.yml\tapps/admin/src/lib/editorial-security.ts": 149,
+    "R100\t.github/workflows/ci.yml\tscripts/ci/release-policy.mjs": 152,
+    "R100\t.github/workflows/ci.yml\tpackage.json": 150,
+    "R100\t.github/workflows/ci.yml\tturbo.json": 151,
+    "R100\t.github/workflows/ci.yml\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 153,
+    "R100\t.github/workflows/ci.yml\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 154,
+    "R100\t.github/workflows/ci.yml\tdrizzle/meta/_journal.json": 155,
+    "R100\t.github/workflows/ci.yml\tworkers/state/src/index.ts": 152,
+    "R100\t.github/workflows/ci.yml\t.env.example": 152,
+    "R100\t.github/workflows/ci.yml\tpackages/types/src/cms.ts": 156,
+    "R100\t.github/workflows/ci.yml\tconfig/astro/advisory-guard.mjs": 157,
     "R100\t.github/workflows/ci.yml\tnotes.txt": 66,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tdocs/worker-inventory.md": 177,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tCLAUDE.md": 178,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tcontent/public/pages/home.md": 179,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/www/src/pages/index.astro": 180,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/admin/src/lib/editorial-security.ts": 181,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tscripts/ci/release-policy.mjs": 182,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tpackage.json": 183,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tturbo.json": 183,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\t.github/workflows/ci.yml": 182,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tdrizzle/meta/_journal.json": 184,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tworkers/state/src/index.ts": 185,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\t.env.example": 185,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tpackages/types/src/cms.ts": 186,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tconfig/astro/advisory-guard.mjs": 187,
-    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tnotes.txt": 188,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tdocs/worker-inventory.md": 189,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tCLAUDE.md": 190,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tcontent/public/pages/home.md": 191,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/www/src/pages/index.astro": 192,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/admin/src/lib/editorial-security.ts": 193,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tscripts/ci/release-policy.mjs": 194,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tpackage.json": 195,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tturbo.json": 195,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\t.github/workflows/ci.yml": 194,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tdrizzle/meta/_journal.json": 196,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tworkers/state/src/index.ts": 197,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\t.env.example": 197,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tpackages/types/src/cms.ts": 198,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tconfig/astro/advisory-guard.mjs": 199,
-    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tnotes.txt": 200,
-    "R100\tdrizzle/meta/_journal.json\tdocs/worker-inventory.md": 201,
-    "R100\tdrizzle/meta/_journal.json\tCLAUDE.md": 202,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tdocs/worker-inventory.md": 178,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tCLAUDE.md": 179,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tcontent/public/pages/home.md": 180,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/www/src/pages/index.astro": 181,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/admin/src/lib/editorial-security.ts": 182,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tscripts/ci/release-policy.mjs": 183,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tpackage.json": 184,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tturbo.json": 184,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\t.github/workflows/ci.yml": 183,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tdrizzle/meta/_journal.json": 185,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tworkers/state/src/index.ts": 186,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\t.env.example": 186,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tpackages/types/src/cms.ts": 187,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tconfig/astro/advisory-guard.mjs": 188,
+    "R100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tnotes.txt": 189,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tdocs/worker-inventory.md": 190,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tCLAUDE.md": 191,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tcontent/public/pages/home.md": 192,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/www/src/pages/index.astro": 193,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/admin/src/lib/editorial-security.ts": 194,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tscripts/ci/release-policy.mjs": 195,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tpackage.json": 196,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tturbo.json": 196,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\t.github/workflows/ci.yml": 195,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tdrizzle/meta/_journal.json": 197,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tworkers/state/src/index.ts": 198,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\t.env.example": 198,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tpackages/types/src/cms.ts": 199,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tconfig/astro/advisory-guard.mjs": 200,
+    "R100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tnotes.txt": 201,
+    "R100\tdrizzle/meta/_journal.json\tdocs/worker-inventory.md": 202,
+    "R100\tdrizzle/meta/_journal.json\tCLAUDE.md": 203,
     "R100\tdrizzle/meta/_journal.json\tcontent/public/pages/home.md": 49,
-    "R100\tdrizzle/meta/_journal.json\tapps/www/src/pages/index.astro": 203,
-    "R100\tdrizzle/meta/_journal.json\tapps/admin/src/lib/editorial-security.ts": 204,
-    "R100\tdrizzle/meta/_journal.json\tscripts/ci/release-policy.mjs": 205,
-    "R100\tdrizzle/meta/_journal.json\tpackage.json": 206,
-    "R100\tdrizzle/meta/_journal.json\tturbo.json": 207,
-    "R100\tdrizzle/meta/_journal.json\t.github/workflows/ci.yml": 205,
-    "R100\tdrizzle/meta/_journal.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 208,
-    "R100\tdrizzle/meta/_journal.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 209,
-    "R100\tdrizzle/meta/_journal.json\tworkers/state/src/index.ts": 210,
-    "R100\tdrizzle/meta/_journal.json\t.env.example": 210,
-    "R100\tdrizzle/meta/_journal.json\tpackages/types/src/cms.ts": 211,
+    "R100\tdrizzle/meta/_journal.json\tapps/www/src/pages/index.astro": 204,
+    "R100\tdrizzle/meta/_journal.json\tapps/admin/src/lib/editorial-security.ts": 205,
+    "R100\tdrizzle/meta/_journal.json\tscripts/ci/release-policy.mjs": 206,
+    "R100\tdrizzle/meta/_journal.json\tpackage.json": 207,
+    "R100\tdrizzle/meta/_journal.json\tturbo.json": 208,
+    "R100\tdrizzle/meta/_journal.json\t.github/workflows/ci.yml": 206,
+    "R100\tdrizzle/meta/_journal.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 209,
+    "R100\tdrizzle/meta/_journal.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 210,
+    "R100\tdrizzle/meta/_journal.json\tworkers/state/src/index.ts": 211,
+    "R100\tdrizzle/meta/_journal.json\t.env.example": 211,
+    "R100\tdrizzle/meta/_journal.json\tpackages/types/src/cms.ts": 212,
     "R100\tdrizzle/meta/_journal.json\tconfig/astro/advisory-guard.mjs": 114,
-    "R100\tdrizzle/meta/_journal.json\tnotes.txt": 212,
-    "R100\tworkers/state/src/index.ts\tdocs/worker-inventory.md": 213,
-    "R100\tworkers/state/src/index.ts\tCLAUDE.md": 214,
-    "R100\tworkers/state/src/index.ts\tcontent/public/pages/home.md": 215,
-    "R100\tworkers/state/src/index.ts\tapps/www/src/pages/index.astro": 216,
-    "R100\tworkers/state/src/index.ts\tapps/admin/src/lib/editorial-security.ts": 217,
-    "R100\tworkers/state/src/index.ts\tscripts/ci/release-policy.mjs": 151,
-    "R100\tworkers/state/src/index.ts\tpackage.json": 149,
-    "R100\tworkers/state/src/index.ts\tturbo.json": 150,
-    "R100\tworkers/state/src/index.ts\t.github/workflows/ci.yml": 151,
-    "R100\tworkers/state/src/index.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "R100\tworkers/state/src/index.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "R100\tworkers/state/src/index.ts\tdrizzle/meta/_journal.json": 218,
-    "R100\tworkers/state/src/index.ts\t.env.example": 219,
-    "R100\tworkers/state/src/index.ts\tpackages/types/src/cms.ts": 220,
-    "R100\tworkers/state/src/index.ts\tconfig/astro/advisory-guard.mjs": 156,
+    "R100\tdrizzle/meta/_journal.json\tnotes.txt": 213,
+    "R100\tworkers/state/src/index.ts\tdocs/worker-inventory.md": 214,
+    "R100\tworkers/state/src/index.ts\tCLAUDE.md": 215,
+    "R100\tworkers/state/src/index.ts\tcontent/public/pages/home.md": 216,
+    "R100\tworkers/state/src/index.ts\tapps/www/src/pages/index.astro": 217,
+    "R100\tworkers/state/src/index.ts\tapps/admin/src/lib/editorial-security.ts": 218,
+    "R100\tworkers/state/src/index.ts\tscripts/ci/release-policy.mjs": 152,
+    "R100\tworkers/state/src/index.ts\tpackage.json": 150,
+    "R100\tworkers/state/src/index.ts\tturbo.json": 151,
+    "R100\tworkers/state/src/index.ts\t.github/workflows/ci.yml": 152,
+    "R100\tworkers/state/src/index.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "R100\tworkers/state/src/index.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "R100\tworkers/state/src/index.ts\tdrizzle/meta/_journal.json": 219,
+    "R100\tworkers/state/src/index.ts\t.env.example": 220,
+    "R100\tworkers/state/src/index.ts\tpackages/types/src/cms.ts": 221,
+    "R100\tworkers/state/src/index.ts\tconfig/astro/advisory-guard.mjs": 157,
     "R100\tworkers/state/src/index.ts\tnotes.txt": 62,
-    "R100\t.env.example\tdocs/worker-inventory.md": 213,
-    "R100\t.env.example\tCLAUDE.md": 214,
-    "R100\t.env.example\tcontent/public/pages/home.md": 215,
-    "R100\t.env.example\tapps/www/src/pages/index.astro": 216,
-    "R100\t.env.example\tapps/admin/src/lib/editorial-security.ts": 217,
-    "R100\t.env.example\tscripts/ci/release-policy.mjs": 151,
-    "R100\t.env.example\tpackage.json": 149,
-    "R100\t.env.example\tturbo.json": 150,
-    "R100\t.env.example\t.github/workflows/ci.yml": 151,
-    "R100\t.env.example\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "R100\t.env.example\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "R100\t.env.example\tdrizzle/meta/_journal.json": 218,
-    "R100\t.env.example\tworkers/state/src/index.ts": 219,
-    "R100\t.env.example\tpackages/types/src/cms.ts": 220,
-    "R100\t.env.example\tconfig/astro/advisory-guard.mjs": 156,
+    "R100\t.env.example\tdocs/worker-inventory.md": 214,
+    "R100\t.env.example\tCLAUDE.md": 215,
+    "R100\t.env.example\tcontent/public/pages/home.md": 216,
+    "R100\t.env.example\tapps/www/src/pages/index.astro": 217,
+    "R100\t.env.example\tapps/admin/src/lib/editorial-security.ts": 218,
+    "R100\t.env.example\tscripts/ci/release-policy.mjs": 152,
+    "R100\t.env.example\tpackage.json": 150,
+    "R100\t.env.example\tturbo.json": 151,
+    "R100\t.env.example\t.github/workflows/ci.yml": 152,
+    "R100\t.env.example\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "R100\t.env.example\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "R100\t.env.example\tdrizzle/meta/_journal.json": 219,
+    "R100\t.env.example\tworkers/state/src/index.ts": 220,
+    "R100\t.env.example\tpackages/types/src/cms.ts": 221,
+    "R100\t.env.example\tconfig/astro/advisory-guard.mjs": 157,
     "R100\t.env.example\tnotes.txt": 62,
-    "R100\tpackages/types/src/cms.ts\tdocs/worker-inventory.md": 221,
-    "R100\tpackages/types/src/cms.ts\tCLAUDE.md": 222,
-    "R100\tpackages/types/src/cms.ts\tcontent/public/pages/home.md": 117,
-    "R100\tpackages/types/src/cms.ts\tapps/www/src/pages/index.astro": 223,
-    "R100\tpackages/types/src/cms.ts\tapps/admin/src/lib/editorial-security.ts": 224,
-    "R100\tpackages/types/src/cms.ts\tscripts/ci/release-policy.mjs": 225,
-    "R100\tpackages/types/src/cms.ts\tpackage.json": 226,
-    "R100\tpackages/types/src/cms.ts\tturbo.json": 227,
-    "R100\tpackages/types/src/cms.ts\t.github/workflows/ci.yml": 225,
-    "R100\tpackages/types/src/cms.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 228,
-    "R100\tpackages/types/src/cms.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 229,
-    "R100\tpackages/types/src/cms.ts\tdrizzle/meta/_journal.json": 211,
-    "R100\tpackages/types/src/cms.ts\tworkers/state/src/index.ts": 230,
-    "R100\tpackages/types/src/cms.ts\t.env.example": 230,
+    "R100\tpackages/types/src/cms.ts\tdocs/worker-inventory.md": 222,
+    "R100\tpackages/types/src/cms.ts\tCLAUDE.md": 223,
+    "R100\tpackages/types/src/cms.ts\tcontent/public/pages/home.md": 118,
+    "R100\tpackages/types/src/cms.ts\tapps/www/src/pages/index.astro": 224,
+    "R100\tpackages/types/src/cms.ts\tapps/admin/src/lib/editorial-security.ts": 225,
+    "R100\tpackages/types/src/cms.ts\tscripts/ci/release-policy.mjs": 226,
+    "R100\tpackages/types/src/cms.ts\tpackage.json": 227,
+    "R100\tpackages/types/src/cms.ts\tturbo.json": 228,
+    "R100\tpackages/types/src/cms.ts\t.github/workflows/ci.yml": 226,
+    "R100\tpackages/types/src/cms.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 229,
+    "R100\tpackages/types/src/cms.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 230,
+    "R100\tpackages/types/src/cms.ts\tdrizzle/meta/_journal.json": 212,
+    "R100\tpackages/types/src/cms.ts\tworkers/state/src/index.ts": 231,
+    "R100\tpackages/types/src/cms.ts\t.env.example": 231,
     "R100\tpackages/types/src/cms.ts\tconfig/astro/advisory-guard.mjs": 114,
-    "R100\tpackages/types/src/cms.ts\tnotes.txt": 231,
-    "R100\tconfig/astro/advisory-guard.mjs\tdocs/worker-inventory.md": 232,
-    "R100\tconfig/astro/advisory-guard.mjs\tCLAUDE.md": 233,
-    "R100\tconfig/astro/advisory-guard.mjs\tcontent/public/pages/home.md": 234,
-    "R100\tconfig/astro/advisory-guard.mjs\tapps/www/src/pages/index.astro": 235,
-    "R100\tconfig/astro/advisory-guard.mjs\tapps/admin/src/lib/editorial-security.ts": 142,
-    "R100\tconfig/astro/advisory-guard.mjs\tscripts/ci/release-policy.mjs": 236,
-    "R100\tconfig/astro/advisory-guard.mjs\tpackage.json": 165,
-    "R100\tconfig/astro/advisory-guard.mjs\tturbo.json": 142,
-    "R100\tconfig/astro/advisory-guard.mjs\t.github/workflows/ci.yml": 236,
-    "R100\tconfig/astro/advisory-guard.mjs\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 237,
-    "R100\tconfig/astro/advisory-guard.mjs\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 238,
-    "R100\tconfig/astro/advisory-guard.mjs\tdrizzle/meta/_journal.json": 234,
-    "R100\tconfig/astro/advisory-guard.mjs\tworkers/state/src/index.ts": 236,
-    "R100\tconfig/astro/advisory-guard.mjs\t.env.example": 236,
-    "R100\tconfig/astro/advisory-guard.mjs\tpackages/types/src/cms.ts": 234,
-    "R100\tconfig/astro/advisory-guard.mjs\tnotes.txt": 239,
-    "R100\tnotes.txt\tdocs/worker-inventory.md": 240,
-    "R100\tnotes.txt\tCLAUDE.md": 241,
-    "R100\tnotes.txt\tcontent/public/pages/home.md": 242,
-    "R100\tnotes.txt\tapps/www/src/pages/index.astro": 243,
-    "R100\tnotes.txt\tapps/admin/src/lib/editorial-security.ts": 244,
+    "R100\tpackages/types/src/cms.ts\tnotes.txt": 232,
+    "R100\tconfig/astro/advisory-guard.mjs\tdocs/worker-inventory.md": 233,
+    "R100\tconfig/astro/advisory-guard.mjs\tCLAUDE.md": 234,
+    "R100\tconfig/astro/advisory-guard.mjs\tcontent/public/pages/home.md": 235,
+    "R100\tconfig/astro/advisory-guard.mjs\tapps/www/src/pages/index.astro": 236,
+    "R100\tconfig/astro/advisory-guard.mjs\tapps/admin/src/lib/editorial-security.ts": 143,
+    "R100\tconfig/astro/advisory-guard.mjs\tscripts/ci/release-policy.mjs": 237,
+    "R100\tconfig/astro/advisory-guard.mjs\tpackage.json": 166,
+    "R100\tconfig/astro/advisory-guard.mjs\tturbo.json": 143,
+    "R100\tconfig/astro/advisory-guard.mjs\t.github/workflows/ci.yml": 237,
+    "R100\tconfig/astro/advisory-guard.mjs\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 238,
+    "R100\tconfig/astro/advisory-guard.mjs\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 239,
+    "R100\tconfig/astro/advisory-guard.mjs\tdrizzle/meta/_journal.json": 235,
+    "R100\tconfig/astro/advisory-guard.mjs\tworkers/state/src/index.ts": 237,
+    "R100\tconfig/astro/advisory-guard.mjs\t.env.example": 237,
+    "R100\tconfig/astro/advisory-guard.mjs\tpackages/types/src/cms.ts": 235,
+    "R100\tconfig/astro/advisory-guard.mjs\tnotes.txt": 240,
+    "R100\tnotes.txt\tdocs/worker-inventory.md": 241,
+    "R100\tnotes.txt\tCLAUDE.md": 242,
+    "R100\tnotes.txt\tcontent/public/pages/home.md": 243,
+    "R100\tnotes.txt\tapps/www/src/pages/index.astro": 244,
+    "R100\tnotes.txt\tapps/admin/src/lib/editorial-security.ts": 245,
     "R100\tnotes.txt\tscripts/ci/release-policy.mjs": 65,
-    "R100\tnotes.txt\tpackage.json": 245,
-    "R100\tnotes.txt\tturbo.json": 246,
+    "R100\tnotes.txt\tpackage.json": 246,
+    "R100\tnotes.txt\tturbo.json": 247,
     "R100\tnotes.txt\t.github/workflows/ci.yml": 65,
-    "R100\tnotes.txt\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 247,
-    "R100\tnotes.txt\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 248,
-    "R100\tnotes.txt\tdrizzle/meta/_journal.json": 249,
-    "R100\tnotes.txt\tworkers/state/src/index.ts": 250,
-    "R100\tnotes.txt\t.env.example": 250,
-    "R100\tnotes.txt\tpackages/types/src/cms.ts": 251,
-    "R100\tnotes.txt\tconfig/astro/advisory-guard.mjs": 252,
+    "R100\tnotes.txt\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 248,
+    "R100\tnotes.txt\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 249,
+    "R100\tnotes.txt\tdrizzle/meta/_journal.json": 250,
+    "R100\tnotes.txt\tworkers/state/src/index.ts": 251,
+    "R100\tnotes.txt\t.env.example": 251,
+    "R100\tnotes.txt\tpackages/types/src/cms.ts": 252,
+    "R100\tnotes.txt\tconfig/astro/advisory-guard.mjs": 253,
     "C100\tdocs/worker-inventory.md\tCLAUDE.md": 83,
     "C100\tdocs/worker-inventory.md\tcontent/public/pages/home.md": 84,
     "C100\tdocs/worker-inventory.md\tapps/www/src/pages/index.astro": 85,
@@ -6237,235 +6252,235 @@
     "C100\tcontent/public/pages/home.md\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 115,
     "C100\tcontent/public/pages/home.md\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 116,
     "C100\tcontent/public/pages/home.md\tdrizzle/meta/_journal.json": 49,
-    "C100\tcontent/public/pages/home.md\tworkers/state/src/index.ts": 59,
-    "C100\tcontent/public/pages/home.md\t.env.example": 59,
-    "C100\tcontent/public/pages/home.md\tpackages/types/src/cms.ts": 117,
+    "C100\tcontent/public/pages/home.md\tworkers/state/src/index.ts": 117,
+    "C100\tcontent/public/pages/home.md\t.env.example": 117,
+    "C100\tcontent/public/pages/home.md\tpackages/types/src/cms.ts": 118,
     "C100\tcontent/public/pages/home.md\tconfig/astro/advisory-guard.mjs": 114,
-    "C100\tcontent/public/pages/home.md\tnotes.txt": 118,
-    "C100\tapps/www/src/pages/index.astro\tdocs/worker-inventory.md": 253,
-    "C100\tapps/www/src/pages/index.astro\tCLAUDE.md": 254,
+    "C100\tcontent/public/pages/home.md\tnotes.txt": 119,
+    "C100\tapps/www/src/pages/index.astro\tdocs/worker-inventory.md": 254,
+    "C100\tapps/www/src/pages/index.astro\tCLAUDE.md": 255,
     "C100\tapps/www/src/pages/index.astro\tcontent/public/pages/home.md": 49,
     "C100\tapps/www/src/pages/index.astro\tapps/admin/src/lib/editorial-security.ts": 111,
-    "C100\tapps/www/src/pages/index.astro\tscripts/ci/release-policy.mjs": 255,
-    "C100\tapps/www/src/pages/index.astro\tpackage.json": 256,
-    "C100\tapps/www/src/pages/index.astro\tturbo.json": 257,
-    "C100\tapps/www/src/pages/index.astro\t.github/workflows/ci.yml": 255,
+    "C100\tapps/www/src/pages/index.astro\tscripts/ci/release-policy.mjs": 256,
+    "C100\tapps/www/src/pages/index.astro\tpackage.json": 257,
+    "C100\tapps/www/src/pages/index.astro\tturbo.json": 258,
+    "C100\tapps/www/src/pages/index.astro\t.github/workflows/ci.yml": 256,
     "C100\tapps/www/src/pages/index.astro\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 115,
     "C100\tapps/www/src/pages/index.astro\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 116,
-    "C100\tapps/www/src/pages/index.astro\tdrizzle/meta/_journal.json": 258,
-    "C100\tapps/www/src/pages/index.astro\tworkers/state/src/index.ts": 259,
-    "C100\tapps/www/src/pages/index.astro\t.env.example": 259,
-    "C100\tapps/www/src/pages/index.astro\tpackages/types/src/cms.ts": 117,
+    "C100\tapps/www/src/pages/index.astro\tdrizzle/meta/_journal.json": 259,
+    "C100\tapps/www/src/pages/index.astro\tworkers/state/src/index.ts": 59,
+    "C100\tapps/www/src/pages/index.astro\t.env.example": 59,
+    "C100\tapps/www/src/pages/index.astro\tpackages/types/src/cms.ts": 118,
     "C100\tapps/www/src/pages/index.astro\tconfig/astro/advisory-guard.mjs": 114,
     "C100\tapps/www/src/pages/index.astro\tnotes.txt": 76,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tdocs/worker-inventory.md": 130,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tCLAUDE.md": 131,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tcontent/public/pages/home.md": 132,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tapps/www/src/pages/index.astro": 133,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tscripts/ci/release-policy.mjs": 134,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tpackage.json": 135,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tturbo.json": 136,
-    "C100\tapps/admin/src/lib/editorial-security.ts\t.github/workflows/ci.yml": 134,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tdrizzle/meta/_journal.json": 139,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tworkers/state/src/index.ts": 140,
-    "C100\tapps/admin/src/lib/editorial-security.ts\t.env.example": 140,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tpackages/types/src/cms.ts": 141,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tconfig/astro/advisory-guard.mjs": 142,
-    "C100\tapps/admin/src/lib/editorial-security.ts\tnotes.txt": 143,
-    "C100\tscripts/ci/release-policy.mjs\tdocs/worker-inventory.md": 144,
-    "C100\tscripts/ci/release-policy.mjs\tCLAUDE.md": 145,
-    "C100\tscripts/ci/release-policy.mjs\tcontent/public/pages/home.md": 146,
-    "C100\tscripts/ci/release-policy.mjs\tapps/www/src/pages/index.astro": 147,
-    "C100\tscripts/ci/release-policy.mjs\tapps/admin/src/lib/editorial-security.ts": 148,
-    "C100\tscripts/ci/release-policy.mjs\tpackage.json": 149,
-    "C100\tscripts/ci/release-policy.mjs\tturbo.json": 150,
-    "C100\tscripts/ci/release-policy.mjs\t.github/workflows/ci.yml": 151,
-    "C100\tscripts/ci/release-policy.mjs\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 152,
-    "C100\tscripts/ci/release-policy.mjs\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 153,
-    "C100\tscripts/ci/release-policy.mjs\tdrizzle/meta/_journal.json": 154,
-    "C100\tscripts/ci/release-policy.mjs\tworkers/state/src/index.ts": 151,
-    "C100\tscripts/ci/release-policy.mjs\t.env.example": 151,
-    "C100\tscripts/ci/release-policy.mjs\tpackages/types/src/cms.ts": 155,
-    "C100\tscripts/ci/release-policy.mjs\tconfig/astro/advisory-guard.mjs": 156,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tdocs/worker-inventory.md": 131,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tCLAUDE.md": 132,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tcontent/public/pages/home.md": 133,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tapps/www/src/pages/index.astro": 134,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tscripts/ci/release-policy.mjs": 135,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tpackage.json": 136,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tturbo.json": 137,
+    "C100\tapps/admin/src/lib/editorial-security.ts\t.github/workflows/ci.yml": 135,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tdrizzle/meta/_journal.json": 140,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tworkers/state/src/index.ts": 141,
+    "C100\tapps/admin/src/lib/editorial-security.ts\t.env.example": 141,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tpackages/types/src/cms.ts": 142,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tconfig/astro/advisory-guard.mjs": 143,
+    "C100\tapps/admin/src/lib/editorial-security.ts\tnotes.txt": 144,
+    "C100\tscripts/ci/release-policy.mjs\tdocs/worker-inventory.md": 145,
+    "C100\tscripts/ci/release-policy.mjs\tCLAUDE.md": 146,
+    "C100\tscripts/ci/release-policy.mjs\tcontent/public/pages/home.md": 147,
+    "C100\tscripts/ci/release-policy.mjs\tapps/www/src/pages/index.astro": 148,
+    "C100\tscripts/ci/release-policy.mjs\tapps/admin/src/lib/editorial-security.ts": 149,
+    "C100\tscripts/ci/release-policy.mjs\tpackage.json": 150,
+    "C100\tscripts/ci/release-policy.mjs\tturbo.json": 151,
+    "C100\tscripts/ci/release-policy.mjs\t.github/workflows/ci.yml": 152,
+    "C100\tscripts/ci/release-policy.mjs\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 153,
+    "C100\tscripts/ci/release-policy.mjs\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 154,
+    "C100\tscripts/ci/release-policy.mjs\tdrizzle/meta/_journal.json": 155,
+    "C100\tscripts/ci/release-policy.mjs\tworkers/state/src/index.ts": 152,
+    "C100\tscripts/ci/release-policy.mjs\t.env.example": 152,
+    "C100\tscripts/ci/release-policy.mjs\tpackages/types/src/cms.ts": 156,
+    "C100\tscripts/ci/release-policy.mjs\tconfig/astro/advisory-guard.mjs": 157,
     "C100\tscripts/ci/release-policy.mjs\tnotes.txt": 66,
     "C100\tpackage.json\tdocs/worker-inventory.md": 55,
-    "C100\tpackage.json\tCLAUDE.md": 157,
-    "C100\tpackage.json\tcontent/public/pages/home.md": 158,
-    "C100\tpackage.json\tapps/www/src/pages/index.astro": 159,
-    "C100\tpackage.json\tapps/admin/src/lib/editorial-security.ts": 160,
-    "C100\tpackage.json\tscripts/ci/release-policy.mjs": 161,
+    "C100\tpackage.json\tCLAUDE.md": 158,
+    "C100\tpackage.json\tcontent/public/pages/home.md": 159,
+    "C100\tpackage.json\tapps/www/src/pages/index.astro": 160,
+    "C100\tpackage.json\tapps/admin/src/lib/editorial-security.ts": 161,
+    "C100\tpackage.json\tscripts/ci/release-policy.mjs": 162,
     "C100\tpackage.json\tturbo.json": 54,
-    "C100\tpackage.json\t.github/workflows/ci.yml": 161,
-    "C100\tpackage.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "C100\tpackage.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "C100\tpackage.json\tdrizzle/meta/_journal.json": 162,
-    "C100\tpackage.json\tworkers/state/src/index.ts": 163,
-    "C100\tpackage.json\t.env.example": 163,
-    "C100\tpackage.json\tpackages/types/src/cms.ts": 164,
-    "C100\tpackage.json\tconfig/astro/advisory-guard.mjs": 165,
-    "C100\tpackage.json\tnotes.txt": 166,
-    "C100\tturbo.json\tdocs/worker-inventory.md": 167,
-    "C100\tturbo.json\tCLAUDE.md": 168,
-    "C100\tturbo.json\tcontent/public/pages/home.md": 169,
-    "C100\tturbo.json\tapps/www/src/pages/index.astro": 170,
-    "C100\tturbo.json\tapps/admin/src/lib/editorial-security.ts": 171,
-    "C100\tturbo.json\tscripts/ci/release-policy.mjs": 172,
+    "C100\tpackage.json\t.github/workflows/ci.yml": 162,
+    "C100\tpackage.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "C100\tpackage.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "C100\tpackage.json\tdrizzle/meta/_journal.json": 163,
+    "C100\tpackage.json\tworkers/state/src/index.ts": 164,
+    "C100\tpackage.json\t.env.example": 164,
+    "C100\tpackage.json\tpackages/types/src/cms.ts": 165,
+    "C100\tpackage.json\tconfig/astro/advisory-guard.mjs": 166,
+    "C100\tpackage.json\tnotes.txt": 167,
+    "C100\tturbo.json\tdocs/worker-inventory.md": 168,
+    "C100\tturbo.json\tCLAUDE.md": 169,
+    "C100\tturbo.json\tcontent/public/pages/home.md": 170,
+    "C100\tturbo.json\tapps/www/src/pages/index.astro": 171,
+    "C100\tturbo.json\tapps/admin/src/lib/editorial-security.ts": 172,
+    "C100\tturbo.json\tscripts/ci/release-policy.mjs": 173,
     "C100\tturbo.json\tpackage.json": 54,
-    "C100\tturbo.json\t.github/workflows/ci.yml": 172,
-    "C100\tturbo.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "C100\tturbo.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "C100\tturbo.json\tdrizzle/meta/_journal.json": 173,
-    "C100\tturbo.json\tworkers/state/src/index.ts": 174,
-    "C100\tturbo.json\t.env.example": 174,
-    "C100\tturbo.json\tpackages/types/src/cms.ts": 175,
-    "C100\tturbo.json\tconfig/astro/advisory-guard.mjs": 142,
-    "C100\tturbo.json\tnotes.txt": 176,
-    "C100\t.github/workflows/ci.yml\tdocs/worker-inventory.md": 144,
-    "C100\t.github/workflows/ci.yml\tCLAUDE.md": 145,
-    "C100\t.github/workflows/ci.yml\tcontent/public/pages/home.md": 146,
-    "C100\t.github/workflows/ci.yml\tapps/www/src/pages/index.astro": 147,
-    "C100\t.github/workflows/ci.yml\tapps/admin/src/lib/editorial-security.ts": 148,
-    "C100\t.github/workflows/ci.yml\tscripts/ci/release-policy.mjs": 151,
-    "C100\t.github/workflows/ci.yml\tpackage.json": 149,
-    "C100\t.github/workflows/ci.yml\tturbo.json": 150,
-    "C100\t.github/workflows/ci.yml\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 152,
-    "C100\t.github/workflows/ci.yml\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 153,
-    "C100\t.github/workflows/ci.yml\tdrizzle/meta/_journal.json": 154,
-    "C100\t.github/workflows/ci.yml\tworkers/state/src/index.ts": 151,
-    "C100\t.github/workflows/ci.yml\t.env.example": 151,
-    "C100\t.github/workflows/ci.yml\tpackages/types/src/cms.ts": 155,
-    "C100\t.github/workflows/ci.yml\tconfig/astro/advisory-guard.mjs": 156,
+    "C100\tturbo.json\t.github/workflows/ci.yml": 173,
+    "C100\tturbo.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "C100\tturbo.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "C100\tturbo.json\tdrizzle/meta/_journal.json": 174,
+    "C100\tturbo.json\tworkers/state/src/index.ts": 175,
+    "C100\tturbo.json\t.env.example": 175,
+    "C100\tturbo.json\tpackages/types/src/cms.ts": 176,
+    "C100\tturbo.json\tconfig/astro/advisory-guard.mjs": 143,
+    "C100\tturbo.json\tnotes.txt": 177,
+    "C100\t.github/workflows/ci.yml\tdocs/worker-inventory.md": 145,
+    "C100\t.github/workflows/ci.yml\tCLAUDE.md": 146,
+    "C100\t.github/workflows/ci.yml\tcontent/public/pages/home.md": 147,
+    "C100\t.github/workflows/ci.yml\tapps/www/src/pages/index.astro": 148,
+    "C100\t.github/workflows/ci.yml\tapps/admin/src/lib/editorial-security.ts": 149,
+    "C100\t.github/workflows/ci.yml\tscripts/ci/release-policy.mjs": 152,
+    "C100\t.github/workflows/ci.yml\tpackage.json": 150,
+    "C100\t.github/workflows/ci.yml\tturbo.json": 151,
+    "C100\t.github/workflows/ci.yml\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 153,
+    "C100\t.github/workflows/ci.yml\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 154,
+    "C100\t.github/workflows/ci.yml\tdrizzle/meta/_journal.json": 155,
+    "C100\t.github/workflows/ci.yml\tworkers/state/src/index.ts": 152,
+    "C100\t.github/workflows/ci.yml\t.env.example": 152,
+    "C100\t.github/workflows/ci.yml\tpackages/types/src/cms.ts": 156,
+    "C100\t.github/workflows/ci.yml\tconfig/astro/advisory-guard.mjs": 157,
     "C100\t.github/workflows/ci.yml\tnotes.txt": 66,
     "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tdocs/worker-inventory.md": 260,
     "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tCLAUDE.md": 260,
     "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tcontent/public/pages/home.md": 261,
     "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/www/src/pages/index.astro": 261,
-    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/admin/src/lib/editorial-security.ts": 137,
-    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tscripts/ci/release-policy.mjs": 152,
-    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tpackage.json": 152,
-    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tturbo.json": 152,
-    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\t.github/workflows/ci.yml": 152,
-    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 137,
+    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/admin/src/lib/editorial-security.ts": 138,
+    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tscripts/ci/release-policy.mjs": 153,
+    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tpackage.json": 153,
+    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tturbo.json": 153,
+    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\t.github/workflows/ci.yml": 153,
+    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
     "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tdrizzle/meta/_journal.json": 262,
-    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tworkers/state/src/index.ts": 137,
-    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\t.env.example": 137,
+    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tworkers/state/src/index.ts": 138,
+    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\t.env.example": 138,
     "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tpackages/types/src/cms.ts": 263,
-    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tconfig/astro/advisory-guard.mjs": 237,
+    "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tconfig/astro/advisory-guard.mjs": 238,
     "C100\tapps/admin/migrations/content-publication/0001_published_snapshots.sql\tnotes.txt": 264,
     "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tdocs/worker-inventory.md": 265,
     "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tCLAUDE.md": 265,
     "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tcontent/public/pages/home.md": 266,
     "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/www/src/pages/index.astro": 266,
-    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/admin/src/lib/editorial-security.ts": 138,
-    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tscripts/ci/release-policy.mjs": 153,
-    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tpackage.json": 153,
-    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tturbo.json": 153,
-    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\t.github/workflows/ci.yml": 153,
-    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/admin/src/lib/editorial-security.ts": 139,
+    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tscripts/ci/release-policy.mjs": 154,
+    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tpackage.json": 154,
+    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tturbo.json": 154,
+    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\t.github/workflows/ci.yml": 154,
+    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 139,
     "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tdrizzle/meta/_journal.json": 267,
-    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tworkers/state/src/index.ts": 138,
-    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\t.env.example": 138,
+    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tworkers/state/src/index.ts": 139,
+    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\t.env.example": 139,
     "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tpackages/types/src/cms.ts": 268,
-    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tconfig/astro/advisory-guard.mjs": 238,
+    "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tconfig/astro/advisory-guard.mjs": 239,
     "C100\tapps/admin/migrations/content-publication/0004_private_drafts.sql\tnotes.txt": 269,
-    "C100\tdrizzle/meta/_journal.json\tdocs/worker-inventory.md": 201,
-    "C100\tdrizzle/meta/_journal.json\tCLAUDE.md": 202,
+    "C100\tdrizzle/meta/_journal.json\tdocs/worker-inventory.md": 202,
+    "C100\tdrizzle/meta/_journal.json\tCLAUDE.md": 203,
     "C100\tdrizzle/meta/_journal.json\tcontent/public/pages/home.md": 49,
-    "C100\tdrizzle/meta/_journal.json\tapps/www/src/pages/index.astro": 203,
-    "C100\tdrizzle/meta/_journal.json\tapps/admin/src/lib/editorial-security.ts": 204,
-    "C100\tdrizzle/meta/_journal.json\tscripts/ci/release-policy.mjs": 205,
-    "C100\tdrizzle/meta/_journal.json\tpackage.json": 206,
-    "C100\tdrizzle/meta/_journal.json\tturbo.json": 207,
-    "C100\tdrizzle/meta/_journal.json\t.github/workflows/ci.yml": 205,
-    "C100\tdrizzle/meta/_journal.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 208,
-    "C100\tdrizzle/meta/_journal.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 209,
-    "C100\tdrizzle/meta/_journal.json\tworkers/state/src/index.ts": 210,
-    "C100\tdrizzle/meta/_journal.json\t.env.example": 210,
-    "C100\tdrizzle/meta/_journal.json\tpackages/types/src/cms.ts": 211,
+    "C100\tdrizzle/meta/_journal.json\tapps/www/src/pages/index.astro": 204,
+    "C100\tdrizzle/meta/_journal.json\tapps/admin/src/lib/editorial-security.ts": 205,
+    "C100\tdrizzle/meta/_journal.json\tscripts/ci/release-policy.mjs": 206,
+    "C100\tdrizzle/meta/_journal.json\tpackage.json": 207,
+    "C100\tdrizzle/meta/_journal.json\tturbo.json": 208,
+    "C100\tdrizzle/meta/_journal.json\t.github/workflows/ci.yml": 206,
+    "C100\tdrizzle/meta/_journal.json\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 209,
+    "C100\tdrizzle/meta/_journal.json\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 210,
+    "C100\tdrizzle/meta/_journal.json\tworkers/state/src/index.ts": 211,
+    "C100\tdrizzle/meta/_journal.json\t.env.example": 211,
+    "C100\tdrizzle/meta/_journal.json\tpackages/types/src/cms.ts": 212,
     "C100\tdrizzle/meta/_journal.json\tconfig/astro/advisory-guard.mjs": 114,
-    "C100\tdrizzle/meta/_journal.json\tnotes.txt": 212,
-    "C100\tworkers/state/src/index.ts\tdocs/worker-inventory.md": 213,
-    "C100\tworkers/state/src/index.ts\tCLAUDE.md": 214,
-    "C100\tworkers/state/src/index.ts\tcontent/public/pages/home.md": 215,
-    "C100\tworkers/state/src/index.ts\tapps/www/src/pages/index.astro": 216,
-    "C100\tworkers/state/src/index.ts\tapps/admin/src/lib/editorial-security.ts": 217,
-    "C100\tworkers/state/src/index.ts\tscripts/ci/release-policy.mjs": 151,
-    "C100\tworkers/state/src/index.ts\tpackage.json": 149,
-    "C100\tworkers/state/src/index.ts\tturbo.json": 150,
-    "C100\tworkers/state/src/index.ts\t.github/workflows/ci.yml": 151,
-    "C100\tworkers/state/src/index.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "C100\tworkers/state/src/index.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "C100\tworkers/state/src/index.ts\tdrizzle/meta/_journal.json": 218,
-    "C100\tworkers/state/src/index.ts\t.env.example": 219,
-    "C100\tworkers/state/src/index.ts\tpackages/types/src/cms.ts": 220,
-    "C100\tworkers/state/src/index.ts\tconfig/astro/advisory-guard.mjs": 156,
+    "C100\tdrizzle/meta/_journal.json\tnotes.txt": 213,
+    "C100\tworkers/state/src/index.ts\tdocs/worker-inventory.md": 214,
+    "C100\tworkers/state/src/index.ts\tCLAUDE.md": 215,
+    "C100\tworkers/state/src/index.ts\tcontent/public/pages/home.md": 216,
+    "C100\tworkers/state/src/index.ts\tapps/www/src/pages/index.astro": 217,
+    "C100\tworkers/state/src/index.ts\tapps/admin/src/lib/editorial-security.ts": 218,
+    "C100\tworkers/state/src/index.ts\tscripts/ci/release-policy.mjs": 152,
+    "C100\tworkers/state/src/index.ts\tpackage.json": 150,
+    "C100\tworkers/state/src/index.ts\tturbo.json": 151,
+    "C100\tworkers/state/src/index.ts\t.github/workflows/ci.yml": 152,
+    "C100\tworkers/state/src/index.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "C100\tworkers/state/src/index.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "C100\tworkers/state/src/index.ts\tdrizzle/meta/_journal.json": 219,
+    "C100\tworkers/state/src/index.ts\t.env.example": 220,
+    "C100\tworkers/state/src/index.ts\tpackages/types/src/cms.ts": 221,
+    "C100\tworkers/state/src/index.ts\tconfig/astro/advisory-guard.mjs": 157,
     "C100\tworkers/state/src/index.ts\tnotes.txt": 62,
-    "C100\t.env.example\tdocs/worker-inventory.md": 213,
-    "C100\t.env.example\tCLAUDE.md": 214,
-    "C100\t.env.example\tcontent/public/pages/home.md": 215,
-    "C100\t.env.example\tapps/www/src/pages/index.astro": 216,
-    "C100\t.env.example\tapps/admin/src/lib/editorial-security.ts": 217,
-    "C100\t.env.example\tscripts/ci/release-policy.mjs": 151,
-    "C100\t.env.example\tpackage.json": 149,
-    "C100\t.env.example\tturbo.json": 150,
-    "C100\t.env.example\t.github/workflows/ci.yml": 151,
-    "C100\t.env.example\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 137,
-    "C100\t.env.example\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 138,
-    "C100\t.env.example\tdrizzle/meta/_journal.json": 218,
-    "C100\t.env.example\tworkers/state/src/index.ts": 219,
-    "C100\t.env.example\tpackages/types/src/cms.ts": 220,
-    "C100\t.env.example\tconfig/astro/advisory-guard.mjs": 156,
+    "C100\t.env.example\tdocs/worker-inventory.md": 214,
+    "C100\t.env.example\tCLAUDE.md": 215,
+    "C100\t.env.example\tcontent/public/pages/home.md": 216,
+    "C100\t.env.example\tapps/www/src/pages/index.astro": 217,
+    "C100\t.env.example\tapps/admin/src/lib/editorial-security.ts": 218,
+    "C100\t.env.example\tscripts/ci/release-policy.mjs": 152,
+    "C100\t.env.example\tpackage.json": 150,
+    "C100\t.env.example\tturbo.json": 151,
+    "C100\t.env.example\t.github/workflows/ci.yml": 152,
+    "C100\t.env.example\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 138,
+    "C100\t.env.example\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 139,
+    "C100\t.env.example\tdrizzle/meta/_journal.json": 219,
+    "C100\t.env.example\tworkers/state/src/index.ts": 220,
+    "C100\t.env.example\tpackages/types/src/cms.ts": 221,
+    "C100\t.env.example\tconfig/astro/advisory-guard.mjs": 157,
     "C100\t.env.example\tnotes.txt": 62,
-    "C100\tpackages/types/src/cms.ts\tdocs/worker-inventory.md": 221,
-    "C100\tpackages/types/src/cms.ts\tCLAUDE.md": 222,
-    "C100\tpackages/types/src/cms.ts\tcontent/public/pages/home.md": 117,
-    "C100\tpackages/types/src/cms.ts\tapps/www/src/pages/index.astro": 223,
-    "C100\tpackages/types/src/cms.ts\tapps/admin/src/lib/editorial-security.ts": 224,
-    "C100\tpackages/types/src/cms.ts\tscripts/ci/release-policy.mjs": 225,
-    "C100\tpackages/types/src/cms.ts\tpackage.json": 226,
-    "C100\tpackages/types/src/cms.ts\tturbo.json": 227,
-    "C100\tpackages/types/src/cms.ts\t.github/workflows/ci.yml": 225,
-    "C100\tpackages/types/src/cms.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 228,
-    "C100\tpackages/types/src/cms.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 229,
-    "C100\tpackages/types/src/cms.ts\tdrizzle/meta/_journal.json": 211,
-    "C100\tpackages/types/src/cms.ts\tworkers/state/src/index.ts": 230,
-    "C100\tpackages/types/src/cms.ts\t.env.example": 230,
+    "C100\tpackages/types/src/cms.ts\tdocs/worker-inventory.md": 222,
+    "C100\tpackages/types/src/cms.ts\tCLAUDE.md": 223,
+    "C100\tpackages/types/src/cms.ts\tcontent/public/pages/home.md": 118,
+    "C100\tpackages/types/src/cms.ts\tapps/www/src/pages/index.astro": 224,
+    "C100\tpackages/types/src/cms.ts\tapps/admin/src/lib/editorial-security.ts": 225,
+    "C100\tpackages/types/src/cms.ts\tscripts/ci/release-policy.mjs": 226,
+    "C100\tpackages/types/src/cms.ts\tpackage.json": 227,
+    "C100\tpackages/types/src/cms.ts\tturbo.json": 228,
+    "C100\tpackages/types/src/cms.ts\t.github/workflows/ci.yml": 226,
+    "C100\tpackages/types/src/cms.ts\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 229,
+    "C100\tpackages/types/src/cms.ts\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 230,
+    "C100\tpackages/types/src/cms.ts\tdrizzle/meta/_journal.json": 212,
+    "C100\tpackages/types/src/cms.ts\tworkers/state/src/index.ts": 231,
+    "C100\tpackages/types/src/cms.ts\t.env.example": 231,
     "C100\tpackages/types/src/cms.ts\tconfig/astro/advisory-guard.mjs": 114,
-    "C100\tpackages/types/src/cms.ts\tnotes.txt": 231,
-    "C100\tconfig/astro/advisory-guard.mjs\tdocs/worker-inventory.md": 232,
-    "C100\tconfig/astro/advisory-guard.mjs\tCLAUDE.md": 233,
-    "C100\tconfig/astro/advisory-guard.mjs\tcontent/public/pages/home.md": 234,
-    "C100\tconfig/astro/advisory-guard.mjs\tapps/www/src/pages/index.astro": 235,
-    "C100\tconfig/astro/advisory-guard.mjs\tapps/admin/src/lib/editorial-security.ts": 142,
-    "C100\tconfig/astro/advisory-guard.mjs\tscripts/ci/release-policy.mjs": 236,
-    "C100\tconfig/astro/advisory-guard.mjs\tpackage.json": 165,
-    "C100\tconfig/astro/advisory-guard.mjs\tturbo.json": 142,
-    "C100\tconfig/astro/advisory-guard.mjs\t.github/workflows/ci.yml": 236,
-    "C100\tconfig/astro/advisory-guard.mjs\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 237,
-    "C100\tconfig/astro/advisory-guard.mjs\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 238,
-    "C100\tconfig/astro/advisory-guard.mjs\tdrizzle/meta/_journal.json": 234,
-    "C100\tconfig/astro/advisory-guard.mjs\tworkers/state/src/index.ts": 236,
-    "C100\tconfig/astro/advisory-guard.mjs\t.env.example": 236,
-    "C100\tconfig/astro/advisory-guard.mjs\tpackages/types/src/cms.ts": 234,
-    "C100\tconfig/astro/advisory-guard.mjs\tnotes.txt": 239,
-    "C100\tnotes.txt\tdocs/worker-inventory.md": 240,
-    "C100\tnotes.txt\tCLAUDE.md": 241,
-    "C100\tnotes.txt\tcontent/public/pages/home.md": 242,
-    "C100\tnotes.txt\tapps/www/src/pages/index.astro": 243,
-    "C100\tnotes.txt\tapps/admin/src/lib/editorial-security.ts": 244,
+    "C100\tpackages/types/src/cms.ts\tnotes.txt": 232,
+    "C100\tconfig/astro/advisory-guard.mjs\tdocs/worker-inventory.md": 233,
+    "C100\tconfig/astro/advisory-guard.mjs\tCLAUDE.md": 234,
+    "C100\tconfig/astro/advisory-guard.mjs\tcontent/public/pages/home.md": 235,
+    "C100\tconfig/astro/advisory-guard.mjs\tapps/www/src/pages/index.astro": 236,
+    "C100\tconfig/astro/advisory-guard.mjs\tapps/admin/src/lib/editorial-security.ts": 143,
+    "C100\tconfig/astro/advisory-guard.mjs\tscripts/ci/release-policy.mjs": 237,
+    "C100\tconfig/astro/advisory-guard.mjs\tpackage.json": 166,
+    "C100\tconfig/astro/advisory-guard.mjs\tturbo.json": 143,
+    "C100\tconfig/astro/advisory-guard.mjs\t.github/workflows/ci.yml": 237,
+    "C100\tconfig/astro/advisory-guard.mjs\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 238,
+    "C100\tconfig/astro/advisory-guard.mjs\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 239,
+    "C100\tconfig/astro/advisory-guard.mjs\tdrizzle/meta/_journal.json": 235,
+    "C100\tconfig/astro/advisory-guard.mjs\tworkers/state/src/index.ts": 237,
+    "C100\tconfig/astro/advisory-guard.mjs\t.env.example": 237,
+    "C100\tconfig/astro/advisory-guard.mjs\tpackages/types/src/cms.ts": 235,
+    "C100\tconfig/astro/advisory-guard.mjs\tnotes.txt": 240,
+    "C100\tnotes.txt\tdocs/worker-inventory.md": 241,
+    "C100\tnotes.txt\tCLAUDE.md": 242,
+    "C100\tnotes.txt\tcontent/public/pages/home.md": 243,
+    "C100\tnotes.txt\tapps/www/src/pages/index.astro": 244,
+    "C100\tnotes.txt\tapps/admin/src/lib/editorial-security.ts": 245,
     "C100\tnotes.txt\tscripts/ci/release-policy.mjs": 65,
-    "C100\tnotes.txt\tpackage.json": 245,
-    "C100\tnotes.txt\tturbo.json": 246,
+    "C100\tnotes.txt\tpackage.json": 246,
+    "C100\tnotes.txt\tturbo.json": 247,
     "C100\tnotes.txt\t.github/workflows/ci.yml": 65,
-    "C100\tnotes.txt\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 247,
-    "C100\tnotes.txt\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 248,
-    "C100\tnotes.txt\tdrizzle/meta/_journal.json": 249,
-    "C100\tnotes.txt\tworkers/state/src/index.ts": 250,
-    "C100\tnotes.txt\t.env.example": 250,
-    "C100\tnotes.txt\tpackages/types/src/cms.ts": 251,
-    "C100\tnotes.txt\tconfig/astro/advisory-guard.mjs": 252,
+    "C100\tnotes.txt\tapps/admin/migrations/content-publication/0001_published_snapshots.sql": 248,
+    "C100\tnotes.txt\tapps/admin/migrations/content-publication/0004_private_drafts.sql": 249,
+    "C100\tnotes.txt\tdrizzle/meta/_journal.json": 250,
+    "C100\tnotes.txt\tworkers/state/src/index.ts": 251,
+    "C100\tnotes.txt\t.env.example": 251,
+    "C100\tnotes.txt\tpackages/types/src/cms.ts": 252,
+    "C100\tnotes.txt\tconfig/astro/advisory-guard.mjs": 253,
     "M\tnewroot.txt": 50,
     "A\tnewroot.txt": 50,
     "D\tnewroot.txt": 50,
@@ -6574,23 +6589,23 @@
       "targets": { "www": false, "admin": false }
     },
     {
-      "paths": ["apps/www/src/components/shared.ts"],
+      "paths": ["packages/site/src/components/shared.ts"],
       "targets": { "www": true, "admin": true }
     },
     {
-      "paths": ["apps/www/src/layouts/shared.ts"],
+      "paths": ["packages/site/src/layouts/shared.ts"],
       "targets": { "www": true, "admin": true }
     },
     {
-      "paths": ["apps/www/src/styles/shared.ts"],
+      "paths": ["packages/site/src/styles/shared.ts"],
       "targets": { "www": true, "admin": true }
     },
     {
-      "paths": ["apps/www/src/lib/shared.ts"],
+      "paths": ["packages/site/src/lib/shared.ts"],
       "targets": { "www": true, "admin": true }
     },
     {
-      "paths": ["apps/www/src/scripts/shared.ts"],
+      "paths": ["packages/site/src/scripts/shared.ts"],
       "targets": { "www": true, "admin": true }
     },
     {

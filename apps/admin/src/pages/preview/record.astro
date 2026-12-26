@@ -16,18 +16,18 @@ import {
 } from "@anipotts/content/public/pages";
 import { projectSchema, writingSchema } from "@anipotts/content/public/schema";
 import { productionEditor } from "../../lib/editorial-server";
-import WritingDetail from "../../../../www/src/components/WritingDetail.astro";
-import WorkDetail from "../../../../www/src/components/WorkDetail.astro";
-import Shell from "../../../../www/src/layouts/Shell.astro";
-import PageHero from "../../../../www/src/components/PageHero.astro";
-import SystemMap from "../../../../www/src/components/SystemMap.astro";
-import InlineText from "../../../../www/src/components/InlineText.astro";
+import WritingDetail from "@anipotts/site/components/WritingDetail.astro";
+import WorkDetail from "@anipotts/site/components/WorkDetail.astro";
+import Shell from "@anipotts/site/layouts/Shell.astro";
+import PageHero from "@anipotts/site/components/PageHero.astro";
+import SystemMap from "@anipotts/site/components/SystemMap.astro";
+import InlineText from "@anipotts/site/components/InlineText.astro";
 import {
   publishedWriting,
   publicContentContext,
   type Writing,
   type Project,
-} from "../../../../www/src/lib/content";
+} from "@anipotts/site/lib/content";
 
 const parsedRecord = editorialRecordSchema.safeParse({
   kind: Astro.url.searchParams.get("kind"),

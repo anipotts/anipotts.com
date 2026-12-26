@@ -89,7 +89,7 @@ through `src/lib/runtime-env.ts`, never `locals.runtime`.
 - `run_worker_first = true` sends every dev request to the Worker, including
   Vite's module and client URLs. Both Worker entries hand those to the dev
   `ASSETS` binding (Vite's middleware) through
-  `apps/www/src/lib/vite-dev-request.ts`; builds compile that branch out.
+  `packages/site/src/lib/vite-dev-request.ts`; builds compile that branch out.
 - Known dev-only gap: the draft preview is a sandboxed frame with an opaque
   origin, and Astro 7's dev server refuses its cross-site subresource
   requests (`Cross-origin request blocked`). Uploaded draft images therefore

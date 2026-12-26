@@ -15,7 +15,11 @@ describe("public icons", () => {
       projectIconOptions.map(({ value }) => value).filter(Boolean),
     );
     const files = globSync(
-      ["apps/www/src/**/*.{astro,ts,tsx}", "packages/content/src/public/*.ts"],
+      [
+        "apps/www/src/**/*.{astro,ts,tsx}",
+        "packages/site/src/**/*.{astro,ts}",
+        "packages/content/src/public/*.ts",
+      ],
       { cwd: root },
     );
     for (const file of files)

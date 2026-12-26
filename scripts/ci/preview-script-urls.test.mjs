@@ -37,7 +37,7 @@ test("filesystem component scripts redirect to the application's Vite URL", () =
     "type=script&astro=&index=0&lang.ts",
   ]) {
     const { result, headers, passed } = request(
-      `/checkout/apps/www/src/layouts/Shell.astro?${query}`,
+      `/checkout/packages/site/src/layouts/Shell.astro?${query}`,
     );
     assert.equal(result.statusCode, 302);
     assert.equal(result.ended, true);
@@ -48,7 +48,7 @@ test("filesystem component scripts redirect to the application's Vite URL", () =
 });
 
 test("admin homepage preview routes cross-app scripts through the filesystem", () => {
-  const path = "/checkout/apps/www/src/layouts/Shell.astro";
+  const path = "/checkout/packages/site/src/layouts/Shell.astro";
   const query = "astro&type=script&index=0&lang.ts";
   const { result, headers, passed } = request(
     `${path}?${query}`,
@@ -72,7 +72,7 @@ test("installed Astro router uses Vite's filesystem allow-list", () => {
 test("ordinary URLs and unrelated disk paths are not rewritten", () => {
   for (const url of [
     "/src/layouts/Shell.astro?astro&type=script",
-    "/checkout/apps/www/src/layouts/Shell.astro?astro&type=style",
+    "/checkout/packages/site/src/layouts/Shell.astro?astro&type=style",
     "/elsewhere/Private.astro?astro&type=script",
     "/checkout/apps/admin/src/pages/auth.astro?astro&type=script",
     "/checkout/node_modules/.pnpm/other/Private.astro?astro&type=script",

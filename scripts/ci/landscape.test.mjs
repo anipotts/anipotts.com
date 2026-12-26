@@ -4,12 +4,12 @@ import {
   mountSharedCurrents,
   refreshSharedCurrents,
   pauseSharedCurrents,
-} from "../../apps/www/src/lib/shared-currents.ts";
+} from "../../packages/site/src/lib/shared-currents.ts";
 
 // Importing the scene module must not touch the document; Shell wires it.
 
 const component = (name) =>
-  readFileSync(`apps/www/src/components/${name}.astro`, "utf8");
+  readFileSync(`packages/site/src/components/${name}.astro`, "utf8");
 const flow = component("AmbientFlow");
 assert.ok(flow.includes('preserveAspectRatio="xMidYMid slice"'));
 assert.equal(flow.includes('preserveAspectRatio="none"'), false);
@@ -38,8 +38,11 @@ for (const color of [
 }
 assert.match(flow, /--flow-opacity:\s*0\.64/);
 assert.match(flow, /--flow-opacity:\s*0\.38/);
-const shell = readFileSync("apps/www/src/layouts/Shell.astro", "utf8");
-const currents = readFileSync("apps/www/src/lib/shared-currents.ts", "utf8");
+const shell = readFileSync("packages/site/src/layouts/Shell.astro", "utf8");
+const currents = readFileSync(
+  "packages/site/src/lib/shared-currents.ts",
+  "utf8",
+);
 assert.ok(
   shell.includes("installSharedCurrents()"),
   "every page wires the scene, including pages with only page bands",

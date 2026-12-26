@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { JSDOM } from "jsdom";
-import InlineMention from "../../../www/src/components/InlineMention.astro";
+import InlineMention from "@anipotts/site/components/InlineMention.astro";
 
 const destinations = [
   ["Section", "#details", null],

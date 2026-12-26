@@ -4,7 +4,7 @@ import {
   withHashedAssetCache,
 } from "./lib/hashed-assets";
 import { reportRuntimeContract } from "./lib/runtime-contract";
-import { isViteDevRequest } from "../../www/src/lib/vite-dev-request";
+import { isViteDevRequest } from "@anipotts/site/lib/vite-dev-request";
 
 import {
   deniedAdminOrigin,

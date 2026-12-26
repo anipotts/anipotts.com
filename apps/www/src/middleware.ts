@@ -13,14 +13,14 @@ import {
   edgeCacheCopy,
   fromEdgeCache,
   contentUnavailable,
-} from "./lib/published-runtime";
+} from "@anipotts/site/lib/published-runtime";
 import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 import { siteConfig } from "@anipotts/content/public";
 import { reportRuntimeContract } from "./lib/runtime-contract";
 import { withSecurityHeaders } from "./lib/security-headers";
 import { ifNoneMatchMatches } from "./lib/static-assets";
-import { executionContext, runtimeEnv } from "./lib/runtime-env";
+import { executionContext, runtimeEnv } from "@anipotts/site/lib/runtime-env";
 
 /** A CMS surface. A cacheable route answers a matching validator with a 304,
  * and a stored colo copy with a 200, from the inventory counter alone, before
