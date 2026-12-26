@@ -25,10 +25,9 @@ import {
 } from "../../src/editorial/direct-publisher";
 import {
   readPublishedBase,
-  bundledEditorialSources,
-  bundledEditorialSourceHash,
   validatePublishedCandidate,
 } from "../../src/lib/editorial-published-base";
+import { sampleRecords } from "../support/sample-content";
 import {
   type EditorialRecord,
   parseEditorialSource,
@@ -90,7 +89,6 @@ const publicTransport: typeof fetch = async (input) => {
   );
   return Response.json({
     runtime: 2,
-    bundledSourceSha256: await bundledEditorialSourceHash(),
     contentSchemaVersion: 1 as const,
     inventoryVersion: inventory.version,
     ...(record
@@ -110,8 +108,8 @@ beforeAll(async () => {
       ...DIRECT_PUBLICATION_CONTRACT_MIGRATION_SQL,
     ].map((sql) => env.CONTENT_DB.prepare(sql)),
   );
-  // Explicit active CMS baseline. Bundled sources only prepare this test seed.
-  for (const { record, source: text } of bundledEditorialSources()) {
+  // Explicit active CMS baseline from the sample records.
+  for (const { record, source: text } of sampleRecords()) {
     const inventory = await getPublishedInventory(env.CONTENT_DB);
     await publishDirect(env.CONTENT_DB, {
       contentSchemaVersion: 1,
@@ -165,10 +163,10 @@ async function fixture(text = source, record: EditorialRecord = freshRecord()) {
 }
 
 describe("direct publication with real local D1, R2 and SQLite Durable Objects", () => {
-  it("loads the actual bundled inventory and validates complete candidates", async () => {
-    expect(
-      bundledEditorialSources().some((entry) => entry.record.id === "home"),
-    ).toBe(true);
+  it("validates complete candidates against the published inventory", async () => {
+    expect(sampleRecords().some((entry) => entry.record.id === "home")).toBe(
+      true,
+    );
     const candidate = await validatePublishedCandidate(
       env.CONTENT_DB,
       freshRecord(),
@@ -514,7 +512,7 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
     expect((await f.store.latestDirectPublication(f.record))?.blocked).toBe(
       "publication_base_changed",
     );
-    const existing = bundledEditorialSources().find(
+    const existing = sampleRecords().find(
       (entry) =>
         entry.record.kind === "writing" &&
         (parseEditorialSource(entry.source).data as { status: string })
@@ -1036,16 +1034,16 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
     );
     expect(await getPublished(env.CONTENT_DB, f.record)).toBeNull();
   });
-  it("publishes an unchanged authorable seed with no active CMS publication", async () => {
+  it("publishes a saved draft of a record the content store no longer holds", async () => {
     const record: EditorialRecord = {
       kind: "writing",
       id: "awareness-is-alpha",
     };
-    const seed = bundledEditorialSources().find(
+    const seed = sampleRecords().find(
       (entry) =>
         entry.record.kind === record.kind && entry.record.id === record.id,
     )!;
-    // Disposable local fixture only. Authorable seed still exists after removing its pointer.
+    // Disposable local fixture only.
     await env.CONTENT_DB.prepare(
       "DELETE FROM editorial_published_active WHERE record_kind = ? AND record_id = ?",
     )
@@ -1054,8 +1052,8 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
     const f = await fixture(seed.source, record);
     const baseline = await readPublishedBase(env.CONTENT_DB, record);
     expect(baseline.publicationId).toBeNull();
-    expect(baseline.baseFileHash).not.toBeNull();
-    expect(baseline.sourceSha256).toBe(f.input.reviewedSourceSha256);
+    // Git no longer supplies a baseline, so this is a new private record.
+    expect(baseline.baseFileHash).toBeNull();
     expect((await f.store.startDirectPublication(f.input)).ok).toBe(true);
     await f.advance();
     await f.advance();
@@ -1269,7 +1267,7 @@ it("publishes a CMS-only project with structured sections through the durable en
     [{ title: "Origin", paragraphs: ["Synthetic project story."] }],
   );
   expect(
-    bundledEditorialSources().some(
+    sampleRecords().some(
       (entry) =>
         entry.record.kind === record.kind && entry.record.id === record.id,
     ),
@@ -1312,7 +1310,6 @@ const readerTransport: typeof fetch = async (input) => {
     return Response.json(
       {
         runtime: 2,
-        bundledSourceSha256: await bundledEditorialSourceHash(),
         contentSchemaVersion: 1 as const,
         inventoryVersion: inventory.version,
         ...(url.searchParams.has("kind")
@@ -1463,7 +1460,7 @@ describe("unpublish and publish again through the reviewed direct operation", ()
 
   it("hides a bundled project and clears its homepage placement in the hidden revision only", async () => {
     const record = { kind: "work" as const, id: "agents" };
-    const bundled = bundledEditorialSources().find(
+    const bundled = sampleRecords().find(
       (entry) => entry.record.kind === "work" && entry.record.id === "agents",
     )!;
     expect(sourceIsPublic(record, bundled.source)).toBe(true);

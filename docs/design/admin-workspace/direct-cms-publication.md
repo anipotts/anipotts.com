@@ -49,7 +49,7 @@ Unpublish is the same durable operation with `action: "unpublish"`. It never del
 
 ## Deployment and controls
 
-The public reader has one mode: `CONTENT_RUNTIME` must be exactly `cms`, and a missing, `legacy` or any other value returns a no-store 503 on every content route. The bundled Git content is never a runtime source on its own.
+The public reader has one mode: `CONTENT_RUNTIME` must be exactly `cms`, and a missing, `legacy` or any other value returns a no-store 503 on every content route. Neither app bundles Git content.
 
 | Control                           | Values                                                                          |
 | --------------------------------- | ------------------------------------------------------------------------------- |

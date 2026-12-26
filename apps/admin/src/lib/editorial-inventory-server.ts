@@ -1,9 +1,9 @@
-import { editorialInventory, recordUpdate } from "./editorial-content";
 import {
   getPublishedInventory,
   type PublicationDatabase,
 } from "@anipotts/content/editorial/direct-publication";
-import { overlayPublishedInventory } from "./editorial-published-inventory";
+import { publishedInventoryEntries } from "./editorial-published-inventory";
+import { boundedRead } from "./bounded-read";
 import { productionEditor } from "./editorial-server";
 import {
   editorialInventoryGroups,
@@ -36,18 +36,6 @@ export function inventoryFixture(url: URL): InventoryFixture {
 const unavailableDrafts = { drafts: [], unavailable: true };
 const CATALOG_DEADLINE_MS = 15_000;
 const METADATA_DEADLINE_MS = 3_000;
-function boundedRead<T>(read: () => Promise<T>, timeoutMs: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error("editorial_inventory_timeout")),
-      timeoutMs,
-    );
-  });
-  return Promise.race([Promise.resolve().then(read), deadline]).finally(() =>
-    clearTimeout(timer),
-  );
-}
 
 /** Called only from the existing authorized editorial server layout/routes. */
 export async function loadEditorialInventory(
@@ -66,12 +54,6 @@ export async function loadEditorialInventory(
       } satisfies EditorialInventoryStatus,
     };
   }
-  const inventory = await editorialInventory();
-  const entries: import("./editorial-inventory-projection").InventoryEntry[] = [
-    ...inventory.pages,
-    ...inventory.projects,
-    ...inventory.writing,
-  ];
   const values =
     env && typeof env === "object" ? (env as Record<string, unknown>) : {};
   const small = purpose === "metadata";
@@ -87,7 +69,7 @@ export async function loadEditorialInventory(
     const result = await getPublishedInventory(
       values.CONTENT_DB as PublicationDatabase,
     );
-    return overlayPublishedInventory(entries, result.publications, {
+    return publishedInventoryEntries(result.publications, {
       includeBody: !small,
     });
   }, deadline);
@@ -104,24 +86,14 @@ export async function loadEditorialInventory(
         );
         return { drafts: rows, unavailable: false };
       }
-      // The production store lists each collection, including private-only
-      // records. The bundled baseline is enough for the compatibility reader.
-      return await readInventoryDrafts(entries, storage);
+      return await readInventoryDrafts(storage);
     } catch {
       return unavailableDrafts;
     }
   })();
   const publishedResult = published.then(
     (rows) => ({ rows, unavailable: false }),
-    () => ({
-      rows: entries.map((entry) => ({
-        ...entry,
-        published: null,
-        publishedAt: undefined,
-        publicationId: undefined,
-      })),
-      unavailable: true,
-    }),
+    () => ({ rows: [], unavailable: true }),
   );
   const [publicInventory, privateInventory] = await Promise.all([
     publishedResult,
@@ -130,7 +102,7 @@ export async function loadEditorialInventory(
   const records = projectEditorialInventory(
     publicInventory.rows,
     privateInventory.drafts,
-    recordUpdate,
+    { publishedUnavailable: publicInventory.unavailable },
   );
   const status: EditorialInventoryStatus = {
     published: publicInventory.unavailable ? "unavailable" : "ready",

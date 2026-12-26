@@ -35,7 +35,7 @@ vi.mock("./runtime-env", () => ({
 vi.mock("astro:middleware", () => ({
   defineMiddleware: (handler: unknown) => handler,
 }));
-vi.mock("./editorial-content", () => ({
+vi.mock("./public-site-url", () => ({
   publicSiteUrl: "https://fixture.example",
 }));
 vi.mock("./editorial-media", async (original) => ({

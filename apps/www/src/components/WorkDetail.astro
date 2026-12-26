@@ -2,7 +2,6 @@
 import InlineText from "./InlineText.astro";
 import ResponsiveCopy from "./ResponsiveCopy.astro";
 import WorkCard from "./WorkCard.astro";
-import { render } from "astro:content";
 import { Icon } from "astro-icon/components";
 import ProjectMediaStage from "./ProjectMediaStage.astro";
 import DetailWaves from "./DetailWaves.astro";
@@ -19,7 +18,6 @@ interface Props {
 const { project } = Astro.props;
 
 const slug = projectSlug(project);
-const { Content } = await render(project);
 
 const hasBody = Boolean(project.body?.trim());
 const d = project.data;
@@ -132,7 +130,7 @@ const displayTitle =
 
     {hasBody && <section data-rise class="project-overview">
       <div class="article-body project-prose">
-        <Content />
+        <Fragment set:html={project.rendered?.html ?? ""} />
       </div>
     </section>}
 

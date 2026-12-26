@@ -1,7 +1,6 @@
 ---
 import InlineText from "./InlineText.astro";
 import { inlinePlainText } from "@anipotts/content/public/inline";
-import { render } from "astro:content";
 import DetailWaves from "./DetailWaves.astro";
 import "./editorial/editorial-media.css";
 import WritingRow from "./WritingRow.astro";
@@ -25,7 +24,6 @@ interface Props {
 }
 const { item } = Astro.props;
 const slug = writingSlug(item);
-const { Content } = await render(item);
 const d = item.data;
 const artifactLabel =
   d.artifact_label?.trim() ||
@@ -109,7 +107,7 @@ const articleLd = {
 
     <div data-rise class="article-body">
       {d.opening?.trim() && <p data-article-opening>{d.opening}</p>}
-      <Content />
+      <Fragment set:html={item.rendered?.html ?? ""} />
     </div>
     <footer class="article-end">
       {d.tags.length > 0 && <ul class="topics" aria-label="Topics" role="list">

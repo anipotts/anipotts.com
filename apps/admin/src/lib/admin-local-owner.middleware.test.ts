@@ -8,7 +8,7 @@ vi.mock("./access-identity", () => ({
   retainedAccessPrincipal: vi.fn(async () => null),
   verifyEditorialOwner: vi.fn(async () => null),
 }));
-vi.mock("./editorial-content", () => ({
+vi.mock("./public-site-url", () => ({
   publicSiteUrl: "https://example.test",
 }));
 vi.mock("./editorial-media", () => ({

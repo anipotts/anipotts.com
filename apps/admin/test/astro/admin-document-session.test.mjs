@@ -7,10 +7,8 @@ import AdminLayout from "../../src/layouts/AdminLayout.astro";
 import EditorialLayout from "../../src/layouts/EditorialLayout.astro";
 
 // Data boundaries stay synthetic; layouts and renderer are real.
-vi.mock("../../src/lib/editorial-content", () => ({
+vi.mock("../../src/lib/public-site-url", () => ({
   publicSiteUrl: "https://example.com",
-  editorialInventory: async () => ({ pages: [], projects: [], writing: [] }),
-  recordUpdate: () => null,
 }));
 vi.mock("../../src/lib/editorial-inventory-server", () => ({
   loadEditorialInventory: async () => ({

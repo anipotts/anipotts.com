@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { previewMediaUrl, previewMediaSrcset } from "./preview-media";
-vi.mock("./editorial-content", () => ({
+vi.mock("./public-site-url", () => ({
   publicSiteUrl: "https://anipotts.com",
 }));
 import { previewResponse } from "./preview-html";

@@ -15,17 +15,16 @@ The legacy Solid app's source and deploy target are removed from this repo. Hist
 
 ## Public content ownership
 
-- `content/public/pages`: approved page copy
-- `content/public/projects`: stable work records, visibility, media and detail content
-- `content/public/writing`: essays, original dates, publication states and metadata
+- `anipotts-content` (D1): every published page, project and article, plus private drafts
+- `content/public`: sample records for tests, pull request previews and new local databases
 - `packages/content/src/public/site.ts`: site identity, origin, contact, navigation and social links
-- `packages/content/src/public/schema.ts`: canonical project/writing frontmatter validation shared by Astro and generation
+- `packages/content/src/public/schema.ts`: canonical project/writing frontmatter validation shared by Admin, www and generation
 - `packages/content/src/public/providers.ts`: approved workflow artwork
 - `packages/content/src/public/visibility.ts`: public inclusion rules
 
-One generated projection has active consumers: typed defaults for app rendering and adapters. Generation is one-way from canonical sources and drift-checked. The admin review JSON, unused validation JSON, future database seed, and reverse-bootstrap mode are removed.
+One generated projection remains: typed defaults for shared normalizers and checks. Generation is one-way from canonical sources and drift-checked. The admin review JSON, unused validation JSON, future database seed, and reverse-bootstrap mode are removed.
 
-Public pages serve published records from the `anipotts-content` D1 store. `CONTENT_RUNTIME` must be exactly `cms`; any other value is a no-store 503 on every content route, and the bundled Git content is never a runtime source on its own. Git Markdown supplies the initial records and the Admin editor's source baseline; see [direct CMS publication](design/admin-workspace/direct-cms-publication.md). Stored identifiers such as `making` and `project:<slug>` survive only at compatibility boundaries. They do not create another published dataset. Historical migrations and production data are unchanged.
+Public pages serve published records from the `anipotts-content` D1 store. `CONTENT_RUNTIME` must be exactly `cms`; any other value is a no-store 503 on every content route, and neither app bundles or reads Git content. The Admin editor starts from the published record, or from an empty one for something new; see [direct CMS publication](design/admin-workspace/direct-cms-publication.md). Stored identifiers such as `making` and `project:<slug>` survive only at compatibility boundaries. They do not create another published dataset. Historical migrations and production data are unchanged.
 
 `/work` owns the public work index and details. Permanent old-URL redirects remain in the public middleware. Hidden projects and unpublished writing return 404 at detail URLs. Feeds, sitemap and release smoke consume the same public content inclusion decisions.
 

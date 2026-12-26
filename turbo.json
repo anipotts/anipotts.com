@@ -37,7 +37,6 @@
         "$TURBO_ROOT$/scripts/admin/**",
         "$TURBO_ROOT$/content/public/**",
         "$TURBO_ROOT$/content/editorial/**",
-        "$TURBO_ROOT$/scripts/dev/editorial-updates.mjs",
         "src/**",
         "public/**",
         "tsconfig.json",

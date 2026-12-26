@@ -7,10 +7,8 @@ import {
   DIRECT_PUBLICATION_SCHEMA_SQL,
   DIRECT_PUBLICATION_CONTRACT_MIGRATION_SQL,
 } from "@anipotts/content/editorial/direct-publication";
-import {
-  readPublishedBase,
-  bundledEditorialSources,
-} from "../../src/lib/editorial-published-base";
+import { readPublishedBase } from "../../src/lib/editorial-published-base";
+import { sampleRecords } from "../support/sample-content";
 
 beforeAll(async () => {
   await env.CONTENT_DB.batch(
@@ -20,7 +18,7 @@ beforeAll(async () => {
     ].map((sql) => env.CONTENT_DB.prepare(sql)),
   );
   // Direct-publication API fixtures require an explicit active CMS baseline.
-  for (const { record, source } of bundledEditorialSources()) {
+  for (const { record, source } of sampleRecords()) {
     const inventory = await getPublishedInventory(env.CONTENT_DB);
     await publishDirect(env.CONTENT_DB, {
       contentSchemaVersion: 1,

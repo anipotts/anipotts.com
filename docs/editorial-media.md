@@ -4,9 +4,8 @@ These primitives support writing and work detail pages without introducing a CMS
 or another animation library. Their styles use the same paper, ink, accent, and
 radius tokens as the reading layout.
 
-Current published bodies come from `content/public/writing/*.md` and
-`content/public/projects/*.md`. `apps/www/src/content.config.ts` loads Markdown;
-there is no MDX integration. An `.md` body cannot import an Astro component.
+Published bodies are Markdown in the content store, written in Admin. There is
+no MDX integration, so a body cannot import an Astro component.
 
 ## Authoring today
 

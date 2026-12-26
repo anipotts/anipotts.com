@@ -21,10 +21,10 @@ See [local development](docs/local-development.md).
 ## Content
 
 - Published pages and records: the `anipotts-content` D1 store, maintained through production Admin.
-- Git seed content and source baselines: `content/public`.
+- Sample records for tests, previews and new local databases: `content/public`. No app reads them; editing them never changes the live site.
 - Shared identity/navigation defaults: `packages/content/src/public/site.ts`; reviewed CMS overrides use the home record.
 - Approved workflow artwork registry: `packages/content/src/public/providers.ts`.
-- `pnpm content:generate` derives typed defaults from the Git seed.
+- `pnpm content:generate` derives typed defaults from the sample records.
 - `pnpm content:check` rejects drift without changing files. Generated files are never independently edited.
 - Private drafts and read-only operational data remain separate from published content.
 

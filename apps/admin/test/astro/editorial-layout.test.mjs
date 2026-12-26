@@ -5,15 +5,21 @@ import { JSDOM } from "jsdom";
 import { env as workerEnv } from "cloudflare:workers";
 import RecordPage from "../../src/pages/content/[collection]/[id].astro";
 import CatalogPage from "../../src/dev/dev-catalog.astro";
+import { contentDatabase } from "../../../www/test/content-database.mjs";
 
 // Only data boundaries are synthetic. Astro compiles the real routes/layout and
 // renders the real React shell, including slot handling and island instructions.
 const boundary = vi.hoisted(() => ({ unavailable: false, draft: null }));
+const published = contentDatabase();
+published.publish({
+  kind: "writing",
+  id: "live-post",
+  text: "---\ntitle: Live post\nsummary: On the site\nstatus: published\npublished_at: 2026-09-20\n---\nBody",
+  operation: "11111111-1111-4111-8111-111111111111",
+});
 
-vi.mock("../../src/lib/editorial-content", () => ({
+vi.mock("../../src/lib/public-site-url", () => ({
   publicSiteUrl: "https://example.com",
-  editorialInventory: async () => ({ pages: [], projects: [], writing: [] }),
-  recordUpdate: () => null,
 }));
 vi.mock("../../src/lib/editorial-inventory-server", () => ({
   loadEditorialInventory: async () => ({
@@ -27,7 +33,7 @@ vi.mock("../../src/lib/editorial-inventory-server", () => ({
 // Durable Object binding whose draft reads are the synthetic boundary.
 Object.assign(workerEnv, {
   EDITORIAL_ENABLED: "true",
-  CONTENT_DB: {},
+  CONTENT_DB: published,
   EDITORIAL: {
     getByName: () => ({
       get: async () => {
@@ -62,6 +68,35 @@ describe("EditorialLayout Astro rendering", () => {
   beforeEach(() => {
     boundary.unavailable = false;
     boundary.draft = null;
+    workerEnv.CONTENT_DB = published;
+  });
+
+  it("opens a published record from the content store without a draft", async () => {
+    const { status, document } = await render(
+      RecordPage,
+      "/content/writing/live-post",
+      { collection: "writing", id: "live-post" },
+    );
+    expect(status).toBe(200);
+    expect(document.title).toBe("Live post | Admin");
+    expect(
+      document
+        .querySelector('astro-island[component-export="EditorialApp"]')
+        .getAttribute("props"),
+    ).toContain('"editorRecord"');
+  });
+
+  it("says a record is unavailable, not missing, when the content store fails", async () => {
+    workerEnv.CONTENT_DB = {};
+    const { status, document } = await render(
+      RecordPage,
+      "/content/writing/live-post",
+      { collection: "writing", id: "live-post" },
+    );
+    expect(status).toBe(503);
+    expect(document.querySelector("[role=main]")?.textContent).toContain(
+      "Record unavailable",
+    );
   });
 
   it.each([
