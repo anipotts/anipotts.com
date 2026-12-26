@@ -11,14 +11,31 @@ import {
 } from "./private-reader-health";
 
 // Synthetic values only, in System's exact shape (store.health_daily behind
-// the personal_context_data_v1 envelope, System 688b81a).
+// the personal_context_data_v1 envelope).
+const NONE = {
+  sleep_h: null,
+  sleep_deep_h: null,
+  sleep_core_h: null,
+  sleep_rem_h: null,
+  sleep_awake_h: null,
+  steps: null,
+  distance_mi: null,
+  flights: null,
+  active_kcal: null,
+  walking_speed_mph: null,
+  resting_hr_bpm: null,
+  hr_avg_bpm: null,
+  hr_min_bpm: null,
+  hr_max_bpm: null,
+  hrv_avg_ms: null,
+  spo2_avg_pct: null,
+  weight_lbs: null,
+  body_fat_pct: null,
+};
 const day = (date: string, extra: Record<string, unknown> = {}) => ({
   date,
-  sleep_h: null,
+  ...NONE,
   steps: 1000,
-  resting_hr_bpm: null,
-  hrv_avg_ms: null,
-  weight_lbs: null,
   ...extra,
 });
 const reply = (
@@ -29,40 +46,27 @@ const reply = (
 ) => ({
   schema: "personal_context_data_v1",
   response_observed_at: "2026-09-22T19:00:00Z",
-  data: { items, days, ...page },
+  data: { items, days, latest: {}, ...page },
   ...envelope,
 });
 
 describe("the daily health contract", () => {
   it("reads System's own shape, nulls included", () => {
-    const parsed = parseHealthDaily(
-      reply([
-        day("2026-09-21", { sleep_h: 7.5, steps: 1001, resting_hr_bpm: 55 }),
-        day("2026-09-20", { steps: null, hrv_avg_ms: 60, weight_lbs: 150 }),
-      ]),
-      30,
-    );
-    expect(parsed).toEqual({
+    const first = { sleep_h: 7.5, steps: 1001, distance_mi: 0.5 };
+    const second = { steps: null, hrv_avg_ms: 60, weight_lbs: 150 };
+    const latest = { weight_lbs: { date: "2026-09-20", value: 150 } };
+    expect(
+      parseHealthDaily(
+        reply([day("2026-09-21", first), day("2026-09-20", second)], 30, {
+          latest,
+        }),
+        30,
+      ),
+    ).toEqual({
       observedAt: "2026-09-22T19:00:00Z",
       days: 30,
-      items: [
-        {
-          date: "2026-09-21",
-          steps: 1001,
-          sleepHours: 7.5,
-          restingHeartRate: 55,
-          hrv: null,
-          weightLbs: null,
-        },
-        {
-          date: "2026-09-20",
-          steps: null,
-          sleepHours: null,
-          restingHeartRate: null,
-          hrv: 60,
-          weightLbs: 150,
-        },
-      ],
+      items: [day("2026-09-21", first), day("2026-09-20", second)],
+      latest,
     });
   });
 
@@ -83,11 +87,24 @@ describe("the daily health contract", () => {
   });
 
   it.each([
-    ["another health field", reply([day("2026-09-21", { spo2_avg_pct: 97 })])],
+    ["another health field", reply([day("2026-09-21", { glucose: 97 })])],
     ["a missing field", reply([{ date: "2026-09-21", steps: 1 }])],
     ["a private kind's field", reply([day("2026-09-21", { mood: "x" })])],
     ["an unknown page field", reply([], 30, { workouts: [] })],
     ["an unknown envelope field", reply([], 30, {}, { debug: true })],
+    ["a missing latest page", reply([], 30, { latest: undefined })],
+    [
+      "an unknown latest reading",
+      reply([], 30, {
+        latest: { glucose: { date: "2026-09-21", value: 1 } },
+      }),
+    ],
+    [
+      "an empty latest reading",
+      reply([], 30, {
+        latest: { steps: { date: "2026-09-21", value: null } },
+      }),
+    ],
     ["another schema", reply([], 30, {}, { schema: "health_daily_v1" })],
     ["a range other than asked", reply([], 7)],
     [
@@ -123,7 +140,7 @@ describe("the daily health contract", () => {
 
   it("asks only for a range System serves", () => {
     expect(healthDailyPath(30)).toBe("/v1/health/daily?days=30");
-    for (const days of [0, 91, 1.5, -1, Number.NaN])
+    for (const days of [0, 367, 1.5, -1, Number.NaN])
       expect(() => healthDailyPath(days)).toThrow();
     expect(HEALTH_CREDENTIAL_ENDPOINT).toBe(PRIVATE_READER_HEALTH_PATH);
   });

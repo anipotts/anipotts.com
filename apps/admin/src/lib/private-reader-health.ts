@@ -19,16 +19,15 @@ import { strictReaders } from "./strict-json";
 
 /**
  * Browser reads of System's daily health summary, `GET /v1/health/daily`
- * under the `health:read` scope (System 688b81a, memory/personal_context
+ * under the `health:read` scope (System memory/personal_context
  * store.health_daily). The credential comes from its own issuance route,
  * which carries only `health:read`; a credential with any other scope is
  * refused before it is sent. Readings live in memory only, like every
  * private read (lib/private-reader-fetch.ts), and go with the session.
  *
  * Nothing here runs unless PRIVATE_READER_ENABLED and
- * PRIVATE_READER_HEALTH_ENABLED are both exactly "true" on the server;
- * production sets neither health flag, and development reads a synthetic
- * fixture.
+ * PRIVATE_READER_HEALTH_ENABLED are both exactly "true" on the server.
+ * Development reads a synthetic fixture.
  *
  * The parser is strict: the envelope, the page and every day have exactly
  * the fields System serves, each value is a number in range or null, and
@@ -40,21 +39,46 @@ export const HEALTH_DAILY_PATH = PRIVATE_READER_ROUTES.health;
  * client gets them without signing code. */
 export const HEALTH_CREDENTIAL_ENDPOINT = PRIVATE_READER_HEALTH_PATH;
 export const HEALTH_SCOPE = PRIVATE_READER_HEALTH_SCOPES[0];
-/** The ranges the view offers, in days. System serves 1 to 90. */
-export const HEALTH_RANGES = [7, 30, 90] as const;
+/** The ranges the view offers, in days. */
+export const HEALTH_RANGES = [7, 30, 90, 365] as const;
 export type HealthRange = (typeof HEALTH_RANGES)[number];
 export const HEALTH_DEFAULT_RANGE: HealthRange = 30;
+/** What the view asks for: everything System serves, once, so another range
+ * is drawn from memory and compared with the range before it. */
+export const HEALTH_READ_DAYS = PRIVATE_READER_BOUNDS.healthDays.max;
+
+/** Each reading's type and ceiling, by System's own names. The ceilings only
+ * bound a contract break (a unit mix-up, a stray value); they judge
+ * nothing. */
+const READINGS = {
+  steps: { max: 1_000_000, integer: true },
+  distance_mi: { max: 1000, integer: false },
+  flights: { max: 10_000, integer: false },
+  active_kcal: { max: 50_000, integer: false },
+  walking_speed_mph: { max: 50, integer: false },
+  sleep_h: { max: 24, integer: false },
+  sleep_deep_h: { max: 24, integer: false },
+  sleep_core_h: { max: 24, integer: false },
+  sleep_rem_h: { max: 24, integer: false },
+  sleep_awake_h: { max: 24, integer: false },
+  resting_hr_bpm: { max: 300, integer: false },
+  hr_avg_bpm: { max: 300, integer: false },
+  hr_min_bpm: { max: 300, integer: false },
+  hr_max_bpm: { max: 300, integer: false },
+  hrv_avg_ms: { max: 2000, integer: false },
+  spo2_avg_pct: { max: 100, integer: false },
+  weight_lbs: { max: 1500, integer: false },
+  body_fat_pct: { max: 100, integer: false },
+} as const;
+export type HealthMetricKey = keyof typeof READINGS;
+const READING_KEYS = Object.keys(READINGS) as HealthMetricKey[];
 
 /** One day, as System's summary gives it. Null is a reading System does not
  * have for that day. */
-export type HealthDay = {
-  date: string;
-  steps: number | null;
-  sleepHours: number | null;
-  restingHeartRate: number | null;
-  hrv: number | null;
-  weightLbs: number | null;
-};
+export type HealthDay = { date: string } & Record<
+  HealthMetricKey,
+  number | null
+>;
 
 export type HealthDaily = {
   /** When the reader answered. */
@@ -63,6 +87,9 @@ export type HealthDaily = {
   days: number;
   /** Newest first, as System orders them; one row per date. */
   items: HealthDay[];
+  /** Each reading's newest value over the whole history, so one that stopped
+   * arriving still says when it last did. */
+  latest: Partial<Record<HealthMetricKey, { date: string; value: number }>>;
 };
 
 /** A reply that breaks the contract. It never carries the reply's text. */
@@ -76,29 +103,10 @@ export class HealthDailyError extends Error {
 const ENVELOPE_KEYS = ["data", "response_observed_at", "schema"];
 /** store.health_daily's page is exactly these, plus an optional
  * `last_push_at`, which is checked and never read: the last phone sync
- * comes from the ops snapshot (lib/health-metrics.ts). The parser stays
- * this shape until System ships health_daily_v1 together with an admin
- * parser change. */
-const PAGE_KEYS = ["days", "items"];
+ * comes from the ops snapshot (lib/health-metrics.ts). */
+const PAGE_KEYS = ["days", "items", "latest"];
 const PAGE_OPTIONAL = ["last_push_at"];
-const DAY_KEYS = [
-  "date",
-  "hrv_avg_ms",
-  "resting_hr_bpm",
-  "sleep_h",
-  "steps",
-  "weight_lbs",
-];
-
-/** Each reading's type and range. The ranges only bound a contract break
- * (a unit mix-up, a stray value); they judge nothing. */
-const READINGS = {
-  steps: { key: "steps", max: 1_000_000, integer: true },
-  sleepHours: { key: "sleep_h", max: 24, integer: false },
-  restingHeartRate: { key: "resting_hr_bpm", max: 300, integer: false },
-  hrv: { key: "hrv_avg_ms", max: 2000, integer: false },
-  weightLbs: { key: "weight_lbs", max: 1500, integer: false },
-} as const;
+const DAY_KEYS = ["date", ...READING_KEYS];
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -167,24 +175,27 @@ export function parseHealthDaily(value: unknown, days: number): HealthDaily {
     const day = plain(entry);
     exactKeys(day, DAY_KEYS);
     const date = calendarDate(day.date);
-    const parsed: HealthDay = {
-      date,
-      steps: reading(day[READINGS.steps.key], READINGS.steps),
-      sleepHours: reading(day[READINGS.sleepHours.key], READINGS.sleepHours),
-      restingHeartRate: reading(
-        day[READINGS.restingHeartRate.key],
-        READINGS.restingHeartRate,
-      ),
-      hrv: reading(day[READINGS.hrv.key], READINGS.hrv),
-      weightLbs: reading(day[READINGS.weightLbs.key], READINGS.weightLbs),
-    };
+    const parsed = { date } as HealthDay;
+    for (const key of READING_KEYS)
+      parsed[key] = reading(day[key], READINGS[key]);
     // Two sources can summarise one date; the first, in System's order, is
     // the row.
     if (seen.has(date)) continue;
     seen.add(date);
     items.push(parsed);
   }
-  return { observedAt, days, items };
+  const newest = plain(page.latest);
+  exactKeys(newest, [], READING_KEYS);
+  const latest: HealthDaily["latest"] = {};
+  for (const key of READING_KEYS) {
+    if (newest[key] === undefined) continue;
+    const entry = plain(newest[key]);
+    exactKeys(entry, ["date", "value"]);
+    const value = reading(entry.value, READINGS[key]);
+    if (value === null) throw new HealthDailyError();
+    latest[key] = { date: calendarDate(entry.date), value };
+  }
+  return { observedAt, days, items, latest };
 }
 
 /**
