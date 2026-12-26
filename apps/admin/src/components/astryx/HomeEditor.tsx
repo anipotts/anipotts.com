@@ -19,6 +19,8 @@ import { editorialRecordSummary } from "../../lib/editorial-record-summary";
 import { recordCollection } from "../../lib/editorial-collections";
 import { dispatchEditorialRecordSaved } from "../../lib/editorial-inventory-events";
 import { RecordPanel } from "./RecordPanel";
+import { PANEL_MIN_WIDTH } from "./SplitView";
+import { moveView, pageTop } from "../../lib/motion";
 import { PublishingReviewPanel } from "../workspace/Workspace";
 import {
   verifiedPublication,
@@ -591,8 +593,16 @@ function HomeEditorImpl({
     }
     flushLocal();
     workspaceState.current = next;
-    setCurrentTab(next.view === "review" ? "publish" : next.view);
-    setPanel(next.panel);
+    const show = () => {
+      // Another view starts at the top; a panel leaves the page where it is.
+      if (write && previous.view !== next.view) pageTop();
+      setCurrentTab(next.view === "review" ? "publish" : next.view);
+      setPanel(next.panel);
+    };
+    // A narrower screen's drawer or sheet brings its own motion.
+    if (write !== "replace" && window.innerWidth >= PANEL_MIN_WIDTH)
+      moveView(show);
+    else show();
     if (write) {
       const url = recordWorkspaceUrl(
         window.location.pathname,

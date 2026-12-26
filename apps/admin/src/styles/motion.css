@@ -1,0 +1,97 @@
+/* The admin's one motion system. Two speeds, both theme tokens:
+   - --duration-fast for a control's own state (hover, a caret, a dissolve).
+   - --duration-medium with --ease-standard for anything that moves or
+     changes size (the sheet, the right panel, the sidebar).
+
+   lib/motion.ts moves within a document; @view-transition moves between
+   documents. Both take a picture of the old screen and the new one, so the
+   page is laid out once and only pictures move: no row reflows on the way.
+   Reduced motion turns both off. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* The sheet and the right panel move as their own pieces. Phones and tablets
+   scroll the document, so there the whole screen dissolves as one. */
+@media (min-width: 1024px) {
+  .editorial-workspace-shell #astryx-app-shell-main {
+    view-transition-name: admin-sheet;
+  }
+}
+@media (min-width: 1160px) {
+  .admin-split-panel,
+  .record-inspector {
+    view-transition-name: admin-panel;
+  }
+}
+
+/* The page under the pictures stays live, so a quick second click lands. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: var(--duration-medium);
+  animation-timing-function: var(--ease-standard);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--duration-fast-max);
+  animation-timing-function: linear;
+}
+
+/* The sheet keeps its own colour and corner while its edges travel. Its two
+   pictures stay at their real size, pinned to the start, so text never
+   stretches; the edge uncovers or covers them. */
+::view-transition-group(admin-sheet) {
+  overflow: clip;
+  background: var(--color-background-body);
+}
+:root:has([data-sidebar-collapsed="false"])::view-transition-group(
+    admin-sheet
+  ) {
+  border-start-start-radius: var(--radius-container);
+}
+:root[data-motion~="panel"]:has(
+    [data-sidebar-collapsed="false"]
+  )::view-transition-group(admin-sheet) {
+  border-start-end-radius: var(--radius-container);
+}
+::view-transition-old(admin-sheet),
+::view-transition-new(admin-sheet) {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: none;
+  object-position: left top;
+  /* Without its own clip WebKit leaves one of the two pictures blank. */
+  overflow: clip;
+}
+
+/* The same page dissolves into its new shape. Another page's text leaves
+   first, so two pages are never read through each other. */
+:root:not([data-motion~="same"])::view-transition-old(admin-sheet) {
+  animation-duration: var(--duration-fast-min);
+}
+:root:not([data-motion~="same"])::view-transition-new(admin-sheet) {
+  animation-delay: calc(var(--duration-fast-min) / 2);
+  animation-fill-mode: both;
+}
+
+/* The panel travels with the sheet's edge: in from the side, and back out. */
+::view-transition-new(admin-panel):only-child {
+  animation: admin-panel-in var(--duration-medium) var(--ease-standard) both;
+}
+::view-transition-old(admin-panel):only-child {
+  animation: admin-panel-out var(--duration-medium) var(--ease-standard) both;
+}
+@keyframes admin-panel-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes admin-panel-out {
+  to {
+    transform: translateX(100%);
+  }
+}

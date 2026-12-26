@@ -6,6 +6,7 @@ import {
   watchProtectedSession,
 } from "../../lib/protected-admin-json";
 import { workspaceReturnPath } from "../../lib/workspace-navigation";
+import { moveView } from "../../lib/motion";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Theme } from "@astryxdesign/core/theme";
 import {
@@ -80,8 +81,10 @@ export function AdminShell({
     setMode(savedTheme());
   }, []);
   const changeTheme = (next: ThemePreference) => {
-    setMode(next);
-    saveTheme(next);
+    moveView(() => {
+      setMode(next);
+      saveTheme(next);
+    });
   };
   const workspace = workspaceForPath(currentRoute.split("?")[0] ?? "");
   if (locked) {

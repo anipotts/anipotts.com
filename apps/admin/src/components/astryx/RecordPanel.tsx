@@ -71,7 +71,8 @@ export function RecordPanel({
       });
     };
   }, []);
-  useEffect(() => {
+  // Before paint, so the panel is there for its own opening (lib/motion.ts).
+  useLayoutEffect(() => {
     const measure = () => {
       const next = recordPanelMode(window.innerWidth);
       setMode(form === "review" && next === "inspector" ? "drawer" : next);

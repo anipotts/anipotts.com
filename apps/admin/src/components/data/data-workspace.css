@@ -87,9 +87,6 @@
     width: auto;
   }
 }
-.data-workspace[data-view="records"][data-record-open="false"] .data-records {
-  max-inline-size: calc(var(--spacing-12) * 24);
-}
 .records-row-context {
   min-inline-size: 0;
   color: var(--color-text-secondary);

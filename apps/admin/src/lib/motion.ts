@@ -1,0 +1,80 @@
+import { flushSync } from "react-dom";
+
+/**
+ * The one way an admin screen changes shape or place: a page switch, a panel
+ * opening or closing, the sidebar folding, the theme. Pass the state change;
+ * the browser holds the old picture, applies it, then moves the sheet and the
+ * panel together while the contents dissolve (styles/motion.css). Links that
+ * load a document get the same motion from CSS alone. Say `page` when another
+ * page takes the sheet: its text leaves before the new text arrives.
+ *
+ * The change always happens. It is only instant when the person asked for
+ * less motion, the tab is hidden, the browser has already animated a swipe
+ * back, or a modal is open, which would vanish under the moving sheet.
+ */
+export function moveView(
+  update: () => void,
+  { event, page = false }: { event?: PopStateEvent; page?: boolean } = {},
+): void {
+  settleView();
+  if (!canMove(event)) return update();
+  let done = false;
+  const apply = () => {
+    if (done) return;
+    done = true;
+    if (waiting === apply) waiting = null;
+    update();
+  };
+  waiting = apply;
+  const root = document.documentElement;
+  const moving = document.startViewTransition(() => {
+    const before = panelIsOpen();
+    flushSync(apply);
+    root.dataset.motion =
+      (page ? "page" : "same") + (panelIsOpen() !== before ? " panel" : "");
+  });
+  latest = moving;
+  // A newer change or a hidden tab skips the picture, never the update.
+  moving.ready.catch(() => {});
+  moving.finished
+    .catch(() => {})
+    .finally(() => {
+      if (latest === moving) delete root.dataset.motion;
+    });
+}
+
+/** A page drawn in place starts at the top the way a loaded page does: main's
+ * own scroller beside the sidebar, the document on phones. Call it inside the
+ * change, so the old picture keeps its place. Back and forward, and a panel
+ * opening beside its list, leave the scroll alone. */
+export function pageTop(): void {
+  document.getElementById("astryx-app-shell-main")?.scrollTo?.(0, 0);
+  if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+}
+
+/** Applies a change still waiting for its frame, so the next one lands after
+ * it. An instant change that follows a moving one calls this first. */
+export function settleView(): void {
+  waiting?.();
+}
+
+let waiting: (() => void) | null = null;
+let latest: ViewTransition | null = null;
+
+function canMove(event?: PopStateEvent): boolean {
+  return (
+    typeof document.startViewTransition === "function" &&
+    document.visibilityState === "visible" &&
+    !event?.hasUAVisualTransition &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+    !document.querySelector("dialog:modal")
+  );
+}
+
+function panelIsOpen(): boolean {
+  return Boolean(
+    document.querySelector(
+      '.admin-split-grid[data-panel-open="true"], .record-inspector',
+    ),
+  );
+}
