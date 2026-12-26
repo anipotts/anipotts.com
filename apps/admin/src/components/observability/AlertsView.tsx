@@ -42,16 +42,10 @@ import {
   FilterMenu,
   RelativeTime,
   RowTitle,
-  StateBadge,
   StateCell,
   StateNotice,
   WorkspaceSection,
-  YieldOnly,
   badgeFor,
-  figureWidth,
-  leadWidth,
-  stateWidth,
-  titleWidth,
   type Column,
 } from "../workspace/Workspace";
 import {
@@ -267,54 +261,19 @@ function AlertState({ row }: { row: AlertRow }) {
  * place); the runbook is the row's one action. Firing and Resolved share one
  * set of columns, so the two tables line up: the state (live for a firing
  * alert, "was failing" for a resolved one), when it started and resolved,
- * how long it lasted (live while it fires) and what System says. Every
- * column but the name and the detail is sized to what it holds; the name
- * keeps room for the longest one in either table (`names`), and the detail
- * takes the rest, giving way first. Below large the detail is line 2.
+ * how long it lasted (live while it fires) and what System says. The detail
+ * gives way first; on a phone it is line 2.
  */
-/** The Started column's width on the Alerts page: an age ("23h ago") by
- * default, or the widest "Before Sep 22, 17:26" a row with an unobserved
- * start reads, so that bound is never cut (A-31). Firing and Resolved share
- * it, so their columns line up. */
-export function alertStartWidth(
-  rows: readonly OpsAlert[],
-  now: number = Date.now(),
-): number {
-  let widest = 0;
-  for (const row of rows) {
-    const text = alertStartText(row, now);
-    // A time draws its digits in tabular numerals, wider than a
-    // proportional "1", so "Before Sep 11, 11:11" is measured at them.
-    if (text) widest = Math.max(widest, figureWidth(text));
-  }
-  return widest
-    ? Math.max(OPS_WIDTHS.age, Math.ceil(START_CHROME + widest))
-    : OPS_WIDTHS.age;
+/** The Started column on the Alerts page: an age, or the widest "Before Sep
+ * 22, 17:26" once a row's start was not observed, so that bound is never cut
+ * (A-31). Firing and Resolved share it, so their columns line up. */
+const BOUND_WIDTH = 168;
+export function alertStartWidth(rows: readonly OpsAlert[]): number {
+  return rows.some((row) => alertStartText(row)) ? BOUND_WIDTH : OPS_WIDTHS.age;
 }
 
-/** A time cell's inset. */
-const START_CHROME = 24;
-
-/** The State column's width on the Alerts page: its widest cell, a firing
- * alert's chip or a resolved one's "was degraded", so a table of short
- * chips gives the name the rest. Firing and Resolved share it. */
-export function alertStateWidth(rows: readonly OpsAlert[]): number {
-  return stateWidth(
-    "ops",
-    rows.filter((row) => row.status === "firing").map((row) => row.state),
-    rows
-      .filter((row) => row.status !== "firing")
-      .map((row) =>
-        titleWidth(`was ${badgeFor("ops", row.peak).label.toLowerCase()}`),
-      ),
-  );
-}
-
-/** The widest "Seen ..." a bounded start reads in a short column, "Seen
- * just now" or "Seen 999d ago", with a last column's 28px of insets. */
-const SEEN_WIDTH = Math.ceil(
-  28 + Math.max(figureWidth("Seen just now"), figureWidth("Seen 999d ago")),
-);
+/** "Seen 999d ago", what a bounded start reads in a short column. */
+const SEEN_WIDTH = 129;
 
 export function AlertsTable({
   rows,
@@ -326,9 +285,7 @@ export function AlertsTable({
   serverNow,
   selected,
   onSelect,
-  names,
   startWidth,
-  stateColumnWidth,
   histories = null,
 }: {
   rows: AlertRow[];
@@ -336,15 +293,9 @@ export function AlertsTable({
   histories?: ReadonlyMap<string, OpsHistory> | null;
   loading?: boolean;
   loadingRows?: number;
-  /** The State column's width (alertStateWidth), shared by the page's
-   * tables; this table's own rows' otherwise. */
-  stateColumnWidth?: number;
   /** The Started column's width (alertStartWidth), shared by the page's
    * tables; this table's own rows' otherwise. */
   startWidth?: number;
-  /** Every name the page shows, so Firing and Resolved keep one name
-   * column width and line up; the rows' own names otherwise. */
-  names?: readonly string[];
   resolved?: boolean;
   /** The Alerts page's incident columns; without it the summary the
    * overview shows (alert, state, since). */
@@ -362,18 +313,15 @@ export function AlertsTable({
   // the server writes the layout the browser keeps.
   const narrow = Boolean(selected);
   const full = incidents && !narrow;
-  const leadRoom = leadWidth(names ?? rows.map((row) => row.name));
-  // The incident tables size their state and times to what they hold; the
+  // The incident tables size their times to what they hold; the
   // overview's summary keeps the kit's widths, so its columns line up with
   // every other overview section.
   const widths = incidents
     ? {
-        state: stateColumnWidth ?? alertStateWidth(rows),
         time: OPS_WIDTHS.age,
-        start: startWidth ?? alertStartWidth(rows, clock),
+        start: startWidth ?? alertStartWidth(rows),
       }
     : {
-        state: CELL_WIDTHS.state,
         time: CELL_WIDTHS.time,
         start: CELL_WIDTHS.time,
       };
@@ -381,9 +329,6 @@ export function AlertsTable({
     key: "alert",
     priority: 0,
     header: "Alert",
-    // The incident columns give way to the name: State moves to line 2,
-    // then Started goes (For still says how long).
-    room: full ? leadRoom : undefined,
     render: (row) => {
       // The row's name is already the one to show (with its host when two
       // entries share it); only the tiles come from naming.
@@ -419,13 +364,6 @@ export function AlertsTable({
           mobile={
             <>
               {naming.device && <span>{deviceName(row.host)}</span>}
-              <YieldOnly column="state">
-                {row.status === "firing" ? (
-                  <StateBadge domain="ops" state={row.state} />
-                ) : (
-                  <PastState state={row.peak} was />
-                )}
-              </YieldOnly>
               <span>
                 <AlertStart alert={row} now={now} seen />
               </span>
@@ -436,42 +374,14 @@ export function AlertsTable({
               )}
             </>
           }
-          mobileBelow={full ? "large" : "compact"}
-          // As Status does: the time, then the device in a slot of its own
-          // (empty for a host, whose tile is the device), so the tiles form
-          // one column down a phone's rows.
-          end={
-            <>
-              {incidents && !resolved ? (
-                // How long it has fired; with no observed start, when it
-                // was seen.
-                row.since ? (
-                  <AlertFor alert={row} now={now} serverNow={clock} />
-                ) : (
-                  <AlertStart alert={row} now={now} seen />
-                )
-              ) : resolved ? (
-                <RelativeTime value={row.resolvedAt} now={now} />
-              ) : (
-                <AlertStart alert={row} now={now} seen />
-              )}
-              <span className="ops-device-slot">
-                {naming.device && <DeviceTile device={row.host} />}
-              </span>
-            </>
-          }
         />
       );
     },
   };
   const state: Column<AlertRow> = {
     key: "state",
-    compact: "inline",
-    compactLabel: false,
     priority: 1,
     header: "State",
-    width: widths.state,
-    yieldOrder: full ? 1 : undefined,
     render: (row) => <AlertState row={row} />,
   };
   // The short columns (the overview's, and the list beside a panel) say a
@@ -480,12 +390,9 @@ export function AlertsTable({
   // Reserve it even before rows arrive, so snapshot-only alerts do not shift loading columns.
   const since: Column<AlertRow> = {
     key: "since",
-    compact: !full && !resolved ? "trailing" : "inline",
-    compactLabel: full || resolved,
     priority: 1,
     header: full ? "Started" : "Since",
     width: full ? widths.start : Math.max(widths.time, SEEN_WIDTH),
-    yieldOrder: full ? 2 : undefined,
     render: (row) => <AlertStart alert={row} now={now} seen={!full} />,
   };
   const resolvedAt: Column<AlertRow> = {
@@ -524,7 +431,7 @@ export function AlertsTable({
     state,
     // One time each, so the two tables hold the same columns and line up. A
     // resolved alert's start is in its panel.
-    resolved ? { ...resolvedAt, width: widths.start, yieldOrder: 2 } : since,
+    resolved ? { ...resolvedAt, width: widths.start } : since,
     {
       key: "lasted",
       // A firing alert has not ended: it has fired "For" so long, and only
@@ -562,9 +469,6 @@ export function AlertsTable({
       priority: 2,
       header: "Detail",
       share: 0.6,
-      reserve: leadRoom,
-      // Beside the rail at large the column drops (a container query) and
-      // the detail is line 2, so it asks no least width of its own.
       min: 0,
       hideBelow: "large",
       render: (row) =>
@@ -573,8 +477,7 @@ export function AlertsTable({
   ]);
 
   function table(columns: Column<AlertRow>[]) {
-    // With the incident columns, a table too narrow to show its detail
-    // whole moves it to line 2 (observability-workspace.css).
+    // With the incident columns, a phone moves the detail to line 2.
     return (
       <div className={full ? "ops-alerts" : undefined}>
         <DataTable
@@ -584,9 +487,9 @@ export function AlertsTable({
           loadingRows={loadingRows}
           columns={columns}
           rowKey="subject"
+          phoneDetails={full}
           label={resolved ? "Resolved alerts" : "Firing alerts"}
           noun={["alert", "alerts"]}
-          footer={false}
         />
       </div>
     );
@@ -614,11 +517,7 @@ export function AlertsView({
     path: ALERTS_PATH,
     param: "alert",
   });
-  // The names the incident tables draw, a shared name's host included, so
-  // the Alert column keeps room for the longest on one line.
-  const names = useMemo(() => rows.map((row) => row.name), [rows]);
-  const startWidth = alertStartWidth(rows, data.fixedNow ?? data.serverNow);
-  const stateColumnWidth = alertStateWidth(rows);
+  const startWidth = alertStartWidth(rows);
   const hosts = [
     ...new Set(rows.flatMap((row) => (row.host ? [row.host] : []))),
   ].sort();
@@ -762,9 +661,7 @@ export function AlertsView({
                 {firing.length ? (
                   <AlertsTable
                     rows={firing}
-                    names={names}
                     startWidth={startWidth}
-                    stateColumnWidth={stateColumnWidth}
                     incidents
                     histories={histories}
                     now={data.fixedNow}
@@ -789,9 +686,7 @@ export function AlertsView({
                 >
                   <AlertsTable
                     rows={resolved}
-                    names={names}
                     startWidth={startWidth}
-                    stateColumnWidth={stateColumnWidth}
                     resolved
                     incidents
                     histories={histories}

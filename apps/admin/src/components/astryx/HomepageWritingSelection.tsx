@@ -65,7 +65,6 @@ export function HomepageWritingSelection({
           tableId="homepage-writing-selection"
           label="Homepage writing selection"
           noun={["article", "articles"]}
-          footer={false}
           interactive={false}
           columns={[
             {

@@ -7,6 +7,7 @@ import events from "../../fixtures/ops_events_v1.synthetic.json";
 import data from "../../fixtures/data_v1.synthetic.json";
 import { AlertsTable } from "../astryx/ObservabilityWorkspace";
 import { AdminOverview } from "./AdminOverview";
+import { columnWidths } from "../workspace/column-widths.fixture";
 
 const NOW = Date.parse("2026-09-21T18:00:00Z");
 const content = [
@@ -202,12 +203,15 @@ describe("the one overview", () => {
   it("lines the state and time columns up across its sections", () => {
     const host = render({ fixture: snapshot, eventsFixture: events });
     const tail = (label: string) =>
-      [...host.querySelectorAll(`table[aria-label="${label}"] thead th`)]
-        .slice(-2)
-        .map((th) => (th as HTMLElement).style.width);
-    expect(tail("Firing alerts")[0]).toBe("144px");
-    expect(parseFloat(tail("Firing alerts")[1]!)).toBeGreaterThanOrEqual(116);
-    expect(tail("Recently updated content")).toEqual(["144px", "116px"]);
+      columnWidths(host.querySelector(`table[aria-label="${label}"]`)!).slice(
+        -2,
+      );
+    const width = (rule: string) => Number(rule.match(/^min\((\d+)px/)?.[1]);
+    const alerts = tail("Firing alerts").map(width);
+    const content = tail("Recently updated content").map(width);
+    expect(alerts[0]).toBe(144);
+    expect(alerts[1]).toBeGreaterThanOrEqual(116);
+    expect(content).toEqual([144, 116]);
   });
 
   it("keeps the overview Since width when loading settles to a bounded alert", () => {
@@ -216,8 +220,7 @@ describe("the one overview", () => {
       <AlertsTable rows={[]} loading now={NOW} />,
     );
     // Astryx's header carries the same column position as the response table.
-    const sinceWidth = () =>
-      (host.querySelectorAll("thead th")[2] as HTMLElement).style.width;
+    const sinceWidth = () => columnWidths(host.querySelector("table")!)[2];
     const loading = sinceWidth();
     host.innerHTML = renderToStaticMarkup(
       <AlertsTable

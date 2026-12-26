@@ -360,8 +360,6 @@ export function WikiCategories() {
           key: "best",
           header: "Best connected",
           share: 0.6,
-          compact: "detail",
-          compactLabel: false,
           render: ({ articles: found }) => {
             const names = found
               .slice(0, 3)
@@ -376,8 +374,6 @@ export function WikiCategories() {
           sortable: true,
           width: CELL_WIDTHS.time,
           numeric: true,
-          compact: "trailing",
-          compactLabel: false,
           render: ({ articles: found }) => <Figure value={found.length} />,
         },
       ]}
@@ -679,8 +675,6 @@ function Eras({
             key: "about",
             header: "About",
             share: 0.7,
-            compact: "detail",
-            compactLabel: false,
             render: ({ article: { description } }) => (
               <LineCell title={description}>{description}</LineCell>
             ),
@@ -690,8 +684,6 @@ function Eras({
             header: "Events",
             width: CELL_WIDTHS.figure,
             numeric: true,
-            compact: "trailing",
-            compactLabel: false,
             render: ({ events: count }) => <Figure value={count} />,
           },
         ]}

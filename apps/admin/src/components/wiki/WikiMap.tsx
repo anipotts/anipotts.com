@@ -215,8 +215,6 @@ function Connected({
             header: <span className="sr-only">Show on the map</span>,
             width: 64,
             align: "end",
-            compact: "trailing",
-            compactLabel: false,
             render: ({ slug, title }) => (
               <IconButton
                 label={`Show ${title} on the map`}

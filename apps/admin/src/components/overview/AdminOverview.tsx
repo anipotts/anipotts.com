@@ -286,7 +286,6 @@ export function RecentContentTable({
       rowKey="href"
       label="Recently updated content"
       noun={["record", "records"]}
-      footer={false}
       columns={[
         {
           key: "title",
@@ -307,16 +306,12 @@ export function RecentContentTable({
                 kind={type}
                 title={item.title}
                 href={item.href}
-                mobile={<ContentState record={item} />}
-                time={item.updated?.at}
               />
             );
           },
         },
         {
           key: "status",
-          compact: "inline",
-          compactLabel: false,
           priority: 1,
           header: "State",
           width: CELL_WIDTHS.state,
@@ -324,8 +319,6 @@ export function RecentContentTable({
         },
         {
           key: "updated",
-          compact: "trailing",
-          compactLabel: false,
           priority: 1,
           header: "Updated",
           width: CELL_WIDTHS.time,
@@ -458,7 +451,6 @@ function RecentRecords({
             rowKey="id"
             label="Recent records"
             noun={["record", "records"]}
-            footer={false}
             columns={recordColumns({
               href: (item) => dataRecordHref(item.id),
             })}

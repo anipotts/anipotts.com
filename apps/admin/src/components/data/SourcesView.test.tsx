@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import opsSample from "../../fixtures/ops_v1.sample.json";
 import { createFixtureReader } from "../../lib/data-fixture-reader";
 import { SourcesExplorer } from "./SourcesView";
+import { columnWidths } from "../workspace/column-widths.fixture";
 
 // Synthetic source rows in System's shapes; no personal data.
 const now = Date.now();
@@ -144,16 +145,17 @@ describe("Sources by connector", () => {
       return fixture(request);
     };
     await act(async () => root.render(<Sources reader={reader} />));
-    const schema = () =>
-      [...host.querySelectorAll('table[aria-label="Sources" i] thead th')].map(
-        (cell) => ({
-          title: cell.textContent,
-          width: (cell as HTMLElement).style.width,
-          hidden: cell.getAttribute("data-hide-below"),
-        }),
-      );
+    const schema = () => {
+      const table = host.querySelector('table[aria-label="Sources" i]')!;
+      return {
+        titles: [...table.querySelectorAll("thead th")].map(
+          (cell) => cell.textContent,
+        ),
+        widths: columnWidths(table),
+      };
+    };
     const pending = schema();
-    expect(pending.map((column) => column.title)).toEqual([
+    expect(pending.titles).toEqual([
       "Source",
       "Covers",
       "Device",

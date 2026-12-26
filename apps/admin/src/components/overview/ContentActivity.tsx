@@ -52,7 +52,6 @@ export function ContentActivityTable({
       rowKey="id"
       label={label}
       noun={["record", "records"]}
-      footer={false}
       columns={[
         {
           key: "title",
@@ -85,7 +84,6 @@ export function ContentActivityTable({
                 kind={label}
                 title={item.title}
                 href={item.href}
-                time={item.updated.at}
               />
             );
           },
@@ -93,8 +91,6 @@ export function ContentActivityTable({
         {
           key: "updated",
           header: "Updated",
-          compact: "trailing",
-          compactLabel: false,
           priority: 1,
           width: CELL_WIDTHS.time,
           render: (item) => <RelativeTime value={item.updated.at} />,

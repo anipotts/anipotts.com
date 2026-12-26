@@ -45,12 +45,10 @@ import {
   FilterBar,
   FilterMenu,
   RelativeTime,
-  MediumOnly,
   RowTitle,
   StateNotice,
   StateTransition,
   WorkspaceSection,
-  leadWidth,
   type Column,
 } from "../workspace/Workspace";
 import {
@@ -283,7 +281,6 @@ function activityColumns(
   catalog: OpsCatalog,
   now?: number,
   names?: ReadonlyMap<string, string>,
-  leadRoom?: number,
 ): Column<Row>[] {
   return [
     {
@@ -305,15 +302,14 @@ function activityColumns(
             worstExit(row) !== 0 &&
             worstExit(row) !== null) ||
           (latest.kind === "access" && worstStatus(row) >= 300);
-        const change = informative ? (
-          <Change row={row} catalog={catalog} />
-        ) : undefined;
         const common = {
           tooltip:
             latest.kind === "access"
               ? `${latest.subject}${latest.device ? `\n${deviceName(latest.device)}` : ""}`
               : latest.subject,
-          mobile: change,
+          mobile: informative ? (
+            <Change row={row} catalog={catalog} />
+          ) : undefined,
           secondary:
             row.count > 1 ? (
               <details className="ops-event-burst">
@@ -384,10 +380,7 @@ function activityColumns(
       // On a phone it is line 2, so the time keeps its place.
       priority: 2,
       header: "Change",
-      // What changed gives way before an entry's name: its detail drops
-      // first (observability-workspace.css).
       share: 0.5,
-      reserve: leadRoom,
       // A change of state through its worst state is three chips (230px);
       // they stay whole and the name gives way, keeping its host.
       min: 256,
@@ -399,8 +392,6 @@ function activityColumns(
       header: "Took",
       width: CELL_WIDTHS.figure,
       numeric: true,
-      // Below large it rides in the Change cell, so Event and Change keep
-      // the width.
       hideBelow: "large",
       render: (row) => <Took row={row} />,
     },
@@ -423,8 +414,6 @@ function activityColumns(
     },
     {
       key: "at",
-      compact: "trailing",
-      compactLabel: false,
       priority: 1,
       header: "When",
       width: CELL_WIDTHS.time,
@@ -433,9 +422,9 @@ function activityColumns(
         return (
           <span className="ops-when">
             {device && (
-              <MediumOnly>
+              <span className="ops-when-device">
                 <DeviceTile device={device} />
-              </MediumOnly>
+              </span>
             )}
             <When row={row} now={now} />
           </span>
@@ -618,20 +607,9 @@ export function ActivityView({ data }: { data: OpsData }) {
     }
     return [...seen].sort((a, b) => a[1].label.localeCompare(b[1].label));
   }, [rows, sourceOf]);
-  // Room for the longest name a row draws: an entry's own, a shared name's
-  // host included, or a reader route's.
-  const leadRoom = useMemo(
-    () =>
-      leadWidth(
-        (data.snapshot?.catalog ?? []).map(
-          (entry) => entryNaming(entry, data.names).name,
-        ),
-      ),
-    [data.snapshot, data.names],
-  );
   const columns = useMemo(
-    () => activityColumns(catalog, data.fixedNow, data.names, leadRoom),
-    [catalog, data.fixedNow, data.names, leadRoom],
+    () => activityColumns(catalog, data.fixedNow, data.names),
+    [catalog, data.fixedNow, data.names],
   );
   const shown =
     source === "all" ? rows : rows.filter((row) => sourceOf(row).id === source);
@@ -747,6 +725,7 @@ export function ActivityView({ data }: { data: OpsData }) {
         <VStack gap={4}>
           <DataTable
             tableId="ops-activity"
+            phoneDetails
             searchActive={filtered}
             rows={visible}
             columns={columns}

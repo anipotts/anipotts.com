@@ -44,10 +44,6 @@ import {
   TitleText,
   WorkspaceSection,
   badgeFor,
-  chipWidth,
-  leadWidth,
-  stateWidth,
-  titleWidth,
   type Column,
 } from "../workspace/Workspace";
 import { secondsText } from "../workspace/format";
@@ -175,22 +171,12 @@ export function statusColumns(
     narrow,
     now,
     names,
-    leadRoom,
-    reasonWant,
-    stateColumn = OPS_WIDTHS.state,
     past = NO_PAST,
   }: {
     past?: StatusPast;
     narrow: boolean;
-    /** The State column's width (opsStateWidth): its widest chip. */
-    stateColumn?: number;
     now?: number;
     names: ReadonlyMap<string, string>;
-    /** What the service column needs for its longest name (leadWidth). */
-    leadRoom: number;
-    /** What the detail would like: the longest reason a row that is not ok
-     * gives, with its exit code, on two lines (reasonWant). */
-    reasonWant: number;
   },
   select: Select,
 ): Column<Row>[] {
@@ -198,9 +184,6 @@ export function statusColumns(
     key: "name",
     priority: 0,
     header: "Service",
-    // Where the table is too narrow for its longest name, Next run gives
-    // way first, then State moves to line 2.
-    room: narrow ? undefined : leadRoom,
     render: (row) => {
       const naming = entryNaming(row, names);
       const exception = row.status.state !== "ok" || opsUnverified(row);
@@ -228,24 +211,14 @@ export function statusColumns(
               <Reason service={row} past={past} now={now} />
             ) : undefined
           }
-          end={
-            <>
-              <LastSuccess service={row} now={now} />
-              {naming.device && <DeviceTile device={row.host} />}
-            </>
-          }
         />
       );
     },
   };
   const state: Column<Row> = {
     key: "state",
-    compact: "inline",
-    compactLabel: false,
     priority: 1,
     header: "State",
-    width: stateColumn,
-    yieldOrder: narrow ? undefined : 2,
     render: (row) => <EntryState service={row} cell />,
   };
   const lastSuccess: Column<Row> = {
@@ -260,7 +233,6 @@ export function statusColumns(
     priority: 1,
     header: "Next run",
     width: CELL_WIDTHS.time,
-    yieldOrder: 1,
     render: (row) => <NextDue service={row} now={now} />,
   };
   if (narrow)
@@ -279,14 +251,9 @@ export function statusColumns(
     state,
     {
       key: "detail",
-      compact: "detail",
-      compactLabel: false,
       priority: 2,
       header: "Detail",
       share: 0.6,
-      // Names never give way to a reason: the reason wraps and clamps.
-      reserve: leadRoom,
-      want: reasonWant,
       hideBelow: "large",
       render: (row) => <Reason service={row} past={past} now={now} />,
     },
@@ -303,63 +270,6 @@ export function statusColumns(
     lastSuccess,
     next,
   ];
-}
-
-/** The State column's width: the widest cell its rows draw, a quiet dot
- * for ok and a chip otherwise ("Unverified" for a check never proven), so a
- * column of dots gives the service names the room. */
-export function opsStateWidth(services: readonly OpsServiceView[]): number {
-  return stateWidth(
-    "ops",
-    services
-      .filter((service) => !opsUnverified(service) && !opsPaused(service))
-      .map((service) => service.status.state),
-    [
-      ...(services.some(opsUnverified) ? [chipWidth("Unverified")] : []),
-      ...(services.some(opsPaused) ? [chipWidth("Paused")] : []),
-    ],
-  );
-}
-
-/** A cell's inset, and the gap before an exit code. */
-const REASON_CHROME = 24;
-const EXIT_GAP = 8;
-/** The most the detail asks for past its even share. */
-const REASON_WANT_MAX = 480;
-
-/**
- * The width that holds the longest reason on two lines: each row that is
- * not ok (or never proven), its detail and its exit code (titleWidth errs
- * wide). Two lines of half the text each can still lose up to one word to
- * the wrap, so the longest word is added. The Detail column takes this
- * before its even share when the table has room, never out of the service
- * column's room, so "keepalive export_failed exit 1" reads whole where it
- * fits and ends after a whole word where it does not. Ok rows' details may
- * clamp.
- */
-export function reasonWant(services: readonly OpsServiceView[]): number {
-  let widest = 0;
-  for (const service of services) {
-    if (service.status.state === "ok" && !opsUnverified(service)) continue;
-    const text = detailOf(service);
-    const exit = service.status.last_exit;
-    const longestWord = Math.max(
-      0,
-      ...text.split(/\s+/).map((word) => titleWidth(word)),
-    );
-    const width =
-      titleWidth(text) / 2 +
-      longestWord +
-      (exit !== null && exit !== 0
-        ? EXIT_GAP + titleWidth(`exit ${exit}`)
-        : 0) +
-      EXIT_GAP +
-      titleWidth("for 35d 23h+");
-    widest = Math.max(widest, width);
-  }
-  return widest
-    ? Math.min(REASON_WANT_MAX, Math.ceil(REASON_CHROME + widest))
-    : 0;
 }
 
 /** Non-ok states, most severe first, as the Status summary's order. */
@@ -754,23 +664,7 @@ function StatusList({
     const entries = services.filter((service) => !opsIsHost(service));
     return (stopped ? entries : statusRows(entries, past.alerts)) as Row[];
   }, [services, stopped, past.alerts]);
-  // The detail's reserve is for the names rows draw, a shared name's host
-  // included.
-  const leadRoom = useMemo(
-    () =>
-      leadWidth(
-        services
-          .filter((service) => !opsIsHost(service))
-          .map((service) => entryNaming(service, names).name),
-      ),
-    [services, names],
-  );
-  const want = useMemo(() => reasonWant(rows), [rows]);
-  const stateColumn = useMemo(() => opsStateWidth(rows), [rows]);
-  const columns = statusColumns(
-    { narrow, now, names, leadRoom, reasonWant: want, stateColumn, past },
-    select,
-  );
+  const columns = statusColumns({ narrow, now, names, past }, select);
   useAnchorLanding(services.length > 0);
   return (
     <VStack gap={6}>
@@ -778,12 +672,12 @@ function StatusList({
       {rows.length ? (
         <DataTable
           tableId="ops-status"
+          phoneDetails
           rows={rows}
           columns={columns}
           rowKey="id"
           label="Status entries"
           noun={["entry", "entries"]}
-          footer={false}
           groupBy={stopped ? (row) => row.group : statusGroup}
           groupLabel={(key) => GROUP_TITLES[key] ?? sentenceCase(key)}
         />

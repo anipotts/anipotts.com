@@ -12,6 +12,7 @@ import {
   OPS_EVENTS_POLL_MS,
   createOpsStatusController,
 } from "../../lib/ops-reader";
+import { columnWidths } from "../workspace/column-widths.fixture";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 // Response bodies resolve on real macrotasks; let them run between steps.
@@ -86,12 +87,13 @@ describe("initial recent records", () => {
       expect(pendingTable!.querySelectorAll("[data-loading-row]")).toHaveLength(
         5,
       );
-      const pendingSchema = [...pendingTable!.querySelectorAll("thead th")].map(
-        (cell) => ({
-          title: cell.textContent,
-          width: (cell as HTMLElement).style.width,
-        }),
-      );
+      const schema = (table: Element) => ({
+        titles: [...table.querySelectorAll("thead th")].map(
+          (cell) => cell.textContent,
+        ),
+        widths: columnWidths(table),
+      });
+      const pendingSchema = schema(pendingTable!);
       const answer = (kind: "records" | "sources") =>
         Response.json({
           schema: "personal_context_data_v1",
@@ -116,14 +118,7 @@ describe("initial recent records", () => {
       ).toBeNull();
       expect(host.textContent).toContain(data.records[0]!.title);
       expect(
-        [
-          ...host.querySelectorAll(
-            'table[aria-label="Recent records"] thead th',
-          ),
-        ].map((cell) => ({
-          title: cell.textContent,
-          width: (cell as HTMLElement).style.width,
-        })),
+        schema(host.querySelector('table[aria-label="Recent records"]')!),
       ).toEqual(pendingSchema);
       await act(async () => root.unmount());
       session.logout();

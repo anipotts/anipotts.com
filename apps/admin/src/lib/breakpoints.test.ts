@@ -48,14 +48,4 @@ describe("layout ranges", () => {
     expect(widths.length).toBeGreaterThan(0);
     expect(widths.filter((condition) => !EDGES.has(condition))).toEqual([]);
   });
-
-  it("use the same names as a column's hideBelow", () => {
-    const css = read("../components/workspace/workspace.css");
-    for (const range of ["large", "wide"] as const)
-      expect(css).toMatch(
-        new RegExp(
-          `@media \\${below(range).replace(")", "\\)")} \\{[^@]*\\[data-hide-below="${range}"\\]`,
-        ),
-      );
-  });
 });
