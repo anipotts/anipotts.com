@@ -41,7 +41,11 @@ import { EditorOutline } from "./EditorOutline";
 import { logoutGenerationKey } from "../../lib/editorial-logout";
 import { ArticleBody } from "./ArticleBody";
 import { SavedArticlePreview } from "./SavedArticlePreview";
-import { SaveScheduler } from "../../lib/save-scheduler";
+import {
+  closedDraft,
+  comparisonLoaded,
+  DraftSession,
+} from "../../lib/draft-session";
 import { structuredReviewChanges } from "../../lib/structured-review";
 import { writingReviewChanges } from "../../lib/writing-review";
 import { HomepageWritingSelection } from "./HomepageWritingSelection";
@@ -109,7 +113,6 @@ import {
   type EditorialRecord,
 } from "@anipotts/content/editorial/source";
 import {
-  HomeAutosave,
   readSaveResponse,
   saveNeedsComparison,
   saveRefused,
@@ -304,14 +307,17 @@ function HomeEditorImpl({
   const toast = useToast();
   const sessionLocked = useRef(false);
   const [locked, setLocked] = useState(false);
-  const heldUnsaved = useRef<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [historyError, setHistoryError] = useState(false);
   const [comparedRevision, setComparedRevision] = useState<number | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const query = new URLSearchParams(record).toString();
   const endpoint = (action: string) => `/api/editorial/${action}?${query}`;
-  const [state, setState] = useState<SaveState | null>(null);
+  const [
+    { save: state, buffered: bodyDirty, replacement, comparison: compared },
+    setDraftState,
+  ] = useState(closedDraft);
+  const [session] = useState(() => new DraftSession(setDraftState));
   const parsedSource = useMemo(() => {
     if (!state) return null;
     try {
@@ -408,64 +414,34 @@ function HomeEditorImpl({
   const [leaveRefused, setLeaveRefused] = useState(false);
   const leavePending = useRef(false);
   const [previewRevision, setPreviewRevision] = useState<number | null>(null);
-  const editor = useRef<HomeAutosave | null>(null);
-  const saveScheduler = useRef<SaveScheduler | null>(null);
-  const titleFlush = useRef<(() => void) | null>(null);
-  const subtitleFlush = useRef<(() => void) | null>(null);
-  const bodyFlush = useRef<(() => void) | null>(null);
-  const bodyDirtyRef = useRef(false);
-  const [bodyDirty, setBodyDirty] = useState(false);
-  const editGeneration = useRef(0);
-  const [resetGeneration, setResetGeneration] = useState(0);
-  const resetBuffers = () => {
-    // Drain synchronously before replacement so an unmount cannot commit stale text.
-    titleFlush.current?.();
-    subtitleFlush.current?.();
-    bodyFlush.current?.();
-    bodyDirtyRef.current = false;
-    setBodyDirty(false);
-    setResetGeneration((value) => value + 1);
-  };
-  const flushLocal = () => {
-    titleFlush.current?.();
-    subtitleFlush.current?.();
-    bodyFlush.current?.();
-    bodyDirtyRef.current = false;
-    setBodyDirty(false);
-  };
-  const flush = () => {
-    titleFlush.current?.();
-    subtitleFlush.current?.();
-    bodyFlush.current?.();
-    bodyDirtyRef.current = false;
-    setBodyDirty(false);
-    return editor.current!.flush();
-  };
   const leaveDocument = async (href: string) => {
     if (holdForMedia()) return;
     // Loading and failed initial reads have no editable state to flush.
-    if (!editor.current) {
+    if (!session.current) {
       commitAdminNavigation(href);
       return;
     }
     if (leavePending.current) return;
     leavePending.current = true;
     const navigation = ++navigationGeneration.current;
-    const edits = editGeneration.current;
+    const typing = session.typing;
     try {
-      await flush();
+      await session.save();
       if (navigation !== navigationGeneration.current) return;
       if (
-        editor.current?.state.status !== "saved" ||
-        bodyDirtyRef.current ||
-        edits !== editGeneration.current
+        session.current?.status !== "saved" ||
+        session.state.buffered ||
+        typing !== session.typing
       ) {
-        const current = editor.current?.state;
+        const current = session.current;
         if (current?.saveFailed && saveRefused(current.saveFailureCode)) {
           // Saving cannot succeed. The refusal banner carries the one warning.
           setError("");
           setLeaveRefused(true);
-        } else setError(heldLeaveCopy(current, saveComparison !== null));
+        } else
+          setError(
+            heldLeaveCopy(current, comparisonLoaded(session.state.comparison)),
+          );
         return;
       }
       commitAdminNavigation(href);
@@ -522,14 +498,6 @@ function HomeEditorImpl({
       document.removeEventListener("click", linked);
     };
   }, []);
-  const ensureDraft = () => {
-    titleFlush.current?.();
-    subtitleFlush.current?.();
-    bodyFlush.current?.();
-    bodyDirtyRef.current = false;
-    setBodyDirty(false);
-    return editor.current!.ensureDraft();
-  };
   const navigationGeneration = useRef(0);
   function navigateWorkspace(
     next: RecordWorkspaceState,
@@ -567,7 +535,7 @@ function HomeEditorImpl({
           : document.getElementById("astryx-app-shell-main");
       editScroll.current = surface?.scrollTop ?? window.scrollY;
     }
-    flushLocal();
+    session.handOver();
     workspaceState.current = next;
     const show = () => {
       // Another view starts at the top; a panel leaves the page where it is.
@@ -650,12 +618,6 @@ function HomeEditorImpl({
   const importInput = useRef<HTMLInputElement | null>(null);
   const [importing, setImporting] = useState(false);
   const [comparisonLoading, setComparisonLoading] = useState(false);
-  const [saveComparison, setSaveComparison] = useState<{
-    draft: Draft | null;
-  } | null>(null);
-  const [saveComparisonLoading, setSaveComparisonLoading] = useState(false);
-  const [saveComparisonError, setSaveComparisonError] = useState("");
-  const saveComparisonRequest = useRef(0);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [{ job: publication, stale: publicationStale }, setPublicationState] =
     useState(noPublication);
@@ -735,9 +697,12 @@ function HomeEditorImpl({
         setSnapshot(data);
         tracker.show(data.publication ?? null);
         const source = data.draft?.source ?? data.base.source;
-        editor.current = new HomeAutosave(
-          source,
-          data.draft?.revision ?? 0,
+        session.open(
+          {
+            source,
+            revision: data.draft?.revision ?? 0,
+            discarded: Boolean(data.draft?.discardedAt),
+          },
           async (input) => {
             // A draft-store refusal is an answer, not a lost response. Other
             // callers keep post(), which treats every such status as a failure.
@@ -752,12 +717,7 @@ function HomeEditorImpl({
               );
             return result;
           },
-          (next) => {
-            if (sessionLocked.current) return;
-            setState(next);
-          },
         );
-        setState(editor.current.state);
         onReady?.();
       })
       .catch(() => {
@@ -769,17 +729,7 @@ function HomeEditorImpl({
     };
   }, [loadAttempt]);
   useEffect(() => tracker.watch(), [tracker]);
-  useEffect(() => {
-    saveScheduler.current = new SaveScheduler(() => {
-      if (bodyDirtyRef.current || editor.current?.state.status === "unsaved")
-        void flush();
-    });
-    return () => saveScheduler.current?.dispose();
-  }, []);
-  useEffect(() => {
-    if (state?.status === "unsaved" && !snapshot?.draft?.discardedAt)
-      saveScheduler.current?.changed();
-  }, [state?.source, snapshot?.draft?.discardedAt]);
+  useEffect(() => session.attach(), [session]);
   const refusalShown = Boolean(
     state?.saveFailed && saveRefused(state.saveFailureCode),
   );
@@ -808,19 +758,9 @@ function HomeEditorImpl({
       // Expiry retains buffered edits without issuing a network save. Explicit
       // logout must discard them and make unmount flush callbacks inert.
       const preserveEdits = typeof reason === "string" && reason !== "logout";
-      if (preserveEdits && !sessionLocked.current) flushLocal();
+      session.close({ keepText: preserveEdits });
       sessionLocked.current = true;
       setLocked(true);
-      saveScheduler.current?.dispose();
-      saveScheduler.current = null;
-      heldUnsaved.current =
-        preserveEdits && editor.current?.state.status !== "saved"
-          ? (editor.current?.state.source ?? null)
-          : null;
-      editor.current?.dispose();
-      editor.current = null;
-      titleFlush.current = subtitleFlush.current = bodyFlush.current = null;
-      bodyDirtyRef.current = false;
       navigationGeneration.current++;
       reviewRequest.current++;
       previewRequest.current++;
@@ -828,10 +768,7 @@ function HomeEditorImpl({
       csrf.current = "";
       publishRequest.current = null;
       unpublishRequest.current = null;
-      if (!preserveEdits) {
-        setState(null);
-        setSnapshot(null);
-      }
+      if (!preserveEdits) setSnapshot(null);
       setReviewedBase(null);
       setReviewedDraft(null);
       setComparison(null);
@@ -839,26 +776,12 @@ function HomeEditorImpl({
       setBarTitle("Content");
       document.title = "Content | Admin";
       mediaAuthorized.current = false;
-      // Drop any fetched saved-draft comparison and invalidate its request, so
-      // a late response cannot land after logout.
-      saveComparisonRequest.current += 1;
-      setSaveComparison(null);
-      setSaveComparisonLoading(false);
-      setSaveComparisonError("");
     };
     const stopWatching = watchProtectedSession(localLogout);
     window.addEventListener(logoutGenerationKey, localLogout);
     window.addEventListener("storage", logout);
     const guard = (event: BeforeUnloadEvent) => {
-      titleFlush.current?.();
-      subtitleFlush.current?.();
-      bodyFlush.current?.();
-      if (
-        heldUnsaved.current !== null ||
-        mediaPending.current ||
-        bodyDirtyRef.current ||
-        (editor.current && editor.current.state.status !== "saved")
-      ) {
+      if (session.wouldLoseText() || mediaPending.current) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -912,7 +835,7 @@ function HomeEditorImpl({
           setReviewedDraft(null);
           setReviewedBase(null);
         }
-        const current = editor.current?.state;
+        const current = session.current;
         if (current)
           announceRecordFreshness(
             record,
@@ -923,7 +846,7 @@ function HomeEditorImpl({
             },
             confirmed.source,
             new Date(job.verifiedAt!).toISOString(),
-            bodyDirtyRef.current,
+            session.state.buffered,
           );
       })
       .catch(() => {
@@ -1150,11 +1073,11 @@ function HomeEditorImpl({
         message !== "This field is required." || visitedFields.has(key),
     );
   const downloadSource = (source?: string, name = `${record.id}-draft.md`) => {
-    if (protectedSessionIsLocked() || sessionLocked.current || !editor.current)
+    if (protectedSessionIsLocked() || sessionLocked.current || !session.current)
       return;
     if (source === undefined) {
-      flushLocal();
-      source = editor.current.state.source;
+      session.handOver();
+      source = session.current.source;
     }
     if (protectedSessionIsLocked() || sessionLocked.current) return;
     const url = URL.createObjectURL(
@@ -1168,67 +1091,60 @@ function HomeEditorImpl({
   };
   const needsSaveComparison = saveNeedsComparison(state.saveFailureCode);
   const refusedSave = saveRefused(state.saveFailureCode);
+  const comparisonReady = comparisonLoaded(compared);
   const savedDraftMissing =
-    needsSaveComparison && saveComparison !== null && !saveComparison.draft;
+    needsSaveComparison && comparisonReady && !compared.draft;
   const refusal = refusedSaveCopy(state.saveFailureCode, {
     leaving: leaveRefused,
   });
   const comparedDraft = state.conflict
     ? state.conflict.current
     : needsSaveComparison
-      ? (saveComparison?.draft ?? null)
+      ? comparisonReady
+        ? compared.draft
+        : null
       : null;
-  const compareSavedDraft = async () => {
-    // Capture buffered typing locally; do not resend an unreconcilable operation.
-    flushLocal();
-    const request = ++saveComparisonRequest.current;
+  const comparisonError =
+    compared.status === "load-failed"
+      ? "Couldn’t load the saved draft. Your edits are retained. Try comparing again."
+      : compared.status === "restore-failed"
+        ? "Couldn’t restore the saved draft. Your edits are retained. Compare again before retrying."
+        : "";
+  /** False once the author has moved to another view. */
+  const sameView = () => {
     const navigation = navigationGeneration.current;
-    const controller = editor.current;
-    const isCurrent = () =>
-      request === saveComparisonRequest.current &&
-      navigation === navigationGeneration.current &&
-      controller === editor.current &&
-      saveNeedsComparison(controller?.state.saveFailureCode);
-    setSaveComparisonLoading(true);
-    setSaveComparisonError("");
-    setSaveComparison(null);
-    try {
-      const data = await getJson<{ draft: Draft | null }>(endpoint("draft"));
-      if (data.draft === undefined) throw new Error();
-      if (isCurrent()) setSaveComparison(data);
-    } catch {
-      if (isCurrent())
-        setSaveComparisonError(
-          "Couldn’t load the saved draft. Your edits are retained. Try comparing again.",
-        );
-    } finally {
-      if (request === saveComparisonRequest.current)
-        setSaveComparisonLoading(false);
-    }
+    return () => navigation === navigationGeneration.current;
   };
+  const compareSavedDraft = () =>
+    session.compare(async () => {
+      const { draft } = await getJson<{ draft: Draft | null }>(
+        endpoint("draft"),
+      );
+      if (draft === undefined) throw new Error("no draft answer");
+      return draft;
+    }, sameView());
   const refreshReview = async () => {
     const request = ++reviewRequest.current;
     const navigation = navigationGeneration.current;
-    const controller = editor.current;
     setReviewLoading(true);
     setReviewedBase(null);
     const isCurrent = () =>
       request === reviewRequest.current &&
-      navigation === navigationGeneration.current &&
-      controller === editor.current;
+      navigation === navigationGeneration.current;
     try {
       if (untouched && snapshot.base.publicationId) {
         setReviewedBase(snapshot.base);
         setReviewedDraft(null);
         return;
       }
-      await ensureDraft();
+      await session.ensureDraft();
       if (!isCurrent()) return;
-      if (record.kind === "writing" && controller) {
-        const candidate = prepareWritingPublication(controller.state.source);
-        if (candidate !== controller.state.source) {
-          controller.edit(candidate);
-          await ensureDraft();
+      const saved = session.current;
+      if (record.kind === "writing" && saved) {
+        const candidate = prepareWritingPublication(saved.source);
+        if (candidate !== saved.source) {
+          session.edit(candidate);
+          await session.ensureDraft();
           if (!isCurrent()) return;
         }
       }
@@ -1236,13 +1152,12 @@ function HomeEditorImpl({
       // fresh private revision with identical text, never reactivate the old job.
       if (
         publicationStage(publication) === "stopped" &&
-        publication?.revision === controller?.state.revision
+        publication?.revision === session.current?.revision
       )
-        await controller?.checkpoint();
+        await session.checkpoint();
       if (
         request !== reviewRequest.current ||
-        navigation !== navigationGeneration.current ||
-        controller !== editor.current
+        navigation !== navigationGeneration.current
       )
         return;
       const response = await editorialAdminJson(endpoint("baseline"), {
@@ -1267,7 +1182,7 @@ function HomeEditorImpl({
       setSnapshot((previous) =>
         previous ? { ...previous, base: baseline } : previous,
       );
-      const reviewed = captureReviewedDraft(controller?.state ?? null);
+      const reviewed = captureReviewedDraft(session.current);
       setReviewedBase(baseline);
       setReviewedDraft(reviewed);
       if (!reviewed) setError("Save your draft before reviewing changes.");
@@ -1285,11 +1200,10 @@ function HomeEditorImpl({
     if (!previewSupported || snapshot.draft?.discardedAt) return;
     const request = ++previewRequest.current;
     const navigation = navigationGeneration.current;
-    const controller = editor.current;
     setPreviewLoading(true);
     try {
-      flushLocal();
-      const currentSource = controller?.state;
+      session.handOver();
+      const currentSource = session.current;
       if (
         currentSource?.revision === 0 &&
         currentSource.source === snapshot.base.source &&
@@ -1301,14 +1215,14 @@ function HomeEditorImpl({
         } else setError("Correct the marked fields before previewing.");
         return;
       }
-      await ensureDraft();
+      await session.ensureDraft();
       if (
         request !== previewRequest.current ||
-        navigation !== navigationGeneration.current ||
-        controller !== editor.current
+        navigation !== navigationGeneration.current
       )
         return;
-      const current = controller!.state;
+      const current = session.current;
+      if (!current) return;
       if (
         current.status === "saved" &&
         current.revision > 0 &&
@@ -1333,11 +1247,10 @@ function HomeEditorImpl({
     historyRetryCursor.current = beforeRevision;
     const request = ++historyRequest.current;
     const navigation = navigationGeneration.current;
-    const controller = editor.current;
     setHistoryLoading(true);
     setHistoryError(false);
     try {
-      await flush();
+      await session.save();
       const data = await getJson<
         Pick<Snapshot, "history" | "nextBeforeRevision">
       >(
@@ -1345,8 +1258,7 @@ function HomeEditorImpl({
       );
       if (
         request !== historyRequest.current ||
-        navigation !== navigationGeneration.current ||
-        controller !== editor.current
+        navigation !== navigationGeneration.current
       )
         return;
       setSnapshot((previous) =>
@@ -1508,7 +1420,7 @@ function HomeEditorImpl({
         throw new Error();
       }
       const result = await post("unpublish", {
-        expectedRevision: editor.current?.state.revision ?? 0,
+        expectedRevision: session.current?.revision ?? 0,
         operationId,
         reviewedSourceSha256: await publicationSourceHash(
           unpublishedSource(record, base.source),
@@ -1616,10 +1528,10 @@ function HomeEditorImpl({
     setPreflightIssues([]);
     setError("");
     try {
-      await ensureDraft();
-      const current = editor.current!.state;
+      await session.ensureDraft();
+      const current = session.current;
       if (
-        current.status !== "saved" ||
+        current?.status !== "saved" ||
         !matchesReviewedDraft(reviewed, current) ||
         navigation !== navigationGeneration.current ||
         !validateEditorialSource(record, current.source).success
@@ -1650,13 +1562,13 @@ function HomeEditorImpl({
         },
         () =>
           navigation === navigationGeneration.current &&
-          matchesReviewedDraft(reviewed, editor.current?.state ?? null),
+          matchesReviewedDraft(reviewed, session.current),
       );
       if (!result.publication || result.error) {
         if (result.publication) tracker.show(result.publication);
         if (
           navigation === navigationGeneration.current &&
-          matchesReviewedDraft(reviewed, editor.current?.state ?? null)
+          matchesReviewedDraft(reviewed, session.current)
         )
           setPreflightIssues(publicationIssues(result.issues));
         const reasons: Record<string, string> = {
@@ -1786,27 +1698,10 @@ function HomeEditorImpl({
       }
     }
   };
-  const editSource = (transform: (source: string) => string) => {
-    if (sessionLocked.current || !editor.current) return;
-    editor.current.edit(transform(editor.current.state.source));
-  };
-  const markDirty = () => {
-    if (sessionLocked.current || !editor.current) return;
-    editGeneration.current += 1;
-    bodyDirtyRef.current = true;
-    setBodyDirty(true);
-    saveScheduler.current?.changed();
-  };
   const onProjectSectionEdit = (edit: ProjectSectionEdit) => {
-    if (
-      sessionLocked.current ||
-      !editor.current ||
-      mediaPending.current ||
-      discarded
-    )
-      return;
-    flushLocal();
-    editor.current.edit(editProjectSections(editor.current.state.source, edit));
+    if (mediaPending.current || discarded) return;
+    session.handOver();
+    session.edit((source) => editProjectSections(source, edit));
   };
   const bar = (
     <EditorActionBar
@@ -1823,8 +1718,8 @@ function HomeEditorImpl({
                   setTab("edit");
                   return;
                 }
-                flushLocal();
-                const source = editor.current?.state.source;
+                session.handOver();
+                const source = session.current?.source;
                 if (source && validateEditorialSource(record, source).success) {
                   setTab("preview");
                   return;
@@ -1947,7 +1842,7 @@ function HomeEditorImpl({
                   {
                     label: "Save now",
                     isDisabled: discarded,
-                    onClick: () => void flush(),
+                    onClick: () => void session.save(),
                   },
                 ]
               : []),
@@ -2041,8 +1936,8 @@ function HomeEditorImpl({
                     snapshot.base.source,
                   );
                   setSnapshot({ ...snapshot, draft: result.draft });
-                  resetBuffers();
-                  editor.current!.resolve(result.draft, false);
+                  session.replaceBuffers();
+                  session.resolve(result.draft, false);
                   toast({ body: "Draft recovered", uniqueID: "draft-recover" });
                 } catch {
                   setError(
@@ -2076,7 +1971,7 @@ function HomeEditorImpl({
                     <Button
                       label="Compare saved draft"
                       size="sm"
-                      isLoading={saveComparisonLoading}
+                      isLoading={compared.status === "loading"}
                       clickAction={compareSavedDraft}
                     />
                     <Button
@@ -2087,8 +1982,8 @@ function HomeEditorImpl({
                   </HStack>
                 }
               />
-              {(saveComparisonError || error) && (
-                <Text role="alert">{saveComparisonError || error}</Text>
+              {(comparisonError || error) && (
+                <Text role="alert">{comparisonError || error}</Text>
               )}
             </VStack>
           ) : state.saveFailed && refusedSave ? (
@@ -2108,7 +2003,7 @@ function HomeEditorImpl({
                   : "Your edits are still here. Retry saving before leaving this page.")
               }
               actionLabel="Retry save"
-              onRetry={() => flush()}
+              onRetry={() => session.save()}
             />
           ) : error ? (
             <RecoveryBanner
@@ -2148,9 +2043,9 @@ function HomeEditorImpl({
                   }
                   clickAction={async () => {
                     try {
-                      await ensureDraft();
-                      const current = editor.current!.state;
-                      if (current.status !== "saved") throw new Error();
+                      await session.ensureDraft();
+                      const current = session.current;
+                      if (current?.status !== "saved") throw new Error();
                       const result = await post("rebase", {
                         source: current.source,
                         expectedRevision: current.revision,
@@ -2171,9 +2066,9 @@ function HomeEditorImpl({
                         base: comparison,
                         draft: result.draft,
                       });
-                      editor.current!.resolve(
+                      session.resolve(
                         result.draft,
-                        editor.current!.state.source !== result.draft.source,
+                        session.current!.source !== result.draft.source,
                       );
                       setComparison(null);
                       setPreviewRevision(null);
@@ -2195,7 +2090,7 @@ function HomeEditorImpl({
               </HStack>
             </VStack>
           )}
-          {(state.conflict || (needsSaveComparison && saveComparison)) && (
+          {(state.conflict || (needsSaveComparison && comparisonReady)) && (
             <VStack gap={2}>
               {state.conflict && (
                 <Banner
@@ -2234,36 +2129,20 @@ function HomeEditorImpl({
                     <Text>This saved draft was discarded</Text>
                     <Button
                       label="Restore saved draft"
-                      clickAction={async () => {
-                        const controller = editor.current;
-                        const navigation = navigationGeneration.current;
-                        const request = saveComparisonRequest.current;
-                        const isCurrent = () =>
-                          controller === editor.current &&
-                          navigation === navigationGeneration.current &&
-                          request === saveComparisonRequest.current &&
-                          saveNeedsComparison(
-                            controller?.state.saveFailureCode,
-                          );
-                        try {
-                          const result = await post("restore", {
+                      clickAction={() =>
+                        session.restoreCompared(async () => {
+                          const { draft } = await post("restore", {
                             expectedRevision: comparedDraft.revision,
                           });
-                          if (!result.draft) throw new Error();
+                          if (!draft) throw new Error("restore refused");
                           announceRecordFreshness(
                             record,
-                            result.draft,
+                            draft,
                             snapshot.base.source,
                           );
-                          if (!isCurrent()) return;
-                          setSaveComparison({ draft: result.draft });
-                        } catch {
-                          if (isCurrent())
-                            setSaveComparisonError(
-                              "Couldn’t restore the saved draft. Your edits are retained. Compare again before retrying.",
-                            );
-                        }
-                      }}
+                          return draft;
+                        }, sameView())
+                      }
                     />
                   </VStack>
                 )}
@@ -2274,15 +2153,13 @@ function HomeEditorImpl({
                     comparedDraft && comparedDraft.discardedAt !== null,
                   )}
                   clickAction={async () => {
-                    flushLocal();
+                    session.handOver();
                     // Without a saved draft this starts a new one from the edits.
-                    editor.current!.resolve(comparedDraft, true);
-                    setSaveComparison(null);
-                    setSaveComparisonError("");
+                    session.resolve(comparedDraft, true);
                     setError("");
                     setReviewedDraft(null);
                     setPreviewRevision(null);
-                    await flush();
+                    await session.save();
                   }}
                 />
                 {comparedDraft && (
@@ -2290,10 +2167,8 @@ function HomeEditorImpl({
                     label="Use saved version"
                     isDisabled={comparedDraft.discardedAt !== null}
                     onClick={() => {
-                      resetBuffers();
-                      editor.current!.resolve(comparedDraft, false);
-                      setSaveComparison(null);
-                      setSaveComparisonError("");
+                      session.replaceBuffers();
+                      session.resolve(comparedDraft, false);
                       setError("");
                       setReviewedDraft(null);
                       setPreviewRevision(null);
@@ -2415,14 +2290,14 @@ function HomeEditorImpl({
                     )}
                     {index === 0 ? (
                       <DocumentTitle
-                        resetGeneration={resetGeneration}
+                        resetGeneration={replacement}
                         key={fieldKey(field)}
                         label={field.label}
                         value={values[index] ?? ""}
                         disabled={!parseable || discarded}
                         error={inlineFieldError(fieldKey(field))}
-                        flushRef={titleFlush}
-                        onDirty={markDirty}
+                        flushRef={session.buffers.title}
+                        onDirty={() => session.typed()}
                         onEnter={() => focusAfter(index)}
                         onDraftTitle={(value) => {
                           if (!titled || sessionLocked.current) return;
@@ -2431,7 +2306,7 @@ function HomeEditorImpl({
                           document.title = `${value || untitled} | Admin`;
                         }}
                         onCommit={(value) =>
-                          editSource((source) =>
+                          session.edit((source) =>
                             setEditorialField(source, field.path, value),
                           )
                         }
@@ -2452,14 +2327,14 @@ function HomeEditorImpl({
                             : undefined
                         }
                         onChange={(value) =>
-                          editSource((source) =>
+                          session.edit((source) =>
                             setEditorialField(source, field.path, value),
                           )
                         }
                       />
                     ) : field.rich ? (
                       <RichTextField
-                        resetGeneration={resetGeneration}
+                        resetGeneration={replacement}
                         compact={record.kind === "writing" && index === 1}
                         limit={field.limit}
                         tools={
@@ -2468,10 +2343,14 @@ function HomeEditorImpl({
                             : ["bold", "italic", "link"]
                         }
                         flushRef={
-                          record.kind === "writing" ? subtitleFlush : undefined
+                          record.kind === "writing"
+                            ? session.buffers.subtitle
+                            : undefined
                         }
                         onDirty={
-                          record.kind === "writing" ? markDirty : undefined
+                          record.kind === "writing"
+                            ? () => session.typed()
+                            : undefined
                         }
                         key={fieldKey(field)}
                         label={field.label}
@@ -2479,19 +2358,20 @@ function HomeEditorImpl({
                         value={values[index] ?? ""}
                         disabled={!parseable || discarded}
                         onChange={(value) => {
-                          if (sessionLocked.current || !editor.current) return;
-                          let next = setEditorialField(
-                            editor.current!.state.source,
-                            field.path,
-                            value,
-                          );
-                          if (field.formatPath)
-                            next = setEditorialField(
-                              next,
-                              field.formatPath,
-                              "markdown",
+                          session.edit((source) => {
+                            const next = setEditorialField(
+                              source,
+                              field.path,
+                              value,
                             );
-                          editor.current!.edit(next);
+                            return field.formatPath
+                              ? setEditorialField(
+                                  next,
+                                  field.formatPath,
+                                  "markdown",
+                                )
+                              : next;
+                          });
                         }}
                       />
                     ) : (
@@ -2509,7 +2389,7 @@ function HomeEditorImpl({
                         value={values[index] ?? ""}
                         isDisabled={!parseable || discarded}
                         onChange={(value) =>
-                          editSource((source) =>
+                          session.edit((source) =>
                             setEditorialField(source, field.path, value),
                           )
                         }
@@ -2550,10 +2430,10 @@ function HomeEditorImpl({
                           limit={homepageWritingLimit}
                           disabled={discarded}
                           onChange={(slugs) => {
-                            if (discarded || !editor.current) return;
-                            editor.current.edit(
+                            if (discarded) return;
+                            session.edit((source) =>
                               setEditorialField(
-                                editor.current.state.source,
+                                source,
                                 [
                                   "sections",
                                   "latest_thoughts",
@@ -2590,12 +2470,10 @@ function HomeEditorImpl({
                       disabled={discarded}
                       siteUrl={siteConfig.url}
                       onEdit={(edit) => {
-                        const current = editor.current;
-                        if (!current || !mediaAuthorized.current || discarded)
-                          return;
+                        if (!mediaAuthorized.current || discarded) return;
                         try {
-                          current.edit(
-                            editProjectMedia(current.state.source, edit),
+                          session.edit((source) =>
+                            editProjectMedia(source, edit),
                           );
                         } catch {
                           setError(
@@ -2622,18 +2500,18 @@ function HomeEditorImpl({
                   ))}
                 {record.kind === "writing" && parseable && (
                   <ArticleBody
-                    resetGeneration={resetGeneration}
-                    flushRef={bodyFlush}
-                    onDirty={markDirty}
+                    resetGeneration={replacement}
+                    flushRef={session.buffers.body}
+                    onDirty={() => session.typed()}
                     value={parsedSource?.body ?? ""}
                     disabled={discarded}
                     onChange={(body) => {
-                      if (sessionLocked.current || !editor.current) return;
-                      const source = editor.current!.state.source;
-                      const oldBody = parseEditorialSource(source).body;
-                      editor.current!.edit(
-                        source.slice(0, source.length - oldBody.length) + body,
-                      );
+                      session.edit((source) => {
+                        const oldBody = parseEditorialSource(source).body;
+                        return (
+                          source.slice(0, source.length - oldBody.length) + body
+                        );
+                      });
                     }}
                   />
                 )}
@@ -2655,15 +2533,15 @@ function HomeEditorImpl({
                 setError("Choose a Markdown file smaller than 512 KB.");
                 return;
               }
-              flushLocal();
-              const beforeGeneration = editGeneration.current;
-              const beforeImport = editor.current!.state.source;
+              session.handOver();
+              const typing = session.typing;
+              const beforeImport = session.current?.source;
               setImporting(true);
               try {
                 const source = await file.text();
                 if (
-                  editGeneration.current !== beforeGeneration ||
-                  editor.current!.state.source !== beforeImport
+                  session.typing !== typing ||
+                  session.current?.source !== beforeImport
                 ) {
                   setError(
                     "Your draft changed while the file was opening. Import it again when you are ready.",
@@ -2672,8 +2550,8 @@ function HomeEditorImpl({
                 }
                 if (!validateEditorialSource(record, source).success)
                   throw new Error();
-                resetBuffers();
-                editor.current!.edit(source);
+                session.replaceBuffers();
+                session.edit(source);
                 setTab("edit");
                 setError("");
                 toast({
@@ -2698,7 +2576,7 @@ function HomeEditorImpl({
                   <SourceEditor
                     source={state.source}
                     onChange={(source) => {
-                      if (!sessionLocked.current) editor.current?.edit(source);
+                      session.edit(source);
                     }}
                     hidden={tab !== "source"}
                     readOnly={discarded}
@@ -2771,7 +2649,7 @@ function HomeEditorImpl({
                   disabled={discarded}
                   publicUrl={onSite ? publicUrl?.(livePath) : undefined}
                   onChange={(source) => {
-                    if (!sessionLocked.current) editor.current?.edit(source);
+                    session.edit(source);
                   }}
                 />
               )}
@@ -2781,7 +2659,7 @@ function HomeEditorImpl({
                 errors={fieldErrors}
                 disabled={discarded}
                 onChange={(source) => {
-                  if (!sessionLocked.current) editor.current?.edit(source);
+                  session.edit(source);
                 }}
               />
             )}
@@ -2850,8 +2728,8 @@ function HomeEditorImpl({
                             }
                             isDisabled={discarded}
                             onClick={() => {
-                              resetBuffers();
-                              editor.current!.edit(revision.source);
+                              session.replaceBuffers();
+                              session.edit(revision.source);
                               setTab("edit");
                               toast({
                                 body: `Revision ${revision.revision} restored as a draft.`,
