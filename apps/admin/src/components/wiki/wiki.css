@@ -1,50 +1,65 @@
-/* The encyclopedia's shared language: a serif for titles, one reading measure,
-   quiet panels, and the three kinds of link. Pages add their own files. */
+/* What every wiki page adds to the admin kit: the three kinds of link, the
+   row under the title, quiet panels and chips. Type, color and spacing are the
+   admin's own. */
 .wiki {
-  --wiki-serif:
-    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
-    serif;
-  --wiki-measure: 72ch;
-  --wiki-missing: light-dark(#b3261e, #ff9a90);
+  --wiki-measure: var(--admin-measure);
+  --wiki-missing: var(--color-text-red);
   container: wiki / inline-size;
-  display: grid;
-  gap: var(--spacing-6);
   min-width: 0;
-}
-
-.wiki-title,
-.wiki-heading {
-  margin: 0;
   color: var(--color-text-primary);
-  font-family: var(--wiki-serif);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
+  font-size: var(--text-body-size);
+  line-height: var(--spacing-6);
 }
 
-.wiki-title {
-  font-size: clamp(1.875rem, 1.4rem + 1.8cqi, 2.75rem);
-  line-height: 1.12;
+.wiki .workspace-page-title h1 {
+  overflow-wrap: anywhere;
   outline: none;
 }
 
-.wiki-heading {
-  font-size: 1.5rem;
-  line-height: 1.25;
+.wiki .workspace-page-title:not(#\#) {
+  flex-shrink: 1;
+}
+
+.wiki-subheading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--spacing-2);
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--text-body-size);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--spacing-6);
+}
+
+.wiki-subheading > span {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-normal);
+  font-variant-numeric: tabular-nums;
 }
 
 .wiki-panel {
+  display: grid;
+  gap: var(--spacing-3);
+  justify-items: start;
   min-width: 0;
-  padding: var(--spacing-5);
+  padding: var(--spacing-4);
   border-radius: var(--radius-container);
   background: var(--color-background-surface);
 }
 
+.wiki-panel > :not(.astryx-button) {
+  width: 100%;
+}
+
+.wiki-panel p {
+  margin: 0;
+}
+
 .wiki-link {
+  border-radius: var(--radius-inner);
   color: var(--color-text-accent, var(--color-accent));
   text-decoration: none;
-  border-radius: 2px;
 }
 
 .wiki-link:hover,
@@ -59,34 +74,29 @@
 
 .wiki-link-lock {
   display: inline-block;
+  flex: none;
   width: 0.8em;
   height: 0.8em;
-  margin-inline-start: 0.2em;
+  margin-inline-start: 0.25em;
+  color: var(--color-text-secondary);
   vertical-align: -0.05em;
 }
 
-.wiki-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "search end" "nav nav";
-  gap: var(--spacing-3) var(--spacing-4);
-  align-items: center;
-}
-
-.wiki-bar > :first-child:not(.wiki-nav) {
-  grid-area: search;
-}
-
-.wiki-bar-end {
-  grid-area: end;
+/* The row under the title: search, then the wiki's own pages. */
+.wiki-bar,
+.wiki-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--spacing-2);
+  gap: var(--spacing-2) var(--spacing-3);
+  min-width: 0;
+}
+
+.wiki-tools {
+  justify-content: space-between;
 }
 
 .wiki-nav {
-  grid-area: nav;
   display: flex;
   gap: var(--spacing-1);
   min-width: 0;
@@ -117,8 +127,104 @@
   color: var(--color-text-accent, var(--color-accent));
 }
 
+.wiki .admin-table-group-label {
+  display: block;
+  padding: var(--spacing-2) var(--spacing-3);
+}
+
+.wiki .workspace-row-link {
+  gap: var(--spacing-1);
+}
+
+.wiki .workspace-row-link .wiki-link-lock {
+  align-self: center;
+  width: var(--spacing-3);
+  height: var(--spacing-3);
+  margin: 0;
+}
+
+/* A cell that keeps to one line. */
+.wiki-cell-line {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wiki-delta {
+  display: inline-flex;
+  gap: var(--spacing-2);
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.wiki-delta > [data-lines="added"] {
+  color: var(--color-text-green);
+}
+
+.wiki-delta > [data-lines="removed"] {
+  color: var(--color-text-red);
+}
+
+.wiki-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wiki-chips a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: var(--spacing-9);
+  padding-inline: var(--spacing-3);
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.wiki-panel .wiki-chips a {
+  background: var(--color-background-muted);
+}
+
+.wiki-chips a:hover {
+  background: var(--color-accent-muted);
+}
+
+.wiki-chips a[data-missing] {
+  color: var(--wiki-missing);
+}
+
+.wiki-chips a > span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Several events share a list, so a long one starts level with its date. */
+.wiki .workspace-history-item {
+  align-items: start;
+}
+
+.wiki .workspace-history-item > * {
+  padding-block: 2px;
+}
+
 @media (max-width: 640px) {
-  .wiki-nav a {
+  .wiki-bar > :first-child,
+  .wiki-nav {
+    flex: 1 1 100%;
+  }
+
+  .wiki-nav a,
+  .wiki-chips a {
     min-height: var(--spacing-11);
   }
 }

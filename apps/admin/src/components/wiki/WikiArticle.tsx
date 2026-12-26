@@ -1,10 +1,4 @@
-import React, {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
 import {
@@ -13,11 +7,11 @@ import {
   ArrowRightIcon,
   FilePlusIcon,
   LockSimpleIcon,
-  MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
 import {
   WIKI_KINDS,
   WIKI_KIND_LIST,
+  type WikiKind,
   type WikiPage,
   type WikiSummary,
 } from "../../lib/private-reader-wiki";
@@ -28,10 +22,14 @@ import {
   wikiSpecialHref,
 } from "../../lib/wiki-routes";
 import { parseWikiBody, wikiSlug, type WikiSection } from "../../lib/wiki-text";
-import { LoadingSkeleton, StateNotice } from "../workspace/Workspace";
+import {
+  HistoryList,
+  LoadingSkeleton,
+  StateNotice,
+  WorkspaceSection,
+} from "../workspace/Workspace";
 import { ArticleContents, type ContentsEntry } from "./ArticleContents";
 import {
-  ArticleCards,
   ArticleTimeline,
   Blocks,
   Cover,
@@ -43,14 +41,14 @@ import {
   SectionHeading,
   Sections,
   TIMELINE_ID,
-  TITLE_ID,
   citedBody,
   useCite,
 } from "./ArticleParts";
 import { counted, readingTime, wikiDay } from "./article-format";
-import { useWiki } from "./context";
+import { useWiki, useWikiHead } from "./context";
 import { WIKI_KIND_ICONS } from "./kinds";
-import { WikiLine, WikiLink } from "./WikiText";
+import { ArticleTable, Delta, LinkChips } from "./WikiTable";
+import { WikiLine } from "./WikiText";
 import "./article.css";
 
 const VIEWS = {
@@ -170,18 +168,22 @@ function visibleAnchor(
   return find(sections) ?? anchor;
 }
 
+/** Moves focus to the page's title when an article opens in place. */
 function useTitleFocus(slug: string) {
-  const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (landed !== wikiHref(slug))
-      title.current?.focus({ preventScroll: true });
+    if (landed !== wikiHref(slug)) {
+      const title = document.querySelector<HTMLElement>(
+        ".wiki .workspace-page-title h1",
+      );
+      title?.setAttribute("tabindex", "-1");
+      title?.focus({ preventScroll: true });
+    }
     // Read again if the article mounts twice, as it does in development.
     const timer = setTimeout(() => {
       landed = null;
     });
     return () => clearTimeout(timer);
   }, [slug]);
-  return title;
 }
 
 function Header({
@@ -194,50 +196,43 @@ function Header({
   covered: boolean;
 }) {
   const { bySlug } = useWiki();
-  const title = useTitleFocus(slug);
-  const Glyph = article && WIKI_KIND_ICONS[article.kind];
+  useWikiHead({
+    title: article?.title ?? humanized(slug),
+    meta: covered ? undefined : article?.description,
+  });
+  useTitleFocus(slug);
+  if (!article) return null;
+  const Glyph = WIKI_KIND_ICONS[article.kind];
   const year =
-    article?.kind === "era" && /^\d{4}$/.test(slug) ? Number(slug) : null;
+    article.kind === "era" && /^\d{4}$/.test(slug) ? Number(slug) : null;
   return (
-    <header className="wiki-article-header">
-      {article && Glyph && (
-        <p className="wiki-article-overline">
-          <a href={wikiPortalHref(article.kind)} className="wiki-article-kind">
-            <Glyph weight="regular" aria-hidden="true" />
-            {WIKI_KINDS[article.kind].one}
-          </a>
-          {article.tier === "intimate" && (
-            <span className="wiki-article-kind">
-              <LockSimpleIcon weight="regular" aria-hidden="true" />
-              Private
-            </span>
-          )}
-        </p>
+    <div className="wiki-article-header">
+      <a href={wikiPortalHref(article.kind)} className="wiki-article-kind">
+        <Glyph weight="regular" aria-hidden="true" />
+        {WIKI_KINDS[article.kind].one}
+      </a>
+      {article.tier === "intimate" && (
+        <span className="wiki-article-kind">
+          <LockSimpleIcon weight="regular" aria-hidden="true" />
+          Private
+        </span>
       )}
-      <h1 ref={title} id={TITLE_ID} tabIndex={-1} className="wiki-title">
-        {article?.title ?? humanized(slug)}
-      </h1>
-      {article && !covered && (
+      {!covered && (
         <>
-          <p className="wiki-article-description">{article.description}</p>
+          <span>{readingTime(article.words)}</span>
+          <span>
+            Updated{" "}
+            <time dateTime={article.updatedAt}>
+              {wikiDay(article.updatedAt)}
+            </time>
+          </span>
           {article.aliases.length > 0 && (
-            <p className="wiki-article-aliases">
-              Also known as {article.aliases.join(", ")}
-            </p>
+            <span>Also known as {article.aliases.join(", ")}</span>
           )}
-          <p className="wiki-article-meta">
-            <span>{readingTime(article.words)}</span>
-            <span>
-              Updated{" "}
-              <time dateTime={article.updatedAt}>
-                {wikiDay(article.updatedAt)}
-              </time>
-            </span>
-          </p>
         </>
       )}
       {year !== null && !covered && (
-        <nav aria-label="Years" className="wiki-article-years">
+        <nav aria-label="Years" className="wiki-nav">
           {bySlug.has(String(year - 1)) && (
             <a href={wikiHref(String(year - 1))}>
               <ArrowLeftIcon weight="regular" aria-hidden="true" />
@@ -252,7 +247,7 @@ function Header({
           )}
         </nav>
       )}
-    </header>
+    </div>
   );
 }
 
@@ -268,25 +263,17 @@ function History({ page }: { page: WikiPage }) {
         {counted(page.revisions.length, "revision")}, newest first. Numbers
         count lines.
       </p>
-      <ol className="wiki-article-history">
-        {page.revisions.map((revision, index) => (
-          <li key={index}>
-            <time dateTime={revision.at}>{wikiDay(revision.at)}</time>
-            <span>{revision.summary}</span>
-            <span className="wiki-article-lines">
-              <span data-lines="added" aria-label={`${revision.added} added`}>
-                +{revision.added}
-              </span>
-              <span
-                data-lines="removed"
-                aria-label={`${revision.removed} removed`}
-              >
-                −{revision.removed}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ol>
+      <div className="wiki-panel">
+        <HistoryList
+          label="Revisions"
+          items={page.revisions.map((revision, index) => ({
+            key: index,
+            at: <time dateTime={revision.at}>{wikiDay(revision.at)}</time>,
+            value: revision.summary,
+            end: <Delta added={revision.added} removed={revision.removed} />,
+          }))}
+        />
+      </div>
     </>
   );
 }
@@ -294,35 +281,25 @@ function History({ page }: { page: WikiPage }) {
 function LinksHere({ slugs }: { slugs: string[] }) {
   const { bySlug, shows } = useWiki();
   const known = slugs.flatMap((slug) => bySlug.get(slug) ?? []);
-  const open = known.filter(({ tier }) => shows(tier));
+  const open = known
+    .filter(({ tier }) => shows(tier))
+    .sort(
+      (a, b) =>
+        WIKI_KIND_LIST.indexOf(a.kind) - WIKI_KIND_LIST.indexOf(b.kind) ||
+        a.title.localeCompare(b.title),
+    );
   return (
     <>
-      <div className="wiki-article-links">
-        {WIKI_KIND_LIST.map((kind) => {
-          const list = open
-            .filter((article) => article.kind === kind)
-            .sort((a, b) => a.title.localeCompare(b.title));
-          const Glyph = WIKI_KIND_ICONS[kind];
-          return list.length ? (
-            <section key={kind} aria-labelledby={`_links-${kind}`}>
-              <h2 id={`_links-${kind}`} className="wiki-article-group">
-                <Glyph weight="regular" aria-hidden="true" />
-                {WIKI_KINDS[kind].label}
-                <span>{list.length}</span>
-              </h2>
-              <ul>
-                {list.map((article) => (
-                  <li key={article.slug}>
-                    <WikiLink slug={article.slug}>{article.title}</WikiLink>
-                    <p>{article.description}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null;
-        })}
-      </div>
-      {open.length === 0 && known.length === 0 && (
+      {open.length > 0 && (
+        <ArticleTable
+          label="What links here"
+          articles={open}
+          brief
+          groupBy={({ kind }) => kind}
+          groupLabel={(kind) => WIKI_KINDS[kind as WikiKind].label}
+        />
+      )}
+      {known.length === 0 && (
         <p className="wiki-article-note">No other article links here yet.</p>
       )}
       <LeftOut count={known.length - open.length} one="private article" />
@@ -383,7 +360,7 @@ function ArticleBody({ page }: { page: WikiPage }) {
     <>
       {contents.length > 0 && <ArticleContents entries={contents} />}
       <Panel view="article">
-        <article className="wiki-article-body" aria-labelledby={TITLE_ID}>
+        <article className="wiki-article-body" aria-label={page.title}>
           {page.hatnote && (
             <p className="wiki-article-hatnote">
               <WikiLine text={page.hatnote} />
@@ -405,7 +382,9 @@ function ArticleBody({ page }: { page: WikiPage }) {
               className="wiki-article-section"
             >
               <SectionHeading id={SEE_ALSO_ID} title="See also" />
-              {also.length > 0 && <ArticleCards articles={also} />}
+              {also.length > 0 && (
+                <ArticleTable label="See also" articles={also} brief />
+              )}
               <LeftOut
                 count={seeAlso.length - also.length}
                 one="private article"
@@ -417,31 +396,27 @@ function ArticleBody({ page }: { page: WikiPage }) {
           )}
           <footer className="wiki-article-footer">
             {related.length > 0 && (
-              <section aria-labelledby="_related">
-                <h2 id="_related" className="wiki-article-group">
-                  Related articles
-                </h2>
-                <ul className="wiki-article-related">
-                  {related.map(({ slug, title, description }) => (
-                    <li key={slug}>
-                      <WikiLink slug={slug}>{title}</WikiLink>
-                      <p>{description}</p>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <WorkspaceSection title="Related articles">
+                <ArticleTable
+                  label="Related articles"
+                  articles={related}
+                  brief
+                />
+              </WorkspaceSection>
             )}
             {page.categories.length > 0 && (
-              <nav aria-label="Categories" className="wiki-article-categories">
-                <h2 className="wiki-article-group">Categories</h2>
-                <ul>
-                  {page.categories.map((category) => (
-                    <li key={category}>
-                      <a href={wikiCategoryHref(category)}>{category}</a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
+              <WorkspaceSection
+                title="Categories"
+                href={wikiSpecialHref("categories")}
+              >
+                <LinkChips
+                  items={page.categories.map((category) => ({
+                    key: category,
+                    href: wikiCategoryHref(category),
+                    name: category,
+                  }))}
+                />
+              </WorkspaceSection>
             )}
           </footer>
         </article>
@@ -461,42 +436,27 @@ function Missing({ slug }: { slug: string }) {
     .map((article) => article.slug);
   const wanted = index.wanted.find((entry) => entry.slug === slug)?.count ?? 0;
   return (
-    <div className="wiki-article-missing">
-      <div className="wiki-panel wiki-article-missing-note">
-        <FilePlusIcon weight="regular" aria-hidden="true" />
-        <p>
-          <strong>No article yet</strong>
-          <span>
-            {wanted > 0
-              ? `${counted(wanted, "article")} already ${wanted === 1 ? "links" : "link"} to this name.`
-              : "Nothing in the wiki has this name."}
-          </span>
-        </p>
-        <p className="wiki-article-missing-ways">
-          <a className="wiki-link" href={wikiSpecialHref("search")}>
-            <MagnifyingGlassIcon weight="regular" aria-hidden="true" />
-            Search the wiki
-          </a>
-          <a className="wiki-link" href={wikiSpecialHref("all")}>
-            All articles
-          </a>
-        </p>
-      </div>
+    <div className="wiki-dir">
+      <StateNotice
+        kind="empty"
+        icon={FilePlusIcon}
+        title="No article yet"
+        description={
+          wanted > 0
+            ? `${counted(wanted, "article")} already ${wanted === 1 ? "links" : "link"} to this name.`
+            : "Nothing in the wiki has this name."
+        }
+        action={<a href={wikiSpecialHref("all")}>All articles</a>}
+      />
       {linking.length > 0 && (
-        <section aria-labelledby="_linking" className="wiki-article-section">
-          <h2 id="_linking" className="wiki-heading">
-            What links here
-          </h2>
+        <WorkspaceSection title="What links here">
           <LinksHere slugs={linking} />
-        </section>
+        </WorkspaceSection>
       )}
       {similar.length > 0 && (
-        <section aria-labelledby="_similar" className="wiki-article-section">
-          <h2 id="_similar" className="wiki-heading">
-            Similar titles
-          </h2>
-          <ArticleCards articles={similar} />
-        </section>
+        <WorkspaceSection title="Similar titles">
+          <ArticleTable label="Similar titles" articles={similar} brief />
+        </WorkspaceSection>
       )}
     </div>
   );

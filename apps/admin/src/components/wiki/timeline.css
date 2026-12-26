@@ -1,23 +1,10 @@
 .wiki-time {
-  --wiki-time-gutter: 12rem;
+  --wiki-time-gutter: 9rem;
   /* The density strip stays in view, and jumps land clear of it. */
   --wiki-time-strip: 8.5rem;
   display: grid;
   gap: var(--spacing-5);
   min-width: 0;
-}
-
-.wiki-time-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--spacing-4);
-}
-
-.wiki-time-head p {
-  margin: var(--spacing-1) 0 0;
-  color: var(--color-text-secondary);
 }
 
 .wiki-time-density {
@@ -46,12 +33,9 @@
 
 .wiki-time-now strong {
   color: var(--color-text-primary);
-  font-family: var(--wiki-serif);
-  font-size: 2.75rem;
-  font-weight: 500;
-  font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: -0.02em;
-  line-height: 1;
+  font-size: var(--text-heading-2-size);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--spacing-7);
 }
 
 .wiki-time-strip {
@@ -83,7 +67,7 @@
   display: block;
   width: 100%;
   border-radius: 3px 3px 0 0;
-  background: light-dark(#c3b7d6, #4c4063);
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
   transition: background var(--duration-fast) var(--ease-standard);
 }
 
@@ -103,7 +87,7 @@
 }
 
 .wiki-time-bar[data-aim]:not([data-current]) i {
-  background: light-dark(#9a83bd, #8a72b3);
+  background: color-mix(in srgb, var(--color-accent) 60%, transparent);
 }
 
 .wiki-time-bar b {
@@ -169,19 +153,8 @@
 
 .wiki-time-years {
   display: grid;
-  gap: var(--spacing-10);
+  gap: var(--spacing-5);
   min-width: 0;
-}
-
-.wiki-time-decade {
-  margin: var(--spacing-6) 0 calc(var(--spacing-6) * -1);
-  color: light-dark(#dcdfe6, #252b36);
-  font-family: var(--wiki-serif);
-  font-size: clamp(4.5rem, 14cqi, 9.5rem);
-  font-weight: 500;
-  font-variant-numeric: lining-nums;
-  letter-spacing: -0.04em;
-  line-height: 0.9;
 }
 
 .wiki-time-year {
@@ -199,12 +172,10 @@
 .wiki-time-year h2 {
   margin: 0;
   color: var(--color-text-primary);
-  font-family: var(--wiki-serif);
-  font-size: 2.25rem;
-  font-weight: 500;
-  font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: -0.02em;
-  line-height: 1;
+  font-size: var(--text-heading-2-size);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--spacing-7);
 }
 
 .wiki-time-year > header p {
@@ -215,9 +186,11 @@
 
 .wiki-time-months {
   display: grid;
-  gap: var(--spacing-6);
-  max-width: var(--wiki-measure);
+  gap: var(--spacing-5);
   min-width: 0;
+  padding: var(--spacing-4);
+  border-radius: var(--radius-container);
+  background: var(--color-background-surface);
 }
 
 .wiki-time-months > section {
@@ -225,13 +198,11 @@
 }
 
 .wiki-time-months h3 {
-  margin: 0 0 var(--spacing-3);
+  margin: 0 0 var(--spacing-1);
   color: var(--color-text-primary);
-  font-family: var(--wiki-serif);
-  font-size: var(--font-size-xl);
-  font-style: italic;
-  font-weight: 500;
-  line-height: 1.8;
+  font-size: var(--text-body-size);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--spacing-6);
 }
 
 .wiki-time-months ol {
@@ -288,10 +259,6 @@
     display: flex;
     gap: var(--spacing-3);
     align-items: baseline;
-  }
-
-  .wiki-time-now strong {
-    font-size: 1.75rem;
   }
 
   .wiki-time-strip {
