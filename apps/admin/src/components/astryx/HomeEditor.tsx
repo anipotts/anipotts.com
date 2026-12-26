@@ -123,6 +123,12 @@ import {
   readEditorialCsrf,
 } from "../../lib/editorial-client";
 import type { DirectPublicationStatus } from "../../lib/editorial-publication-status";
+import {
+  noPublication,
+  publicationStage,
+  PublicationTracker,
+  publicationUnfinished,
+} from "../../lib/publication-tracker";
 import { prepareWritingPublication } from "../../lib/writing-publication-source";
 import { publicationSourceHash } from "@anipotts/content/editorial/publication-contract";
 import {
@@ -160,9 +166,10 @@ const savedDraftNotFound = {
 const SourceEditor = lazy(() => import("./SourceEditor"));
 
 /** An editorial read's JSON; a refused response throws. */
-async function getJson<T>(url: string): Promise<T> {
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const timeout = AbortSignal.timeout(15000);
   const response = await editorialAdminJson(url, {
-    signal: AbortSignal.timeout(15000),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok) {
     discardBody(response);
@@ -546,7 +553,7 @@ function HomeEditorImpl({
     // A view or panel with nothing to show falls back to the editor.
     if (
       (next.panel === "properties" && record.kind === "page") ||
-      (next.panel === "publication" && !publicationRef.current)
+      (next.panel === "publication" && !tracker.state.job)
     )
       next = { ...next, panel: null };
     if (next.view === "preview" && !previewSupported)
@@ -650,13 +657,20 @@ function HomeEditorImpl({
   const [saveComparisonError, setSaveComparisonError] = useState("");
   const saveComparisonRequest = useRef(0);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [publication, setPublication] = useState<VisiblePublication | null>(
-    null,
+  const [{ job: publication, stale: publicationStale }, setPublicationState] =
+    useState(noPublication);
+  /** The recorded status of one publication; null when none is recorded. */
+  async function readPublication(operationId: string, signal?: AbortSignal) {
+    const { publication } = await getJson<Pick<Snapshot, "publication">>(
+      `${endpoint("publication")}&operationId=${encodeURIComponent(operationId)}`,
+      signal,
+    );
+    return publication ?? null;
+  }
+  const [tracker] = useState(
+    () => new PublicationTracker(readPublication, setPublicationState),
   );
-  const publicationRef = useRef(publication);
-  publicationRef.current = publication;
   const [publishing, setPublishing] = useState(false);
-  const [publicationStale, setPublicationStale] = useState(false);
   const [baselineRetry, setBaselineRetry] = useState(0);
   const reconciledPublication = useRef<string | null>(null);
   const [baselineError, setBaselineError] = useState(false);
@@ -679,12 +693,6 @@ function HomeEditorImpl({
     publicationId: string | null;
     source: string;
     id: string;
-  } | null>(null);
-  /** The saved revision this tab submitted, so the row can follow it live. */
-  const publishedDraft = useRef<{
-    operationId: string;
-    revision: number;
-    source: string;
   } | null>(null);
   async function postRequest(
     action: string,
@@ -725,7 +733,7 @@ function HomeEditorImpl({
       .then(async (data) => {
         if (cancelled || sessionLocked.current) return;
         setSnapshot(data);
-        setPublication(data.publication ?? null);
+        tracker.show(data.publication ?? null);
         const source = data.draft?.source ?? data.base.source;
         editor.current = new HomeAutosave(
           source,
@@ -760,71 +768,7 @@ function HomeEditorImpl({
       navigationGeneration.current += 1;
     };
   }, [loadAttempt]);
-  useEffect(() => {
-    if (!publication || ["live", "cancelled"].includes(publication.phase))
-      return;
-    const job = publication;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let active: AbortController | null = null;
-    // Poll only while the page is visible. Hiding the page stops the timer and
-    // the in-flight read; showing it again waits one interval before reading.
-    const schedule = () => {
-      clearTimeout(timer);
-      timer = undefined;
-      if (!cancelled && !active && !document.hidden)
-        timer = setTimeout(() => void poll(), job.blocked ? 30000 : 4000);
-    };
-    async function poll() {
-      timer = undefined;
-      const request = new AbortController();
-      active = request;
-      try {
-        const response = await editorialAdminJson(
-          `${endpoint("publication")}&operationId=${job.id}`,
-          {
-            signal: AbortSignal.any([
-              request.signal,
-              AbortSignal.timeout(15000),
-            ]),
-          },
-        );
-        if (!response.ok) {
-          discardBody(response);
-          throw new Error();
-        }
-        const data = await response.json();
-        if (!cancelled && active === request) {
-          if (!data.publication) throw new Error();
-          setPublicationStale(false);
-          setPublication(data.publication);
-        }
-      } catch {
-        if (!cancelled && active === request && !request.signal.aborted) {
-          setPublicationStale(true);
-          setPublication({ ...job });
-        }
-      } finally {
-        if (active === request) active = null;
-      }
-    }
-    const visibilityChanged = () => {
-      if (document.hidden) {
-        clearTimeout(timer);
-        timer = undefined;
-        active?.abort();
-        active = null;
-      } else if (timer === undefined) schedule();
-    };
-    document.addEventListener("visibilitychange", visibilityChanged);
-    schedule();
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      active?.abort();
-      document.removeEventListener("visibilitychange", visibilityChanged);
-    };
-  }, [publication]);
+  useEffect(() => tracker.watch(), [tracker]);
   useEffect(() => {
     saveScheduler.current = new SaveScheduler(() => {
       if (bodyDirtyRef.current || editor.current?.state.status === "unsaved")
@@ -882,7 +826,6 @@ function HomeEditorImpl({
       previewRequest.current++;
       historyRequest.current++;
       csrf.current = "";
-      publishedDraft.current = null;
       publishRequest.current = null;
       unpublishRequest.current = null;
       if (!preserveEdits) {
@@ -892,7 +835,7 @@ function HomeEditorImpl({
       setReviewedBase(null);
       setReviewedDraft(null);
       setComparison(null);
-      setPublication(null);
+      tracker.show(null);
       setBarTitle("Content");
       document.title = "Content | Admin";
       mediaAuthorized.current = false;
@@ -982,7 +925,6 @@ function HomeEditorImpl({
             new Date(job.verifiedAt!).toISOString(),
             bodyDirtyRef.current,
           );
-        publishedDraft.current = null;
       })
       .catch(() => {
         if (!cancelled) setBaselineError(true);
@@ -1293,8 +1235,8 @@ function HomeEditorImpl({
       // Stopped approvals are immutable. A new review may explicitly create a
       // fresh private revision with identical text, never reactivate the old job.
       if (
-        publication?.phase === "cancelled" &&
-        publication.revision === controller?.state.revision
+        publicationStage(publication) === "stopped" &&
+        publication?.revision === controller?.state.revision
       )
         await controller?.checkpoint();
       if (
@@ -1312,7 +1254,7 @@ function HomeEditorImpl({
       }
       const baseline: HomeBase | undefined = (await response.json()).base;
       if (!baseline || typeof baseline.source !== "string") throw new Error();
-      const completed = publicationRef.current;
+      const completed = tracker.state.job;
       if (
         verifiedPublication(completed) &&
         reconciledPublication.current !==
@@ -1471,14 +1413,10 @@ function HomeEditorImpl({
     publication.action !== "unpublish" &&
     publicationProgress(publication, publicationStale).variant === "success",
   );
-  const publicationActive = Boolean(
-    publication &&
-    !["live", "cancelled"].includes(publication.phase) &&
-    !publication.publicationId,
-  );
+  const stage = publicationStage(publication);
+  const publicationActive = stage === "publishing";
   const needsNewPublicationReview =
-    publication?.phase === "cancelled" &&
-    publication.revision === state.revision;
+    stage === "stopped" && publication?.revision === state.revision;
   const baselinePending =
     baselineError ||
     (verifiedPublication(publication) &&
@@ -1578,7 +1516,7 @@ function HomeEditorImpl({
         expectedBaselineSha256: await publicationSourceHash(base.source),
         expectedPublicationId: base.publicationId ?? null,
       });
-      if (result.publication) setPublication(result.publication);
+      if (result.publication) tracker.show(result.publication);
       if (!result.publication || result.error) {
         if (navigation === navigationGeneration.current)
           setPreflightIssues(publicationIssues(result.issues));
@@ -1601,7 +1539,6 @@ function HomeEditorImpl({
         throw new Error();
       }
       unpublishRequest.current = null;
-      setPublicationStale(false);
       setConfirmingUnpublish(false);
     } catch {
       if (navigation === navigationGeneration.current)
@@ -1636,21 +1573,6 @@ function HomeEditorImpl({
         )}
     </>
   ) : null;
-  async function readPublication(
-    operationId: string,
-  ): Promise<VisiblePublication | null> {
-    const response = await editorialAdminJson(
-      `${endpoint("publication")}&operationId=${encodeURIComponent(operationId)}`,
-      {
-        signal: AbortSignal.timeout(15000),
-      },
-    );
-    if (!response.ok) {
-      discardBody(response);
-      throw new Error();
-    }
-    return (await response.json()).publication ?? null;
-  }
   async function changePublication(
     action: "cancel-publication" | "retry-publication",
   ) {
@@ -1666,9 +1588,9 @@ function HomeEditorImpl({
       // Never turn a paused job into apparent progress by clearing its error locally.
       confirmed = result.publication ?? (await readPublication(operationId));
       if (confirmed) {
-        setPublication(confirmed);
-        setPublicationStale(false);
-        if (confirmed.phase === "cancelled") publishRequest.current = null;
+        tracker.show(confirmed);
+        if (publicationStage(confirmed) === "stopped")
+          publishRequest.current = null;
       }
       if (!result.ok || !confirmed) throw new Error();
       setError("");
@@ -1678,7 +1600,7 @@ function HomeEditorImpl({
           ? "Publication changed before that action completed. Its current status is shown; review it before retrying."
           : "Couldn’t confirm that action. Check publication status before retrying. Your draft is retained.",
       );
-      setPublicationStale(!confirmed);
+      if (!confirmed) tracker.markStale();
     }
   }
   const publishNow = async () => {
@@ -1731,7 +1653,7 @@ function HomeEditorImpl({
           matchesReviewedDraft(reviewed, editor.current?.state ?? null),
       );
       if (!result.publication || result.error) {
-        if (result.publication) setPublication(result.publication);
+        if (result.publication) tracker.show(result.publication);
         if (
           navigation === navigationGeneration.current &&
           matchesReviewedDraft(reviewed, editor.current?.state ?? null)
@@ -1759,13 +1681,7 @@ function HomeEditorImpl({
             : null;
         throw new Error();
       }
-      publishedDraft.current = {
-        operationId: result.publication.id,
-        revision: current.revision,
-        source: current.source,
-      };
-      setPublicationStale(false);
-      setPublication(result.publication);
+      tracker.show(result.publication);
     } catch {
       // A lost HTTP response is ambiguous: the durable job may already exist.
       // Reconcile the same operation before offering another submission.
@@ -1777,14 +1693,7 @@ function HomeEditorImpl({
         /* Keep the retry identity when status is unavailable too. */
       }
       if (confirmed) {
-        setPublication(confirmed);
-        setPublicationStale(false);
-        if (reviewed)
-          publishedDraft.current = {
-            operationId: confirmed.id,
-            revision: reviewed.revision,
-            source: reviewed.source,
-          };
+        tracker.show(confirmed);
       } else if (navigation === navigationGeneration.current) {
         setError(
           refusalMessage ??
@@ -2235,10 +2144,7 @@ function HomeEditorImpl({
                   isDisabled={
                     state.status !== "saved" ||
                     discarded ||
-                    Boolean(
-                      publication &&
-                      !["live", "cancelled"].includes(publication.phase),
-                    )
+                    publicationUnfinished(publication)
                   }
                   clickAction={async () => {
                     try {
