@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 
@@ -508,6 +508,8 @@ assert.doesNotMatch(
 assert.match(automerge, /enablePullRequestAutoMerge/);
 for (const file of workflowFiles) {
   const body = readFileSync(join(WORKFLOW_DIR, file), "utf8");
+  for (const [script] of body.matchAll(/scripts\/[\w./-]+\.mjs/g))
+    assert.ok(existsSync(script), `${file} runs a missing script: ${script}`);
   assert.equal(
     file !== "dependabot-automerge.yml" &&
       /gh\s+pr\s+merge|\/approve-release|release-approved|pull-requests:\s*write|contents:\s*write/.test(
