@@ -7,6 +7,7 @@ import cloudflare from "@astrojs/cloudflare";
 import { unified } from "@astrojs/markdown-remark";
 import { publishedHeadingIds } from "./src/lib/published-heading-ids.mjs";
 import icon from "astro-icon";
+import { publicIcons } from "../../config/astro/public-icons.mjs";
 import { siteConfig } from "@anipotts/content/public";
 import astroAdvisoryGuard from "../../config/astro/advisory-guard.mjs";
 
@@ -69,57 +70,7 @@ export default defineConfig({
   integrations: [
     astroAdvisoryGuard(),
     icon({
-      include: {
-        ph: [
-          "arrow-up-right-bold",
-          "activity",
-          "archive",
-          "arrow-left",
-          "arrow-bend-right-up",
-          "arrow-bend-up-left",
-          "book-open-text",
-          "bell-simple",
-          "brain",
-          "briefcase",
-          "browser",
-          "calendar-blank",
-          "calendar-dots",
-          "caret-down",
-          "chart-line-up",
-          "check-circle",
-          "circle",
-          "circle-half",
-          "clock-counter-clockwise",
-          "desktop-tower",
-          "envelope-open",
-          "envelope-simple",
-          "github-logo",
-          "hard-drives",
-          "heart",
-          "heartbeat",
-          "instagram-logo",
-          "linkedin-logo",
-          "lock-key",
-          "magnifying-glass",
-          "pause",
-          "pencil-simple",
-          "play",
-          "pulse",
-          "rows",
-          "rss-simple",
-          "seal-check",
-          "sidebar-simple",
-          "squares-four",
-          "spinner-gap",
-          "tiktok-logo",
-          "tree-structure",
-          "user-circle",
-          "user-focus",
-          "waveform",
-          "x-logo",
-          "youtube-logo",
-        ],
-      },
+      include: { ph: publicIcons },
     }),
   ],
   markdown: {
