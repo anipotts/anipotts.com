@@ -1,4 +1,5 @@
 import React from "react";
+import { HStack } from "@astryxdesign/core/HStack";
 import {
   OPS_STRIP_DAYS,
   opsHealthyText,
@@ -49,7 +50,10 @@ export function HealthStrip({
   wide?: boolean;
 }) {
   return (
-    <span
+    <HStack
+      as="span"
+      gap={0.5}
+      vAlign="end"
       className="ops-strip"
       data-wide={wide || undefined}
       role="img"
@@ -67,6 +71,6 @@ export function HealthStrip({
         : Array.from({ length: OPS_STRIP_DAYS }, (_, index) => (
             <span key={index} className="ops-strip-day" />
           ))}
-    </span>
+    </HStack>
   );
 }

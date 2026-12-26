@@ -493,11 +493,7 @@ html[data-astryx-theme] .ops-check:focus-visible {
    colour: a healthy day is a low tick, a warning a taller one and a failure
    the full height, so trouble stands up from the line. */
 .ops-strip {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: var(--spacing-0-5);
   block-size: var(--spacing-5);
-  vertical-align: middle;
 }
 .ops-strip-day {
   position: relative;
@@ -549,7 +545,6 @@ html[data-astryx-theme] .ops-check:focus-visible {
   --ops-critical: var(--astryx-theme-neutral-color-status-fill-error);
 }
 .ops-strip[data-wide] {
-  display: flex;
   inline-size: 100%;
 }
 .ops-strip[data-wide] > .ops-strip-day {
@@ -583,6 +578,11 @@ html[data-astryx-theme] .ops-check:focus-visible {
   transition: background-color var(--duration-fast, 125ms)
     var(--ease-standard, ease);
 }
+/* A day before the record began: no bar, so it never reads as quiet. */
+.ops-day:disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
 .ops-day-plot {
   inline-size: 100%;
   block-size: calc(var(--spacing-12) + var(--spacing-8));
@@ -610,10 +610,10 @@ html[data-astryx-theme] .ops-check:focus-visible {
   white-space: nowrap;
 }
 @media (hover: hover) {
-  .ops-day:hover {
+  .ops-day:enabled:hover {
     background-color: var(--color-overlay-hover);
   }
-  .ops-day:hover > .ops-day-plot > .ops-day-bar {
+  .ops-day:enabled:hover > .ops-day-plot > .ops-day-bar {
     opacity: 1;
   }
 }

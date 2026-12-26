@@ -281,8 +281,19 @@ describe("problems per day", () => {
       2,
     );
     expect(days).toEqual([
-      { day: "2026-09-20", problems: 1, changes: 3, runs: 0 },
-      { day: "2026-09-21", problems: 1, changes: 0, runs: 3 },
+      { day: "2026-09-20", problems: 1, changes: 3, runs: 0, recorded: true },
+      { day: "2026-09-21", problems: 1, changes: 0, runs: 3, recorded: true },
+    ]);
+  });
+});
+
+describe("a chart that reaches past the record", () => {
+  it("does not call a day before the first event quiet", () => {
+    const days = opsDayCounts([run(1, "2026-09-20T14:00:00Z", 0)], NOW, 3);
+    expect(days.map((day) => [day.day, day.recorded])).toEqual([
+      ["2026-09-19", false],
+      ["2026-09-20", true],
+      ["2026-09-21", true],
     ]);
   });
 });

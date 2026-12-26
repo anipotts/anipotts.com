@@ -233,6 +233,8 @@ export type OpsDayCount = {
   problems: number;
   changes: number;
   runs: number;
+  /** False before the first event held: nothing is known of that day. */
+  recorded: boolean;
 };
 
 /** What happened on each of the last days, for Activity's chart. */
@@ -241,10 +243,21 @@ export function opsDayCounts(
   now: number,
   count = OPS_STRIP_DAYS,
 ): OpsDayCount[] {
+  const first = events.reduce<string | null>(
+    (oldest, { at }) => (oldest === null || at < oldest ? at : oldest),
+    null,
+  );
+  const from = first && dayKey(first);
   const days = new Map(
     opsDayKeys(now, count).map((day): [string, OpsDayCount] => [
       day,
-      { day, problems: 0, changes: 0, runs: 0 },
+      {
+        day,
+        problems: 0,
+        changes: 0,
+        runs: 0,
+        recorded: from !== null && day >= from,
+      },
     ]),
   );
   for (const event of events) {

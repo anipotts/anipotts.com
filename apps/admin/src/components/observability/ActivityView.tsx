@@ -511,12 +511,15 @@ function DayChart({
     >
       <HStack gap={0.5} role="group" aria-label="Problems per day">
         {days.map((day, index) => {
-          const text = `${shortDay(day.day)}: ${plural(day.problems, "problem", "problems")}, ${plural(day.changes, "change", "changes")}, ${plural(day.runs, "run", "runs")}`;
+          const text = !day.recorded
+            ? `${shortDay(day.day)}: not recorded`
+            : `${shortDay(day.day)}: ${plural(day.problems, "problem", "problems")}, ${plural(day.changes, "change", "changes")}, ${plural(day.runs, "run", "runs")}`;
           return (
             <button
               key={day.day}
               type="button"
               className="ops-day"
+              disabled={!day.recorded}
               aria-pressed={selected === day.day}
               aria-label={text}
               title={text}
@@ -532,11 +535,13 @@ function DayChart({
                 <span className="ops-day-value workspace-figure">
                   {day.problems || ""}
                 </span>
-                <span
-                  className="ops-day-bar"
-                  data-empty={day.problems === 0 || undefined}
-                  style={{ blockSize: `${(day.problems / most) * 100}%` }}
-                />
+                {day.recorded && (
+                  <span
+                    className="ops-day-bar"
+                    data-empty={day.problems === 0 || undefined}
+                    style={{ blockSize: `${(day.problems / most) * 100}%` }}
+                  />
+                )}
               </VStack>
               <span
                 className="ops-day-label"
