@@ -6,7 +6,9 @@
    lib/motion.ts moves within a document; @view-transition moves between
    documents. Both take a picture of the old screen and the new one, so the
    page is laid out once and only pictures move: no row reflows on the way.
-   Reduced motion turns both off. */
+   Sections that fold open in place are at the end of this file, and rows that
+   fold in a table or a list are in lib/fold.ts, on the same speed and curve.
+   Reduced motion turns all of it off. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
@@ -39,12 +41,19 @@
 ::view-transition-new(*) {
   animation-duration: var(--duration-fast-max);
   animation-timing-function: linear;
+  /* Without its own clip WebKit leaves a still or paired picture blank. */
+  overflow: clip;
 }
 
-/* The sheet keeps its own colour and corner while its edges travel. Its two
+/* The sidebar and the right panel stay where they are and only the sheet
+   moves, uncovering one or the other as it goes. So the panel's picture lies
+   under the sheet, as the sidebar's does, and never travels itself.
+
+   The sheet keeps its own colour and corner while its edges travel. Its two
    pictures stay at their real size, pinned to the start, so text never
    stretches; the edge uncovers or covers them. */
 ::view-transition-group(admin-sheet) {
+  z-index: 1;
   overflow: clip;
   background: var(--color-background-body);
 }
@@ -64,8 +73,6 @@
   block-size: 100%;
   object-fit: none;
   object-position: left top;
-  /* Without its own clip WebKit leaves one of the two pictures blank. */
-  overflow: clip;
 }
 
 /* The same page dissolves into its new shape. Another page's text leaves
@@ -78,20 +85,58 @@
   animation-fill-mode: both;
 }
 
-/* The panel travels with the sheet's edge: in from the side, and back out. */
-::view-transition-new(admin-panel):only-child {
-  animation: admin-panel-in var(--duration-medium) var(--ease-standard) both;
-}
-::view-transition-old(admin-panel):only-child {
-  animation: admin-panel-out var(--duration-medium) var(--ease-standard) both;
-}
-@keyframes admin-panel-in {
-  from {
-    transform: translateX(100%);
+/* A section that opens in place grows to its height and shrinks back, as the
+   sidebar's groups do: a details element, the kit's Collapsible, or any
+   element with .admin-fold and the hidden attribute. It clips only while it
+   moves, so an open section never cuts off a focus ring. */
+@media (prefers-reduced-motion: no-preference) {
+  .astryx-collapsible-content,
+  .admin-fold,
+  details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: visible;
+    block-size: auto;
+    transition:
+      block-size var(--duration-medium) var(--ease-standard),
+      padding-block var(--duration-medium) var(--ease-standard),
+      overflow var(--duration-medium) step-end,
+      display var(--duration-medium);
+    transition-behavior: allow-discrete;
+  }
+  .astryx-collapsible-content:not([data-open]),
+  .admin-fold[hidden],
+  details:not([open])::details-content {
+    overflow: clip;
+    block-size: 0;
+    transition-timing-function:
+      var(--ease-standard), var(--ease-standard), step-start, linear;
+  }
+  /* Out of sight and out of the tab order, but still laid out, so a fold
+     inside this one keeps its own state and does not replay. WebKit also
+     cuts a details element short unless its content stays rendered. */
+  .admin-fold[hidden],
+  details:not([open])::details-content {
+    content-visibility: visible;
+    display: block;
+    visibility: hidden;
+    padding-block: 0;
+    transition:
+      block-size var(--duration-medium) var(--ease-standard),
+      padding-block var(--duration-medium) var(--ease-standard),
+      overflow var(--duration-medium) step-start,
+      visibility var(--duration-medium);
+    transition-behavior: allow-discrete;
+  }
+  @starting-style {
+    .astryx-collapsible-content[data-open] {
+      overflow: clip;
+      block-size: 0;
+    }
   }
 }
-@keyframes admin-panel-out {
-  to {
-    transform: translateX(100%);
-  }
+
+/* The OpenAI kit's controls fade on the same speed and curve as Astryx's. */
+:root {
+  --transition-duration-basic: var(--duration-fast);
+  --transition-ease-basic: var(--ease-standard);
 }

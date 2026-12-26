@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useState } from "react";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { Text } from "@astryxdesign/core/Text";
 import { CaretRightIcon } from "@phosphor-icons/react";
+import { fold } from "../../lib/fold";
 import type { DataTableProps } from "./Workspace";
 import {
   tableColumnStyle,
@@ -113,14 +114,30 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
     keys.forEach((key) => (checked ? next.add(key) : next.delete(key)));
     onSelectionChange?.(next);
   };
-  const toggle = (key: string) => {
-    const next = { ...collapsed, [key]: !isCollapsed(key) };
-    setCollapsed(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      /* Storage restrictions must not disable controls. */
-    }
+  const toggle = (key: string, trigger: HTMLElement) => {
+    // The control, not the state, knows about a close still under way.
+    const closing = trigger.getAttribute("aria-expanded") === "true";
+    const apply = () =>
+      setCollapsed((current) => {
+        const next = { ...current, [key]: closing };
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch {
+          /* Storage restrictions must not disable controls. */
+        }
+        return next;
+      });
+    fold(trigger.closest<HTMLElement>(".workspace-table-frame"), apply, {
+      trigger,
+      leaving: closing
+        ? [
+            ...(trigger
+              .closest("tbody")
+              ?.querySelectorAll<HTMLElement>("tr:not([data-group-row])") ??
+              []),
+          ]
+        : [],
+    });
   };
   const sortColumn = (key: string) =>
     onSortChange?.({
@@ -340,7 +357,9 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
                             className="workspace-group-toggle admin-table-group-toggle"
                             aria-expanded={!isCollapsed(key)}
                             aria-controls={`${groupId}-records`}
-                            onClick={() => toggle(key)}
+                            onClick={(event) =>
+                              toggle(key, event.currentTarget)
+                            }
                           >
                             <CaretRightIcon aria-hidden="true" />
                             <span>{groupLabel(key)}</span>
