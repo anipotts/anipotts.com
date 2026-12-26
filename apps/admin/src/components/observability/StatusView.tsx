@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo } from "react";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
-  CircleDashedIcon,
   ClockIcon,
   HardDrivesIcon,
   MoonIcon,
   SunIcon,
   TimerIcon,
 } from "@phosphor-icons/react";
-import { brandMark } from "@anipotts/brand/marks";
 import {
   opsIsHost,
   opsOrdered,
@@ -19,29 +17,29 @@ import {
   type OpsState,
 } from "../../lib/ops-v1";
 import {
+  opsDetailDisk,
   opsDetailText,
   opsHostFacts,
   opsUnverified,
-  opsSyncState,
-  opsSyncRows,
-  type OpsSyncRow,
-  type OpsSyncState,
 } from "../../lib/ops-view";
-import { useLiveText } from "../../lib/live-clock";
-import { deviceName } from "../../lib/naming";
+import {
+  OPS_STRIP_DAYS,
+  opsMachines,
+  opsNeed,
+  opsPaused,
+  type OpsHistory,
+  type OpsMachine,
+} from "../../lib/ops-insights";
+import { caseWords } from "../../lib/naming";
 import { sentenceCase } from "../../lib/sentence-case";
-import { BrandTile } from "../BrandTile";
 import { SplitView } from "../astryx/SplitView";
 import {
   CELL_WIDTHS,
   DataTable,
   DetailText,
-  Duration,
-  Figure,
   RelativeTime,
   RowTitle,
   StateBadge,
-  StateCell,
   StateNotice,
   TitleText,
   WorkspaceSection,
@@ -57,10 +55,10 @@ import {
   DeviceTile,
   EntryState,
   EntryTile,
-  LastRun,
+  AlertFor,
   LastSuccess,
   NextDue,
-  TriggerMark,
+  PausedBadge,
   entryKind,
   entryNaming,
   OPS_WIDTHS,
@@ -68,7 +66,9 @@ import {
   entryKeep,
 } from "./cells";
 import { EntryPanel, OPS_PANEL_ID } from "./EntryPanel";
-import { OpsPage, type OpsData } from "./frame";
+import { OpsPage, useOpsHistories, type OpsData } from "./frame";
+import { HealthStrip } from "./HealthStrip";
+import { opsAlertRows, type AlertRow } from "./AlertsView";
 import { opsSelectionHref, useOpsSelection } from "./selection";
 
 const STATUS_PATH = "/observability/status";
@@ -117,16 +117,45 @@ type Select = {
   open: (id: string, trigger: HTMLElement) => void;
 };
 
-/** A detail on at most two lines, ending after a whole word (its full text
- * on hover), and a non-zero exit as a critical figure after it. On line 2
- * (phones, medium) it reads whole. */
-function Reason({ service }: { service: OpsServiceView }) {
+/** What Status knows of an entry's past: its daily strip, and for one that
+ * is a problem now, the alert that says since when. */
+export type StatusPast = {
+  histories: ReadonlyMap<string, OpsHistory> | null;
+  alerts: ReadonlyMap<string, AlertRow>;
+  serverNow: number;
+};
+const NO_PAST: StatusPast = {
+  histories: null,
+  alerts: new Map(),
+  serverNow: 0,
+};
+
+/** Why an entry is not ok, on at most two lines, ending after a whole word
+ * (its full text on hover), then a non-zero exit and how long it has been
+ * so. On line 2 (phones, medium) it reads whole. An ok entry says nothing:
+ * its dot already did. */
+function Reason({
+  service,
+  past,
+  now,
+}: {
+  service: OpsServiceView;
+  past: StatusPast;
+  now?: number;
+}) {
+  if (service.status.state === "ok" && !opsUnverified(service)) return null;
   const exit = service.status.last_exit;
+  const alert = past.alerts.get(service.id);
   return (
     <span className="ops-reason">
       <DetailText lines={2}>{detailOf(service)}</DetailText>
       {exit !== null && exit !== 0 && (
         <span className="ops-exit workspace-figure">exit {exit}</span>
+      )}
+      {alert && (alert.since || alert.startedBefore) && (
+        <span className="ops-muted">
+          for <AlertFor alert={alert} now={now} serverNow={past.serverNow} />
+        </span>
       )}
     </span>
   );
@@ -149,7 +178,9 @@ export function statusColumns(
     leadRoom,
     reasonWant,
     stateColumn = OPS_WIDTHS.state,
+    past = NO_PAST,
   }: {
+    past?: StatusPast;
     narrow: boolean;
     /** The State column's width (opsStateWidth): its widest chip. */
     stateColumn?: number;
@@ -187,7 +218,16 @@ export function statusColumns(
           isPressed={select.selected === row.id}
           controls={select.selected === row.id ? OPS_PANEL_ID : undefined}
           tooltip={naming.tooltip}
-          secondary={narrow && exception ? <Reason service={row} /> : undefined}
+          mobile={
+            exception ? (
+              <Reason service={row} past={past} now={now} />
+            ) : undefined
+          }
+          secondary={
+            narrow && exception ? (
+              <Reason service={row} past={past} now={now} />
+            ) : undefined
+          }
           end={
             <>
               <LastSuccess service={row} now={now} />
@@ -243,49 +283,25 @@ export function statusColumns(
       compactLabel: false,
       priority: 2,
       header: "Detail",
-      share: 0.5,
+      share: 0.6,
       // Names never give way to a reason: the reason wraps and clamps.
       reserve: leadRoom,
       want: reasonWant,
       hideBelow: "large",
-      render: (row) => <Reason service={row} />,
+      render: (row) => <Reason service={row} past={past} now={now} />,
+    },
+    {
+      key: "days",
+      priority: 3,
+      header: `Last ${OPS_STRIP_DAYS} days`,
+      width: OPS_WIDTHS.strip,
+      hideBelow: "large",
+      render: (row) => (
+        <HealthStrip history={past.histories?.get(row.id) ?? null} />
+      ),
     },
     lastSuccess,
-    {
-      key: "last_run",
-      priority: 1,
-      header: "Last run",
-      width: CELL_WIDTHS.time,
-      hideBelow: "wide",
-      render: (row) => <LastRun service={row} now={now} />,
-    },
-    {
-      key: "duration",
-      priority: 1,
-      header: "Took",
-      width: OPS_WIDTHS.figure,
-      numeric: true,
-      hideBelow: "wide",
-      render: (row) => <Duration seconds={row.status.last_duration_s} />,
-    },
     next,
-    {
-      key: "runs",
-      priority: 1,
-      header: "Runs",
-      width: OPS_WIDTHS.figure,
-      numeric: true,
-      hideBelow: "wide",
-      render: (row) => <Figure value={row.status.runs} />,
-    },
-    {
-      key: "trigger",
-      priority: 1,
-      header: <span className="sr-only">Trigger</span>,
-      width: OPS_WIDTHS.lastTile,
-      hideBelow: "large",
-      render: (row) => <TriggerMark entry={row} status={row.status} />,
-    },
   ];
 }
 
@@ -296,9 +312,12 @@ export function opsStateWidth(services: readonly OpsServiceView[]): number {
   return stateWidth(
     "ops",
     services
-      .filter((service) => !opsUnverified(service))
+      .filter((service) => !opsUnverified(service) && !opsPaused(service))
       .map((service) => service.status.state),
-    services.some(opsUnverified) ? [chipWidth("Unverified")] : [],
+    [
+      ...(services.some(opsUnverified) ? [chipWidth("Unverified")] : []),
+      ...(services.some(opsPaused) ? [chipWidth("Paused")] : []),
+    ],
   );
 }
 
@@ -331,7 +350,11 @@ export function reasonWant(services: readonly OpsServiceView[]): number {
     const width =
       titleWidth(text) / 2 +
       longestWord +
-      (exit !== null && exit !== 0 ? EXIT_GAP + titleWidth(`exit ${exit}`) : 0);
+      (exit !== null && exit !== 0
+        ? EXIT_GAP + titleWidth(`exit ${exit}`)
+        : 0) +
+      EXIT_GAP +
+      titleWidth("for 35d 23h+");
     widest = Math.max(widest, width);
   }
   return widest
@@ -355,11 +378,14 @@ const EXCEPTIONS: readonly OpsState[] = [
  * reads. Problems first, then Unverified, then what is only unknown. */
 function ExceptionCounts({ services }: { services: OpsServiceView[] }) {
   const unverified = services.filter(opsUnverified).length;
+  const paused = services.filter(opsPaused).length;
   const counts = opsRenderedCounts(
-    services.filter((service) => !opsUnverified(service)),
+    services.filter(
+      (service) => !opsUnverified(service) && !opsPaused(service),
+    ),
   );
   const shown = EXCEPTIONS.filter((state) => counts[state] > 0);
-  if (!shown.length && !unverified) return null;
+  if (!shown.length && !unverified && !paused) return null;
   const chip = (state: OpsState) => {
     const badge = badgeFor("ops", state);
     const Glyph = badge.icon;
@@ -392,12 +418,31 @@ function ExceptionCounts({ services }: { services: OpsServiceView[] }) {
         </li>
       )}
       {shown.filter((state) => !problem(state)).map(chip)}
+      {paused > 0 && (
+        <li key="paused">
+          <PausedBadge count={paused} />
+        </li>
+      )}
     </ul>
   );
 }
 
-/** A host or sync as a card: a 28px tile, two lines, the whole card opens
- * the entry's panel. */
+/** A plain click opens in place; a modified one stays the browser's. */
+function follow(event: React.MouseEvent, open: () => void) {
+  if (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.button !== 0
+  )
+    return;
+  event.preventDefault();
+  open();
+}
+
+/** A machine as a card: a 28px tile and two lines that open its panel, then
+ * its own checks. */
 function Card({
   id,
   tile,
@@ -409,7 +454,9 @@ function Card({
   tooltip,
   select,
   anchor,
+  children,
 }: {
+  children?: React.ReactNode;
   id: string;
   tile: React.ReactNode;
   title: string;
@@ -431,18 +478,9 @@ function Card({
         title={tooltip}
         aria-current={open ? "true" : undefined}
         aria-controls={open ? OPS_PANEL_ID : undefined}
-        onClick={(event) => {
-          if (
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey ||
-            event.button !== 0
-          )
-            return;
-          event.preventDefault();
-          select.open(id, event.currentTarget);
-        }}
+        onClick={(event) =>
+          follow(event, () => select.open(id, event.currentTarget))
+        }
       >
         <span className="ops-card-tile">{tile}</span>
         <span className="ops-card-body">
@@ -456,6 +494,7 @@ function Card({
           </span>
         </span>
       </a>
+      {children}
     </li>
   );
 }
@@ -495,232 +534,116 @@ function Disk({ percent, state }: { percent: number; state: OpsState }) {
   );
 }
 
-/** Hosts as cards: the device, its state, then disk, whether it is awake,
- * its uptime and how long ago it was sampled. */
-function HostStrip({
-  hosts,
+/** One of a machine's checks as a line on its card: its state's mark, its
+ * name and what System says, opening its own panel. */
+function Check({ check, select }: { check: OpsServiceView; select: Select }) {
+  const { name } = entryNaming(check);
+  const open = select.selected === check.id;
+  return (
+    <li id={opsEntryAnchor(check.id)}>
+      <a
+        href={opsEntryHref(check.id)}
+        className="ops-check"
+        data-row-link=""
+        title={`${detailOf(check)}\n${check.id}`}
+        aria-current={open ? "true" : undefined}
+        aria-controls={open ? OPS_PANEL_ID : undefined}
+        onClick={(event) =>
+          follow(event, () => select.open(check.id, event.currentTarget))
+        }
+      >
+        <span className="ops-check-name">{checkName(name, check.host)}</span>
+        <span className="ops-check-detail">{detailOf(check)}</span>
+        <EntryState service={check} cell />
+      </a>
+    </li>
+  );
+}
+
+/** The card already names the machine, so its checks do not: "mini CI
+ * capacity" on ap-mini reads "CI capacity". */
+export function checkName(name: string, host: string): string {
+  const own = [host, host.replace(/^ap-/, "")];
+  const words = name.split(" ");
+  if (words.length > 1 && own.includes(words[0]!.toLowerCase())) words.shift();
+  return sentenceCase(caseWords(words.join(" ")));
+}
+
+/** Each machine as a card: the device, its state, disk, whether it is
+ * awake, its uptime and how long ago it was sampled, then its own checks
+ * (its drive, its network, its CI), so a machine's health reads in one
+ * place. */
+function Machines({
+  machines,
   now,
   select,
 }: {
-  hosts: OpsServiceView[];
+  machines: OpsMachine[];
   now?: number;
   select: Select;
 }) {
-  if (!hosts.length) return null;
+  if (!machines.length) return null;
   return (
-    <ul className="ops-cards ops-hosts" aria-label="Hosts">
-      {hosts.map((host) => {
-        const naming = entryNaming(host);
-        const facts = opsHostFacts(host);
-        return (
-          <Card
-            key={host.id}
-            id={host.id}
-            anchor={opsEntryAnchor(host.id)}
-            select={select}
-            tile={<EntryTile naming={naming} size={28} />}
-            title={naming.name}
-            tooltip={`${detailOf(host)}\n${host.id}`}
-            state={<EntryState service={host} cell />}
-            meta={
-              <>
-                {facts.disk !== null && (
-                  <Disk percent={facts.disk} state={host.status.state} />
-                )}
-                {facts.awake !== null && (
-                  <Fact icon={facts.awake ? SunIcon : MoonIcon} label="Awake">
-                    {facts.awake ? "Awake" : "Asleep"}
+    <WorkspaceSection title="Machines">
+      <ul className="ops-cards ops-hosts" aria-label="Machines">
+        {machines.map(({ host, machine, checks }) => {
+          // A check whose machine sends no row of its own stands as a card.
+          const [lead, ...rest] = machine ? [machine, ...checks] : checks;
+          if (!lead) return null;
+          const naming = entryNaming(lead);
+          const facts = opsHostFacts(lead);
+          return (
+            <Card
+              key={host}
+              id={lead.id}
+              anchor={opsEntryAnchor(lead.id)}
+              select={select}
+              tile={<EntryTile naming={naming} size={28} />}
+              title={naming.name}
+              tooltip={`${detailOf(lead)}\n${lead.id}`}
+              state={<EntryState service={lead} cell />}
+              meta={
+                <>
+                  {facts.disk !== null && (
+                    <Disk percent={facts.disk} state={lead.status.state} />
+                  )}
+                  {facts.awake !== null && (
+                    <Fact icon={facts.awake ? SunIcon : MoonIcon} label="Awake">
+                      {facts.awake ? "Awake" : "Asleep"}
+                    </Fact>
+                  )}
+                  {facts.uptimeS !== null && (
+                    <Fact icon={TimerIcon} label="Uptime">
+                      <span className="workspace-figure">
+                        {secondsText(facts.uptimeS)}
+                      </span>
+                    </Fact>
+                  )}
+                  {(facts.disk === null ||
+                    opsDetailDisk(lead.status.detail) === null) && (
+                    <span className="ops-card-detail">{detailOf(lead)}</span>
+                  )}
+                </>
+              }
+              end={
+                facts.sampledAt ? (
+                  <Fact icon={ClockIcon} label="Sampled">
+                    <RelativeTime value={facts.sampledAt} now={now} />
                   </Fact>
-                )}
-                {facts.uptimeS !== null && (
-                  <Fact icon={TimerIcon} label="Uptime">
-                    <span className="workspace-figure">
-                      {secondsText(facts.uptimeS)}
-                    </span>
-                  </Fact>
-                )}
-                {facts.disk === null && (
-                  <span className="ops-card-detail">{detailOf(host)}</span>
-                )}
-              </>
-            }
-            end={
-              facts.sampledAt ? (
-                <Fact icon={ClockIcon} label="Sampled">
-                  <RelativeTime value={facts.sampledAt} now={now} />
-                </Fact>
-              ) : undefined
-            }
-          />
-        );
-      })}
-    </ul>
-  );
-}
-
-type SyncKey =
-  | `state:${Extract<OpsSyncState, { kind: "state" }>["state"]}`
-  | Exclude<OpsSyncState["kind"], "state">;
-
-/** A sync's state (opsSyncState): the row's own state chip whenever it is
- * not ok, so a failing or asleep sync never reads fresh; for an ok row, a
- * quiet dot when fresh and the Stale chip over its budget; a neutral mark
- * when System gives no budget or records no success. */
-function SyncState({
-  service,
-  now,
-}: {
-  service: OpsServiceView;
-  now?: number;
-}) {
-  // One string per judgement, so the card re-renders only when it changes.
-  const key = useLiveText(
-    (live) => {
-      const judged = opsSyncState(service, live);
-      return judged.kind === "state" ? `state:${judged.state}` : judged.kind;
-    },
-    Date.now(),
-    now,
-  ) as SyncKey;
-  if (key === "unverified") return <UnverifiedBadge />;
-  if (key.startsWith("state:"))
-    return <StateCell domain="ops" state={key.slice("state:".length)} />;
-  if (key === "fresh" || key === "stale")
-    return <StateCell domain="freshness" state={key} />;
-  // Without a budget System judges liveness only, so freshness is not
-  // judged here either: the mark says so rather than reading as fresh.
-  const noBudget = key === "unjudged";
-  return (
-    <span
-      className="ops-unjudged"
-      title={
-        noBudget
-          ? "System gives this sync no freshness budget"
-          : "Not judged: System has recorded no success for this sync"
-      }
-    >
-      <CircleDashedIcon weight="regular" aria-hidden="true" />
-      {noBudget ? "No budget" : "Not judged"}
-    </span>
-  );
-}
-
-/** Where a sync runs, as its device tile and a name. */
-function SyncWhere({ device, name }: { device: string | null; name: string }) {
-  return (
-    <span className="ops-fact ops-card-where">
-      {device && <DeviceTile device={device} />}
-      <span className="ops-card-detail">{name}</span>
-    </span>
-  );
-}
-
-/** Every synced app with its app tile and its state on line 1, then the
- * sync that carries it (its device tile and name) and its last success on
- * line 2, judged against that sync's own budget. Line 1's end is always the
- * state or the budget, line 2's end always the time. A sync whose success
- * time is not an arrival (health.ingest, A-38) reads "Not recorded" in its
- * time slot, as Data Health withholds it. */
-function SyncGrid({
-  rows,
-  now,
-  select,
-  names,
-}: {
-  rows: OpsSyncRow[];
-  now?: number;
-  select: Select;
-  names: ReadonlyMap<string, string>;
-}) {
-  if (!rows.length) return null;
-  return (
-    <WorkspaceSection title="Syncs" meta={String(rows.length)}>
-      <DataTable
-        tableId="ops-syncs"
-        rows={rows}
-        rowKey="key"
-        label="Syncs"
-        noun={["sync", "syncs"]}
-        footer={false}
-        columns={[
-          {
-            key: "sync",
-            priority: 0,
-            header: "Sync",
-            render: ({ app, service }) => {
-              const naming = entryNaming(service, names);
-              const bare = entryNaming(service);
-              const own = app === null || naming.tile.id !== app;
-              const title = own
-                ? naming.device
-                  ? bare.name
-                  : naming.name
-                : (brandMark(app!)?.label ?? sentenceCase(app!));
-              const budget = service.freshness_budget_s;
-              return (
-                <RowTitle
-                  mark={
-                    own ? (
-                      <EntryTile naming={naming} size={28} />
-                    ) : (
-                      <BrandTile id={app!} size={28} />
-                    )
-                  }
-                  kind="Sync"
-                  title={title}
-                  tooltip={`${app === null ? naming.name : `${brandMark(app)?.label ?? sentenceCase(app)} via ${naming.name}`}\n${budget === null ? "No freshness budget" : `Budget ${secondsText(budget)}`}\n${service.id}`}
-                  href={opsEntryHref(service.id)}
-                  onSelect={(trigger) => select.open(service.id, trigger)}
-                  isPressed={select.selected === service.id}
-                  controls={
-                    select.selected === service.id ? OPS_PANEL_ID : undefined
-                  }
-                />
-              );
-            },
-          },
-          {
-            key: "state",
-            compact: "inline",
-            compactLabel: false,
-            priority: 1,
-            header: "State",
-            width: CELL_WIDTHS.state,
-            render: ({ service }) => <SyncState service={service} now={now} />,
-          },
-          {
-            key: "where",
-            priority: 2,
-            header: "Source",
-            width: 200,
-            render: ({ app, service }) => {
-              const naming = entryNaming(service, names);
-              const bare = entryNaming(service);
-              const device = naming.device ? service.host : null;
-              const own = app === null || naming.tile.id !== app;
-              return own ? (
-                device ? (
-                  <SyncWhere device={device} name={deviceName(device)} />
-                ) : null
-              ) : (
-                <SyncWhere
-                  device={device}
-                  name={device ? bare.name : naming.name}
-                />
-              );
-            },
-          },
-          {
-            key: "last",
-            priority: 1,
-            header: "Last successful pass",
-            width: CELL_WIDTHS.time,
-            render: ({ service }) => (
-              <LastSuccess service={service} now={now} empty="Not recorded" />
-            ),
-          },
-        ]}
-      />
+                ) : undefined
+              }
+            >
+              {rest.length > 0 && (
+                <ul className="ops-checks" aria-label={`${naming.name} checks`}>
+                  {rest.map((check) => (
+                    <Check key={check.id} check={check} select={select} />
+                  ))}
+                </ul>
+              )}
+            </Card>
+          );
+        })}
+      </ul>
     </WorkspaceSection>
   );
 }
@@ -744,20 +667,73 @@ function useAnchorLanding(ready: boolean) {
     const landed = target.closest("tr") ?? target;
     landed.setAttribute("data-landed", "");
     target
-      .querySelector<HTMLElement>(".workspace-row-link, .ops-card-link")
+      .querySelector<HTMLElement>(
+        ".workspace-row-link, .ops-card-link, .ops-check",
+      )
       ?.focus({ preventScroll: true });
     const timer = setTimeout(() => landed.removeAttribute("data-landed"), 2400);
     return () => clearTimeout(timer);
   }, [ready]);
 }
 
+/** Status's own groups: what needs the owner first, what is off on purpose
+ * last, and System's groups between them. A key System could send is never
+ * one of these. */
+const NEED_GROUPS = {
+  attention: ":attention",
+  unproven: ":unproven",
+  paused: ":paused",
+} as const;
+const GROUP_TITLES: Readonly<Record<string, string>> = {
+  [NEED_GROUPS.attention]: "Needs attention",
+  [NEED_GROUPS.unproven]: "Nothing to judge yet",
+  [NEED_GROUPS.paused]: "Paused on purpose",
+};
+const SEVERITY: readonly OpsState[] = ["failing", "degraded", "stale"];
+
+const statusGroup = (service: OpsServiceView) => {
+  const need = opsNeed(service);
+  return need === "none" ? service.group : NEED_GROUPS[need];
+};
+
+/** Rows in reading order: the worst first, the longest-running first among
+ * equals; System's own order for everything else. */
+export function statusRows(
+  services: readonly OpsServiceView[],
+  alerts: ReadonlyMap<string, AlertRow>,
+): OpsServiceView[] {
+  const place = { attention: 0, unproven: 1, none: 2, paused: 3 } as const;
+  const began = (service: OpsServiceView) => {
+    const alert = alerts.get(service.id);
+    return alert?.since ?? alert?.startedBefore ?? "9";
+  };
+  return services
+    .map((service, index) => ({ service, index, need: opsNeed(service) }))
+    .sort((a, b) => {
+      if (a.need !== b.need) return place[a.need] - place[b.need];
+      if (a.need !== "attention") return a.index - b.index;
+      return (
+        SEVERITY.indexOf(a.service.status.state) -
+          SEVERITY.indexOf(b.service.status.state) ||
+        began(a.service).localeCompare(began(b.service)) ||
+        a.index - b.index
+      );
+    })
+    .map(({ service }) => service);
+}
+
 function StatusList({
+  past,
+  stopped,
   services,
   now,
   select,
   panelOpen,
   names,
 }: {
+  past: StatusPast;
+  /** The sampler stopped, so nothing is judged and nothing is sorted out. */
+  stopped: boolean;
   services: OpsServiceView[];
   now?: number;
   select: Select;
@@ -770,9 +746,11 @@ function StatusList({
   // that shows is the short one. Decided without measuring, the server
   // writes the layout the browser keeps.
   const narrow = panelOpen;
-  const hosts = services.filter(opsIsHost);
-  const rows = services.filter((service) => !opsIsHost(service)) as Row[];
-  const syncs = useMemo(() => opsSyncRows(services), [services]);
+  const machines = useMemo(() => opsMachines(services), [services]);
+  const rows = useMemo(() => {
+    const entries = services.filter((service) => !opsIsHost(service));
+    return (stopped ? entries : statusRows(entries, past.alerts)) as Row[];
+  }, [services, stopped, past.alerts]);
   // The detail's reserve is for the names rows draw, a shared name's host
   // included.
   const leadRoom = useMemo(
@@ -787,13 +765,13 @@ function StatusList({
   const want = useMemo(() => reasonWant(rows), [rows]);
   const stateColumn = useMemo(() => opsStateWidth(rows), [rows]);
   const columns = statusColumns(
-    { narrow, now, names, leadRoom, reasonWant: want, stateColumn },
+    { narrow, now, names, leadRoom, reasonWant: want, stateColumn, past },
     select,
   );
   useAnchorLanding(services.length > 0);
   return (
     <VStack gap={6}>
-      <HostStrip hosts={hosts} now={now} select={select} />
+      <Machines machines={machines} now={now} select={select} />
       {rows.length ? (
         <DataTable
           tableId="ops-status"
@@ -803,13 +781,12 @@ function StatusList({
           label="Status entries"
           noun={["entry", "entries"]}
           footer={false}
-          groupBy={(row) => row.group}
-          groupLabel={sentenceCase}
+          groupBy={stopped ? (row) => row.group : statusGroup}
+          groupLabel={(key) => GROUP_TITLES[key] ?? sentenceCase(key)}
         />
       ) : (
         <StateNotice kind="empty" title="No services in the catalog" />
       )}
-      <SyncGrid rows={syncs} now={now} select={select} names={names} />
     </VStack>
   );
 }
@@ -824,6 +801,21 @@ export function StatusView({
   const services = useMemo(
     () => (data.snapshot ? opsView(data.snapshot, data.stopped) : []),
     [data.snapshot, data.stopped],
+  );
+  const histories = useOpsHistories(data);
+  const past = useMemo(
+    (): StatusPast => ({
+      histories,
+      alerts: new Map(
+        (histories ? opsAlertRows(data.events, data.snapshot) : [])
+          .filter((alert) => alert.status === "firing")
+          .map((alert) => [alert.subject, alert]),
+      ),
+      serverNow: data.serverNow,
+    }),
+    // A new history is a new read of the same events and snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [histories, data.snapshot, data.serverNow],
   );
   const { selected, open, close, panel } = useOpsSelection(initial, {
     path: STATUS_PATH,
@@ -845,6 +837,8 @@ export function StatusView({
         className="ops-split"
         list={
           <StatusList
+            past={past}
+            stopped={data.stopped}
             services={services}
             now={data.fixedNow}
             select={select}

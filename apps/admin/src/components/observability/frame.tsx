@@ -20,12 +20,14 @@ import {
 } from "@phosphor-icons/react";
 import {
   opsSamplerStopped,
+  opsServices,
   parseOpsSnapshot,
   type OpsSnapshot,
 } from "../../lib/ops-v1";
 import {
   appendOpsEvents,
   EMPTY_EVENT_LOG,
+  opsTransitionsFrom,
   parseOpsEvents,
   type OpsEventLog,
 } from "../../lib/ops-events";
@@ -38,6 +40,7 @@ import { READER_HOP_TITLES } from "../../lib/reader-reach";
 import { useOpsStatus } from "../hooks/useOpsStatus";
 import { relativeAgo, useLiveText } from "../../lib/live-clock";
 import { opsDistinctNames } from "../../lib/ops-view";
+import { opsHistories, type OpsHistory } from "../../lib/ops-insights";
 import { sentenceCase } from "../../lib/sentence-case";
 import {
   InlineNotice,
@@ -192,6 +195,30 @@ export function useOpsData(props: OpsViewProps, withEvents: boolean) {
 }
 
 export type OpsData = ReturnType<typeof useOpsData>;
+
+/** Every entry's daily strip, or null while the events are being read or when
+ * one could not be: the unread one may be the failure. A feed that is only
+ * behind keeps its strips, since each day it holds is whole and today also
+ * takes the snapshot's state. */
+export function useOpsHistories(
+  data: OpsData,
+  count?: number,
+): ReadonlyMap<string, OpsHistory> | null {
+  const { snapshot, events, fixedNow, serverNow, state } = data;
+  const reading = !data.fixtureMode && state.eventsInitial !== "ready";
+  return useMemo(() => {
+    if (!snapshot || !events || reading || events.skipped > 0) return null;
+    return opsHistories(
+      opsServices(snapshot),
+      events.transitions,
+      opsTransitionsFrom(events),
+      fixedNow ?? Math.max(serverNow, Date.parse(snapshot.generated_at)),
+      count,
+    );
+    // A fixture's clock ticks every second; its days do not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot, events, reading, count]);
+}
 
 /** An age that changes at most once a minute, so the meta line is quiet. */
 function MinuteAgo({ at, data }: { at: number; data: OpsData }) {

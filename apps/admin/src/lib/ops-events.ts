@@ -59,14 +59,17 @@ export const OPS_EVENTS_BOUNDS = {
   detailMax: OPS_V1_BOUNDS.detailMax,
 } as const;
 
-/** Pages read per poll, so a first read after a long gap still finishes. */
-export const OPS_EVENTS_PAGES_PER_READ = 10;
-/** Memory bounds. Transitions are rare state changes and runs are a few a
- * day per job; access rows are many. */
+/** Pages read per poll. System keeps 35 days, about 30 pages, so a first
+ * read finishes in one go with room to grow. */
+export const OPS_EVENTS_PAGES_PER_READ = 60;
+/** Pages of a backlog read side by side. */
+export const OPS_EVENTS_PARALLEL = 6;
+/** Memory bounds, each above what System's 35 days hold, so an alert's start
+ * and Activity's oldest day are System's, never this page's. */
 export const OPS_EVENTS_KEEP = {
-  transitions: 5000,
-  runs: 2000,
-  recent: 1000,
+  transitions: 12_000,
+  runs: 12_000,
+  recent: 24_000,
 } as const;
 
 const ITEM_KEYS = OPS_EVENT_REQUIRED;
