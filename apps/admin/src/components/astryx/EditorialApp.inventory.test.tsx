@@ -378,12 +378,11 @@ it.each(["logout", "bfcache"])(
         expect(document.querySelector("dialog")?.textContent).toContain(title),
       );
     });
-    const { recoveryLogoutGenerationKey } =
-      await import("../../lib/browser-recovery");
+    const { logoutGenerationKey } = await import("../../lib/editorial-logout");
     await act(async () => {
       window.dispatchEvent(
         reason === "logout"
-          ? new StorageEvent("storage", { key: recoveryLogoutGenerationKey })
+          ? new StorageEvent("storage", { key: logoutGenerationKey })
           : new Event("pagehide"),
       );
     });

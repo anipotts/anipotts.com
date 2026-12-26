@@ -4,13 +4,15 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Logout } from "./Logout";
-import { recoveryKey, beginEditorialLogout } from "../../lib/draft-recovery";
-import { recoveryLogoutIntentKey } from "../../lib/browser-recovery";
+import {
+  beginEditorialLogout,
+  logoutIntentKey,
+} from "../../lib/editorial-logout";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let host: HTMLDivElement;
 let root: Root;
 const navigate = vi.fn();
-const key = recoveryKey("test", { kind: "page", id: "test" });
+const key = "editorial-recovery:v1:test";
 const json = (value: unknown, status = 200) =>
   jsonResponse(JSON.stringify(value), { status });
 function render() {
@@ -81,11 +83,11 @@ it("clears plaintext before cookie cleanup and navigates only to fixed Access lo
     "XMLHttpRequest",
   );
   expect(navigate).not.toHaveBeenCalled();
-  expect(localStorage.getItem(recoveryLogoutIntentKey)).toBeTruthy();
+  expect(localStorage.getItem(logoutIntentKey)).toBeTruthy();
   await act(async () =>
     finish(json({ ok: true, destination: "/cdn-cgi/access/logout" })),
   );
-  expect(localStorage.getItem(recoveryLogoutIntentKey)).toBeNull();
+  expect(localStorage.getItem(logoutIntentKey)).toBeNull();
   expect(navigate).toHaveBeenCalledWith("/cdn-cgi/access/logout");
 });
 it.each(["GET", "POST"])(
@@ -150,7 +152,7 @@ it("aborts on unmount and ignores a late cookie response after local cleanup", a
     finish(json({ ok: true, destination: "/cdn-cgi/access/logout" })),
   );
   expect(localStorage.getItem(key)).toBeNull();
-  expect(localStorage.getItem(recoveryLogoutIntentKey)).toBeTruthy();
+  expect(localStorage.getItem(logoutIntentKey)).toBeTruthy();
   expect(navigate).not.toHaveBeenCalled();
 });
 
@@ -174,6 +176,6 @@ it("an older cookie attempt cannot finish a newer logout retry's custody", async
   const newer = await beginEditorialLogout(localStorage);
   await act(async () => finish(json({ ok: true })));
   expect(navigate).not.toHaveBeenCalled();
-  expect(localStorage.getItem(recoveryLogoutIntentKey)).toBe(newer);
+  expect(localStorage.getItem(logoutIntentKey)).toBe(newer);
   expect(host.textContent).toContain("Sign out is incomplete");
 });

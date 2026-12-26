@@ -1,6 +1,4 @@
 import { COMPACT_MAX_WIDTH } from "../../lib/admin-sidebar";
-import type { EncryptedBrowserRecovery } from "../../lib/encrypted-browser-recovery";
-import { recoverySession } from "../../lib/browser-recovery-session";
 import { projectRecordIdentity } from "../../lib/project-media";
 import { AuthReentry } from "./AuthReentry";
 import { editorialReturnPath } from "../../lib/editorial-return-path";
@@ -39,11 +37,7 @@ import {
 } from "../../lib/reviewed-draft";
 import { DocumentTitle } from "./DocumentTitle";
 import { EditorOutline } from "./EditorOutline";
-import {
-  encryptedDraftRecovery,
-  recoveryKey,
-  recoveryLogoutKey,
-} from "../../lib/draft-recovery";
+import { logoutGenerationKey } from "../../lib/editorial-logout";
 import { ArticleBody } from "./ArticleBody";
 import { SavedArticlePreview } from "./SavedArticlePreview";
 import { SaveScheduler } from "../../lib/save-scheduler";
@@ -92,16 +86,6 @@ import {
   RecoveryBanner,
   useEditorLoading,
 } from "./AdminFeedback";
-import {
-  BrowserRecoveryNotice,
-  downloadBrowserRecovery,
-} from "./BrowserRecoveryNotice";
-import {
-  type RecoveryProblem,
-  type RecoveryRead,
-} from "../../lib/browser-recovery";
-import type { RecoverySnapshot } from "../../lib/home-autosave";
-import { RecoveryEncryptionError } from "../../lib/browser-recovery-encryption";
 import { RichTextField } from "./RichTextField";
 import { editableHomeSummary } from "../../lib/rich-text";
 import { editorialFields } from "../../lib/editorial-fields";
@@ -149,7 +133,6 @@ import {
 type VisiblePublication = DirectPublicationStatus;
 
 type Snapshot = {
-  recoveryScope?: string;
   base: HomeBase;
   draft: Draft | null;
   history: Draft[];
@@ -170,8 +153,8 @@ const savedDraftNotFound = {
 /**
  * A refused save cannot be retried, so its copy never asks the author to save.
  * The remaining invalid_draft_request causes are server-side, so editing does
- * not help. Reloading reopens the saved draft and browser recovery brings the
- * edits back for review, which is only true while recovery is working.
+ * not help. Reloading reopens the saved draft without the refused edits, so
+ * the copy asks for a download first.
  */
 const SourceEditor = lazy(() => import("./SourceEditor"));
 
@@ -189,7 +172,7 @@ async function getJson<T>(url: string): Promise<T> {
 
 function refusedSaveCopy(
   code: SaveState["saveFailureCode"],
-  { leaving, recoverable }: { leaving: boolean; recoverable: boolean },
+  { leaving }: { leaving: boolean },
 ) {
   if (code === "source_too_large")
     return {
@@ -198,14 +181,11 @@ function refusedSaveCopy(
         ? "Your latest edits are not saved because drafts are limited to 512 KB. Download a copy before leaving, or shorten the draft to resume saving."
         : "Saving stopped because drafts are limited to 512 KB. Download a copy, then shorten the draft to resume saving.",
     };
-  const kept = recoverable ? " Your edits are kept on this device." : "";
   return {
     title: "Server refused this save",
     description: leaving
-      ? `Your latest edits are not saved.${kept} Download a copy before leaving this draft.`
-      : recoverable
-        ? `Saving stopped.${kept} Download a copy, then reload to reopen the saved draft with your edits ready to review.`
-        : "Saving stopped. Download a copy before you reload to reopen the saved draft.",
+      ? "Your latest edits are not saved. Download a copy before leaving this draft."
+      : "Saving stopped. Download a copy before you reload to reopen the saved draft.",
   };
 }
 
@@ -287,11 +267,9 @@ function HomeEditorImpl({
   back = { href: "/content/pages", label: "Back to Pages" },
   publicUrl,
   autoFocus = false,
-  legacyRecovery = false,
 }: {
   /** Just created: writing continues in the field after the title. */
   autoFocus?: boolean;
-  legacyRecovery?: boolean;
   record: EditorialRecord;
   pageTitle?: string;
   homepageWritingOptions?: { slug: string; title: string; status: string }[];
@@ -421,7 +399,6 @@ function HomeEditorImpl({
   const [leaveRefused, setLeaveRefused] = useState(false);
   const leavePending = useRef(false);
   const [previewRevision, setPreviewRevision] = useState<number | null>(null);
-  const recoveryWriteSequence = useRef(0);
   const editor = useRef<HomeAutosave | null>(null);
   const saveScheduler = useRef<SaveScheduler | null>(null);
   const titleFlush = useRef<(() => void) | null>(null);
@@ -544,16 +521,6 @@ function HomeEditorImpl({
     setBodyDirty(false);
     return editor.current!.ensureDraft();
   };
-  const recoveryStorageKey = useRef<string | null>(null);
-  const recoveryChannel =
-    useRef<EncryptedBrowserRecovery<RecoverySnapshot> | null>(null);
-  const [recoveryProblem, setRecoveryProblem] =
-    useState<RecoveryProblem | null>(null);
-  const [recoveryRead, setRecoveryRead] = useState<
-    RecoveryRead<RecoverySnapshot>
-  >({ status: "missing" });
-  const recoveryAwaitingSave = useRef(false);
-  const [recoveredAwaitingSave, setRecoveredAwaitingSave] = useState(false);
   const navigationGeneration = useRef(0);
   function navigateWorkspace(
     next: RecordWorkspaceState,
@@ -616,9 +583,6 @@ function HomeEditorImpl({
       window.dispatchEvent(new Event("admin:workspace-navigation"));
     }
     const initialize = write === "replace";
-    // Restoring URL state is not approval to save recovered text. Preview,
-    // review and history prepare a stored revision only after a user action.
-    if (initialize && recoveryAwaitingSave.current) return;
     if (next.view === "preview" && (initialize || previous.view !== next.view))
       void workspaceActions.current?.preview();
     if (next.view === "review" && (initialize || previous.view !== next.view))
@@ -749,13 +713,6 @@ function HomeEditorImpl({
   }
   useEffect(() => {
     let cancelled = false;
-    recoveryChannel.current?.close();
-    recoveryChannel.current = null;
-    recoveryStorageKey.current = null;
-    recoveryAwaitingSave.current = false;
-    setRecoveredAwaitingSave(false);
-    setRecoveryRead({ status: "missing" });
-    setRecoveryProblem(null);
     setError("");
     getJson<Snapshot>(endpoint("record"))
       .then(async (data) => {
@@ -783,96 +740,8 @@ function HomeEditorImpl({
           (next) => {
             if (sessionLocked.current) return;
             setState(next);
-            try {
-              const key = recoveryStorageKey.current;
-              if (!key || !editor.current) return;
-              const channel = recoveryChannel.current;
-              const sequence = ++recoveryWriteSequence.current;
-              if (channel)
-                void channel
-                  .write(
-                    next.status === "saved" ? null : editor.current.recovery(),
-                  )
-                  .then((problem) => {
-                    if (
-                      cancelled ||
-                      recoveryChannel.current !== channel ||
-                      sequence !== recoveryWriteSequence.current ||
-                      problem === "superseded"
-                    )
-                      return;
-                    setRecoveryProblem(problem);
-                    // Another tab won the write. Surface its copy alongside
-                    // this tab's so the author can resolve; otherwise this tab
-                    // retries the same doomed compare with nothing on screen.
-                    if (problem === "changed")
-                      setRecoveryRead(channel.current());
-                  });
-            } catch {
-              setRecoveryProblem("unavailable");
-            }
           },
         );
-        if (legacyRecovery) {
-          recoveryStorageKey.current = data.recoveryScope
-            ? recoveryKey(data.recoveryScope, record)
-            : null;
-          try {
-            const key = recoveryStorageKey.current;
-            recoveryChannel.current?.close();
-            const channel = key
-              ? encryptedDraftRecovery(localStorage, key)
-              : null;
-            recoveryChannel.current = channel;
-            const result = channel
-              ? await channel.read()
-              : { status: "unavailable" as const };
-            if (
-              cancelled ||
-              sessionLocked.current ||
-              recoveryChannel.current !== channel
-            )
-              return;
-            setRecoveryRead(result);
-            setRecoveryProblem(
-              result.status === "ready" || result.status === "missing"
-                ? null
-                : result.status,
-            );
-            if (
-              result.status === "ready" &&
-              data.draft?.discardedAt &&
-              channel
-            ) {
-              // The author discarded this draft. Retire the recovery candidate
-              // instead of leaving it to resurface on a later reload, which would
-              // bring back content that was deliberately thrown away.
-              const problem = await channel.write(null);
-              if (cancelled || recoveryChannel.current !== channel) return;
-              setRecoveryProblem(problem);
-            }
-            if (result.status === "ready" && !data.draft?.discardedAt) {
-              const recovered = result.value;
-              if (recovered.source !== source || recovered.pending) {
-                recoveryAwaitingSave.current = true;
-                setRecoveredAwaitingSave(true);
-                editor.current.recover(recovered);
-                toast({
-                  body: "Recovered your unsaved edits. Review them before saving.",
-                  uniqueID: "draft-recovery",
-                });
-              } else if (channel) {
-                // Exact acknowledged content can retire this recovery candidate,
-                // while retaining legacy bytes behind a v2 acknowledgment marker.
-                const problem = await channel.write(null);
-                if (cancelled || recoveryChannel.current !== channel) return;
-                setRecoveryProblem(problem);
-              }
-            }
-          } catch {
-            setRecoveryProblem("unavailable");
-          }
-        }
         setState(editor.current.state);
         onReady?.();
       })
@@ -881,10 +750,9 @@ function HomeEditorImpl({
       });
     return () => {
       cancelled = true;
-      recoveryChannel.current?.close();
       navigationGeneration.current += 1;
     };
-  }, [loadAttempt, legacyRecovery]);
+  }, [loadAttempt]);
   useEffect(() => {
     if (!publication || ["live", "cancelled"].includes(publication.phase))
       return;
@@ -952,20 +820,13 @@ function HomeEditorImpl({
   }, [publication]);
   useEffect(() => {
     saveScheduler.current = new SaveScheduler(() => {
-      if (
-        !recoveryAwaitingSave.current &&
-        (bodyDirtyRef.current || editor.current?.state.status === "unsaved")
-      )
+      if (bodyDirtyRef.current || editor.current?.state.status === "unsaved")
         void flush();
     });
     return () => saveScheduler.current?.dispose();
   }, []);
   useEffect(() => {
-    if (
-      !recoveryAwaitingSave.current &&
-      state?.status === "unsaved" &&
-      !snapshot?.draft?.discardedAt
-    )
+    if (state?.status === "unsaved" && !snapshot?.draft?.discardedAt)
       saveScheduler.current?.changed();
   }, [state?.source, snapshot?.draft?.discardedAt]);
   const refusalShown = Boolean(
@@ -986,43 +847,23 @@ function HomeEditorImpl({
       /* Keep the last valid title while source is being edited. */
     }
   }, [state?.source, titled, untitled, onTitleChange]);
-  useEffect(
-    () =>
-      legacyRecovery
-        ? recoverySession().capture(() => {
-            saveScheduler.current?.dispose();
-            flushLocal();
-            const controller = editor.current;
-            const channel = recoveryChannel.current;
-            return controller && channel
-              ? channel.sealFinal(controller.recovery())
-              : Promise.resolve();
-          })
-        : undefined,
-    [legacyRecovery],
-  );
   useEffect(() => {
     const logout = (event: StorageEvent) => {
       // A cross-tab logout must tear down exactly what a same-tab logout does,
       // so it routes through localLogout rather than repeating a subset here.
-      if (event.key === recoveryLogoutKey) localLogout();
+      if (event.key === logoutGenerationKey) localLogout();
     };
     const localLogout = (reason: unknown = "locked") => {
       // Expiry retains buffered edits without issuing a network save. Explicit
       // logout must discard them and make unmount flush callbacks inert.
-      const preserveRecovery =
-        typeof reason === "string" && reason !== "logout";
-      if (preserveRecovery && !sessionLocked.current) flushLocal();
+      const preserveEdits = typeof reason === "string" && reason !== "logout";
+      if (preserveEdits && !sessionLocked.current) flushLocal();
       sessionLocked.current = true;
       setLocked(true);
       saveScheduler.current?.dispose();
       saveScheduler.current = null;
-      const recovery = editor.current?.recovery();
-      const channel = recoveryChannel.current;
-      if (preserveRecovery && recovery && channel)
-        void channel.write(recovery).finally(() => channel.close());
       heldUnsaved.current =
-        preserveRecovery && editor.current?.state.status !== "saved"
+        preserveEdits && editor.current?.state.status !== "saved"
           ? (editor.current?.state.source ?? null)
           : null;
       editor.current?.dispose();
@@ -1037,7 +878,7 @@ function HomeEditorImpl({
       publishedDraft.current = null;
       publishRequest.current = null;
       unpublishRequest.current = null;
-      if (!preserveRecovery) {
+      if (!preserveEdits) {
         setState(null);
         setSnapshot(null);
       }
@@ -1048,12 +889,6 @@ function HomeEditorImpl({
       setBarTitle("Content");
       document.title = "Content | Admin";
       mediaAuthorized.current = false;
-      recoveryStorageKey.current = null;
-      if (!preserveRecovery) recoveryChannel.current?.close();
-      recoveryChannel.current = null;
-      setRecoveryRead({ status: "missing" });
-      setRecoveryProblem(null);
-      setRecoveredAwaitingSave(false);
       // Drop any fetched saved-draft comparison and invalidate its request, so
       // a late response cannot land after logout.
       saveComparisonRequest.current += 1;
@@ -1062,7 +897,7 @@ function HomeEditorImpl({
       setSaveComparisonError("");
     };
     const stopWatching = watchProtectedSession(localLogout);
-    window.addEventListener(recoveryLogoutKey, localLogout);
+    window.addEventListener(logoutGenerationKey, localLogout);
     window.addEventListener("storage", logout);
     const guard = (event: BeforeUnloadEvent) => {
       titleFlush.current?.();
@@ -1083,7 +918,7 @@ function HomeEditorImpl({
       stopWatching();
       window.removeEventListener("beforeunload", guard);
       window.removeEventListener("storage", logout);
-      window.removeEventListener(recoveryLogoutKey, localLogout);
+      window.removeEventListener(logoutGenerationKey, localLogout);
     };
   }, []);
   // A visibility change moves the public base. Once it activates, read the
@@ -1365,34 +1200,6 @@ function HomeEditorImpl({
       ([key, message]) =>
         message !== "This field is required." || visitedFields.has(key),
     );
-  const downloadRecovery = async () => {
-    if (!legacyRecovery) {
-      downloadSource();
-      return;
-    }
-    try {
-      if (
-        protectedSessionIsLocked() ||
-        sessionLocked.current ||
-        !editor.current
-      )
-        return;
-      flushLocal();
-      const controller = editor.current;
-      const channel = recoveryChannel.current;
-      if (!channel) throw new Error("Recovery channel unavailable");
-      const contents = await channel.export(controller.recovery());
-      if (protectedSessionIsLocked() || sessionLocked.current) return;
-      downloadBrowserRecovery(contents, `${record.id}-draft.encrypted.json`);
-    } catch (cause) {
-      setRecoveryProblem(
-        cause instanceof RecoveryEncryptionError &&
-          cause.problem === "key-usage-limit"
-          ? "key-usage-limit"
-          : "unavailable",
-      );
-    }
-  };
   const downloadSource = (source?: string, name = `${record.id}-draft.md`) => {
     if (protectedSessionIsLocked() || sessionLocked.current || !editor.current)
       return;
@@ -1416,7 +1223,6 @@ function HomeEditorImpl({
     needsSaveComparison && saveComparison !== null && !saveComparison.draft;
   const refusal = refusedSaveCopy(state.saveFailureCode, {
     leaving: leaveRefused,
-    recoverable: recoveryProblem === null,
   });
   const comparedDraft = state.conflict
     ? state.conflict.current
@@ -2323,87 +2129,6 @@ function HomeEditorImpl({
               }}
             />
           )}
-          {recoveryProblem && (
-            <BrowserRecoveryNotice
-              problem={recoveryProblem}
-              hasPlaintextSourceDownload
-              onDownload={
-                editor.current
-                  ? async () => {
-                      try {
-                        if (
-                          protectedSessionIsLocked() ||
-                          sessionLocked.current ||
-                          !editor.current
-                        )
-                          return;
-                        // Capture pending title/body input without sending or
-                        // retrying a save, including when storage is denied.
-                        flushLocal();
-                        const controller = editor.current;
-                        if (!controller || sessionLocked.current) return;
-                        const channel = recoveryChannel.current;
-                        if (!channel)
-                          throw new Error("Recovery channel unavailable");
-                        const contents = await channel.export(
-                          controller.recovery(),
-                        );
-                        if (protectedSessionIsLocked() || sessionLocked.current)
-                          return;
-                        downloadBrowserRecovery(contents);
-                      } catch (cause) {
-                        setRecoveryProblem(
-                          cause instanceof RecoveryEncryptionError &&
-                            cause.problem === "key-usage-limit"
-                            ? "key-usage-limit"
-                            : "unavailable",
-                        );
-                      }
-                    }
-                  : undefined
-              }
-              candidates={
-                recoveryRead.status === "changed" && !discarded
-                  ? recoveryRead.candidates?.map(({ label, value }) => ({
-                      label,
-                      source: value.source,
-                      onChoose: async () => {
-                        const channel = recoveryChannel.current;
-                        const controller = editor.current;
-                        if (!channel || !controller) return;
-                        const problem = await channel.choose(value);
-                        if (recoveryChannel.current !== channel) return;
-                        setRecoveryProblem(problem);
-                        if (!problem) {
-                          recoveryAwaitingSave.current = true;
-                          setRecoveredAwaitingSave(true);
-                          resetBuffers();
-                          controller.recover(value);
-                        }
-                      },
-                    }))
-                  : []
-              }
-            />
-          )}
-          {recoveredAwaitingSave && (
-            <Banner
-              role="status"
-              status="info"
-              title="Recovered edits are ready to review"
-              endContent={
-                <Button
-                  label="Save recovered edits"
-                  size="sm"
-                  clickAction={async () => {
-                    recoveryAwaitingSave.current = false;
-                    setRecoveredAwaitingSave(false);
-                    await flush();
-                  }}
-                />
-              }
-            />
-          )}
           {/* One error surface: a refusal, a failed save, a conflict or the
               latest action's error, never several at once. */}
           {needsSaveComparison ? (
@@ -2432,14 +2157,9 @@ function HomeEditorImpl({
                       clickAction={compareSavedDraft}
                     />
                     <Button
-                      label={
-                        legacyRecovery
-                          ? "Download encrypted draft"
-                          : "Download Markdown"
-                      }
+                      label="Download Markdown"
                       size="sm"
-                      isDisabled={recoveryProblem === "key-usage-limit"}
-                      onClick={() => downloadRecovery()}
+                      onClick={() => downloadSource()}
                     />
                   </HStack>
                 }
@@ -2452,16 +2172,8 @@ function HomeEditorImpl({
             <RecoveryBanner
               title={refusal.title}
               description={refusal.description}
-              actionLabel={
-                legacyRecovery
-                  ? "Download encrypted draft"
-                  : "Download Markdown"
-              }
-              onRetry={
-                recoveryProblem === "key-usage-limit"
-                  ? undefined
-                  : () => downloadRecovery()
-              }
+              actionLabel="Download Markdown"
+              onRetry={() => downloadSource()}
             />
           ) : state.saveFailed ? (
             <RecoveryBanner
@@ -2478,16 +2190,8 @@ function HomeEditorImpl({
           ) : error ? (
             <RecoveryBanner
               title={error}
-              actionLabel={
-                legacyRecovery
-                  ? "Download encrypted draft"
-                  : "Download Markdown"
-              }
-              onRetry={
-                recoveryProblem === "key-usage-limit"
-                  ? undefined
-                  : () => downloadRecovery()
-              }
+              actionLabel="Download Markdown"
+              onRetry={() => downloadSource()}
             />
           ) : null}
           {error && tab !== "publish" && (

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { JSDOM } from "jsdom";
 import { createHash } from "node:crypto";
-import { recoveryLogoutGenerationKey } from "../../src/lib/browser-recovery";
+import { logoutGenerationKey } from "../../src/lib/editorial-logout";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import reactRenderer from "@astrojs/react/server.js";
 import { ADMIN_ROUTES } from "../../../../scripts/ci/admin-route-inventory.mjs";
@@ -400,7 +400,7 @@ it.each(["storage", "pagehide", "pageshow"])(
       if (event === "storage")
         dom.window.dispatchEvent(
           new dom.window.StorageEvent(event, {
-            key: recoveryLogoutGenerationKey,
+            key: logoutGenerationKey,
             newValue: "new-generation",
           }),
         );

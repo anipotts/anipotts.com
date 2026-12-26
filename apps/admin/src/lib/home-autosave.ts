@@ -9,12 +9,6 @@ type SaveFailureCode = Exclude<
   Extract<SaveAttempt, { ok: false }>["code"],
   "revision_conflict"
 >;
-export type RecoverySnapshot = {
-  source: string;
-  saved: string;
-  revision: number;
-  pending: Pending | null;
-};
 export type SaveState = {
   source: string;
   revision: number;
@@ -87,22 +81,6 @@ export class HomeAutosave {
     this.saved = source;
     this.state = { source, revision, status: "saved", conflict: null };
   }
-  recovery(): RecoverySnapshot {
-    return {
-      source: this.state.source,
-      saved: this.saved,
-      revision: this.state.revision,
-      pending: this.pending ? { ...this.pending } : null,
-    };
-  }
-  recover(snapshot: RecoverySnapshot) {
-    if (this.disposed) return;
-    // Preserve the old revision and operation identity. Server changes must conflict.
-    this.saved = snapshot.saved;
-    this.pending = snapshot.pending;
-    this.state = { ...this.state, revision: snapshot.revision };
-    this.edit(snapshot.source);
-  }
   edit(source: string) {
     if (this.disposed) return;
     // Returning to the acknowledged source leaves no refused text to explain.
@@ -152,7 +130,7 @@ export class HomeAutosave {
     return this.flush();
   }
   /** Explicit new review after cancellation needs a fresh private revision even
-   * when its text is unchanged. Use the ordinary durable save/recovery identity;
+   * when its text is unchanged. Use the ordinary durable save identity;
    * never replace pending work or bypass a failure/conflict to manufacture one. */
   checkpoint(): Promise<void> {
     if (this.disposed) return Promise.resolve();

@@ -9,11 +9,11 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Button } from "@astryxdesign/core/Button";
 import { Banner } from "@astryxdesign/core/Banner";
 import {
-  clearEditorialRecovery,
+  clearEditorialBrowserState,
   beginEditorialLogout,
   finishEditorialLogout,
-  recoveryLogoutKey,
-} from "../../lib/draft-recovery";
+  logoutGenerationKey,
+} from "../../lib/editorial-logout";
 import { AdminWordmark } from "./AdminWordmark";
 
 /** Sign out always ends the Cloudflare Access session. */
@@ -58,7 +58,7 @@ export function Logout({
     setBusy(true);
     setError("");
     // Revoke local custody before any potentially expired provider request.
-    window.dispatchEvent(new Event(recoveryLogoutKey));
+    window.dispatchEvent(new Event(logoutGenerationKey));
     lockProtectedSession("logout");
     try {
       let complete = false;
@@ -66,7 +66,7 @@ export function Logout({
       if (!active.current) return;
       if (!attempt) throw new Error("cleanup intent unavailable");
       try {
-        complete = await clearEditorialRecovery(window.localStorage);
+        complete = await clearEditorialBrowserState(window.localStorage);
       } catch {
         /* Storage access failure is incomplete cleanup. */
       }
@@ -130,9 +130,7 @@ export function Logout({
       <Heading level={1} className="sr-only">
         Sign out
       </Heading>
-      <p>
-        Signing out of Access clears browser recovery. Google stays signed in.
-      </p>
+      <p>This signs you out of admin. Google stays signed in.</p>
       {error && <Banner role="alert" status="error" title={error} />}
       <HStack gap={3}>
         <Button
