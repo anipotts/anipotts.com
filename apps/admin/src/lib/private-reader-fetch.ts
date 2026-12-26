@@ -65,6 +65,10 @@ export const PRIVATE_READER_ROUTES = {
   opsEvents: OPS_EVENTS_PATH,
 } as const;
 
+/** The messages around one message, under its record's own path. */
+const CONVERSATION = "/conversation";
+const CONVERSATION_ROUTE = `${PRIVATE_READER_ROUTES.record}*${CONVERSATION}`;
+
 /** Verifier outcomes, by HTTP status. `expired` is local: no live bearer. */
 export type PrivateReaderFailure =
   | "malformed"
@@ -136,6 +140,7 @@ const ALLOWED_PARAMS: Record<ReaderMode, Record<string, readonly string[]>> = {
     [PRIVATE_READER_ROUTES.sources]: ["limit", "offset"],
     [PRIVATE_READER_ROUTES.search]: ["q", "limit", "offset", "kind", "source"],
     [PRIVATE_READER_ROUTES.record]: ["body_offset", "body_limit"],
+    [CONVERSATION_ROUTE]: [],
     [PRIVATE_READER_ROUTES.activity]: ["after", "limit"],
     [PRIVATE_READER_ROUTES.health]: ["days"],
     [PRIVATE_READER_ROUTES.entities]: ["q", "kind", "limit", "offset"],
@@ -216,6 +221,11 @@ export function privateReaderPath(request: DataRead): string {
         bounded(BODY_LIMIT, b.bodyLimit.max, b.bodyLimit.min),
       );
       break;
+    case "conversation":
+      if (typeof request.id !== "string" || !b.recordId.test(request.id))
+        throw new Error("Invalid record ID");
+      path = `${PRIVATE_READER_ROUTES.record}${request.id}${CONVERSATION}`;
+      break;
     case "activity":
       path = PRIVATE_READER_ROUTES.activity;
       params.set("after", bounded(request.after, b.offsetMax));
@@ -245,9 +255,14 @@ function readerUrl(path: string, mode: ReaderMode): string {
   const { record, entity, wikiPage } = PRIVATE_READER_ROUTES;
   let route = url.pathname;
   if (route.startsWith(record)) {
-    if (!PRIVATE_READER_BOUNDS.recordId.test(route.slice(record.length)))
+    const around = route.endsWith(CONVERSATION);
+    const id = route.slice(
+      record.length,
+      around ? -CONVERSATION.length : undefined,
+    );
+    if (!PRIVATE_READER_BOUNDS.recordId.test(id))
       throw new PrivateReaderError(400, "malformed");
-    route = record;
+    route = around ? CONVERSATION_ROUTE : record;
   } else if (route.startsWith(entity)) {
     if (!PRIVATE_READER_BOUNDS.entityId.test(route.slice(entity.length)))
       throw new PrivateReaderError(400, "malformed");

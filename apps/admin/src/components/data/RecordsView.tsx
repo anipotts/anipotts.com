@@ -39,7 +39,8 @@ import {
 import { deviceName } from "../../lib/naming";
 import { effectiveDate, occurredText } from "../../lib/data-record";
 import { useLiveText } from "../../lib/live-clock";
-import { dayKey } from "../workspace/format";
+import { recordLine } from "../../lib/record-line";
+import { countText, hourText } from "../workspace/format";
 import { BrandTile } from "../BrandTile";
 import { SplitView, useSplitView } from "../astryx/SplitView";
 import {
@@ -55,19 +56,21 @@ import {
   RowTitle,
   StateBadge,
   StateNotice,
-  TierMark,
   type Column,
 } from "../workspace/Workspace";
 import {
-  kindGlyph,
   parseItems,
   coverRecord,
+  foldConversations,
   parseRecord,
+  recordDay,
   recordMark,
   type DataRecord,
+  type RecordRow,
 } from "./data-model";
 import { ReadNotice, type DataNavigate } from "./DataNotices";
 import { RecordPanel } from "./RecordPanel";
+import { useRoutedPanel } from "./useRoutedPanel";
 import {
   SourceNamesContext,
   namedSource,
@@ -75,6 +78,7 @@ import {
   useSourceNamesState,
 } from "./source-catalog";
 import { provideSearchEntries } from "../../lib/admin-search-index";
+import "./data-workspace.css";
 
 type Failure = Exclude<DataResult, { state: "ready" }>;
 
@@ -108,17 +112,6 @@ function RecordSource({
   );
 }
 
-/** A record's state column: a state other than the default as its chip,
- * then the tier glyph at the column's end, so tiers read down one line. */
-function RecordState({ record }: { record: DataRecord }) {
-  return (
-    <span className="data-record-state">
-      <StateBadge domain="record" state={record.status} />
-      <TierMark tier={record.tier} />
-    </span>
-  );
-}
-
 /**
  * When a record happened: the date the reader's list is sorted by (ledger
  * A-28). System orders records by occurred date, newest first, and those
@@ -127,13 +120,7 @@ function RecordState({ record }: { record: DataRecord }) {
  * (lib/data-record.ts occurredText), or, for a record System holds no
  * occurred date for, its observed time, muted and labelled as observed.
  */
-function OccurredTime({
-  record,
-  fallback = false,
-}: {
-  record: DataRecord;
-  fallback?: boolean;
-}) {
+function OccurredTime({ record }: { record: DataRecord }) {
   const occurred = Boolean(
     occurredText(record.occurredAt, record.datePrecision, Date.now()),
   );
@@ -147,11 +134,7 @@ function OccurredTime({
   );
   if (!text)
     return (
-      <Text
-        color="secondary"
-        className="workspace-time"
-        data-column-fallback={fallback ? "occurred" : undefined}
-      >
+      <Text color="secondary" className="workspace-time">
         Not recorded
       </Text>
     );
@@ -161,7 +144,6 @@ function OccurredTime({
   return (
     <time
       className="workspace-time"
-      data-column-fallback={fallback ? "occurred" : undefined}
       data-observed={occurred ? undefined : ""}
       dateTime={value ?? undefined}
       title={full}
@@ -173,18 +155,35 @@ function OccurredTime({
   );
 }
 
+/** The time of day under a day heading. A record dated only to its day has
+ * none, and the heading already says the rest. */
+function ClockTime({ record }: { record: DataRecord }) {
+  const at = Date.parse(record.occurredAt ?? "");
+  const timed = /T\d/.test(record.occurredAt ?? "");
+  if (!timed || !Number.isFinite(at) || recordDay(record).startsWith("partial"))
+    return null;
+  const full = `Occurred: ${effectiveDate(record.occurredAt, record.datePrecision)}`;
+  return (
+    <time
+      className="workspace-time"
+      dateTime={record.occurredAt!}
+      title={full}
+      aria-label={full}
+    >
+      {hourText(at)}
+    </time>
+  );
+}
+
 /** Source names are short ("Browsing", "Voice Memos"); the column holds
  * them with a device tile. */
 const SOURCE_WIDTH = 204;
 
 /**
- * Record rows, for Records and the overview: one row of aligned columns.
- * The lead is the app tile (the kind's glyph when the source has none) and
- * the short title; then the source, the state and tier, and the time. A
- * search adds the reader's excerpt as a Match column in place of the source.
- * Beside an open record the list keeps only the lead, the state and the
- * time. On phones a row is two lines: the title and time, then the tier, a
- * state other than the default and the source (or the excerpt).
+ * Record rows, for Records and the overview. A row leads with who or what it
+ * is and, under it, one line of what it says: a message's words, a day's
+ * sites, a fact's value, or the reader's excerpt in a search. Then its source
+ * and its time. Beside an open record the list keeps the lead and the time.
  */
 export function recordColumns({
   href,
@@ -193,8 +192,7 @@ export function recordColumns({
   controls,
   hideSource = false,
   beside = false,
-  tiersOnly = false,
-  explorer = false,
+  byDay = false,
 }: {
   href: (record: DataRecord) => string;
   onSelect?: (record: DataRecord, trigger: HTMLElement) => void;
@@ -204,19 +202,19 @@ export function recordColumns({
   hideSource?: boolean;
   /** An open record sits beside the list. */
   beside?: boolean;
-  /** No row shows a state chip (recordTiersOnly), so the state column
-   * holds only the tier glyph under an assistive "Tier" heading and gives
-   * the rest of its width to the titles. */
-  tiersOnly?: boolean;
-  explorer?: boolean;
-}): Column<DataRecord>[] {
-  const columns: Column<DataRecord>[] = [
+  /** Rows sit under their day, so each shows only its time of day. */
+  byDay?: boolean;
+}): Column<DataRecord & { members?: readonly string[] }>[] {
+  const columns: ReturnType<typeof recordColumns> = [
     {
       key: "record",
       priority: 0,
       header: "Record",
       render: (record) => {
         const mark = recordMark(record);
+        const count = record.members?.length ?? 1;
+        const line = record.excerpt ?? recordLine(record, mark.name);
+        const showState = !badgeFor("record", record.status).isDefault;
         return (
           <RowTitle
             icon={mark.tile ? undefined : mark.glyph}
@@ -228,56 +226,40 @@ export function recordColumns({
             kind={mark.kindName}
             title={mark.name}
             tooltip={mark.name}
+            titleIndicator={
+              count > 1 && (
+                <span className="records-row-count">
+                  <span aria-hidden="true">{count}</span>
+                  <span className="sr-only">, {count} messages</span>
+                </span>
+              )
+            }
             href={href(record)}
             onSelect={
               onSelect ? (trigger) => onSelect(record, trigger) : undefined
             }
-            isPressed={onSelect ? selectedId === record.id : undefined}
+            isPressed={
+              onSelect
+                ? selectedId !== null &&
+                  (record.members ?? [record.id]).includes(selectedId)
+                : undefined
+            }
             controls={controls}
             secondary={
-              explorer ? (
-                <HStack
-                  as="span"
-                  gap={2}
-                  vAlign="center"
-                  wrap="wrap"
-                  className="records-row-context"
-                >
-                  {!hideSource && <RecordSource record={record} />}
-                  <OccurredTime record={record} fallback />
-                  <StateBadge domain="record" state={record.status} />
-                  <TierMark tier={record.tier} />
-                  {record.excerpt && record.excerpt !== mark.name && (
-                    <Text
-                      as="span"
-                      type="supporting"
-                      color="secondary"
-                      className="data-record-excerpt"
-                    >
-                      {record.excerpt}
-                    </Text>
-                  )}
-                </HStack>
-              ) : record.excerpt ? (
-                <span className="data-record-excerpt">{record.excerpt}</span>
+              line && line !== mark.name ? (
+                <span className="records-row-line">{line}</span>
               ) : undefined
             }
             mobile={
-              !explorer && (
-                <>
-                  {!hideSource && <RecordSource record={record} />}
-                  <OccurredTime record={record} />
-                  <StateBadge domain="record" state={record.status} />
-                </>
-              )
+              showState && <StateBadge domain="record" state={record.status} />
             }
-            end={explorer ? undefined : <OccurredTime record={record} />}
+            mobileBelow="large"
           />
         );
       },
     },
   ];
-  if (!explorer && !beside && !hideSource)
+  if (!beside && !hideSource)
     columns.push({
       key: "source",
       compactLabel: false,
@@ -285,67 +267,89 @@ export function recordColumns({
       header: "Source",
       width: SOURCE_WIDTH,
       hideBelow: "large",
-      render: (record) => <RecordSource record={record} slot />,
+      render: (record) => (
+        <HStack as="span" gap={2} vAlign="center">
+          <RecordSource record={record} slot />
+          <StateBadge domain="record" state={record.status} />
+        </HStack>
+      ),
     });
-  if (!explorer)
-    columns.push(
-      tiersOnly
-        ? {
-            key: "state",
-            compact: "inline",
-            compactLabel: false,
-            priority: 1,
-            header: <span className="sr-only">Tier</span>,
-            width: CELL_WIDTHS.tile,
-            render: (record) => <RecordState record={record} />,
-          }
-        : {
-            key: "state",
-            compact: "inline",
-            compactLabel: false,
-            priority: 1,
-            header: "State",
-            width: CELL_WIDTHS.state,
-            render: (record) => <RecordState record={record} />,
-          },
-    );
-  columns.push({
-    key: "occurred",
-    compact: "trailing",
-    compactLabel: false,
-    priority: 1,
-    header: "Occurred",
-    width: CELL_WIDTHS.time,
-    inlineFallback: explorer,
-    render: (record) => <OccurredTime record={record} />,
-  });
+  columns.push(
+    byDay
+      ? {
+          key: "occurred",
+          compact: "trailing",
+          compactLabel: false,
+          priority: 1,
+          header: "Time",
+          width: CELL_WIDTHS.figure,
+          align: "end",
+          render: (record) => <ClockTime record={record} />,
+        }
+      : {
+          key: "occurred",
+          compact: "trailing",
+          compactLabel: false,
+          priority: 1,
+          header: "Occurred",
+          width: CELL_WIDTHS.time,
+          render: (record) => <OccurredTime record={record} />,
+        },
+  );
   return columns;
 }
 
-/** Whether no listed record has a non-default state, so the state column
- * holds only tier glyphs (recordColumns' `tiersOnly`). */
-export function recordTiersOnly(records: readonly DataRecord[]): boolean {
-  return records.every((item) => badgeFor("record", item.status).isDefault);
+type KindCounts = ReadonlyMap<string, number>;
+
+/** What the store holds per kind, most first. Null until the reader says, or
+ * when an older one does not count. */
+function useKindCounts(reader: DataReader, wanted: boolean): KindCounts | null {
+  const [known, setKnown] = useState<{
+    reader: DataReader;
+    counts: KindCounts | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    const session = new DataReadSession();
+    session.run(reader, { method: "status" }).then(
+      (result) => {
+        if (!live || result?.state !== "ready") return;
+        const kinds = result.data.kinds;
+        const counts =
+          kinds && typeof kinds === "object" && !Array.isArray(kinds)
+            ? new Map(
+                Object.entries(kinds).filter(
+                  (entry): entry is [string, number] =>
+                    typeof entry[1] === "number" && entry[1] > 0,
+                ),
+              )
+            : null;
+        setKnown({ reader, counts: counts?.size ? counts : null });
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+      session.invalidate();
+    };
+  }, [reader, wanted]);
+  return known?.reader === reader ? known.counts : null;
 }
 
-function recordDay(record: DataRecord) {
-  if (!record.occurredAt || record.datePrecision === "unknown")
-    return "undated";
-  if (record.datePrecision === "year" || record.datePrecision === "month")
-    return `partial:${effectiveDate(record.occurredAt, record.datePrecision)}`;
-  return record.datePrecision === "day"
-    ? record.occurredAt.slice(0, 10)
-    : dayKey(record.occurredAt) || "undated";
+/** The types the menu offers: those the store holds, most first. Without
+ * counts, every type, messages and browsing first as those opened most. */
+function kindChoices(counts: KindCounts | null, active: DataKind): DataKind[] {
+  const kinds = (Object.keys(DATA_KINDS) as DataKind[]).filter(
+    (kind) => kind !== "all",
+  );
+  if (counts)
+    return kinds
+      .filter((kind) => counts.has(kind) || kind === active)
+      .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0));
+  const first: DataKind[] = ["message", "browsing_day"];
+  return [...first, ...kinds.filter((kind) => !first.includes(kind))];
 }
-
-/** Messages and browsing first, as the kinds opened most. */
-const KIND_CHOICES = [
-  "message",
-  "browsing_day",
-  ...(Object.keys(DATA_KINDS) as DataKind[]).filter(
-    (kind) => !["all", "message", "browsing_day"].includes(kind),
-  ),
-] as DataKind[];
 
 /** The search, then the type and source filters. */
 export function RecordsToolbar({
@@ -359,6 +363,7 @@ export function RecordsToolbar({
   onReset,
   searchKey = 0,
   sourceCatalogComplete = true,
+  counts = null,
 }: {
   route: RecordsRoute;
   navigate: DataNavigate;
@@ -370,6 +375,7 @@ export function RecordsToolbar({
   onReset?: () => void;
   searchKey?: number;
   sourceCatalogComplete?: boolean;
+  counts?: KindCounts | null;
 }) {
   const filter = (next: { kind?: DataKind; source?: string | null }) => {
     const value = {
@@ -417,6 +423,7 @@ export function RecordsToolbar({
           value={route.kind === "all" ? "All" : DATA_KINDS[route.kind].label}
           icon={ShapesIcon}
           isActive={route.kind !== "all"}
+          showLabel
         >
           <DropdownMenuRadioGroup
             label="Type"
@@ -424,11 +431,18 @@ export function RecordsToolbar({
             onChange={(value) => filter({ kind: dataKind(value) })}
           >
             <DropdownMenuRadioItem value="all" label="All types" />
-            {KIND_CHOICES.map((kind) => (
+            {kindChoices(counts, route.kind).map((kind) => (
               <DropdownMenuRadioItem
                 key={kind}
                 value={kind}
                 label={DATA_KINDS[kind].label}
+                endContent={
+                  counts && (
+                    <span className="workspace-count workspace-figure">
+                      {countText(counts.get(kind) ?? 0)}
+                    </span>
+                  )
+                }
               />
             ))}
           </DropdownMenuRadioGroup>
@@ -472,6 +486,10 @@ export function RecordsToolbar({
   );
 }
 
+/** A page of the list. A day of one chat folds to a row, so a page holds more
+ * records than it shows. */
+const RECORDS_PAGE = 60;
+
 /** Bound compatibility scanning when an older reader rejects source filters. */
 const SOURCE_PAGE_READS = 5;
 const SOURCE_PAGE_FILL = 10;
@@ -486,10 +504,6 @@ type List = {
   next: number | null;
   failure: Failure | null;
 };
-
-/** Keys an element listens to that Escape belongs to instead. */
-const OWNS_ESCAPE =
-  "input, textarea, select, [contenteditable], [role='dialog'], [role='menu'], [role='listbox']";
 
 /**
  * Records: one live search with kind and source filters. An empty query
@@ -521,9 +535,24 @@ export function RecordsExplorer({
     resultList?.key === key && resultList.reader === reader ? resultList : null;
   const sourceCatalog = useSourceNamesState(reader);
   const hidePrivate = useHidePrivate();
+  const listShown = !id || split;
+  const counts = useKindCounts(reader, listShown);
+  // A search lists each match; otherwise a day of one chat is one row.
+  const rows = useMemo<RecordRow[] | undefined>(
+    () =>
+      search.q
+        ? list?.items.map((item) => ({ ...item, members: [item.id] }))
+        : list
+          ? foldConversations(list.items)
+          : undefined,
+    [list, search.q],
+  );
   const items = useMemo(
-    () => (hidePrivate ? list?.items.map(coverRecord) : list?.items),
-    [hidePrivate, list?.items],
+    () =>
+      hidePrivate
+        ? rows?.map((row) => ({ ...coverRecord(row), members: row.members }))
+        : rows,
+    [hidePrivate, rows],
   );
   const names = useMemo(() => {
     const choices = new Map(sourceCatalog.names);
@@ -579,10 +608,15 @@ export function RecordsExplorer({
   const loaded = useRef<{ key: string; reader: DataReader } | null>(null);
   const legacyReader = useRef<DataReader | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLElement>(null);
   const focusRow = useRef<number | null>(null);
-  const pushedFor = useRef<string | null>(null);
-  const shown = useRef(id);
+  const filter = { kind, source };
+  const { panel, select, close } = useRoutedPanel({
+    id,
+    itemHref: (item) => dataRecordHref(item, filter),
+    listHref: dataRecordsHref(filter),
+    navigate,
+    list: listRef,
+  });
 
   async function load(append: boolean) {
     if (append && (list?.next == null || busy)) return;
@@ -606,6 +640,7 @@ export function RecordsExplorer({
         method: "search",
         q: search.q,
         offset,
+        limit: RECORDS_PAGE,
         ...(DATA_KINDS[kind].reader ? { kind: DATA_KINDS[kind].reader } : {}),
         ...(sourceOnReader && source ? { source } : {}),
       });
@@ -732,7 +767,6 @@ export function RecordsExplorer({
   }
 
   // The list, whenever it is shown and its query or filters change.
-  const listShown = !id || split;
   useEffect(() => {
     if (
       !listShown ||
@@ -747,27 +781,11 @@ export function RecordsExplorer({
 
   // The record, whenever the route names one.
   useEffect(() => {
-    const previous = shown.current;
-    shown.current = id;
-    if (id !== pushedFor.current) pushedFor.current = null;
-    if (id) {
-      void open(id);
-      requestAnimationFrame(() =>
-        panel.current?.focus({ preventScroll: true }),
-      );
-    } else {
+    if (id) void open(id);
+    else {
       detailSession.current.invalidate();
       setRecord(null);
       setFailure(null);
-      // Back on the list: focus returns to the row that opened the record.
-      if (previous)
-        requestAnimationFrame(() =>
-          listRef.current
-            ?.querySelector<HTMLElement>(
-              `a[href^="${dataRecordHref(previous)}"]`,
-            )
-            ?.focus(),
-        );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -795,30 +813,6 @@ export function RecordsExplorer({
       [index]?.focus();
   }, [list]);
 
-  const filter = { kind, source };
-  const close = () => {
-    if (pushedFor.current === id) window.history.back();
-    else navigate(dataRecordsHref(filter));
-  };
-  useEffect(() => {
-    if (!id) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if ((event.target as Element | null)?.closest?.(OWNS_ESCAPE)) return;
-      close();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  });
-
-  // Beside the list, another record replaces the open one in history, so
-  // closing always lands back on the list.
-  const select = (item: DataRecord) => {
-    if (item.id === id) return;
-    const replace = id !== null;
-    pushedFor.current = !replace || pushedFor.current === id ? item.id : null;
-    navigate(dataRecordHref(item.id, filter), { replace });
-  };
   const reset = () => {
     setSearchKey((key) => key + 1);
     setSearch(({ n }) => ({ q: "", n: n + 1 }));
@@ -833,16 +827,16 @@ export function RecordsExplorer({
   const beside = split && id !== null;
   const columns = recordColumns({
     href: (item) => dataRecordHref(item.id, filter),
-    onSelect: select,
+    onSelect: (item, trigger) => select(item.id, trigger),
     selectedId: id,
     controls: id ? detailId : undefined,
     hideSource: Boolean(source),
     beside,
-    explorer: true,
+    byDay: !search.q,
   });
   const continueSearch = () => {
     if (busy) return;
-    focusRow.current = list?.items.length ?? 0;
+    focusRow.current = rows?.length ?? 0;
     void load(true);
   };
 
@@ -858,6 +852,7 @@ export function RecordsExplorer({
               navigate={navigate}
               searchKey={searchKey}
               sourceCatalogComplete={sourceCatalog.status === "ready"}
+              counts={counts}
               query={search.q}
               onSearch={(q) => setSearch(({ n }) => ({ q, n: n + 1 }))}
               onClear={() => setSearch(({ n }) => ({ q: "", n: n + 1 }))}
@@ -952,6 +947,7 @@ export function RecordsExplorer({
               onMore={() => void more()}
               onRetry={() => void open(id)}
               onClose={close}
+              reader={reader}
             />
           )
         }

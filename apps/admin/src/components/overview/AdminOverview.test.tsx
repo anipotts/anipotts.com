@@ -245,7 +245,7 @@ describe("the one overview", () => {
     expect(host.textContent).toContain("Seen");
   });
 
-  it("shows each recent record as one row: tile, title, source, state and time", async () => {
+  it("shows each recent record as one row: tile, name, content, source and time", async () => {
     const { createRoot } = await import("react-dom/client");
     const { act } = await import("react");
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -265,31 +265,26 @@ describe("the one overview", () => {
     for (let i = 0; i < 10; i++)
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     const table = host.querySelector('table[aria-label="Recent records"]')!;
-    // The State header and width match loading even when rows only show tiers.
     const heads = [...table.querySelectorAll("thead th")];
     expect(heads.map((th) => th.textContent)).toEqual([
       "Record",
       "Source",
-      "State",
       "Occurred",
     ]);
-    expect(heads[2]!.querySelector(".sr-only")).toBeNull();
-    expect(
-      heads.slice(-2).map((th) => (th as HTMLElement).style.width),
-    ).toEqual(["144px", "116px"]);
-    expect(
-      table.querySelectorAll('tbody td[data-column="state"] .workspace-tier')
-        .length,
-    ).toBe(table.querySelectorAll("tbody tr").length);
     // System's order: newest occurred date first, as stored text.
     const titles = [...table.querySelectorAll("tbody tr")].map(
       (row) => row.querySelector(".workspace-row-title")?.textContent,
     );
-    expect(titles.slice(0, 2)).toEqual([
-      "Received message",
-      "Browsing, Sep 21",
-    ]);
-    const browsing = table.querySelectorAll("tbody tr")[1]!;
+    expect(titles.slice(0, 2)).toEqual(["Casey Example", "Jordan Placeholder"]);
+    // A day of one chat is one row, with its count and its newest words.
+    const chat = table.querySelector("tbody tr")!;
+    expect(chat.querySelector(".records-row-count")?.textContent).toContain(
+      "3 messages",
+    );
+    expect(chat.querySelector(".records-row-line")?.textContent).toMatch(
+      /^Synthetic message text/,
+    );
+    const browsing = table.querySelectorAll("tbody tr")[2]!;
     expect(browsing.querySelector('[data-mark="chrome"]')).not.toBeNull();
     expect(host.textContent).not.toMatch(/\bAni\b/);
     act(() => root.unmount());

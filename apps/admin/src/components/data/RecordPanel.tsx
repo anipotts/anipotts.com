@@ -44,6 +44,8 @@ import {
   type DataRecord,
   type RecordMark,
 } from "./data-model";
+import type { DataReader } from "../../lib/data-read-session";
+import { ConversationView } from "./ConversationView";
 import { ReadNotice } from "./DataNotices";
 
 type Failure = Exclude<DataResult, { state: "ready" }>;
@@ -339,13 +341,16 @@ function Body({
   busy,
   moreFailed,
   onMore,
+  reader,
 }: {
   record: DataRecord;
   mark: RecordMark;
   busy: boolean;
   moreFailed: boolean;
   onMore: () => void;
+  reader?: DataReader;
 }) {
+  const { conversation } = record;
   const isMessage =
     record.kind === "message" || record.kind === "message_retracted";
   const retracted =
@@ -362,7 +367,14 @@ function Body({
   );
   return (
     <VStack gap={5}>
-      {isMessage ? (
+      {conversation && reader ? (
+        <ConversationView
+          key={record.id}
+          record={record}
+          conversation={conversation}
+          reader={reader}
+        />
+      ) : isMessage ? (
         retracted ? (
           <Text as="p" color="secondary">
             This message was retracted.
@@ -449,6 +461,7 @@ export function RecordPanel({
   onClose,
   panelRef,
   id,
+  reader,
 }: {
   record: DataRecord | null;
   busy: boolean;
@@ -460,6 +473,8 @@ export function RecordPanel({
   onClose?: () => void;
   panelRef?: React.Ref<HTMLElement>;
   id?: string;
+  /** Reads the conversation around a message. Without one it stands alone. */
+  reader?: DataReader;
 }) {
   const split = useSplitView();
   const hidePrivate = useHidePrivate();
@@ -486,7 +501,7 @@ export function RecordPanel({
       barEnd={<EasternClock />}
       header={
         <RecordHeader
-          title={record?.title ?? title}
+          title={title}
           titleContent={title}
           level={split ? 2 : 1}
           leading={mark && <PanelTile record={record!} mark={mark} />}
@@ -515,6 +530,7 @@ export function RecordPanel({
           busy={busy}
           moreFailed={moreFailed}
           onMore={onMore}
+          reader={reader}
         />
       )}
     </SplitPanel>

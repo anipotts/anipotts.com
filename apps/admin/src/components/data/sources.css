@@ -7,7 +7,9 @@
    one line; the stretched hit area (the kit's ::after) makes the whole row
    the target. */
 .sources-family-toggle {
-  align-items: baseline;
+  /* The kit's button padding would push the name past the other rows'. */
+  padding-inline: 0 !important;
+  font-weight: var(--font-weight-medium, 500) !important;
   gap: var(--spacing-2);
 }
 .sources-family-toggle .workspace-row-title {
@@ -25,7 +27,7 @@
   width: var(--spacing-3);
   height: var(--spacing-3);
   color: var(--color-text-secondary);
-  transition: transform var(--duration-fast, 120ms) ease;
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 .sources-family-toggle[aria-expanded="true"] .sources-family-caret {
   transform: rotate(90deg);
@@ -58,31 +60,37 @@
   }
 }
 
-/* A phone's line 2: the counts have their own slot that never gives way,
-   so a figure is whole ("4,468", never "4,"); the state chip and the counts
-   wrap as units. Account names that fit stay beside the counts; longer
-   ones move to their own line under them and wrap there, never cutting a
-   figure. */
-.data-workspace[data-view="sources"] .workspace-row-meta {
-  flex-wrap: wrap;
-  row-gap: var(--spacing-1);
-}
-.data-workspace[data-view="sources"] .workspace-row-detail {
-  flex: none;
-  flex-wrap: wrap;
-  row-gap: var(--spacing-1);
-  max-width: 100%;
-  overflow: visible;
-}
-.data-workspace[data-view="sources"] .data-figures,
-.data-workspace[data-view="sources"] .data-figures > span {
-  flex: none;
+/* An ordinary state: its dot, where a chip's dot sits, and its name. */
+.sources-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: var(--spacing-5);
+  padding-inline: var(--spacing-2);
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
-.data-workspace[data-view="sources"] .workspace-row-secondary {
-  flex: 1 1 auto;
-  white-space: normal;
-  overflow-wrap: anywhere;
+.sources-state[data-tone="positive"] {
+  color: var(--color-text-primary);
+}
+.sources-panel-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-1);
+}
+/* In the facts the state lines up with the values under it. */
+.sources-panel-state > .sources-state {
+  padding-inline: 0;
+}
+/* A phone's line 2: the time stays whole and the words after it give way. */
+.sources-view .workspace-row-detail {
+  flex: none;
+}
+.sources-covers,
+/* An import's time is when its records came in, not a sync. */
+.sources-seen {
+  color: var(--color-text-secondary);
 }
 
 /* A chip that carries System's meaning as its tooltip: the wrapper draws no

@@ -3,6 +3,7 @@
  * one glyph map for record and card kinds. Everything a Data view shows
  * reads these; nothing downstream re-coerces reader JSON.
  */
+import { dayKey } from "../workspace/format";
 import {
   ArchiveIcon,
   BarbellIcon,
@@ -16,20 +17,31 @@ import {
   FileTextIcon,
   FolderSimpleIcon,
   GitCommitIcon,
+  ForkKnifeIcon,
+  GraphIcon,
+  HandshakeIcon,
   HashIcon,
   HeartbeatIcon,
+  IdentificationCardIcon,
   LightbulbIcon,
   MapPinIcon,
   MicrophoneIcon,
   NotePencilIcon,
   SealCheckIcon,
   SignpostIcon,
+  UserFocusIcon,
   UserIcon,
+  UsersThreeIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import type { TileRef } from "../../lib/marks";
 import { OPS_V1_BOUNDS } from "../../lib/ops-v1";
 import { recordHost } from "../../lib/data-record";
+import {
+  parseConversation,
+  recordName,
+  type Conversation,
+} from "../../lib/record-line";
 import { recordNaming, type Naming } from "../../lib/naming";
 import { sentenceCase } from "../../lib/sentence-case";
 import {
@@ -39,7 +51,8 @@ import {
   SOURCE_TRANSPORTS,
 } from "../../lib/generated/personal-context-source";
 
-export { effectiveDate } from "../../lib/data-record";
+import { effectiveDate } from "../../lib/data-record";
+export { effectiveDate };
 export {
   SOURCE_CONNECTORS,
   SOURCE_COLLECTIONS,
@@ -80,7 +93,19 @@ const KINDS: Record<string, [Icon, string]> = {
   system: [CpuIcon, "System"],
   reference: [BookOpenTextIcon, "Reference"],
   health: [HeartbeatIcon, "Health"],
-  assertion: [SealCheckIcon, "Assertion"],
+  assertion: [SealCheckIcon, "Fact"],
+  connection: [GraphIcon, "Connection"],
+  document: [FileTextIcon, "Document"],
+  food_order: [ForkKnifeIcon, "Food order"],
+  group_membership: [UsersThreeIcon, "Group chat"],
+  handle_alias: [IdentificationCardIcon, "Contact alias"],
+  handle_classification: [IdentificationCardIcon, "Contact label"],
+  idea: [LightbulbIcon, "Idea"],
+  life_event: [CalendarBlankIcon, "Life event"],
+  moment_candidate: [CalendarBlankIcon, "Possible moment"],
+  relationship_profile: [HandshakeIcon, "Relationship"],
+  self_profile: [UserFocusIcon, "Self profile"],
+  self_profile_document: [UserFocusIcon, "Self profile"],
   browsing_day: [BrowserIcon, "Browsing day"],
   conversation_message: [ChatsCircleIcon, "Conversation message"],
   health_day: [HeartbeatIcon, "Health day"],
@@ -134,6 +159,8 @@ export type DataRecord = {
   revisions: DataRevision[];
   assertion: Item | null;
   metadata: Item | null;
+  /** Who a message is with; null for every other kind. */
+  conversation: Conversation | null;
   /** The reader's own object, for body paging. */
   raw: Item;
 };
@@ -181,6 +208,7 @@ export function parseRecord(value: unknown): DataRecord | null {
     revisions,
     assertion: object(item.assertion),
     metadata: object(item.metadata),
+    conversation: parseConversation(item),
     raw: item,
   };
 }
@@ -205,7 +233,7 @@ export function recordMark(record: DataRecord, now?: number): RecordMark {
   return {
     ...naming,
     // "Untitled" reads as the record's own title when it has none.
-    name: record.title ? naming.name : "Untitled",
+    name: recordName(record) ?? (record.title ? naming.name : "Untitled"),
     tile: generic ? null : naming.tile,
     glyph,
     kindName,
@@ -231,6 +259,7 @@ export function coverRecord(record: DataRecord): DataRecord {
     body: null,
     metadata: null,
     assertion: null,
+    conversation: null,
   };
 }
 
@@ -270,7 +299,14 @@ export type DataSourceRow = {
   transport: SourceTransport | null;
   discoveredCount: number | null;
   lastSuccessAt: string | null;
-  /** The newest record System holds, a detail only. */
+  /** When the newest acknowledged scan read the source, and what it brought.
+   * An empty scan counts: it proves the collector ran. */
+  lastSyncAt: string | null;
+  lastSyncRecords: number | null;
+  /** How often its job is due to scan it. */
+  intervalSeconds: number | null;
+  /** The span of the records it holds, details only. */
+  heldFrom: string | null;
   heldTo: string | null;
   /** Field names System sent that this client does not know yet, sorted.
    * Never read; only named, as ops-v1's `unknown_fields` are. */
@@ -293,15 +329,14 @@ const SOURCE_FIELDS = [
   "transport",
   "discovered_count",
   "last_success_at",
+  "last_sync_at",
+  "last_sync_records",
+  "interval_seconds",
+  "held_from",
   "held_to",
 ];
 /** Proposed catalog fields admin knows and deliberately leaves unread. */
-const SOURCE_IGNORED_FIELDS = [
-  "adapter",
-  "held_from",
-  "excluded_count",
-  "failed_count",
-];
+const SOURCE_IGNORED_FIELDS = ["adapter", "excluded_count", "failed_count"];
 
 /** Any other field's name, bounded, and `other` for a name not worth
  * printing, as ops-v1's `known` notes drift. */
@@ -380,6 +415,10 @@ export function parseSource(value: unknown): DataSourceRow | null {
     transport: oneOf(SOURCE_TRANSPORTS, item.transport),
     discoveredCount: optionalCount(item.discovered_count),
     lastSuccessAt: instant(item.last_success_at),
+    lastSyncAt: instant(item.last_sync_at),
+    lastSyncRecords: optionalCount(item.last_sync_records),
+    intervalSeconds: optionalCount(item.interval_seconds) || null,
+    heldFrom: instant(item.held_from),
     heldTo: instant(item.held_to),
     unknownFields: unknownSourceFields(item),
   };
@@ -396,4 +435,40 @@ export function parseItems<T>(
         return parsed ? [parsed] : [];
       })
     : [];
+}
+
+/** The day a record's row sits under: its own calendar day, a coarser date
+ * in words, or none. */
+export function recordDay(record: DataRecord): string {
+  if (!record.occurredAt || record.datePrecision === "unknown")
+    return "undated";
+  if (record.datePrecision === "year" || record.datePrecision === "month")
+    return `partial:${effectiveDate(record.occurredAt, record.datePrecision)}`;
+  return record.datePrecision === "day"
+    ? record.occurredAt.slice(0, 10)
+    : dayKey(record.occurredAt) || "undated";
+}
+
+/** One listed row: a record, or a day of one conversation led by its newest
+ * message. `members` holds every record the row stands for. */
+export type RecordRow = DataRecord & { members: readonly string[] };
+
+/** A day's messages with one person are one row, so a chat does not bury
+ * the rest of the day. The list's own order stays. */
+export function foldConversations(records: readonly DataRecord[]): RecordRow[] {
+  const rows: Array<DataRecord & { members: string[] }> = [];
+  const open = new Map<string, (typeof rows)[number]>();
+  for (const record of records) {
+    const key =
+      record.conversation && `${recordDay(record)}|${record.conversation.id}`;
+    const row = key ? open.get(key) : undefined;
+    if (row) {
+      row.members.push(record.id);
+      continue;
+    }
+    const next = { ...record, members: [record.id] };
+    if (key) open.set(key, next);
+    rows.push(next);
+  }
+  return rows;
 }

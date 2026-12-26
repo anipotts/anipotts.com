@@ -16,7 +16,12 @@
  * excluded source sits in its own group near the bottom, whatever its
  * counts say.
  *
- * Nothing here guesses a schedule or a freshness. Only `current` is ever
+ * A source on a schedule is judged by its own evidence: `last_sync_at`, when
+ * the store last took in one of its scans, against `interval_seconds`, how
+ * often one is due (syncState). An empty scan counts, so a quiet source is
+ * not a broken one. Without both, the rules below stand in.
+ *
+ * Nothing here guesses a schedule. Without sync evidence only `current` is
  * Live. A source that names an ops job mirrors it (`job`, joined to the ops
  * snapshot): an ok job with a current status is Live, and stale, failing,
  * degraded and asleep read as themselves. A job the snapshot does not list,
@@ -29,7 +34,7 @@
  * per-source arrival (XA-12). `held_to` is only the newest record, never a
  * staleness signal.
  *
- * Times: `last_success_at` is the only sync time ("Last sync");
+ * Times: `last_sync_at`, else `last_success_at`, is the sync time ("Last sync");
  * `last_observed_at` is when the newest record was observed ("Last seen"),
  * never a sync.
  */
@@ -116,8 +121,8 @@ export function sourceHost(source: DataSourceRow): string | null {
  * what System withdrew: it sits after the others, just above the folded
  * discovered group. */
 export type SourceGroup =
-  | "live"
   | "attention"
+  | "live"
   | "connected"
   | "imported"
   | "paused"
@@ -125,8 +130,8 @@ export type SourceGroup =
   | "excluded"
   | "discovered";
 export const SOURCE_GROUPS: Record<SourceGroup, string> = {
-  live: "Live",
   attention: "Needs attention",
+  live: "Syncing",
   connected: "Connected",
   imported: "Imported once",
   paused: "Paused",
@@ -152,6 +157,7 @@ function legacyGroup(source: DataSourceRow): SourceGroup {
 
 /** States that put a served source under Needs attention. */
 const ATTENTION: readonly SourceState[] = [
+  "stopped",
   "failed",
   "unavailable",
   "stale",
@@ -161,22 +167,19 @@ const ATTENTION: readonly SourceState[] = [
 export function sourceGroup(
   source: DataSourceRow,
   jobs: SourceJobs | null = null,
+  now: number = Date.now(),
 ): SourceGroup {
   const status = source.status;
   if (status === null) return legacyGroup(source);
   if (status === "excluded") return "excluded";
-  const state = sourceState(source, jobs);
+  const state = sourceState(source, jobs, now);
   if (state === "discovered" || isDiscovered(source)) return "discovered";
   // A status admin cannot read is System's word all the same: no count
   // stands in for it, and it asks to be looked at.
   if (status === "unknown" || ATTENTION.includes(state)) return "attention";
   if (state === "paused") return "paused";
   if (state === "live") return "live";
-  if (
-    state === "imported" ||
-    (status === "partial" && source.collection === "one_shot")
-  )
-    return "imported";
+  if (state === "imported") return "imported";
   return "connected";
 }
 
@@ -197,6 +200,7 @@ export function holdsRecords(group: SourceGroup): boolean {
  */
 export const SOURCE_STATES = [
   "failed",
+  "stopped",
   "stale",
   "degraded",
   "unavailable",
@@ -207,6 +211,7 @@ export const SOURCE_STATES = [
   "unjudged",
   "partial",
   "live",
+  "manual",
   "connected",
   "imported",
   "unreported",
@@ -214,10 +219,32 @@ export const SOURCE_STATES = [
 ] as const;
 export type SourceState = (typeof SOURCE_STATES)[number];
 
-/** When System last recorded the source syncing: its own `last_success_at`
- * only. The newest record's observation is not a sync (lastSeen). */
+/** When System last recorded the source syncing. The newest record's
+ * observation is not a sync (lastSeen). */
 export function lastSync(source: DataSourceRow): string | null {
-  return source.lastSuccessAt;
+  return source.lastSyncAt ?? source.lastSuccessAt;
+}
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+/** A source due this rarely is an archive that is read by hand. */
+const ARCHIVE_INTERVAL = 30 * DAY;
+
+/**
+ * A scheduled source by its own evidence: up to date, late, or not heard from
+ * in so long that it has stopped. A laptop sleeps and a job can miss a turn,
+ * so late starts at three missed syncs and three hours, and stopped at seven
+ * and three days. Null when System gives no schedule or no sync to judge.
+ */
+function syncState(source: DataSourceRow, now: number): SourceState | null {
+  if (source.collection !== "live" || !source.intervalSeconds) return null;
+  const interval = source.intervalSeconds * 1000;
+  if (interval >= ARCHIVE_INTERVAL) return "imported";
+  const at = Date.parse(lastSync(source) ?? "");
+  if (!Number.isFinite(at)) return null;
+  const age = now - at;
+  if (age <= Math.max(3 * interval, 3 * HOUR)) return "live";
+  return age <= Math.max(7 * interval, 3 * DAY) ? "stale" : "stopped";
 }
 
 /** When System observed the source's newest record: "Last seen", never a
@@ -297,6 +324,7 @@ function legacyState(
 export function sourceState(
   source: DataSourceRow,
   jobs: SourceJobs | null = null,
+  now: number = Date.now(),
 ): SourceState {
   const status = source.status;
   if (status === null) return legacyState(source, jobs);
@@ -307,17 +335,25 @@ export function sourceState(
   if (isDiscovered(source))
     return status === "unavailable" ? "unavailable" : "discovered";
   if (status === "unavailable") return "unavailable";
+  const synced = syncState(source, now);
+  if (synced) return synced;
+  // An import that ran once is done: "partial" is only the store's default
+  // for a catalog entry that names no status.
+  if (
+    source.collection === "one_shot" &&
+    (status === "current" || status === "partial")
+  )
+    return "imported";
   const state =
     source.collection === "live" || status === "current"
       ? liveState(source, jobs)
       : settled(source);
   if (state !== "live") return state;
-  // A finished one-shot import is Imported once, never Live. Live also
-  // needs System to say the source is collected on a schedule: a current
-  // source whose catalog entry names no collection (system#236 "unknown",
-  // manual today) is Unjudged, since a recent observation proves nothing.
-  if (source.collection === "one_shot") return "imported";
-  return source.collection === "live" ? "live" : "unjudged";
+  // Live also needs System to say the source is collected on a schedule. A
+  // current source without one is written to by hand, or Unjudged, since a
+  // recent observation proves nothing.
+  if (source.collection === "live") return "live";
+  return source.transport === "manual" ? "manual" : "unjudged";
 }
 
 export function worstState(states: readonly SourceState[]): SourceState {
@@ -343,6 +379,7 @@ export type SourceEntry = {
 export function sourceEntry(
   source: DataSourceRow,
   jobs: SourceJobs | null = null,
+  now?: number,
 ): SourceEntry {
   const naming = sourceNaming({
     id: source.id,
@@ -354,7 +391,7 @@ export function sourceEntry(
   return {
     source,
     connector: sourceConnector(source),
-    group: sourceGroup(source, jobs),
+    group: sourceGroup(source, jobs, now),
     name: naming.name,
     tile: naming.tile,
     device: naming.device?.id ?? null,
@@ -444,9 +481,12 @@ export type SourceRow = {
   lastSync: string | null;
   /** When the newest record was observed. */
   lastSeen: string | null;
-  /** System's `held_to`: the newest record it holds. A detail only, never
-   * a staleness signal. */
+  /** The span of the records it holds. Details only, never a staleness
+   * signal. */
+  oldest: string | null;
   newest: string | null;
+  /** The reader's own row, for the panel; null for a family. */
+  source: DataSourceRow | null;
   records: number;
   revisions: number;
   /** Items System found but has not recorded. */
@@ -463,16 +503,22 @@ const same = <T>(values: T[]): T | null =>
     ? values[0]!
     : null;
 
-const newest = (values: Array<string | null>): string | null =>
-  values.reduce<string | null>((best, value) => {
-    if (!value || !Number.isFinite(Date.parse(value))) return best;
-    return !best || Date.parse(value) > Date.parse(best) ? value : best;
-  }, null);
+const furthest =
+  (sign: 1 | -1) =>
+  (values: Array<string | null>): string | null =>
+    values.reduce<string | null>((best, value) => {
+      const at = Date.parse(value ?? "");
+      if (!Number.isFinite(at)) return best;
+      return !best || sign * (at - Date.parse(best)) > 0 ? value : best;
+    }, null);
+const newest = furthest(1);
+const oldest = furthest(-1);
 
 function sourceRow(
   entry: SourceEntry,
   jobs: SourceJobs | null,
   kind: "source" | "account",
+  now: number,
   name = entry.name,
 ): SourceRow {
   const { source } = entry;
@@ -486,10 +532,12 @@ function sourceRow(
     tile: entry.tile,
     device: entry.device,
     tooltip: entry.tooltip,
-    state: sourceState(source, jobs),
+    state: sourceState(source, jobs, now),
     lastSync: holds ? lastSync(source) : null,
     lastSeen: holds ? lastSeen(source) : null,
+    oldest: holds ? source.heldFrom : null,
     newest: holds ? source.heldTo : null,
+    source,
     records: source.records,
     revisions: source.revisions,
     discovered: source.discoveredCount,
@@ -498,12 +546,49 @@ function sourceRow(
   };
 }
 
+/** How often a source is due: "Every 15 minutes", "Every day". Null without
+ * a schedule. */
+export function intervalText(source: DataSourceRow | null): string | null {
+  const seconds = source?.intervalSeconds;
+  if (!seconds || seconds * 1000 >= ARCHIVE_INTERVAL) return null;
+  const units: Array<[size: number, one: string]> = [
+    [86_400, "day"],
+    [3600, "hour"],
+    [60, "minute"],
+  ];
+  const [size, one] = units.find(([size]) => seconds % size === 0) ?? [
+    1,
+    "second",
+  ];
+  const count = seconds / size;
+  return count === 1 ? `Every ${one}` : `Every ${count} ${one}s`;
+}
+
+const MONTH = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** The months its records cover: "Jan 2019 to Sep 2026". */
+export function spanText(row: {
+  oldest: string | null;
+  newest: string | null;
+}): string | null {
+  const [from, to] = [row.oldest, row.newest].map((value) => {
+    const at = Date.parse(value ?? "");
+    return Number.isFinite(at) ? MONTH.format(at) : null;
+  });
+  if (!from || !to) return null;
+  return from === to ? from : `${from} to ${to}`;
+}
+
 const GROUP_ORDER = Object.keys(SOURCE_GROUPS) as SourceGroup[];
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, "en");
 
 /**
- * The table's rows: grouped in SOURCE_GROUPS order (Live, Needs attention,
+ * The table's rows: grouped in SOURCE_GROUPS order (Needs attention, Syncing,
  * Connected, Imported once, Paused, Status not reported, Excluded, then
  * Discovered), one row per connector family in each,
  * families in connector order. Sources of the Other family never fold: they are
@@ -512,10 +597,11 @@ const byName = (a: { name: string }, b: { name: string }) =>
 export function sourceRows(
   sources: readonly DataSourceRow[],
   jobs: SourceJobs | null = null,
+  now: number = Date.now(),
 ): SourceRow[] {
   const buckets = new Map<string, SourceEntry[]>();
   for (const source of sources) {
-    const entry = sourceEntry(source, jobs);
+    const entry = sourceEntry(source, jobs, now);
     const key =
       entry.connector === "other"
         ? `${entry.group}:other:${source.id}`
@@ -527,7 +613,7 @@ export function sourceRows(
   const rows: SourceRow[] = [];
   for (const [key, entries] of buckets) {
     if (entries.length === 1) {
-      rows.push(sourceRow(entries[0]!, jobs, "source"));
+      rows.push(sourceRow(entries[0]!, jobs, "source", now));
       continue;
     }
     const [first] = entries as [SourceEntry];
@@ -537,7 +623,13 @@ export function sourceRows(
       (shared && brandMark(shared)?.label) || CONNECTOR_LABELS[first.connector];
     const accounts = distinctNames(
       entries.map((entry) =>
-        sourceRow(entry, jobs, "account", accountName(entry, { label, tile })),
+        sourceRow(
+          entry,
+          jobs,
+          "account",
+          now,
+          accountName(entry, { label, tile }),
+        ),
       ),
     ).sort(byName);
     const discovered = entries.map((entry) => entry.source.discoveredCount);
@@ -553,7 +645,9 @@ export function sourceRows(
       state: worstState(accounts.map((row) => row.state)),
       lastSync: newest(accounts.map((row) => row.lastSync)),
       lastSeen: newest(accounts.map((row) => row.lastSeen)),
+      oldest: oldest(accounts.map((row) => row.oldest)),
       newest: newest(accounts.map((row) => row.newest)),
+      source: null,
       records: accounts.reduce((sum, row) => sum + row.records, 0),
       revisions: accounts.reduce((sum, row) => sum + row.revisions, 0),
       discovered: discovered.some((value) => value !== null)
