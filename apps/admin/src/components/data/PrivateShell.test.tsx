@@ -3,7 +3,8 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setHidePrivate } from "../../lib/hide-private";
-import { PrivateShell, shellRoute } from "./PrivateShell";
+import { PrivateShell } from "./PrivateShell";
+import { adminRoute } from "../../lib/admin-routes";
 import { readFileSync } from "node:fs";
 import {
   PRIVATE_READER_AUDIENCE,
@@ -112,11 +113,15 @@ afterEach(async () => {
 describe("the overview and Data shell", () => {
   it("draws only the routes it can without a document load", () => {
     const url = (path: string) => new URL(path, "https://admin.invalid");
-    const route = (path: string, overview = true) =>
-      shellRoute(url(path), { overview });
+    const route = (path: string) => adminRoute(url(path));
     expect(route("/")).toEqual({ view: "overview" });
-    expect(route("/", false)).toBeNull();
-    expect(route(`/data/records/${recordId}?kind=contact`, false)).toEqual({
+    expect(route("/career")).toEqual({ view: "career" });
+    expect(route("/observability/status?entry=job.one")).toEqual({
+      view: "status",
+      search: "?entry=job.one",
+    });
+    expect(route("/observability/other")).toBeNull();
+    expect(route(`/data/records/${recordId}?kind=contact`)).toEqual({
       view: "records",
       id: recordId,
       kind: "contact",
@@ -657,15 +662,11 @@ describe("Health and Knowledge", () => {
     });
   });
 
-  it("hands the overview and Data pages the same reader switches", () => {
-    for (const page of [
-      "../../pages/index.astro",
-      "../../layouts/PrivateDataLayout.astro",
-    ])
-      expect(
-        readFileSync(new URL(page, import.meta.url), "utf8"),
-        page,
-      ).toContain("{...privateShellFlags(env)}");
+  it("hands every page the same reader switches", () => {
+    const layout = "../../layouts/AppLayout.astro";
+    expect(readFileSync(new URL(layout, import.meta.url), "utf8")).toContain(
+      "...privateShellFlags(env),",
+    );
     expect(
       privateShellFlags({
         PRIVATE_READER_ENABLED: "true",
@@ -676,6 +677,7 @@ describe("Health and Knowledge", () => {
       dataEnabled: true,
       healthEnabled: true,
       knowledgeEnabled: true,
+      careerEnabled: false,
       enabled: false,
     });
     expect(

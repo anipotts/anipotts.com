@@ -54,6 +54,7 @@ import { setHidePrivate, useHidePrivate } from "../../lib/hide-private";
 import { moveView } from "../../lib/motion";
 import { THEME_CYCLE, nextTheme } from "../../lib/admin-theme";
 import { navigateAdmin } from "../../lib/editorial-navigation";
+import { onClientLinkClick } from "../../lib/client-routes";
 import { UnifiedNavigation, selectedSidebarItem } from "./UnifiedSidebar";
 import { AdminWordmark } from "./AdminWordmark";
 import { BrandTile } from "../BrandTile";
@@ -258,7 +259,13 @@ function WorkspaceIdentity({
             <SidebarSimpleIcon size={18} aria-hidden="true" />
           </SideNavCollapseButton>
         </Tooltip>
-        {!rail && <AdminWordmark href="/" label="Overview" />}
+        {!rail && (
+          <AdminWordmark
+            href="/"
+            label="Overview"
+            onClick={onClientLinkClick}
+          />
+        )}
         {/* The end slot balances the collapse button, so the wordmark keeps
             the middle of the row. */}
         {!rail && (
