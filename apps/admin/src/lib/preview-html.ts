@@ -3,7 +3,7 @@ import {
   type PreviewAssetReader,
 } from "./preview-public-assets";
 import { publicSiteUrl } from "./editorial-content";
-import { siteConfig } from "@anipotts/content/public/site";
+import { siteConfig } from "@anipotts/content/public/site-config";
 import { previewMediaUrl, previewMediaSrcset } from "./preview-media";
 import { referencedMediaIds } from "./editorial-media";
 import {

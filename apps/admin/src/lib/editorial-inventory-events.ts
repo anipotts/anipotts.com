@@ -1,16 +1,14 @@
 import {
   projectRecordIdentity,
   type ProjectRecordIdentity,
-} from "./project-media";
+} from "./project-identity";
 import type {
   CatalogGroup,
   CatalogRecord,
 } from "../components/astryx/EditorialApp";
 import type { AdminSearchResult } from "../data/admin-search";
-import {
-  editorialRecordSchema,
-  type EditorialRecord,
-} from "@anipotts/content/editorial/record";
+import type { EditorialRecord } from "@anipotts/content/editorial/record";
+import { parseEditorialIdentity } from "@anipotts/content/editorial/identity";
 import { collectionKind } from "./editorial-collections";
 export const RECORD_SAVED_EVENT = "editorial:record-saved";
 export const RECORD_CREATED_EVENT = "editorial:record-created";
@@ -49,9 +47,9 @@ export function parseEditorialRecordSaved(
 ): EditorialRecordSaved | null {
   if (!value || typeof value !== "object") return null;
   const item = value as Record<string, unknown>;
-  const record = editorialRecordSchema.safeParse(item.record);
+  const record = parseEditorialIdentity(item.record);
   if (
-    !record.success ||
+    !record ||
     typeof item.title !== "string" ||
     !item.title.trim() ||
     item.title.length > 2048 ||
@@ -75,7 +73,7 @@ export function parseEditorialRecordSaved(
   )
     return null;
   return {
-    record: record.data,
+    record,
     title: item.title,
     summary: item.summary,
     revision: item.revision as number,

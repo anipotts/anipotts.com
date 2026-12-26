@@ -11,6 +11,7 @@ import { openaiScope } from "./src/styles/openai-scope.mjs";
 import { unified } from "@astrojs/markdown-remark";
 import { publishedHeadingIds } from "../www/src/lib/published-heading-ids.mjs";
 import icon from "astro-icon";
+import { regularIcons } from "../../scripts/admin/icon-weights.mjs";
 import { previewIcons } from "./src/lib/preview-icons.mjs";
 import astroAdvisoryGuard from "../../config/astro/advisory-guard.mjs";
 import { publicContentHotReload } from "../../scripts/dev/public-content-hot-reload.mjs";
@@ -127,6 +128,7 @@ export default defineConfig({
       __LOCAL_OWNER_BUILD__: JSON.stringify(adminLocalOwner),
     },
     plugins: [
+      regularIcons(),
       tailwindcss(),
       adminPreviewIdentity(fileURLToPath(new URL("../..", import.meta.url))),
       {

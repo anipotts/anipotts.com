@@ -6,11 +6,8 @@ import {
   validateEditorialSource,
 } from "@anipotts/content/editorial/source";
 import { newProjectSource } from "./project-draft";
-import {
-  editProjectMedia,
-  projectMediaPreview,
-  projectIconOptions,
-} from "./project-media";
+import { editProjectMedia, projectIconOptions } from "./project-media";
+import { projectMediaPreview } from "./project-media-preview";
 const src = `/images/editorial/${"a".repeat(64)}.png`;
 const record = { kind: "work", id: "test-project" } as const;
 const data = (source: string) =>

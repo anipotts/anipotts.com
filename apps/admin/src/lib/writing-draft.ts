@@ -1,4 +1,4 @@
-import { editorialRecordSchema } from "@anipotts/content/editorial/record";
+import { parseEditorialIdentity } from "@anipotts/content/editorial/identity";
 
 /** A new document stays private until the existing publication review is approved. */
 export function newWritingSource(title = "Untitled article"): string {
@@ -17,5 +17,5 @@ export function writingId(title: string): string {
 }
 
 export function validWritingId(id: string): boolean {
-  return editorialRecordSchema.safeParse({ kind: "writing", id }).success;
+  return parseEditorialIdentity({ kind: "writing", id }) !== null;
 }

@@ -1,10 +1,6 @@
 import { parseEditorialSource } from "@anipotts/content/editorial/source";
 import { projectSchema } from "@anipotts/content/public/schema";
-import {
-  editorialMediaId,
-  editorialMediaPrefix,
-  editorialImagePreview,
-} from "./editorial-media";
+import { editorialMediaId, editorialMediaPrefix } from "./editorial-media";
 
 /** Existing public renderer assets, not arbitrary icon names. */
 export const projectIconOptions = [
@@ -35,20 +31,6 @@ export type ProjectBaseMediaEdit =
   | { type: "logo-tone"; value: "default" | "light" | "adaptive" }
   | { type: "preview-alt" | "preview-caption"; value: string }
   | { type: "preview-fit"; value: "cover" | "contain" };
-
-/** Resolve only schema-approved local paths. Private uploads use the owner API. */
-export function projectMediaPreview(
-  src: unknown,
-  siteUrl: string,
-): string | undefined {
-  if (
-    typeof src !== "string" ||
-    !projectSchema.shape.identity.shape.logo_src.safeParse(src).success
-  )
-    return undefined;
-  const preview = editorialImagePreview(src);
-  return preview !== src ? preview : new URL(src, siteUrl).href;
-}
 
 /** Apply against the current editor source, including after an asynchronous upload. */
 export function editProjectMedia(
@@ -154,23 +136,4 @@ export function editProjectMedia(
     else parsed.document.setIn(["preview_media", field], edit.value);
   }
   return `${parsed.opening}${parsed.document.toString({ lineWidth: 0 }).replace(/\r?\n/gu, parsed.newline)}${parsed.closing}${parsed.body}`;
-}
-
-/** Safe, minimal identity metadata shared by editor, inventory and search. */
-export type ProjectRecordIdentity = {
-  logo_src?: string;
-  logo_tone?: "default" | "light" | "adaptive";
-  icon?: string;
-};
-export function projectRecordIdentity(
-  data: Record<string, unknown>,
-): ProjectRecordIdentity {
-  const parsed = projectSchema.shape.identity.safeParse(data.identity ?? {});
-  if (!parsed.success) return {};
-  const { logo_src, logo_tone, icon } = parsed.data;
-  return {
-    ...(logo_src ? { logo_src } : {}),
-    logo_tone,
-    ...(icon ? { icon } : {}),
-  };
 }

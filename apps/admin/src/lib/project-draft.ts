@@ -1,4 +1,4 @@
-import { editorialRecordSchema } from "@anipotts/content/editorial/record";
+import { parseEditorialIdentity } from "@anipotts/content/editorial/identity";
 
 /** Private project bootstrap; publication remains an explicit separate action. */
 export function newProjectSource(
@@ -10,5 +10,5 @@ export function newProjectSource(
 }
 
 function validProjectId(id: string): boolean {
-  return editorialRecordSchema.safeParse({ kind: "work", id }).success;
+  return parseEditorialIdentity({ kind: "work", id }) !== null;
 }

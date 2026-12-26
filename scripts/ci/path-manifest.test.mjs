@@ -1243,6 +1243,8 @@ function assertCoverage(tracked) {
       "scripts/dev/review-state.mjs",
     ],
     "apps/admin": [
+      "scripts/admin/icon-imports.mjs",
+      "scripts/admin/icon-weights.mjs",
       "scripts/admin/preview-public-assets.mjs",
       "scripts/ci/admin-route-inventory.mjs",
       "scripts/content/generate-public-content.mjs",
