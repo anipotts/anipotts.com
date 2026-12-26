@@ -67,10 +67,13 @@ export function useRoutedPanel({
   });
 
   const select = (next: string, trigger: HTMLElement) => {
-    if (next === id) return;
+    // A first item may still be waiting a frame to open (lib/motion.ts).
+    const opening = id === null && pushedFor.current !== null;
+    if (next === (opening ? pushedFor.current : id)) return;
     opener.current = trigger;
-    const replace = id !== null;
-    pushedFor.current = !replace || pushedFor.current === id ? next : null;
+    const replace = opening || id !== null;
+    pushedFor.current =
+      !replace || opening || pushedFor.current === id ? next : null;
     navigate(itemHref(next), { replace });
   };
   return { panel, select, close };

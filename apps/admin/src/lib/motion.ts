@@ -16,8 +16,7 @@ export function moveView(
   update: () => void,
   { event, page = false }: { event?: PopStateEvent; page?: boolean } = {},
 ): void {
-  // A change still waiting for its frame goes first, so order is kept.
-  waiting?.();
+  settleView();
   if (!canMove(event)) return update();
   let done = false;
   const apply = () => {
@@ -51,6 +50,12 @@ export function moveView(
 export function pageTop(): void {
   document.getElementById("astryx-app-shell-main")?.scrollTo?.(0, 0);
   if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+}
+
+/** Applies a change still waiting for its frame, so the next one lands after
+ * it. An instant change that follows a moving one calls this first. */
+export function settleView(): void {
+  waiting?.();
 }
 
 let waiting: (() => void) | null = null;

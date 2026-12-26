@@ -1,0 +1,146 @@
+# One preview link per pull request that can change the public site.
+#
+# Previews run under their own Worker, anipotts-www-preview, with a test
+# content database. CLOUDFLARE_PREVIEW_TOKEN is a repository secret scoped to
+# that Worker alone (role: Editor), so this workflow cannot deploy the live
+# site. Without the secret, the jobs skip the deploy and pass.
+#
+# Preview links are public and marked noindex. Admin has no previews.
+
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+    paths:
+      - "apps/www/**"
+      - "packages/**"
+      - "content/public/**"
+      - "config/astro/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/preview.yml"
+      - "scripts/ci/preview-config.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 0f856093bdcd34a7da1bde5ee4385163
+  PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  preview:
+    name: Preview link
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: "10.5.2"
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.19.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the public site
+        run: pnpm turbo build --filter=@anipotts/www...
+        env:
+          PUBLIC_RELEASE_SHA: ${{ github.event.pull_request.head.sha }}
+
+      - name: Refuse production bindings
+        run: node scripts/ci/preview-config.mjs apps/www/dist/server/wrangler.json
+
+      - name: Deploy preview
+        id: deploy
+        working-directory: apps/www
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_PREVIEW_TOKEN is not available, so no preview was deployed."
+            exit 0
+          fi
+          pnpm exec wrangler preview --worker-name anipotts-www-preview --name "$PREVIEW_NAME" --ignore-base-config
+          url="$(jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/preview.ndjson
+
+      - name: Check the preview answers
+        if: steps.deploy.outputs.url != ''
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$PREVIEW_URL/api/health"
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+
+  # Runs no repository code, so the write permission stays away from it. The
+  # link shows in the pull request's checks as "Preview", under Details.
+  link:
+    name: Preview status
+    needs: [preview]
+    if: needs.preview.outputs.url != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Add the link to the pull request
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=success -f context=Preview -f description="Public site with test content" -f target_url="$PREVIEW_URL"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_URL: ${{ needs.preview.outputs.url }}
+
+  cleanup:
+    name: Delete preview
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: "10.5.2"
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.19.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # A preview that never deployed is not there to delete.
+      - name: Delete preview
+        working-directory: apps/www
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then exit 0; fi
+          pnpm exec wrangler preview delete --worker-name anipotts-www-preview --name "$PREVIEW_NAME" --skip-confirmation || echo "::notice::No preview was deleted."
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
