@@ -207,23 +207,6 @@
   padding-inline-start: 0;
 }
 
-/* The exception counts, on the title line beside the clock. */
-.ops-counts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--spacing-1) var(--spacing-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* A chip's own box, so the item is exactly its height and centres with
-   the clock rather than sitting on a text baseline. */
-.ops-counts > li {
-  display: flex;
-}
-
 /* Cards: a host or a sync on the table's surface, two lines beside a 28px
    tile. The whole card opens the entry's panel. */
 .ops-cards {

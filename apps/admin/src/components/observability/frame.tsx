@@ -230,54 +230,31 @@ function MinuteAgo({ at, data }: { at: number; data: OpsData }) {
   return <span suppressHydrationWarning>{text}</span>;
 }
 
-/** Alerts have no rules behind them: System keeps no alert rules and sends
- * no notification, so admin derives each alert from the state changes it
- * reads (deriveOpsAlerts), and the page says so (A-31). */
-const ALERTS_SOURCE = "derived from state changes";
-export const OPS_ALERTS_SOURCE = sentenceCase(ALERTS_SOURCE);
-
-/** The page's one status line: whether it is live, and the age of what it
- * shows (the snapshot on Status, the newest event elsewhere). Alerts lead
- * with where they come from. */
+/** The page's one status line, only where it says something the page does
+ * not: Status speaks up when its snapshot is not current, and Activity and
+ * Alerts give the age of the newest event. */
 function opsMeta(data: OpsData, view: OpsView): React.ReactNode {
-  if (view === "status" && data.stopped) return "Last known values";
-  const at =
-    view === "status"
-      ? data.snapshot?.generated_at
-      : latestEventAt(data.events);
-  if (view === "status" && at) {
-    const prefix = data.fixtureMode
-      ? "Generated"
-      : data.current
-        ? "Live, generated"
-        : "Not current, generated";
+  if (view === "status") {
+    if (data.stopped) return "Last known values";
+    const at = data.snapshot?.generated_at;
+    if (!at || data.fixtureMode || data.current) return undefined;
     return (
       <>
-        {prefix} <MinuteAgo at={Date.parse(at)} data={data} />
+        Not current, generated <MinuteAgo at={Date.parse(at)} data={data} />
       </>
     );
   }
-  const snapshot = data.snapshot?.generated_at;
+  const latest = latestEventAt(data.events);
+  if (latest)
+    return (
+      <>
+        Last event <MinuteAgo at={Date.parse(latest)} data={data} />
+      </>
+    );
   const checked = data.state.eventsCheckedAt;
-  if (!snapshot && !at && !checked) return undefined;
-  return (
+  return checked == null ? undefined : (
     <>
-      {view === "alerts" && <>{OPS_ALERTS_SOURCE}. </>}
-      {snapshot && (
-        <>
-          Snapshot taken <MinuteAgo at={Date.parse(snapshot)} data={data} />
-        </>
-      )}
-      {view !== "status" && checked != null && (
-        <>
-          . History checked <MinuteAgo at={checked} data={data} />
-        </>
-      )}
-      {view !== "status" && at && (
-        <>
-          . Last event <MinuteAgo at={Date.parse(at)} data={data} />
-        </>
-      )}
+      History checked <MinuteAgo at={checked} data={data} />
     </>
   );
 }

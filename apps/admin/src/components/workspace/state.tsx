@@ -88,7 +88,7 @@ const BADGES = {
     unknown: { label: "Unknown", tone: "neutral", icon: CircleDashedIcon },
   },
   alert: {
-    firing: { label: "Firing", tone: "critical" },
+    firing: { label: "Open", tone: "critical" },
     resolved: { label: "Resolved", tone: "neutral" },
   },
 } satisfies Record<string, Record<string, Badge>>;

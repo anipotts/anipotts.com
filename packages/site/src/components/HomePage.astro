@@ -3,8 +3,7 @@ import FittedDisplayHeading from "./FittedDisplayHeading.astro";
 import Shell from "../layouts/Shell.astro";
 import WorkCard from "../components/WorkCard.astro";
 import ExperienceFeatureCard from "../components/ExperienceFeatureCard.astro";
-import WritingRow from "../components/WritingRow.astro";
-import CodingAgentTipsCard from "../components/CodingAgentTipsCard.astro";
+import WritingList from "../components/WritingList.astro";
 import HomepageRichSummary from "../components/HomepageRichSummary.astro";
 import PressMention from "../components/PressMention.astro";
 import { Icon } from "astro-icon/components";
@@ -40,9 +39,6 @@ const homeWritingOrder = new Map<string, number>(
 );
 const codingAgentEssay = allWriting.find(
   (entry) => entry.id === "saturdays-are-for-claude-code",
-);
-const codingAgentGuide = allWork.find(
-  (project) => projectSlug(project) === "agents",
 );
 const experiences = allWork
   .filter((project) => project.data.homepage_placement === "experience")
@@ -170,18 +166,10 @@ const profileLd = {
             <Icon name="ph:arrow-bend-right-up" />
           </a>
         </span>
-        <div class="writing-list">
-          {writingEntries.map((item, index) => (
-            <WritingRow item={item} flowVariant={index} />
-          ))}
-        </div>
+        <WritingList items={writingEntries} />
       </section>}
     </>
   ))}
-
-  <section data-rise>
-    {codingAgentGuide && <CodingAgentTipsCard project={codingAgentGuide} />}
-  </section>
 </Shell>
 
 <style>
@@ -259,12 +247,6 @@ const profileLd = {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
     gap: var(--s-4);
-  }
-
-  .writing-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-3);
   }
 
   @media (max-width: 640px) {

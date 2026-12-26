@@ -356,11 +356,11 @@ export function UnverifiedBadge({ count }: { count?: number }) {
 }
 
 /** Off because the configuration says so: neutral, never a fault. */
-export function PausedBadge({ count }: { count?: number }) {
+export function PausedBadge() {
   return (
     <StateBadge
       tone="neutral"
-      label={count === undefined ? "Paused" : `${count} Paused`}
+      label="Paused"
       icon={
         <PauseCircleIcon
           weight="regular"

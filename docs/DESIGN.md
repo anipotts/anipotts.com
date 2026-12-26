@@ -52,6 +52,11 @@ documents and in the components, which win if they disagree with this page.
   click.
 - A chip marks an exception. The normal state (OK, Published, live) is a quiet
   dot, a plain word or nothing.
+- Say a fact once. A header does not count what the list under it already
+  groups, and a status line appears only when it says something the page does
+  not.
+- Show a system's reason in plain words (`opsPlainDetail`). The exit code and
+  other raw facts stay in the entry's panel.
 - Facts are a label column and a value column at body size (`DefinitionList`).
   History rows share those columns and have no header (`HistoryList`). Section
   titles in a panel are body size and semibold (`FactSection`).

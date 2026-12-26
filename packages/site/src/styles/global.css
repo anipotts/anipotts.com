@@ -392,12 +392,7 @@ h2.section-label {
 }
 
 /* Landscape interactions keep content anchored; only decorative artwork moves. */
-:is(
-  .work-card,
-  .writing-card,
-  .experience-feature,
-  .coding-agent-card
-):focus-visible {
+:is(.work-card, .writing-card, .experience-feature):focus-visible {
   outline: 2px solid var(--paper-accent);
   outline-offset: 4px;
 }
@@ -1004,17 +999,35 @@ html.writing-detail:not([data-theme="dark"]) .article-body :not(pre) > code {
 html[data-theme="dark"] .site-action__mark--adaptive {
   filter: brightness(0) invert(1);
 }
-.card-action {
-  position: relative;
-  z-index: 1;
-  width: fit-content;
-  max-width: 100%;
-  flex: none;
-  margin: 0;
-  align-self: center;
-  white-space: nowrap;
+/* A card's name leads with its logo and ends in the arrow. The whole card is
+   the link, so the arrow is a mark, not a button. */
+:is(.work-card__name, .experience-feature__name) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
-:is(.work-card__header, .experience-feature__heading, .guide-identity) {
+.card-mark {
+  display: block;
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  object-fit: contain;
+  border-radius: 0.25rem;
+}
+.card-arrow {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--card-ui-radius);
+  color: var(--paper-muted);
+}
+.card-arrow svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+:is(.work-card__header, .experience-feature__heading) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -1027,8 +1040,10 @@ html[data-theme="dark"] .site-action__mark--adaptive {
   row-gap: var(--card-content-gap);
 }
 @media (hover: hover) and (pointer: fine) {
-  html:not([data-touch-input]) .site-action:hover,
-  html:not([data-touch-input]) a:hover .card-action {
+  html:not([data-touch-input]) a:hover .card-arrow {
+    color: var(--paper-accent);
+  }
+  html:not([data-touch-input]) .site-action:hover {
     background: color-mix(
       in srgb,
       var(--paper-accent) 10%,
@@ -1037,8 +1052,7 @@ html[data-theme="dark"] .site-action__mark--adaptive {
     color: var(--paper-accent);
   }
 }
-a:focus-visible .card-action {
-  background: color-mix(in srgb, var(--paper-accent) 10%, var(--paper-surface));
+a:focus-visible .card-arrow {
   color: var(--paper-accent);
 }
 a.site-action:focus-visible {
@@ -1059,7 +1073,6 @@ a.site-action:focus-visible {
   .work-card,
   .experience-feature,
   .writing-card,
-  .coding-agent-card,
   .quiet-link,
   .view-all,
   .back,
@@ -1117,9 +1130,8 @@ img[src="/images/brand/quantercise-legacy-icon.png"] {
 html[data-touch-input] :where(a, button, summary):focus-visible {
   outline: none !important;
 }
-html[data-touch-input] a:focus-visible .card-action {
-  background: var(--paper-surface);
-  color: var(--paper-ink);
+html[data-touch-input] a:focus-visible .card-arrow {
+  color: var(--paper-muted);
 }
 html[data-touch-input] .wordmark .brand-mark__half {
   transform: none !important;

@@ -85,12 +85,7 @@ for (const opacity of pageOpacities) {
     "page background stays quieter than card artwork",
   );
 }
-for (const name of [
-  "WorkCard",
-  "WritingRow",
-  "ExperienceFeatureCard",
-  "CodingAgentTipsCard",
-]) {
+for (const name of ["WorkCard", "WritingRow", "ExperienceFeatureCard"]) {
   const source = component(name);
   assert.ok(source.includes("<AmbientFlow"), `${name} uses shared artwork`);
   assert.equal(
@@ -202,7 +197,7 @@ function harness(
     hidden: false,
     fonts: { ready: Promise.resolve() },
     querySelectorAll(selector) {
-      assert.equal(selector, "main:not([inert]) [data-shared-current]");
+      assert.equal(selector, "body main [data-shared-current]");
       return hosts;
     },
     querySelector(selector) {
