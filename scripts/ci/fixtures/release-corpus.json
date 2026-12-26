@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "10a75c917ac84fd7d2c2c256412ce33e504392bc",
+  "source": "4d1cb658e79dfea52994239b8edee36d872c136d",
   "options": {
     "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "eventName": "pull_request"
@@ -4744,6 +4744,8 @@
     "apps/admin/src/lib/editorial-visibility.ts": [19, 19, 19],
     "apps/admin/src/lib/escape.test.ts": [19, 19, 19],
     "apps/admin/src/lib/escape.ts": [19, 19, 19],
+    "apps/admin/src/lib/fold.test.tsx": [19, 19, 19],
+    "apps/admin/src/lib/fold.ts": [19, 19, 19],
     "apps/admin/src/lib/generated/ops.json": [19, 19, 19],
     "apps/admin/src/lib/generated/ops.ts": [19, 19, 19],
     "apps/admin/src/lib/generated/personal-context-source.json": [19, 19, 19],
