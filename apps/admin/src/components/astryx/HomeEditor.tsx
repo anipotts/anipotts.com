@@ -2904,7 +2904,9 @@ function HomeEditorImpl({
                           aria-expanded={comparedRevision === revision.revision}
                           onClick={({ currentTarget }) => {
                             const item = currentTarget.closest("li");
-                            const open = comparedRevision === revision.revision;
+                            const open =
+                              currentTarget.getAttribute("aria-expanded") ===
+                              "true";
                             fold(
                               item,
                               () =>

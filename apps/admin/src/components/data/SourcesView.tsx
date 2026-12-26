@@ -363,7 +363,8 @@ export function SourcesExplorer({
     return <StateNotice kind="empty" title="No sources yet" />;
   const toggle = ({ key, accounts }: SourceRow, trigger: HTMLElement) => {
     const table = trigger.closest<HTMLElement>(".workspace-table-frame");
-    const closing = open.has(key);
+    // The control, not the state, knows about a close still under way.
+    const closing = trigger.getAttribute("aria-expanded") === "true";
     const under = new Set(accounts.map((account) => account.key));
     fold(
       table,

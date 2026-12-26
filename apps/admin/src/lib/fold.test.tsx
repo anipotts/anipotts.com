@@ -2,6 +2,7 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DataTable } from "../components/workspace/Workspace";
 import { fold, mirrored, settleFold } from "./fold";
 
 type Played = {
@@ -54,6 +55,24 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, "offsetHeight");
 });
 
+type Row = { id: string; group: string };
+const ROWS: Row[] = ["a", "b"].flatMap((group) =>
+  [1, 2].map((at) => ({ id: `${group}${at}`, group })),
+);
+function Table() {
+  return (
+    <DataTable<Row>
+      rows={ROWS}
+      rowKey="id"
+      label="Rows"
+      noun={["row", "rows"]}
+      tableId="fold-test"
+      groupBy={({ group }) => group}
+      columns={[{ key: "id", header: "Id", render: ({ id }) => id }]}
+    />
+  );
+}
+
 function List() {
   const [open, setOpen] = useState(false);
   return (
@@ -82,6 +101,25 @@ const of = (text: string) =>
   played.find(({ target }) => target.textContent === text);
 
 describe("fold", () => {
+  it("keeps every quick click on a table's groups", () => {
+    act(() => root.render(<Table />));
+    const toggles = [
+      ...host.querySelectorAll<HTMLElement>(".admin-table-group-toggle"),
+    ];
+    const shown = () =>
+      [...host.querySelectorAll("tr[data-record-id]")].map((row) =>
+        row.getAttribute("data-record-id"),
+      );
+    act(() => toggles[0]!.click());
+    act(() => toggles[1]!.click());
+    act(() => settleFold());
+    expect(shown()).toEqual([]);
+    act(() => toggles[0]!.click());
+    act(() => toggles[0]!.click());
+    act(() => toggles[0]!.click());
+    expect(shown()).toEqual(["a1", "a2"]);
+  });
+
   it("uncovers new rows in place while the rows below travel", () => {
     act(() => root.render(<List />));
     click();

@@ -8,7 +8,8 @@ import { flushSync } from "react-dom";
  *
  * `leaving` names the rows a close takes away. They stay until they are
  * covered, and only then does the update run; the trigger's caret turns at
- * once. A change with no such run of rows, such as a comparison showing more
+ * once. So a caller reads `aria-expanded`, not its state, to tell which way a
+ * click goes, and updates from the latest state. A change with no such run of rows, such as a comparison showing more
  * lines, moves only the container's height. Without motion the update simply
  * happens.
  */
@@ -22,7 +23,8 @@ export function fold(
 ): void {
   settleFold();
   if (!container || !canFold(container)) return update();
-  if (leaving.length) return close(container, update, leaving, trigger);
+  const going = leaving.filter((row) => row.isConnected);
+  if (going.length) return close(container, update, going, trigger);
   const before = rowsOf(container);
   const height = container.offsetHeight;
   flushSync(update);
