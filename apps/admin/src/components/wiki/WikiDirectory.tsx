@@ -7,7 +7,7 @@ import React, {
 } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { TagSimpleIcon } from "@phosphor-icons/react";
-import { fold } from "../../lib/fold";
+import { fold, foldRest } from "../../lib/fold";
 import {
   WIKI_KIND_LIST,
   WIKI_KINDS,
@@ -510,16 +510,9 @@ function YearByYear({ events }: { events: readonly WikiEvent[] }) {
             size="sm"
             variant="ghost"
             aria-expanded={all}
-            onClick={({ currentTarget }) => {
-              const list = currentTarget.parentElement?.querySelector("ol");
-              fold(list, () => setAll(!all), {
-                leaving: all
-                  ? ([...(list?.children ?? [])].slice(
-                      YEAR_EVENTS,
-                    ) as HTMLElement[])
-                  : [],
-              });
-            }}
+            onClick={({ currentTarget }) =>
+              foldRest(currentTarget, YEAR_EVENTS, setAll)
+            }
           />
         )}
       </div>

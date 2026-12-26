@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
-import { fold } from "../../lib/fold";
+import { foldRest } from "../../lib/fold";
 import {
   WIKI_KIND_LIST,
   WIKI_KINDS,
@@ -193,16 +193,9 @@ function OnThisDay({ today }: { today: string }) {
             size="sm"
             variant="ghost"
             aria-expanded={all}
-            onClick={({ currentTarget }) => {
-              const list = currentTarget.parentElement?.querySelector("ol");
-              fold(list, () => setAll(!all), {
-                leaving: all
-                  ? ([...(list?.children ?? [])].slice(
-                      SHOWN_EVENTS,
-                    ) as HTMLElement[])
-                  : [],
-              });
-            }}
+            onClick={({ currentTarget }) =>
+              foldRest(currentTarget, SHOWN_EVENTS, setAll)
+            }
           />
         )}
         {found.near.length > 0 && (

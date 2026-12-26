@@ -45,6 +45,23 @@ export function fold(
   );
 }
 
+/** A "Show more" button's click: opens or closes the rows past `kept` in the
+ * list beside it. */
+export function foldRest(
+  trigger: HTMLElement,
+  kept: number,
+  setAll: (all: boolean) => void,
+): void {
+  const list = trigger.parentElement?.querySelector("ol");
+  const open = trigger.getAttribute("aria-expanded") === "true";
+  fold(list, () => setAll(!open), {
+    trigger,
+    leaving: open
+      ? ([...(list?.children ?? [])].slice(kept) as HTMLElement[])
+      : [],
+  });
+}
+
 /** Finishes a close still on its way, so the next change starts from it. */
 export function settleFold(): void {
   finish?.();

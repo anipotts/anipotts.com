@@ -3,7 +3,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DataTable } from "../components/workspace/Workspace";
-import { fold, mirrored, settleFold } from "./fold";
+import { fold, foldRest, mirrored, settleFold } from "./fold";
 
 type Played = {
   target: Element;
@@ -73,6 +73,23 @@ function Table() {
   );
 }
 
+function Rest() {
+  const [all, setAll] = useState(false);
+  return (
+    <div>
+      <ol>
+        {(all ? [1, 2, 3] : [1]).map((at) => (
+          <li key={at}>{at}</li>
+        ))}
+      </ol>
+      <button
+        aria-expanded={all}
+        onClick={({ currentTarget }) => foldRest(currentTarget, 1, setAll)}
+      />
+    </div>
+  );
+}
+
 function List() {
   const [open, setOpen] = useState(false);
   return (
@@ -118,6 +135,18 @@ describe("fold", () => {
     act(() => toggles[0]!.click());
     act(() => toggles[0]!.click());
     expect(shown()).toEqual(["a1", "a2"]);
+  });
+
+  it("reopens a long list clicked again while it closes", () => {
+    act(() => root.render(<Rest />));
+    click();
+    expect(host.querySelectorAll("li")).toHaveLength(3);
+    click();
+    click();
+    expect(host.querySelectorAll("li")).toHaveLength(3);
+    click();
+    act(() => settleFold());
+    expect(host.querySelectorAll("li")).toHaveLength(1);
   });
 
   it("uncovers new rows in place while the rows below travel", () => {
