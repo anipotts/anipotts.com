@@ -5,11 +5,14 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@astryxdesign/core/DropdownMenu";
+import {
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@astryxdesign/core/ToggleButton";
+import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
   BroadcastIcon,
-  CalendarBlankIcon,
-  FunnelSimpleIcon,
   ListBulletsIcon,
   PipeIcon,
   XIcon,
@@ -25,6 +28,12 @@ import {
   opsPlumbingCount,
   type OpsActivityRow,
 } from "../../lib/ops-view";
+import {
+  opsDayCounts,
+  opsDigest,
+  opsRoutine,
+  type OpsDayCount,
+} from "../../lib/ops-insights";
 import { opsMark } from "../../lib/marks";
 import { deviceName } from "../../lib/naming";
 import {
@@ -40,6 +49,7 @@ import {
   RowTitle,
   StateNotice,
   StateTransition,
+  WorkspaceSection,
   leadWidth,
   type Column,
 } from "../workspace/Workspace";
@@ -63,15 +73,19 @@ import {
 } from "./frame";
 import { opsEntryHref } from "./StatusView";
 import { BrandTile } from "../BrandTile";
+import { dayKey } from "../workspace/format";
+import { shortDay } from "./HealthStrip";
 
 /** Rows per step of Activity; "Show more" adds another step. */
 const ACTIVITY_STEP = 100;
 
-/** Days back from now; zero is everything the reader still holds. */
-const TIME_RANGES: readonly (readonly [number, string])[] = [
-  [0, "All retained events"],
-  [1, "Last 24 hours"],
-  [7, "Last 7 days"],
+/** What Activity shows. Highlights is the default: what changed and what
+ * failed, each entry's changes on one day told once. */
+type Mode = "highlights" | "problems" | "all";
+const MODES: readonly (readonly [Mode, string])[] = [
+  ["highlights", "Highlights"],
+  ["problems", "Problems"],
+  ["all", "Everything"],
 ];
 
 type Row = OpsActivityRow;
@@ -84,7 +98,8 @@ function entryOf(event: OpsEvent, catalog: OpsCatalog) {
 function isProblem(event: OpsEvent) {
   switch (event.kind) {
     case "access":
-      return event.status >= 400;
+      // 401 only means a credential was renewed.
+      return event.status >= 400 && event.status !== 401;
     case "run":
       return event.exit !== null && event.exit !== 0;
     case "transition":
@@ -302,7 +317,9 @@ function activityColumns(
           secondary:
             row.count > 1 ? (
               <details className="ops-event-burst">
-                <summary>{row.count} events</summary>
+                <summary aria-label={`Show each of ${row.count} events`}>
+                  Show each
+                </summary>
                 <ul>
                   {row.events.map((event) => (
                     <li key={event.seq}>
@@ -364,7 +381,8 @@ function activityColumns(
     },
     {
       key: "change",
-      priority: 1,
+      // On a phone it is line 2, so the time keeps its place.
+      priority: 2,
       header: "Change",
       // What changed gives way before an entry's name: its detail drops
       // first (observability-workspace.css).
@@ -471,38 +489,113 @@ function PlumbingChip({
   );
 }
 
+/**
+ * Problems per day: how many entries broke and how many runs failed, with
+ * the day's quiet work in its tooltip. A day is a filter, so the list below
+ * follows the bar that was pressed. The numbers are in each bar's name.
+ */
+function DayChart({
+  days,
+  selected,
+  onSelect,
+}: {
+  days: readonly OpsDayCount[];
+  selected: string | null;
+  onSelect: (day: string | null) => void;
+}) {
+  const most = Math.max(1, ...days.map((day) => day.problems));
+  return (
+    <WorkspaceSection
+      title="Problems per day"
+      meta={selected ? shortDay(selected) : `Last ${days.length} days`}
+    >
+      <HStack gap={0.5} role="group" aria-label="Problems per day">
+        {days.map((day, index) => {
+          const text = !day.recorded
+            ? `${shortDay(day.day)}: not recorded`
+            : `${shortDay(day.day)}: ${plural(day.problems, "problem", "problems")}, ${plural(day.changes, "change", "changes")}, ${plural(day.runs, "run", "runs")}`;
+          return (
+            <button
+              key={day.day}
+              type="button"
+              className="ops-day"
+              disabled={!day.recorded}
+              aria-pressed={selected === day.day}
+              aria-label={text}
+              title={text}
+              onClick={() => onSelect(selected === day.day ? null : day.day)}
+            >
+              <VStack
+                as="span"
+                hAlign="center"
+                vAlign="end"
+                className="ops-day-plot"
+                aria-hidden="true"
+              >
+                <span className="ops-day-value workspace-figure">
+                  {day.problems || ""}
+                </span>
+                {day.recorded && (
+                  <span
+                    className="ops-day-bar"
+                    data-empty={day.problems === 0 || undefined}
+                    style={{ blockSize: `${(day.problems / most) * 100}%` }}
+                  />
+                )}
+              </VStack>
+              <span
+                className="ops-day-label"
+                aria-hidden="true"
+                data-minor={(days.length - 1 - index) % 2 === 1 || undefined}
+              >
+                {index === days.length - 1 ? "Today" : shortDay(day.day)}
+              </span>
+            </button>
+          );
+        })}
+      </HStack>
+    </WorkspaceSection>
+  );
+}
+
 export function ActivityView({ data }: { data: OpsData }) {
   const [source, setSource] = useState("all");
   const [query, setQuery] = useState("");
-  const [days, setDays] = useState(0);
-  const [problems, setProblems] = useState(false);
-  const cutoff = days ? (data.fixedNow ?? Date.now()) - days * 86_400_000 : 0;
+  const [picked, setPicked] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>("highlights");
   const [plumbing, setPlumbing] = useState(false);
   const [limit, setLimit] = useState(ACTIVITY_STEP);
   const catalog = useMemo(() => catalogOf(data.snapshot), [data.snapshot]);
   const events = data.events?.recent;
   const hidden = useMemo(() => opsPlumbingCount(events ?? []), [events]);
-  const rows = useMemo(
-    () =>
-      opsActivityRows(
-        (events ?? []).filter((event) => {
-          if (cutoff && Date.parse(event.at) < cutoff) return false;
-          if (problems && !isProblem(event)) return false;
-          const term = query.trim().toLowerCase();
-          return (
-            !term ||
-            [
-              event.subject,
-              entryOf(event, catalog)?.name,
-              eventOutcome(event),
-              "detail" in event ? event.detail : null,
-            ].some((value) => value?.toLowerCase().includes(term))
-          );
-        }),
-        { plumbing },
-      ),
-    [events, plumbing, cutoff, problems, query, catalog],
+  const today = dayKey(data.fixedNow ?? Date.now());
+  const days = useMemo(
+    () => opsDayCounts(events ?? [], data.fixedNow ?? Date.now()),
+    // The day decides the chart, not a fixture's ticking clock.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [events, today],
   );
+  const rows = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    const listed = opsActivityRows(
+      (events ?? []).filter((event) => {
+        if (picked && dayKey(event.at) !== picked) return false;
+        if (mode === "problems" && !isProblem(event)) return false;
+        if (mode === "highlights" && opsRoutine(event)) return false;
+        return (
+          !term ||
+          [
+            event.subject,
+            entryOf(event, catalog)?.name,
+            eventOutcome(event),
+            "detail" in event ? event.detail : null,
+          ].some((value) => value?.toLowerCase().includes(term))
+        );
+      }),
+      { plumbing: mode === "all" && plumbing },
+    );
+    return mode === "all" ? listed : opsDigest(listed);
+  }, [events, plumbing, picked, mode, query, catalog]);
   const sourceOf = useMemo(() => {
     const cache = new Map<Row, { id: string; label: string }>();
     return (row: Row) => {
@@ -543,8 +636,7 @@ export function ActivityView({ data }: { data: OpsData }) {
   const shown =
     source === "all" ? rows : rows.filter((row) => sourceOf(row).id === source);
   const visible = shown.slice(0, limit);
-  const filtered = Boolean(query || days || problems || source !== "all");
-  const today = data.fixedNow;
+  const filtered = Boolean(query || picked || source !== "all");
   const choose = (next: string) => {
     setSource(next);
     setLimit(ACTIVITY_STEP);
@@ -552,8 +644,7 @@ export function ActivityView({ data }: { data: OpsData }) {
   const reset = () => {
     choose("all");
     setQuery("");
-    setDays(0);
-    setProblems(false);
+    setPicked(null);
   };
   return (
     <OpsPage
@@ -563,7 +654,7 @@ export function ActivityView({ data }: { data: OpsData }) {
       retained
       actions={
         <>
-          {hidden > 0 && (
+          {mode === "all" && hidden > 0 && (
             <PlumbingChip
               count={hidden}
               shown={plumbing}
@@ -576,6 +667,16 @@ export function ActivityView({ data }: { data: OpsData }) {
         </>
       }
     >
+      {!opsEventsGap(data) && (events?.length ?? 0) > 0 && (
+        <DayChart
+          days={days}
+          selected={picked}
+          onSelect={(day) => {
+            setPicked(day);
+            setLimit(ACTIVITY_STEP);
+          }}
+        />
+      )}
       <FilterBar
         search={{
           label: "Search activity",
@@ -586,47 +687,21 @@ export function ActivityView({ data }: { data: OpsData }) {
           },
         }}
       >
-        <FilterMenu
-          label="Time range"
-          icon={CalendarBlankIcon}
-          value={TIME_RANGES.find(([value]) => value === days)![1]}
-          isActive={days !== 0}
-        >
-          <DropdownMenuRadioGroup
-            label="Time range"
-            value={String(days)}
-            onChange={(next) => {
-              setDays(Number(next));
-              setLimit(ACTIVITY_STEP);
-            }}
-          >
-            {TIME_RANGES.map(([value, label]) => (
-              <DropdownMenuRadioItem
-                key={value}
-                value={String(value)}
-                label={label}
-              />
-            ))}
-          </DropdownMenuRadioGroup>
-        </FilterMenu>
-        <FilterMenu
+        <ToggleButtonGroup
           label="Show"
-          icon={FunnelSimpleIcon}
-          value={problems ? "Problems only" : "All events"}
-          isActive={problems}
+          size="sm"
+          value={mode}
+          onChange={(next) => {
+            // One is always on; pressing it again keeps it.
+            if (!next) return;
+            setMode(next as Mode);
+            choose("all");
+          }}
         >
-          <DropdownMenuRadioGroup
-            label="Show"
-            value={problems ? "problems" : "all"}
-            onChange={(next) => {
-              setProblems(next === "problems");
-              setLimit(ACTIVITY_STEP);
-            }}
-          >
-            <DropdownMenuRadioItem value="all" label="All events" />
-            <DropdownMenuRadioItem value="problems" label="Problems only" />
-          </DropdownMenuRadioGroup>
-        </FilterMenu>
+          {MODES.map(([value, label]) => (
+            <ToggleButton key={value} value={value} label={label} />
+          ))}
+        </ToggleButtonGroup>
         <FilterMenu
           label="Source"
           icon={BroadcastIcon}
@@ -680,7 +755,7 @@ export function ActivityView({ data }: { data: OpsData }) {
             noun={["event", "events"]}
             interactive={false}
             groupBy={(row) => row.day}
-            groupLabel={(key) => <DayLabel day={key} now={today} />}
+            groupLabel={(key) => <DayLabel day={key} now={data.fixedNow} />}
           />
           {shown.length > visible.length && (
             <Button
@@ -695,7 +770,13 @@ export function ActivityView({ data }: { data: OpsData }) {
         <StateNotice
           kind="empty"
           icon={ListBulletsIcon}
-          title={filtered ? "No matching events" : "No events yet"}
+          title={
+            filtered
+              ? "No matching events"
+              : mode === "all"
+                ? "No events yet"
+                : "Nothing changed and nothing failed"
+          }
           action={
             filtered ? (
               <Button

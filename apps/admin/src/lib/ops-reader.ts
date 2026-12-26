@@ -28,6 +28,7 @@ import {
   EMPTY_EVENT_LOG,
   OPS_EVENTS_BOUNDS,
   OPS_EVENTS_PAGES_PER_READ,
+  OPS_EVENTS_PARALLEL,
   appendOpsEvents,
   opsEventsDrifted,
   opsEventsMoveSnapshot,
@@ -347,16 +348,19 @@ export function createOpsStatusController(options: OpsStatusOptions) {
     const controller = new AbortController();
     eventsInflight = controller;
     eventsRead = true;
-    const deadline = setTimer(
-      () => controller.abort(),
-      timeoutMs +
-        (state.eventsInitial === "ready" ? (eventsWait ?? 0) * 1000 : 0),
-    );
+    // The deadline is for one answer, not for a whole backlog: each answer
+    // that arrives starts it again.
+    let deadline: Timer | null = null;
+    const arm = (extraMs = 0) => {
+      if (deadline !== null) clearTimer(deadline);
+      deadline = setTimer(() => controller.abort(), timeoutMs + extraMs);
+    };
+    arm(state.eventsInitial === "ready" ? (eventsWait ?? 0) * 1000 : 0);
     const current = () => eventsInflight === controller && running;
     const began = now();
     let next = eventsWait === null ? eventsPollMs : 0;
     try {
-      const { got, moved } = await readEvents(controller.signal, current);
+      const { got, moved } = await readEvents(controller.signal, current, arm);
       if (moved) readSnapshotNow();
       if (eventsWait !== null) {
         const short = !got && now() - began < OPS_EVENTS_SHORT_HOLD_MS;
@@ -385,7 +389,7 @@ export function createOpsStatusController(options: OpsStatusOptions) {
           : {}),
       });
     } finally {
-      clearTimer(deadline);
+      if (deadline !== null) clearTimer(deadline);
       if (eventsInflight === controller) {
         eventsInflight = null;
         scheduleEvents(next);
@@ -535,10 +539,17 @@ export function createOpsStatusController(options: OpsStatusOptions) {
   /** Returns whether any event arrived, and whether one moved the snapshot
    * after the first read (the first read's backlog is history the snapshot
    * already shows). Only the first page waits; later pages of a backlog
-   * answer at once. */
+   * answer at once.
+   *
+   * The feed only pages forward from a seq, oldest first, so 35 days read one
+   * page after another took tens of seconds over a tailnet and the pages drew
+   * whatever had arrived. A full page says a backlog follows. `limit` seqs
+   * hold at most `limit` events, so requests spaced `limit` seqs apart can go
+   * out together and miss nothing. */
   async function readEvents(
     signal: AbortSignal,
     current: () => boolean,
+    answered: () => void,
   ): Promise<{ got: boolean; moved: boolean }> {
     let got = false;
     let moved = false;
@@ -553,14 +564,34 @@ export function createOpsStatusController(options: OpsStatusOptions) {
         ...(phase === "ready" && !stale ? { eventsCheckedAt: now() } : {}),
       });
     const result = () => ({ got, moved });
+    const ask = (after: number, wait: number | null) => {
+      const read = readOpsEvents(session, after, {
+        fetch: options.fetch,
+        signal,
+        wait,
+      });
+      // One that is never awaited (an earlier page ended the read) must not
+      // surface as an unhandled rejection.
+      read.catch(() => undefined);
+      return { after, read };
+    };
+    const limit = OPS_EVENTS_BOUNDS.maxLimit;
+    let ahead: ReturnType<typeof ask>[] = [];
+    let backlog = false;
     for (let page = 0; page < OPS_EVENTS_PAGES_PER_READ; page++) {
+      if (!ahead.length)
+        ahead = Array.from(
+          { length: backlog ? OPS_EVENTS_PARALLEL : 1 },
+          (_, index) =>
+            ask(
+              log.cursor + index * limit,
+              page === 0 && !initial ? eventsWait : null,
+            ),
+        );
+      const asked = ahead.shift()!;
       let read: OpsEventsPage;
       try {
-        read = await readOpsEvents(session, log.cursor, {
-          fetch: options.fetch,
-          signal,
-          wait: page === 0 && !initial ? eventsWait : null,
-        });
+        read = await asked.read;
       } catch (error) {
         if (!current()) return result();
         if (error instanceof OpsSnapshotError) {
@@ -581,6 +612,22 @@ export function createOpsStatusController(options: OpsStatusOptions) {
         return result();
       }
       if (!current()) return result();
+      answered();
+      backlog = read.items.length + read.skipped >= limit;
+      // Seqs have gaps, so a page can reach into the next one's.
+      const overlaps = asked.after < log.cursor;
+      if (overlaps && read.skipped > 0) {
+        // Its unreadable items may be counted already: read on from the
+        // cursor instead.
+        ahead = [];
+        backlog = false;
+        continue;
+      }
+      if (overlaps)
+        read = {
+          ...read,
+          items: read.items.filter((event) => event.seq > log.cursor),
+        };
       got ||= read.items.length > 0;
       moved ||= log.cursor > 0 && opsEventsMoveSnapshot(read.items);
       log = appendOpsEvents(
