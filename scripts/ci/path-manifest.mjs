@@ -409,6 +409,8 @@ export const PATH_RULES = Object.freeze(
           "scripts/admin/recovery-capture-v3.mjs",
           "scripts/admin/recovery-media-container.mjs",
           "scripts/admin/recovery-media-encryption.mjs",
+          "scripts/admin/icon-imports.mjs",
+          "scripts/admin/icon-weights.mjs",
           "scripts/admin/preview-public-assets.mjs",
           "scripts/ci/admin-route-inventory.mjs",
           "scripts/dev/admin-local-owner-host.mjs",

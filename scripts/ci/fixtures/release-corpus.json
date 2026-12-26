@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "d35de2d16b5bb4ac9938fc63b91ae89651de436c",
+  "source": "c480cdd40e4c53451c1103f9fb9b1b5e337920bb",
   "options": {
     "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "eventName": "pull_request"
@@ -4508,6 +4508,9 @@
     ],
     "apps/admin/src/components/observability/cells.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/frame.tsx": [10, 10, 10],
+    "apps/admin/src/components/observability/selection.motion.test.tsx": [
+      10, 10, 10
+    ],
     "apps/admin/src/components/observability/selection.ts": [10, 10, 10],
     "apps/admin/src/components/overview/AdminOverview.live.test.tsx": [
       10, 10, 10
@@ -4763,6 +4766,8 @@
     "apps/admin/src/lib/live-clock.ts": [19, 19, 19],
     "apps/admin/src/lib/marks.test.ts": [19, 19, 19],
     "apps/admin/src/lib/marks.ts": [19, 19, 19],
+    "apps/admin/src/lib/motion.test.tsx": [19, 19, 19],
+    "apps/admin/src/lib/motion.ts": [19, 19, 19],
     "apps/admin/src/lib/naming.test.ts": [19, 19, 19],
     "apps/admin/src/lib/naming.ts": [19, 19, 19],
     "apps/admin/src/lib/openai-theme.ts": [19, 19, 19],
@@ -4811,6 +4816,9 @@
     "apps/admin/src/lib/private-session-store.ts": [19, 19, 19],
     "apps/admin/src/lib/project-draft.test.ts": [19, 19, 19],
     "apps/admin/src/lib/project-draft.ts": [19, 19, 19],
+    "apps/admin/src/lib/project-identity.test.ts": [19, 19, 19],
+    "apps/admin/src/lib/project-identity.ts": [19, 19, 19],
+    "apps/admin/src/lib/project-media-preview.ts": [19, 19, 19],
     "apps/admin/src/lib/project-media.test.ts": [19, 19, 19],
     "apps/admin/src/lib/project-media.ts": [19, 19, 19],
     "apps/admin/src/lib/project-properties.test.ts": [19, 19, 19],
@@ -4914,7 +4922,9 @@
     "apps/admin/src/styles/focus.test.ts": [10, 10, 10],
     "apps/admin/src/styles/fonts.css": [10, 10, 10],
     "apps/admin/src/styles/fonts.test.ts": [10, 10, 10],
+    "apps/admin/src/styles/icon-weights.test.ts": [10, 10, 10],
     "apps/admin/src/styles/layers.css": [10, 10, 10],
+    "apps/admin/src/styles/motion.css": [10, 10, 10],
     "apps/admin/src/styles/no-dividers.test.ts": [10, 10, 10],
     "apps/admin/src/styles/openai-scope.mjs": [10, 10, 10],
     "apps/admin/src/styles/openai.css": [10, 10, 10],
@@ -4940,6 +4950,7 @@
     "apps/admin/test/astro/editorial-layout.test.mjs": [10, 10, 10],
     "apps/admin/test/astro/font-preloads.test.mjs": [10, 10, 10],
     "apps/admin/test/astro/page-routes.ssr.test.mjs": [10, 10, 10],
+    "apps/admin/test/astro/page-weight.verify.mjs": [10, 10, 10],
     "apps/admin/test/e2e/admin-csrf.local.e2e.ts": [10, 10, 10],
     "apps/admin/test/e2e/admin-editor.local.e2e.ts": [10, 10, 10],
     "apps/admin/test/e2e/admin-goal.agent.e2e.ts": [10, 10, 10],
@@ -5556,8 +5567,11 @@
     "packages/content/package.json": [34, 34, 34],
     "packages/content/src/editorial/direct-publication.test.ts": [35, 35, 35],
     "packages/content/src/editorial/direct-publication.ts": [35, 35, 35],
+    "packages/content/src/editorial/identity.test.ts": [36, 36, 36],
+    "packages/content/src/editorial/identity.ts": [36, 36, 36],
     "packages/content/src/editorial/layout.test.ts": [36, 36, 36],
     "packages/content/src/editorial/layout.ts": [36, 36, 36],
+    "packages/content/src/editorial/limits.ts": [36, 36, 36],
     "packages/content/src/editorial/markdown.test.ts": [36, 36, 36],
     "packages/content/src/editorial/markdown.ts": [36, 36, 36],
     "packages/content/src/editorial/publication-contract.test.ts": [35, 35, 35],
@@ -5588,6 +5602,7 @@
     "packages/content/src/public/references.ts": [34, 34, 34],
     "packages/content/src/public/schema.test.ts": [34, 34, 34],
     "packages/content/src/public/schema.ts": [34, 34, 34],
+    "packages/content/src/public/site-config.ts": [34, 34, 34],
     "packages/content/src/public/site.test.ts": [34, 34, 34],
     "packages/content/src/public/site.ts": [34, 34, 34],
     "packages/content/src/public/urls.test.ts": [34, 34, 34],
@@ -5611,6 +5626,8 @@
     "scripts/admin/admin-preview-env.mjs": [40, 40, 40],
     "scripts/admin/admin-preview.mjs": [40, 40, 40],
     "scripts/admin/export-observability-activity.py": [40, 40, 40],
+    "scripts/admin/icon-imports.mjs": [41, 41, 41],
+    "scripts/admin/icon-weights.mjs": [41, 41, 41],
     "scripts/admin/preview-public-assets.mjs": [41, 41, 41],
     "scripts/admin/test_export_observability_activity.py": [40, 40, 40],
     "scripts/admin/theme-build.mjs": [40, 40, 40],
