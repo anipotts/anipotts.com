@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "c878ee8c81c167a5d9b8b5af8b8f8023bcb8d10d",
+  "source": "ae2a59690d1e413292e5150833c17d123c8ad3cd",
   "options": {
     "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "eventName": "pull_request"
@@ -4467,6 +4467,7 @@
     "apps/admin/src/components/data/DataNotices.test.tsx": [10, 10, 10],
     "apps/admin/src/components/data/DataNotices.tsx": [10, 10, 10],
     "apps/admin/src/components/data/DataWorkspace.tsx": [10, 10, 10],
+    "apps/admin/src/components/data/HealthChart.tsx": [10, 10, 10],
     "apps/admin/src/components/data/HealthView.tsx": [10, 10, 10],
     "apps/admin/src/components/data/KnowledgeView.tsx": [10, 10, 10],
     "apps/admin/src/components/data/PrivateShell.auth.test.tsx": [10, 10, 10],
@@ -4496,6 +4497,7 @@
     "apps/admin/src/components/observability/ActivityView.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/AlertsView.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/EntryPanel.tsx": [10, 10, 10],
+    "apps/admin/src/components/observability/HealthStrip.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/StatusView.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/auth-reentry.test.tsx": [
       10, 10, 10
@@ -4740,6 +4742,8 @@
     "apps/admin/src/lib/hashed-assets.ts": [19, 19, 19],
     "apps/admin/src/lib/health-metrics.test.ts": [19, 19, 19],
     "apps/admin/src/lib/health-metrics.ts": [19, 19, 19],
+    "apps/admin/src/lib/health-summary.test.ts": [19, 19, 19],
+    "apps/admin/src/lib/health-summary.ts": [19, 19, 19],
     "apps/admin/src/lib/hide-private.test.tsx": [19, 19, 19],
     "apps/admin/src/lib/hide-private.ts": [19, 19, 19],
     "apps/admin/src/lib/home-autosave.test.ts": [19, 19, 19],
@@ -4759,6 +4763,8 @@
     "apps/admin/src/lib/openai-theme.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-events.test.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-events.ts": [19, 19, 19],
+    "apps/admin/src/lib/ops-insights.test.ts": [19, 19, 19],
+    "apps/admin/src/lib/ops-insights.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-reader.test.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-reader.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-v1.test.ts": [19, 19, 19],
