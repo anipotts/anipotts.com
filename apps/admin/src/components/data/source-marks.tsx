@@ -1,4 +1,5 @@
 import React from "react";
+import { HStack } from "@astryxdesign/core/HStack";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import {
   AddressBookIcon,
@@ -110,14 +111,19 @@ export function SourceStateMark({ state }: { state: SourceState }) {
   const badge = STATES[state];
   if (badge.quiet) {
     return (
-      <span className="sources-state" data-tone={badge.tone}>
+      <HStack
+        gap={2}
+        vAlign="center"
+        className="sources-state"
+        data-tone={badge.tone}
+      >
         <StatusDot
           variant={DOTS[badge.tone]}
           label={badge.label}
           aria-hidden="true"
         />
         {badge.label}
-      </span>
+      </HStack>
     );
   }
   const Glyph = badge.icon ?? WarningCircleIcon;

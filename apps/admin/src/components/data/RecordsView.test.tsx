@@ -301,3 +301,19 @@ it("keeps the open record, marked busy, until the next one is read", async () =>
   await answer({ state: "unavailable", message: "" });
   expect(panel().textContent).not.toContain("Fixture person 2");
 });
+
+it("gives a record known only by its day no time of day", async () => {
+  const at = "2026-09-21T00:00:00Z";
+  await show(async () =>
+    ready(
+      [
+        { ...record(1), occurred_at: at, date_precision: "day" },
+        { ...record(2), occurred_at: at, date_precision: "second" },
+      ],
+      null,
+      "contacts",
+    ),
+  );
+  const times = [...host.querySelectorAll("time.workspace-time")];
+  expect(times.map((time) => time.textContent)).toEqual(["20:00"]);
+});

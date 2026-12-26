@@ -62,9 +62,6 @@
 
 /* An ordinary state: its dot, where a chip's dot sits, and its name. */
 .sources-state {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
   min-height: var(--spacing-5);
   padding-inline: var(--spacing-2);
   color: var(--color-text-secondary);

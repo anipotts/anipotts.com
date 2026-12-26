@@ -160,7 +160,9 @@ function OccurredTime({ record }: { record: DataRecord }) {
  * none, and the heading already says the rest. */
 function ClockTime({ record }: { record: DataRecord }) {
   const at = Date.parse(record.occurredAt ?? "");
-  const timed = /T\d/.test(record.occurredAt ?? "");
+  // System stores such a day as midnight UTC, which is no time of day.
+  const timed =
+    record.datePrecision !== "day" && /T\d/.test(record.occurredAt ?? "");
   if (!timed || !Number.isFinite(at) || recordDay(record).startsWith("partial"))
     return null;
   const full = `Occurred: ${effectiveDate(record.occurredAt, record.datePrecision)}`;
