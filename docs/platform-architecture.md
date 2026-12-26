@@ -115,10 +115,10 @@ fetch metadata; a raw-mode URL opened in a tab gets the fenced wrapper. Draft
 rendering keeps its existing sandbox and no-connect/no-form restrictions.
 
 Explicit logout invalidates browser generations, autosave, polling and pending
-responses before network cleanup, clears local plaintext/recovery across tabs,
-and awaits the same locks used by recovery writers. Storage or lock failure is
-incomplete cleanup, not success. Authentication expiry preserves owner-scoped
-browser recovery for deliberate resume; acknowledged server drafts remain.
+responses before network cleanup, clears private text across tabs,
+and removes draft copies older releases left in the browser. Storage or lock failure is
+incomplete cleanup, not success. Authentication expiry keeps unsaved text in the
+open tab and offers it as a download; acknowledged server drafts remain.
 Open documents from an older release must close or reload before cross-tab
 acceptance: deployed JavaScript cannot retrofit the lifecycle guards into those
 documents.

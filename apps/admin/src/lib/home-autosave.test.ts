@@ -11,6 +11,14 @@ const draft = (source: string, revision: number): Draft => ({
   updatedAt: 1,
   discardedAt: null,
 });
+/** What the editor holds: its text, last saved text and unconfirmed save. */
+const held = (editor: HomeAutosave) => ({
+  source: editor.state.source,
+  saved: editor["saved"],
+  revision: editor.state.revision,
+  pending: editor["pending"],
+});
+
 describe("home autosave", () => {
   it("persists an unchanged initial preview once and keeps ambiguous retries identical", async () => {
     const send = vi
@@ -132,12 +140,12 @@ describe("home autosave", () => {
     const editor = new HomeAutosave("base", 1, send, () => {});
     editor.edit("old pending source");
     await editor.flush();
-    const pending = editor.recovery().pending;
+    const pending = held(editor).pending;
     editor.edit("newer typing");
     await editor.flush();
     await editor.ensureDraft();
     expect(send).toHaveBeenCalledTimes(1);
-    expect(editor.recovery()).toMatchObject({
+    expect(held(editor)).toMatchObject({
       source: "newer typing",
       pending,
     });
@@ -162,7 +170,7 @@ describe("home autosave", () => {
     editor.resolve(draft("saved version", 3), false);
     await editor.flush();
     expect(send).toHaveBeenCalledTimes(1);
-    expect(editor.recovery().pending).toBeNull();
+    expect(held(editor).pending).toBeNull();
     expect(editor.state).toMatchObject({
       source: "saved version",
       revision: 3,
@@ -188,8 +196,8 @@ describe("definitive save rejections", () => {
     await editor.flush();
     await editor.ensureDraft();
     expect(send).toHaveBeenCalledTimes(1);
-    // The server stored nothing for the refused payload; recovery keeps the text.
-    expect(editor.recovery()).toMatchObject({
+    // The server stored nothing for the refused payload; the editor keeps the text.
+    expect(held(editor)).toMatchObject({
       source: "refused",
       pending: null,
     });
@@ -225,7 +233,7 @@ describe("definitive save rejections", () => {
       saveFailed: true,
       saveFailureCode: "source_too_large",
     });
-    expect(editor.recovery().pending).toBeNull();
+    expect(held(editor).pending).toBeNull();
     editor.edit("x".repeat(MAX_SOURCE_BYTES));
     await editor.flush();
     expect(send).toHaveBeenCalledTimes(1);
@@ -289,13 +297,13 @@ describe("definitive save rejections", () => {
     const editor = new HomeAutosave("base", 1, send, () => {});
     editor.edit("old pending source");
     await editor.flush();
-    const pending = editor.recovery().pending;
+    const pending = held(editor).pending;
     editor.edit("newer typing");
     await editor.flush();
     await editor.ensureDraft();
     expect(send).toHaveBeenCalledTimes(1);
     expect(editor.state.saveFailureCode).toBe("idempotency_key_reused");
-    expect(editor.recovery()).toMatchObject({
+    expect(held(editor)).toMatchObject({
       source: "newer typing",
       pending,
     });
@@ -395,7 +403,7 @@ describe("explicit resolution", () => {
         conflict: null,
       });
       expect(editor.state.saveFailureCode).toBeUndefined();
-      expect(editor.recovery().pending).toMatchObject({
+      expect(held(editor).pending).toMatchObject({
         source: "mine",
         expectedRevision: 0,
       });
@@ -445,55 +453,6 @@ describe("save responses", () => {
   });
 });
 
-describe("draft recovery", () => {
-  it("replays an ambiguous operation after reload before saving newer edits", async () => {
-    const firstSend = vi.fn().mockRejectedValue(new Error("offline"));
-    const first = new HomeAutosave("base", 0, firstSend, () => {});
-    first.edit("first");
-    await first.flush();
-    first.edit("newer");
-    const recovery = first.recovery();
-    const send = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: true, draft: draft("first", 1) })
-      .mockResolvedValueOnce({ ok: true, draft: draft("newer", 2) });
-    const reopened = new HomeAutosave("first", 1, send, () => {});
-    reopened.recover(recovery);
-    await reopened.flush();
-    expect(send.mock.calls[0]).toEqual(firstSend.mock.calls[0]);
-    expect(send.mock.calls[1][0]).toMatchObject({
-      source: "newer",
-      expectedRevision: 1,
-    });
-    expect(reopened.state).toMatchObject({
-      source: "newer",
-      revision: 2,
-      status: "saved",
-    });
-  });
-  it("retains the recovery revision so another tab cannot be silently overwritten", async () => {
-    const first = new HomeAutosave("base", 1, vi.fn(), () => {});
-    first.edit("mine");
-    const send = vi.fn().mockResolvedValue({
-      ok: false,
-      code: "revision_conflict",
-      current: draft("theirs", 2),
-      conflictId: "conflict",
-    });
-    const reopened = new HomeAutosave("theirs", 2, send, () => {});
-    reopened.recover(first.recovery());
-    await reopened.flush();
-    expect(send.mock.calls[0][0]).toMatchObject({
-      source: "mine",
-      expectedRevision: 1,
-    });
-    expect(reopened.state).toMatchObject({
-      source: "mine",
-      status: "conflict",
-    });
-  });
-});
-
 describe("explicit review checkpoint", () => {
   it("stores unchanged acknowledged text once while concurrent requests share the operation", async () => {
     let finish!: (result: SaveResult) => void;
@@ -513,7 +472,7 @@ describe("explicit review checkpoint", () => {
       source: "same text",
       expectedRevision: 3,
     });
-    expect(editor.recovery().pending).toEqual(send.mock.calls[0][0]);
+    expect(held(editor).pending).toEqual(send.mock.calls[0][0]);
     finish({ ok: true, draft: draft("same text", 4) });
     await Promise.all([first, second]);
     expect(editor.state).toMatchObject({
@@ -523,28 +482,6 @@ describe("explicit review checkpoint", () => {
     });
     await editor.flush();
     expect(send).toHaveBeenCalledTimes(1);
-  });
-
-  it("recovers an ambiguous unchanged checkpoint with the same identity after reload", async () => {
-    const failedSend = vi.fn().mockRejectedValue(new Error("response lost"));
-    const first = new HomeAutosave("same text", 3, failedSend, () => {});
-    await first.checkpoint();
-    const recovery = first.recovery();
-    expect(recovery).toMatchObject({
-      source: "same text",
-      saved: "same text",
-      revision: 3,
-      pending: { expectedRevision: 3 },
-    });
-    const send = vi
-      .fn()
-      .mockResolvedValue({ ok: true, draft: draft("same text", 4) });
-    const reopened = new HomeAutosave("same text", 4, send, () => {});
-    reopened.recover(recovery);
-    await reopened.checkpoint();
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0]).toEqual(failedSend.mock.calls[0]);
-    expect(reopened.state).toMatchObject({ revision: 4, status: "saved" });
   });
 
   it("preserves edits made during the checkpoint and saves them normally afterward", async () => {
@@ -591,11 +528,11 @@ describe("explicit review checkpoint", () => {
       const editor = new HomeAutosave("saved", 3, send, () => {});
       editor.edit("mine");
       await editor.flush();
-      const held = editor.recovery();
+      const before = held(editor);
       const state = editor.state;
       await editor.checkpoint();
       expect(send).toHaveBeenCalledTimes(1);
-      expect(editor.recovery()).toEqual(held);
+      expect(held(editor)).toEqual(before);
       expect(editor.state).toEqual(state);
     },
   );
@@ -632,7 +569,7 @@ it("does not restore plaintext or notify after disposed in-flight save", async (
   notify.mockClear();
   finish({ ok: true, draft: draft("private pending", 2) });
   await pending;
-  expect(editor.recovery()).toMatchObject({
+  expect(held(editor)).toMatchObject({
     source: "",
     saved: "",
     pending: null,

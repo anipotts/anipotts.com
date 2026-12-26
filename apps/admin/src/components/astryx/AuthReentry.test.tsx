@@ -8,7 +8,6 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let host: HTMLDivElement;
 let root: Root;
 let auth: typeof import("../../lib/protected-admin-json");
-let recoveryKey: (typeof import("../../lib/draft-recovery"))["recoveryKey"];
 let Logout: (typeof import("./Logout"))["Logout"];
 let stopDocumentListeners: () => void;
 beforeEach(async () => {
@@ -32,9 +31,8 @@ beforeEach(async () => {
       remove(type, listener, options);
     registration.mockRestore();
   };
-  [auth, { recoveryKey }, { Logout }] = await Promise.all([
+  [auth, { Logout }] = await Promise.all([
     import("../../lib/protected-admin-json"),
-    import("../../lib/draft-recovery"),
     import("./Logout"),
   ]);
   Object.defineProperty(navigator, "locks", {
@@ -78,12 +76,9 @@ it.each([
   },
 );
 it.each(["expired", "denied"] as const)(
-  "preserves %s recovery until deliberate sign-out confirmation, then follows fixed Access logout",
+  "keeps old browser copies after %s until deliberate sign-out confirmation, then follows fixed Access logout",
   async (reason) => {
-    const key = recoveryKey("synthetic-owner", {
-      kind: "writing",
-      id: "synthetic",
-    });
+    const key = "editorial-recovery:v1:synthetic";
     localStorage.setItem(key, "synthetic unsaved recovery");
     auth.lockProtectedSession(reason);
     const fetcher = vi.fn<typeof fetch>(async () =>

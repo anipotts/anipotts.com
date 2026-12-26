@@ -1,4 +1,4 @@
-import { recoveryLogoutKey } from "./draft-recovery";
+import { logoutGenerationKey } from "./editorial-logout";
 import {
   RECORD_CREATED_EVENT,
   RECORD_SAVED_EVENT,
@@ -75,16 +75,16 @@ export function startEditorialInventoryRelay(
     channel = null;
     target.removeEventListener(RECORD_SAVED_EVENT, saved);
     target.removeEventListener(RECORD_CREATED_EVENT, created);
-    target.removeEventListener(recoveryLogoutKey, stop);
+    target.removeEventListener(logoutGenerationKey, stop);
     target.removeEventListener("storage", signedOutElsewhere);
   };
   const signedOutElsewhere = (event: StorageEvent) => {
-    if (event.key === recoveryLogoutKey) stop();
+    if (event.key === logoutGenerationKey) stop();
   };
   channel.addEventListener("message", receive);
   target.addEventListener(RECORD_SAVED_EVENT, saved);
   target.addEventListener(RECORD_CREATED_EVENT, created);
-  target.addEventListener(recoveryLogoutKey, stop);
+  target.addEventListener(logoutGenerationKey, stop);
   target.addEventListener("storage", signedOutElsewhere);
   return stop;
 }

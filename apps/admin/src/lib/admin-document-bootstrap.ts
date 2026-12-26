@@ -1,7 +1,4 @@
-import {
-  recoveryLogoutGenerationKey,
-  recoveryLogoutIntentKey,
-} from "./browser-recovery";
+import { logoutGenerationKey, logoutIntentKey } from "./editorial-logout";
 import { adminDocumentSessionKey } from "./admin-document-session";
 
 /** Inline head script: it executes before body parsing and async island code.
@@ -11,7 +8,7 @@ export function adminDocumentBootstrap(destination: string): string {
   const literal = (value: string) =>
     JSON.stringify(value).replace(/</g, "\\u003c");
   return `(function(w,d){
-var key=${literal(recoveryLogoutGenerationKey)},intent=${literal(recoveryLogoutIntentKey)},slot=${literal(adminDocumentSessionKey)},next=${literal(destination)},pending=false;
+var key=${literal(logoutGenerationKey)},intent=${literal(logoutIntentKey)},slot=${literal(adminDocumentSessionKey)},next=${literal(destination)},pending=false;
 if(w[slot])return;
 var baseline=null,activeIntent=null,available=true;
 try{baseline=w.localStorage.getItem(key);activeIntent=w.localStorage.getItem(intent);}catch(e){available=false;}

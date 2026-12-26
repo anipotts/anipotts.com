@@ -1318,12 +1318,12 @@ describe("private Data workspace", () => {
     await click("Lock session");
     for (const spy of [storage[0], idb, cacheOpen, register])
       expect(spy).not.toHaveBeenCalled();
-    const { recoveryLogoutGenerationKey, recoveryLogoutIntentKey } =
-      await import("./browser-recovery");
+    const { logoutGenerationKey, logoutIntentKey } =
+      await import("./editorial-logout");
     for (const [key] of storage[1]!.mock.calls)
       expect([
-        recoveryLogoutGenerationKey,
-        recoveryLogoutIntentKey,
+        logoutGenerationKey,
+        logoutIntentKey,
         "admin:hide-private",
       ]).toContain(key);
     expect(window.localStorage.length).toBe(0);
