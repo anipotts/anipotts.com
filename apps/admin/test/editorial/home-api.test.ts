@@ -32,12 +32,23 @@ beforeAll(async () => {
     });
   }
 });
-import { homeEditorApi, homeRecord } from "../../src/lib/editorial-home-api";
+import {
+  homeEditorApi,
+  homeRecord,
+  type HomeBase,
+} from "../../src/lib/editorial-home-api";
+import type { Draft } from "../../src/editorial/draft-store";
+import { gitBlobSha1 } from "../../src/lib/crypto";
 const base = async () => ({
   source: "original",
-  baseCommit: "a".repeat(40),
-  baseFileHash: "b".repeat(40),
+  publicationId: "published-receipt",
+  sourceSha256: "a".repeat(64),
+  inventoryVersion: 1,
 });
+const draftBase = {
+  basePublicationId: "published-receipt",
+  baseSourceSha256: "a".repeat(64),
+};
 const csrf = "c".repeat(64);
 const request = (action: string, body: unknown, headers = {}) =>
   new Request(`https://admin.anipotts.com/api/editorial/${action}`, {
@@ -56,7 +67,7 @@ describe("home API with real SQLite", () => {
     const storage = env.EDITORIAL.getByName(crypto.randomUUID());
     for (let revision = 0; revision < 3; revision++) {
       await storage.save({
-        ...(await base()),
+        ...draftBase,
         record: homeRecord,
         source: `source ${revision + 1}`,
         expectedRevision: revision,
@@ -130,7 +141,7 @@ describe("home API with real SQLite", () => {
   it("rebases only an explicitly reviewed upstream version and retains source history", async () => {
     const storage = env.EDITORIAL.getByName(crypto.randomUUID());
     await storage.save({
-      ...(await base()),
+      ...draftBase,
       record: homeRecord,
       source: "retained draft",
       expectedRevision: 0,
@@ -138,15 +149,16 @@ describe("home API with real SQLite", () => {
     });
     const upstream = {
       source: "upstream edit",
-      baseCommit: "d".repeat(40),
-      baseFileHash: "e".repeat(40),
+      publicationId: "newer-receipt",
+      sourceSha256: "e".repeat(64),
+      inventoryVersion: 2,
     };
     const input = {
       source: "reconciled draft",
       expectedRevision: 1,
       requestId: crypto.randomUUID(),
-      reviewedBaseCommit: upstream.baseCommit,
-      reviewedBaseFileHash: upstream.baseFileHash,
+      expectedPublicationId: upstream.publicationId,
+      expectedBaselineSha256: upstream.sourceSha256,
     };
     const rebase = (body: unknown, headers = {}) =>
       homeEditorApi(
@@ -157,9 +169,13 @@ describe("home API with real SQLite", () => {
     expect(
       (await rebase(input, { Origin: "https://evil.example" })).status,
     ).toBe(403);
-    expect(
-      (await rebase({ ...input, reviewedBaseFileHash: "f".repeat(40) })).status,
-    ).toBe(409);
+    // Either half of what was compared can go stale. A missing one never matches.
+    for (const stale of [
+      { expectedBaselineSha256: "f".repeat(64) },
+      { expectedPublicationId: "published-receipt" },
+      { expectedPublicationId: undefined },
+    ])
+      expect((await rebase({ ...input, ...stale })).status).toBe(409);
     expect((await storage.get(homeRecord))?.revision).toBe(1);
     for (let attempt = 0; attempt < 2; attempt++) {
       const response = await rebase(input);
@@ -168,8 +184,8 @@ describe("home API with real SQLite", () => {
         ok: true,
         draft: {
           source: input.source,
-          baseCommit: upstream.baseCommit,
-          baseFileHash: upstream.baseFileHash,
+          basePublicationId: upstream.publicationId,
+          baseSourceSha256: upstream.sourceSha256,
           revision: 2,
         },
       });
@@ -193,8 +209,8 @@ describe("home API with real SQLite", () => {
       ok: true,
       draft: {
         revision: 3,
-        baseCommit: upstream.baseCommit,
-        baseFileHash: upstream.baseFileHash,
+        basePublicationId: upstream.publicationId,
+        baseSourceSha256: upstream.sourceSha256,
       },
     });
   });
@@ -204,7 +220,7 @@ describe("home API with real SQLite", () => {
     const source =
       "---\ntitle: my essay\nsummary: summary\nstatus: published\npublished_at: 2026-09-08\n---\nprivate until published\n";
     await storage.save({
-      ...(await base()),
+      ...draftBase,
       record,
       source,
       expectedRevision: 0,
@@ -323,13 +339,13 @@ describe("home API with real SQLite", () => {
     );
     expect(response.status).toBe(400);
   });
-  it("saves malformed intermediate text, fixes the Git base server-side, and retains a conflicting edit", async () => {
+  it("saves malformed intermediate text, fixes the published base server-side, and retains a conflicting edit", async () => {
     const storage = env.EDITORIAL.getByName(crypto.randomUUID());
     const body = {
       source: "unfinished: [",
       expectedRevision: 0,
       requestId: crypto.randomUUID(),
-      baseCommit: "forged",
+      basePublicationId: "forged",
       path: "workflows/publish.yml",
     };
     const first = await homeEditorApi(request("save", body), storage, base);
@@ -337,7 +353,7 @@ describe("home API with real SQLite", () => {
     expect(await first.json()).toMatchObject({
       ok: true,
       valid: false,
-      draft: { baseCommit: "a".repeat(40), revision: 1 },
+      draft: { ...draftBase, revision: 1 },
     });
     expect(first.headers.get("Cache-Control")).toBe("private, no-store");
     const conflict = await homeEditorApi(
@@ -603,7 +619,7 @@ it("direct API returns the original publication when another intent already owns
   const source =
     "---\ntitle: Test\nsummary: Example\nstatus: published\npublished_at: 2026-09-20\n---\nBody";
   await storage.save({
-    ...(await base()),
+    ...draftBase,
     record,
     source,
     expectedRevision: 0,
@@ -649,7 +665,10 @@ describe("private project creation", () => {
       expectedRevision: 0,
       requestId: crypto.randomUUID(),
     };
-    const missingBase = async () => ({ ...(await base()), baseFileHash: null });
+    const missingBase = async () => ({
+      ...(await base()),
+      publicationId: null,
+    });
     const create = (payload = body, readBase = missingBase) =>
       homeEditorApi(
         request("create?kind=work&id=fresh-project", payload),
@@ -661,7 +680,7 @@ describe("private project creation", () => {
     const first = await response.json();
     expect(first).toMatchObject({
       ok: true,
-      draft: { revision: 1, baseFileHash: null },
+      draft: { revision: 1, basePublicationId: null },
     });
     expect(await (await create()).json()).toEqual(first);
     expect(
@@ -688,7 +707,10 @@ describe("private project creation", () => {
   });
   it("rejects invalid project identity and creation details before writing", async () => {
     const storage = env.EDITORIAL.getByName(crypto.randomUUID());
-    const missingBase = async () => ({ ...(await base()), baseFileHash: null });
+    const missingBase = async () => ({
+      ...(await base()),
+      publicationId: null,
+    });
     const body = {
       title: "Fresh project",
       expectedRevision: 0,
@@ -734,7 +756,7 @@ Retained body.
 `;
   const storage = env.EDITORIAL.getByName(crypto.randomUUID());
   await storage.save({
-    ...(await base()),
+    ...draftBase,
     record: homeRecord,
     source: original,
     expectedRevision: 0,
@@ -785,4 +807,57 @@ Retained body.
   expect(snapshot.draft.source).toContain("# retained comment");
   const history = await storage.history(homeRecord);
   expect(history.map((version) => version.source)).toEqual([updated, original]);
+});
+
+describe("saving a draft from before migration 0005", () => {
+  const save = async (
+    baseFileHash: string | null,
+    readBase: () => Promise<HomeBase>,
+  ) => {
+    const storage = env.EDITORIAL.getByName(crypto.randomUUID());
+    await env.CONTENT_DB.prepare(
+      "INSERT INTO editorial_drafts (store,key,source,baseCommit,baseFileHash,revision,updatedAt) VALUES (?,?,?,?,?,1,1)",
+    )
+      .bind(
+        storage.id.toString(),
+        "content/public/pages/home.md",
+        "old draft",
+        "a".repeat(40),
+        baseFileHash,
+      )
+      .run();
+    const response = await homeEditorApi(
+      request("save", {
+        source: "edited",
+        expectedRevision: 1,
+        requestId: crypto.randomUUID(),
+      }),
+      storage,
+      readBase,
+    );
+    expect(response.status).toBe(200);
+    return ((await response.json()) as { draft: Draft }).draft;
+  };
+  const unknown = { basePublicationId: null, baseSourceSha256: null };
+  it("adopts the published version its old hash names", async () => {
+    expect(await save(gitBlobSha1("original"), base)).toMatchObject(draftBase);
+    const unpublished = async () => ({
+      ...(await base()),
+      publicationId: null,
+    });
+    expect(await save(null, unpublished)).toMatchObject({
+      ...draftBase,
+      basePublicationId: null,
+    });
+  });
+  it("leaves the base unknown when the site changed or cannot be read", async () => {
+    expect(await save(gitBlobSha1("older"), base)).toMatchObject(unknown);
+    // Published since: text that never had a base must not claim this one.
+    expect(await save(null, base)).toMatchObject(unknown);
+    expect(
+      await save(gitBlobSha1("original"), async () => {
+        throw new Error("record_not_found");
+      }),
+    ).toMatchObject(unknown);
+  });
 });

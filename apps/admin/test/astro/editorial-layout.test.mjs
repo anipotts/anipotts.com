@@ -196,8 +196,8 @@ it("reopens a private-only project in the real Astro editor route", async () => 
     revision: 1,
     updatedAt: 1000,
     discardedAt: null,
-    baseCommit: "a".repeat(40),
-    baseFileHash: null,
+    basePublicationId: null,
+    baseSourceSha256: "a".repeat(64),
   };
   const { status, document } = await render(
     RecordPage,

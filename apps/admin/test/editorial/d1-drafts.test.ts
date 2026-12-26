@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { runInDurableObject } from "cloudflare:test";
 import { expect, it } from "vitest";
 import { D1DraftRepository } from "../../src/editorial/d1-drafts";
-import { gitBlobSha1 } from "../../src/lib/crypto";
+import { sha256HexSync } from "../../src/lib/crypto";
 import type { SaveDraft } from "../../src/editorial/draft-store";
 import { inspectEditorialMediaAdmission } from "../../src/editorial/media-store";
 const record = { kind: "writing", id: "migration-fixture" } as const;
@@ -11,8 +11,8 @@ const input = (source = "unfinished: [", expectedRevision = 0): SaveDraft => ({
   record,
   source,
   expectedRevision,
-  baseCommit: "a".repeat(40),
-  baseFileHash: null,
+  basePublicationId: null,
+  baseSourceSha256: "a".repeat(64),
   requestId: crypto.randomUUID(),
 });
 it("commits saves and retries once, retains concurrent losing text and paginates history", async () => {
@@ -127,9 +127,39 @@ it("moves a draft base forward only, and never touches authored text", async () 
   const current = await instance.get(record);
   expect(current).toEqual({
     ...saved.draft,
-    baseFileHash: gitBlobSha1("public two"),
+    basePublicationId: "publication-2",
+    baseSourceSha256: sha256HexSync("public two"),
   });
   await drafts.updateBase(record, "public one", "publication-1", 1);
   expect(await instance.get(record)).toEqual(current);
   expect(await instance.history(record)).toEqual([saved.draft]);
+});
+
+it("no longer writes the old Git fields", async () => {
+  const instance = env.EDITORIAL.getByName(crypto.randomUUID());
+  const store = instance.id.toString();
+  await instance.save(input("one"));
+  const drafts = new D1DraftRepository(env.CONTENT_DB, store);
+  await drafts.updateBase(record, "public", "publication-1", 1);
+  expect(
+    await env.CONTENT_DB.prepare(
+      "SELECT baseCommit,baseFileHash FROM editorial_drafts WHERE store=?",
+    )
+      .bind(store)
+      .first(),
+  ).toEqual({ baseCommit: "0".repeat(40), baseFileHash: null });
+  const entry = await env.CONTENT_DB.prepare(
+    "SELECT snapshot FROM editorial_draft_history WHERE store=?",
+  )
+    .bind(store)
+    .first<{ snapshot: string }>();
+  expect(Object.keys(JSON.parse(entry!.snapshot)).sort()).toEqual([
+    "basePublicationId",
+    "baseSourceSha256",
+    "discardedAt",
+    "key",
+    "revision",
+    "source",
+    "updatedAt",
+  ]);
 });

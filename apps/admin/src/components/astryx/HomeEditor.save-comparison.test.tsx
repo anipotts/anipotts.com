@@ -83,8 +83,8 @@ const draft: Draft = {
   revision: 1,
   updatedAt: 1,
   discardedAt: null,
-  baseCommit: "a".repeat(40),
-  baseFileHash: null,
+  basePublicationId: null,
+  baseSourceSha256: "a".repeat(64),
 };
 const saved: Draft = {
   ...draft,
@@ -243,7 +243,12 @@ beforeEach(async () => {
           },
         });
       return response({
-        base: { source, baseCommit: draft.baseCommit, baseFileHash: null },
+        base: {
+          source,
+          publicationId: null,
+          sourceSha256: draft.baseSourceSha256,
+          inventoryVersion: 0,
+        },
         draft,
         history: [draft],
         publication: null,

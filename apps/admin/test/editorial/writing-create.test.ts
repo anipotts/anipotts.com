@@ -8,8 +8,9 @@ const csrf = "c".repeat(64);
 const record = { kind: "writing", id: "new-article" } as const;
 const base = async () => ({
   source: newWritingSource(),
-  baseCommit: "a".repeat(40),
-  baseFileHash: null,
+  publicationId: null,
+  sourceSha256: "a".repeat(64),
+  inventoryVersion: 0,
 });
 const request = (body: unknown, origin = "https://admin.anipotts.com") =>
   new Request(
@@ -41,7 +42,8 @@ describe("create writing with durable storage", () => {
         ok: true,
         draft: {
           revision: 1,
-          baseFileHash: null,
+          basePublicationId: null,
+          baseSourceSha256: "a".repeat(64),
           source: newWritingSource(input.title),
         },
       });
@@ -80,7 +82,7 @@ describe("create writing with durable storage", () => {
     ).toBe(403);
     const existing = async () => ({
       ...(await base()),
-      baseFileHash: "b".repeat(40),
+      publicationId: "published-receipt",
     });
     expect(
       (await homeEditorApi(request(input), storage, existing)).status,

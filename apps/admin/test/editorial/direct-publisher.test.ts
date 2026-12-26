@@ -53,8 +53,8 @@ const save = (record: EditorialRecord, text = source, revision = 0) => ({
   source: text,
   expectedRevision: revision,
   requestId: crypto.randomUUID(),
-  baseCommit: "a".repeat(40),
-  baseFileHash: null,
+  basePublicationId: null,
+  baseSourceSha256: "a".repeat(64),
 });
 const directInput = async (
   record: EditorialRecord,
@@ -483,13 +483,7 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
     const draft = (await f.store.get(f.record))!;
     expect(draft.source).toBe(next);
     expect(draft.revision).toBe(2);
-    const bytes = Buffer.from(source);
-    expect(draft.baseFileHash).toBe(
-      createHash("sha1")
-        .update(`blob ${bytes.length}\0`)
-        .update(bytes)
-        .digest("hex"),
-    );
+    expect(draft.baseSourceSha256).toBe(hash(source));
     expect((await f.store.latestDirectPublication(f.record))?.phase).toBe(
       "verify",
     );
@@ -1052,8 +1046,6 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
     const f = await fixture(seed.source, record);
     const baseline = await readPublishedBase(env.CONTENT_DB, record);
     expect(baseline.publicationId).toBeNull();
-    // Git no longer supplies a baseline, so this is a new private record.
-    expect(baseline.baseFileHash).toBeNull();
     expect((await f.store.startDirectPublication(f.input)).ok).toBe(true);
     await f.advance();
     await f.advance();

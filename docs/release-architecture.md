@@ -43,10 +43,10 @@ The manifest there records the hash of each applied file and the schema they
 produce. `pnpm test:migration-local` replays the files into an empty local
 database and compares the result with that schema.
 
-Automatic migrations are held until the recorded schema is compared with
-production. Before the first one, read production's schema and ledger, then set
-`status` to `verified` and `automatic_remote_apply` to `true` in the manifest.
-Until then a release that adds a migration stops before it deploys.
+Automatic migrations are on. Production's schema and ledger matched the manifest
+in a read-only comparison on 2026-12-26. A release still compares them before it
+migrates, and stops if they differ. To hold migrations again, set
+`automatic_remote_apply` to `false` in the manifest.
 
 `apps/admin/migrations/held` keeps SQL that must not be applied. Wrangler never
 reads it.

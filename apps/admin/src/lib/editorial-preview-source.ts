@@ -10,7 +10,11 @@ type Readers = {
     Draft,
     "source" | "revision" | "discardedAt"
   > | null>;
-  baseline: () => Promise<{ source: string; baseFileHash: string | null }>;
+  baseline: () => Promise<{
+    source: string;
+    publicationId: string | null;
+    sourceSha256: string;
+  }>;
 };
 
 export async function readEditorialPreviewSource(
@@ -25,9 +29,10 @@ export async function readEditorialPreviewSource(
       (async (): Promise<PreviewSourceRead> => {
         if (revision === "0") {
           const hash = url.searchParams.get("baseline");
-          if (!hash || !/^[a-f0-9]{40}$/.test(hash)) return { status: "stale" };
+          if (!hash || !/^[a-f0-9]{64}$/.test(hash)) return { status: "stale" };
           const baseline = await readers.baseline();
-          return baseline.baseFileHash === hash
+          return baseline.publicationId !== null &&
+            baseline.sourceSha256 === hash
             ? { status: "found", source: baseline.source }
             : { status: "stale" };
         }

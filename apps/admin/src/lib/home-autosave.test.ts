@@ -6,8 +6,8 @@ const draft = (source: string, revision: number): Draft => ({
   key: "home",
   source,
   revision,
-  baseCommit: "a".repeat(40),
-  baseFileHash: "b".repeat(40),
+  basePublicationId: "published-receipt",
+  baseSourceSha256: "b".repeat(64),
   updatedAt: 1,
   discardedAt: null,
 });
