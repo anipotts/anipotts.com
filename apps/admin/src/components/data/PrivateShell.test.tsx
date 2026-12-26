@@ -523,8 +523,20 @@ describe("Health and Knowledge", () => {
     expect(host.textContent).toContain("Access refused");
   });
 
-  it("rejects a Health reply with any other field", async () => {
-    await openHealth([{ ...healthDay("2026-09-21"), mood: 97 }]);
+  it("shows Health from a newer reply without the field it does not know", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await openHealth([
+      { ...healthDay("2026-09-21", { steps: 8412 }), mood: "private mood" },
+    ]);
+    expect(host.textContent).not.toContain("Unreadable response");
+    expect(host.textContent).toContain("8,412");
+    expect(host.innerHTML).not.toContain("private mood");
+    expect(warn.mock.calls.flat().join()).not.toContain("private mood");
+    warn.mockRestore();
+  });
+
+  it("rejects a Health reply with a wrong value", async () => {
+    await openHealth([{ ...healthDay("2026-09-21"), steps: "97" }]);
     expect(host.textContent).toContain("Unreadable response");
     expect(host.querySelector("table")).toBeNull();
     expect(host.textContent).not.toContain("97");

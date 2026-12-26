@@ -29,9 +29,10 @@ import { strictReaders } from "./strict-json";
  * PRIVATE_READER_HEALTH_ENABLED are both exactly "true" on the server.
  * Development reads a synthetic fixture.
  *
- * The parser is strict: the envelope, the page and every day have exactly
- * the fields System serves, each value is a number in range or null, and
- * anything else rejects the whole reply. No other health field is ever read.
+ * The parser is strict: the envelope, the page and every day have the fields
+ * System serves and each value is a number in range or null, or the whole
+ * reply is rejected. No other health field is ever read: a field this version
+ * does not know is dropped and only its name is logged (lib/strict-json.ts).
  */
 export const HEALTH_DAILY_PATH = PRIVATE_READER_ROUTES.health;
 /** The health issuance route and its one scope come from the pinned System
@@ -101,7 +102,7 @@ export class HealthDailyError extends Error {
 }
 
 const ENVELOPE_KEYS = ["data", "response_observed_at", "schema"];
-/** store.health_daily's page is exactly these, plus an optional
+/** store.health_daily's page has these, plus an optional
  * `last_push_at`, which is checked and never read: the last phone sync
  * comes from the ops snapshot (lib/health-metrics.ts). */
 const PAGE_KEYS = ["days", "items", "latest"];
@@ -110,11 +111,7 @@ const DAY_KEYS = ["date", ...READING_KEYS];
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const {
-  plain,
-  exactKeys,
-  time: timestamp,
-} = strictReaders(() => {
+const { fields, time: timestamp } = strictReaders("health", () => {
   throw new HealthDailyError();
 });
 
@@ -157,13 +154,11 @@ export function healthDailyPath(days: number): string {
 
 /** System's reply for `days`, strictly. */
 export function parseHealthDaily(value: unknown, days: number): HealthDaily {
-  const envelope = plain(value);
-  exactKeys(envelope, ENVELOPE_KEYS);
+  const envelope = fields(value, ENVELOPE_KEYS);
   if (envelope.schema !== "personal_context_data_v1")
     throw new HealthDailyError();
   const observedAt = timestamp(envelope.response_observed_at);
-  const page = plain(envelope.data);
-  exactKeys(page, PAGE_KEYS, PAGE_OPTIONAL);
+  const page = fields(envelope.data, PAGE_KEYS, PAGE_OPTIONAL);
   if (page.last_push_at !== undefined && page.last_push_at !== null)
     timestamp(page.last_push_at);
   if (page.days !== days || !Array.isArray(page.items))
@@ -172,8 +167,7 @@ export function parseHealthDaily(value: unknown, days: number): HealthDaily {
   const seen = new Set<string>();
   const items: HealthDay[] = [];
   for (const entry of page.items) {
-    const day = plain(entry);
-    exactKeys(day, DAY_KEYS);
+    const day = fields(entry, DAY_KEYS);
     const date = calendarDate(day.date);
     const parsed = { date } as HealthDay;
     for (const key of READING_KEYS)
@@ -184,13 +178,11 @@ export function parseHealthDaily(value: unknown, days: number): HealthDaily {
     seen.add(date);
     items.push(parsed);
   }
-  const newest = plain(page.latest);
-  exactKeys(newest, [], READING_KEYS);
+  const newest = fields(page.latest, [], READING_KEYS);
   const latest: HealthDaily["latest"] = {};
   for (const key of READING_KEYS) {
     if (newest[key] === undefined) continue;
-    const entry = plain(newest[key]);
-    exactKeys(entry, ["date", "value"]);
+    const entry = fields(newest[key], ["date", "value"]);
     const value = reading(entry.value, READINGS[key]);
     if (value === null) throw new HealthDailyError();
     latest[key] = { date: calendarDate(entry.date), value };

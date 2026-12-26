@@ -43,6 +43,14 @@ No app here binds `anipotts-db` any more. Its migrations left this repo with the
 
 Records, Sources and Wiki use the private reader. Wiki at `/wiki` uses the existing `data:read` session when `PRIVATE_READER_KNOWLEDGE_ENABLED` is on. It reads encyclopedia articles that System compiles on mini, and `ent-` pages from Personal Context records. The browser holds the articles in memory only. Signing in is what protects private content, so private articles, sections and events simply show. They arrive with a tier label, and "Hide private" leaves them out while the screen is shared. It covers private records in Records and the overview the same way. That switch (`src/lib/hide-private.ts`) sits in the sidebar footer and the command palette, is off by default, belongs to the whole admin, and keeps only its own on or off state in the browser. While the reader serves no articles, `/wiki` shows the record page directory. Sources, Observability and the overview also use the ops snapshot behind `PRIVATE_READER_OPS_ENABLED`. Health daily views at `/data/health` use their own `health:read` credential behind `PRIVATE_READER_HEALTH_ENABLED`, which Ani approved turning on on 2026-12-25. Source configuration is not proof of current provider settings or real-source acceptance.
 
+### Changing a private reader contract
+
+Admin and the private reader deploy separately, so each must work with the other's previous version. Admin's Health, Knowledge and Wiki parsers drop a field they do not know and log its name, never its value. They still refuse a reply with a missing required field, a wrong type, a value out of range or too much data.
+
+- **Add a field:** add it as optional, deploy both sides, then make it required.
+- **Remove a field:** make it optional in admin and stop using it, deploy admin, then remove it from the reader.
+- **Anything incompatible needs a new contract version** (the reply's `schema`). That covers a new type or meaning, a new value for a field with a fixed list, and a field older clients must obey, such as one that marks content private. An older admin would ignore that last one.
+
 ## Authentication and production boundaries
 
 Cloudflare Access and the signed application assertion for exactly
