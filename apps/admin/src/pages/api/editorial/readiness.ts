@@ -4,7 +4,7 @@ import { productionEditor } from "../../../lib/editorial-server";
 import { runtimeEnv } from "../../../lib/runtime-env";
 
 /** The editorial middleware requires the exact owner. These probes are SQL
- * reads only: calling a draft RPC here could import legacy state on first use. */
+ * reads only, so they answer even when the draft object does not. */
 export const GET: APIRoute = async () => {
   const env = runtimeEnv();
   const { CONTENT_DB: db } = env as unknown as { CONTENT_DB?: D1Database };

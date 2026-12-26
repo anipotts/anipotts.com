@@ -1,9 +1,10 @@
 /// <reference types="@cloudflare/vitest-plugin/types" />
 import { env } from "cloudflare:workers";
-import { evictDurableObject, runInDurableObject } from "cloudflare:test";
-import { beforeAll, expect, it } from "vitest";
-import { D1_DRAFT_SCHEMA } from "../../src/editorial/d1-drafts";
-import type { Draft, SaveDraft } from "../../src/editorial/draft-store";
+import { runInDurableObject } from "cloudflare:test";
+import { expect, it } from "vitest";
+import { D1DraftRepository } from "../../src/editorial/d1-drafts";
+import { gitBlobSha1 } from "../../src/lib/crypto";
+import type { SaveDraft } from "../../src/editorial/draft-store";
 import { inspectEditorialMediaAdmission } from "../../src/editorial/media-store";
 const record = { kind: "writing", id: "migration-fixture" } as const;
 const input = (source = "unfinished: [", expectedRevision = 0): SaveDraft => ({
@@ -14,64 +15,8 @@ const input = (source = "unfinished: [", expectedRevision = 0): SaveDraft => ({
   baseFileHash: null,
   requestId: crypto.randomUUID(),
 });
-beforeAll(async () => {
-  await env.CONTENT_DB.batch(
-    D1_DRAFT_SCHEMA.map((sql) => env.CONTENT_DB.prepare(sql)),
-  );
-});
-it("imports exact legacy drafts and immutable history, retaining originals", async () => {
-  const instance = env.D1_EDITORIAL.getByName(crypto.randomUUID());
-  const draft: Draft = {
-    key: "content/public/writing/migration-fixture.md",
-    source: '\ufeffa: "雪"\r\n\r\noriginal',
-    baseCommit: "a".repeat(40),
-    baseFileHash: null,
-    revision: 2,
-    updatedAt: 100,
-    discardedAt: null,
-  };
-  await runInDurableObject(instance, async (_, state) => {
-    state.storage.sql.exec(
-      "INSERT INTO direct_published_bases VALUES (?,?,?)",
-      draft.key,
-      "fixture-publication",
-      3,
-    );
-    state.storage.sql.exec(
-      "INSERT INTO drafts VALUES (?,?,?,?,?,?,?)",
-      draft.key,
-      draft.source,
-      draft.baseCommit,
-      null,
-      2,
-      100,
-      null,
-    );
-    for (const revision of [1, 2])
-      state.storage.sql.exec(
-        "INSERT INTO revisions VALUES (?,?,?)",
-        draft.key,
-        revision,
-        JSON.stringify({ ...draft, revision }),
-      );
-  });
-  expect(await instance.get(record)).toEqual(draft);
-  expect((await instance.history(record)).map((d) => d.revision)).toEqual([
-    2, 1,
-  ]);
-  expect((await instance.draftStorageStatus()).backend).toBe("d1");
-  await evictDurableObject(instance);
-  expect(await instance.get(record)).toEqual(draft);
-  await runInDurableObject(instance, async (_, state) => {
-    expect(
-      state.storage.sql
-        .exec<{ n: number }>("SELECT count(*) n FROM revisions")
-        .one().n,
-    ).toBe(2);
-  });
-});
 it("commits saves and retries once, retains concurrent losing text and paginates history", async () => {
-  const instance = env.D1_EDITORIAL.getByName(crypto.randomUUID());
+  const instance = env.EDITORIAL.getByName(crypto.randomUUID());
   const first = input();
   const [a, b] = await Promise.all([
     instance.save(first),
@@ -105,55 +50,8 @@ it("commits saves and retries once, retains concurrent losing text and paginates
   expect((await instance.restore(record, 3)).discardedAt).toBeNull();
   expect(await instance.history(record)).toHaveLength(4);
 });
-it("rejects an inconsistent partial import without changing legacy source", async () => {
-  const instance = env.D1_EDITORIAL.getByName(crypto.randomUUID());
-  await runInDurableObject(instance, async (_, state) => {
-    const draft = {
-      key: "content/public/writing/migration-fixture.md",
-      source: "keep me",
-      baseCommit: "a".repeat(40),
-      baseFileHash: null,
-      revision: 1,
-      updatedAt: 10,
-      discardedAt: null,
-    };
-    state.storage.sql.exec(
-      "INSERT INTO drafts VALUES (?,?,?,?,?,?,?)",
-      draft.key,
-      draft.source,
-      draft.baseCommit,
-      null,
-      1,
-      10,
-      null,
-    );
-    await env.CONTENT_DB.prepare(
-      "INSERT INTO editorial_drafts VALUES (?,?,?,?,?,?,?,?)",
-    )
-      .bind(
-        state.id.toString(),
-        draft.key,
-        "different",
-        draft.baseCommit,
-        null,
-        1,
-        10,
-        null,
-      )
-      .run();
-  });
-  const refusal = await runInDurableObject(instance, async (object) => {
-    try {
-      await object.get(record);
-      return "unexpected_success";
-    } catch (error) {
-      return (error as Error).message;
-    }
-  });
-  expect(refusal).toContain("draft_import_mismatch");
-});
-it("stores new immutable uploads in private R2 and reads legacy chunks without deleting them", async () => {
-  const instance = env.D1_EDITORIAL.getByName(crypto.randomUUID());
+it("stores new immutable uploads in private R2", async () => {
+  const instance = env.EDITORIAL.getByName(crypto.randomUUID());
   const bytes = Uint8Array.from(
     Buffer.from(
       "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
@@ -178,18 +76,20 @@ it("stores new immutable uploads in private R2 and reads legacy chunks without d
 });
 
 it("rejects legacy conflict request IDs reused across records", async () => {
-  const instance = env.D1_EDITORIAL.getByName(crypto.randomUUID());
+  const instance = env.EDITORIAL.getByName(crypto.randomUUID());
   const request = input("same text", 0);
-  await runInDurableObject(instance, async (_, state) => {
-    state.storage.sql.exec(
-      "INSERT INTO conflicts VALUES (?,?,?,?,?)",
+  await env.CONTENT_DB.prepare(
+    "INSERT INTO editorial_draft_conflicts VALUES (?,?,?,?,?,?)",
+  )
+    .bind(
+      instance.id.toString(),
       request.requestId,
       "content/public/writing/other-record.md",
       request.source,
       request.expectedRevision,
       100,
-    );
-  });
+    )
+    .run();
   expect(await instance.save(request)).toEqual({
     ok: false,
     code: "idempotency_key_reused",
@@ -201,4 +101,35 @@ it("rejects legacy conflict request IDs reused across records", async () => {
       record: { kind: "writing", id: "other-record" },
     }),
   ).toEqual({ ok: false, code: "save_reconciliation_required" });
+});
+
+it("keeps and reads no copy of a draft or image in the object", async () => {
+  const instance = env.EDITORIAL.getByName(crypto.randomUUID());
+  expect((await instance.save(input())).ok).toBe(true);
+  await runInDurableObject(instance, async (_, state) => {
+    const tables = state.storage.sql
+      .exec<{ name: string }>(
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      )
+      .toArray()
+      .map((row) => row.name);
+    for (const old of ["drafts", "revisions", "conflicts", "save_requests"])
+      expect(tables).not.toContain(old);
+  });
+});
+
+it("moves a draft base forward only, and never touches authored text", async () => {
+  const instance = env.EDITORIAL.getByName(crypto.randomUUID());
+  const saved = await instance.save(input("authored"));
+  if (!saved.ok) throw new Error("fixture");
+  const drafts = new D1DraftRepository(env.CONTENT_DB, instance.id.toString());
+  await drafts.updateBase(record, "public two", "publication-2", 2);
+  const current = await instance.get(record);
+  expect(current).toEqual({
+    ...saved.draft,
+    baseFileHash: gitBlobSha1("public two"),
+  });
+  await drafts.updateBase(record, "public one", "publication-1", 1);
+  expect(await instance.get(record)).toEqual(current);
+  expect(await instance.history(record)).toEqual([saved.draft]);
 });
