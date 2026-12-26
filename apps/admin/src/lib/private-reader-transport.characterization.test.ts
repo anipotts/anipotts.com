@@ -253,7 +253,7 @@ const ACTIVITY = {
   response_observed_at: observed,
   data: { items: [], next_cursor: 7 },
 };
-const HEALTH = envelope({ days: 7, items: [] });
+const HEALTH = envelope({ days: 7, items: [], latest: {} });
 const ENTITY = envelope({
   id: "ent-sample",
   kind: "person",

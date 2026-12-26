@@ -110,7 +110,7 @@ export const PRIVATE_READER_BOUNDS = {
   wikiSlug: /^(?!ent-)(?=.{1,100}$)[a-z0-9]+(?:-[a-z0-9]+)*$/,
   wikiQueryMax: 200,
   dataLimit: { min: 1, max: 200 },
-  healthDays: { min: 1, max: 90 },
+  healthDays: { min: 1, max: 366 },
   activityLimit: { min: 1, max: 500 },
   offsetMax: 10_000_000,
   bodyOffsetMax: 16 * 1024 * 1024,

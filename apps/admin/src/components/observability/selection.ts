@@ -4,12 +4,12 @@ import { moveView, settleView } from "../../lib/motion";
 import { OPS_V1_BOUNDS } from "../../lib/ops-v1";
 
 /**
- * Which entry or alert is open, kept in the URL (`?entry=` on Status,
- * `?alert=` on Alerts) with real history: opening from the list pushes,
- * another row picked beside an open one replaces it, so Back or Escape
- * always closes to the list, and focus returns to the row.
+ * Which entry, alert or day is open, kept in the URL (`?entry=` on Status,
+ * `?alert=` on Alerts, `?day=` on Health) with real history: opening from the
+ * list pushes, another row picked beside an open one replaces it, so Back or
+ * Escape always closes to the list, and focus returns to the row.
  */
-export type OpsSelectionParam = "entry" | "alert";
+export type OpsSelectionParam = "entry" | "alert" | "day";
 
 /** The id a URL opens, when it names a well-formed catalog id. */
 export function opsSelectionParam(

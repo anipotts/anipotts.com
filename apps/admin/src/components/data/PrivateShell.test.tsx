@@ -2,6 +2,7 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setHidePrivate } from "../../lib/hide-private";
 import { PrivateShell, shellRoute } from "./PrivateShell";
 import { readFileSync } from "node:fs";
 import {
@@ -226,16 +227,44 @@ describe("private session idle rule", () => {
 });
 
 describe("Health and Knowledge", () => {
-  const healthDay = (date: string, steps: number | null, rest?: number) => ({
+  const HEALTH_FIELDS = [
+    "sleep_h",
+    "sleep_deep_h",
+    "sleep_core_h",
+    "sleep_rem_h",
+    "sleep_awake_h",
+    "steps",
+    "distance_mi",
+    "flights",
+    "active_kcal",
+    "walking_speed_mph",
+    "resting_hr_bpm",
+    "hr_avg_bpm",
+    "hr_min_bpm",
+    "hr_max_bpm",
+    "hrv_avg_ms",
+    "spo2_avg_pct",
+    "weight_lbs",
+    "body_fat_pct",
+  ] as const;
+  type Field = (typeof HEALTH_FIELDS)[number];
+  const healthDay = (
+    date: string,
+    values: Partial<Record<Field, number>> = {},
+  ): Record<string, unknown> => ({
     date,
-    sleep_h: null,
-    steps,
-    resting_hr_bpm: rest ?? null,
-    hrv_avg_ms: null,
-    weight_lbs: null,
+    ...Object.fromEntries(HEALTH_FIELDS.map((key) => [key, null])),
+    ...values,
   });
-  const healthReply = (items: unknown[], days = 30) =>
-    envelope({ items, days });
+  /** System's page: the days, newest first, and each reading's newest. */
+  const healthReply = (items: Array<Record<string, unknown>>) => {
+    const latest: Partial<Record<Field, unknown>> = {};
+    for (const item of items)
+      for (const key of HEALTH_FIELDS)
+        if (item[key] != null)
+          latest[key] ??= { date: item.date, value: item[key] };
+    return envelope({ items, days: 366, latest });
+  };
 
   /** The shell's network with a health reader behind its own issuance. */
   function healthNetwork(reply: unknown, scope: string[] = ["health:read"]) {
@@ -281,7 +310,7 @@ describe("Health and Knowledge", () => {
     vi.stubGlobal("fetch", fetcher);
     await render("/data/health");
     expect(host.querySelector("h1")?.textContent).toBe("Health");
-    expect(host.textContent).toContain("Vitals collection is off");
+    expect(host.textContent).toContain("Health is off");
     expect(host.textContent).not.toContain("not connected");
     // Without ops there is no phone sync to show, and never a number.
     expect(host.querySelector(".health-meta")?.textContent).toBe(
@@ -373,21 +402,31 @@ describe("Health and Knowledge", () => {
     });
   });
 
-  it("reads Health through its own health:read credential only", async () => {
-    const fetcher = healthNetwork(
-      healthReply([
-        healthDay("2026-09-21", 8412),
-        healthDay("2026-09-20", null),
-        healthDay("2026-09-19", 5120),
-      ]),
-    );
-    vi.stubGlobal("fetch", fetcher);
-    const healthSession = createPrivateReaderSession({
+  const healthSessionFor = (fetcher: ReturnType<typeof healthNetwork>) =>
+    createPrivateReaderSession({
       fetch: fetcher as unknown as typeof fetch,
       csrf: async () => "c".repeat(64),
       endpoint: HEALTH_CREDENTIAL_ENDPOINT,
     });
-    await render("/data/health", { healthEnabled: true, healthSession });
+  const openHealth = async (items: Array<Record<string, unknown>>) => {
+    const fetcher = healthNetwork(healthReply(items));
+    vi.stubGlobal("fetch", fetcher);
+    await render("/data/health", {
+      healthEnabled: true,
+      healthSession: healthSessionFor(fetcher),
+    });
+    return fetcher;
+  };
+  const dayTable = () =>
+    host.querySelector('table[aria-label="Health by day"]')!;
+  const tiles = () => [...host.querySelectorAll(".health-tile-name")];
+
+  it("reads Health through its own health:read credential only", async () => {
+    const fetcher = await openHealth([
+      healthDay("2026-09-21", { steps: 8412 }),
+      healthDay("2026-09-20"),
+      healthDay("2026-09-19", { steps: 5120 }),
+    ]);
     const urls = fetcher.mock.calls.map(([input]) => String(input));
     expect(
       urls.some((url) => url.includes("/api/private-reader/credential")),
@@ -395,49 +434,67 @@ describe("Health and Knowledge", () => {
     const read = fetcher.mock.calls.find(([input]) =>
       String(input).includes(PRIVATE_READER_ROUTES.health),
     )!;
-    expect(new URL(String(read[0])).search).toBe("?days=30");
+    expect(new URL(String(read[0])).search).toBe("?days=366");
     expect((read[1]?.headers as Record<string, string>).Authorization).toBe(
       "Bearer synthetic.health.jws",
     );
-    const table = host.querySelector('table[aria-label="Health by day"]')!;
-    // Every day of the range is a row; a day with nothing says so, and no
-    // vital column is drawn.
-    expect(table.querySelectorAll("tbody tr")).toHaveLength(30);
-    expect(table.textContent).toContain("8,412");
-    expect(table.textContent).toContain("Nothing arrived");
-    expect(table.textContent).not.toContain("Resting HR");
-    expect(host.textContent).toContain("No vitals collected");
+    // Every day of the range is a row; a day with nothing says so.
+    expect(dayTable().querySelectorAll("tbody tr")).toHaveLength(30);
+    expect(dayTable().textContent).toContain("8,412");
+    expect(dayTable().textContent).toContain("Nothing arrived");
     expect(host.textContent).toContain("2 of 30 days");
     expect(host.querySelector('[aria-label="Lock session"]')).not.toBeNull();
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
   });
 
-  it("A-9: never draws a vital, whatever the feed carries", async () => {
-    // Heart rate, sleep and HRV have no collector: a number here was seeded.
-    const fetcher = healthNetwork(
-      healthReply([
-        healthDay("2026-09-21", null, 54.3),
-        healthDay("2026-09-20", null),
-        healthDay("2026-09-19", null, 55),
-      ]),
+  it("draws a reading only once one has arrived, and names the rest", async () => {
+    await openHealth([
+      healthDay("2026-09-21", { steps: 4000 }),
+      healthDay("2026-06-01", { weight_lbs: 150 }),
+    ]);
+    // Weight stopped arriving: its tile stays and says when.
+    expect(tiles().map((tile) => tile.textContent)).toEqual([
+      "Steps",
+      "Weight",
+    ]);
+    expect(host.textContent).toContain("Last on Jun 1");
+    expect(host.querySelector(".health-never")?.textContent).toMatch(
+      /sleep.*heart rate variability.*blood oxygen/,
     );
-    vi.stubGlobal("fetch", fetcher);
-    const healthSession = createPrivateReaderSession({
-      fetch: fetcher as unknown as typeof fetch,
-      csrf: async () => "c".repeat(64),
-      endpoint: HEALTH_CREDENTIAL_ENDPOINT,
+    expect(dayTable().textContent).not.toContain("Resting heart rate");
+  });
+
+  it("opens a day in the panel and closes it again", async () => {
+    await openHealth([healthDay("2026-09-21", { steps: 4000, flights: 3 })]);
+    const open =
+      dayTable().querySelector<HTMLAnchorElement>("[data-row-link]")!;
+    expect(open.getAttribute("href")).toBe("/data/health?day=2026-09-21");
+    await act(async () => open.click());
+    await settle();
+    const panel = host.querySelector(".admin-split-panel")!;
+    expect(panel.textContent).toContain("Flights climbed");
+    expect(window.location.search).toBe("?day=2026-09-21");
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
     });
-    await render("/data/health", { healthEnabled: true, healthSession });
-    const table = host.querySelector('table[aria-label="Health by day"]')!;
-    expect(table.textContent).not.toContain("Resting HR");
-    // The live clock ("3:55:45 AM ET") is not a vital.
-    expect(
-      host.textContent?.replace(/\d{1,2}:\d{2}:\d{2} [AP]M ET/g, ""),
-    ).not.toMatch(/54\.3|bpm|\b55\b/);
-    expect(host.textContent).toContain("No vitals collected");
-    expect(host.textContent).toContain("0 of 30 days");
-    expect(table.querySelectorAll("tbody tr")).toHaveLength(30);
+    await settle();
+    expect(host.querySelector(".admin-split-panel")).toBeNull();
+    history.replaceState(null, "", "/");
+  });
+
+  it("leaves readings out while Hide private is on", async () => {
+    setHidePrivate(true);
+    try {
+      await openHealth([healthDay("2026-09-21", { steps: 8412 })]);
+      expect(host.textContent).toContain("Health is hidden");
+      expect(host.textContent).not.toContain("8,412");
+      expect(host.querySelector("table")).toBeNull();
+    } finally {
+      setHidePrivate(false);
+    }
   });
 
   it("refuses a health credential that carries any other scope", async () => {
@@ -462,16 +519,7 @@ describe("Health and Knowledge", () => {
   });
 
   it("rejects a Health reply with any other field", async () => {
-    const fetcher = healthNetwork(
-      healthReply([{ ...healthDay("2026-09-21", 10), spo2_avg_pct: 97 }]),
-    );
-    vi.stubGlobal("fetch", fetcher);
-    const healthSession = createPrivateReaderSession({
-      fetch: fetcher as unknown as typeof fetch,
-      csrf: async () => "c".repeat(64),
-      endpoint: HEALTH_CREDENTIAL_ENDPOINT,
-    });
-    await render("/data/health", { healthEnabled: true, healthSession });
+    await openHealth([{ ...healthDay("2026-09-21"), mood: 97 }]);
     expect(host.textContent).toContain("Unreadable response");
     expect(host.querySelector("table")).toBeNull();
     expect(host.textContent).not.toContain("97");
@@ -555,7 +603,6 @@ describe("Health and Knowledge", () => {
       expect(host.textContent).toContain("Last phone syncNot recorded");
       expect(host.textContent).toContain("Steps not arrived in the last 24h");
       expect(host.textContent).not.toContain("Not checked");
-      expect(host.textContent).toContain("No vitals collected");
     });
 
     // A-9: a failing row is a check that ran: its list shows, with the
@@ -637,7 +684,9 @@ describe("Health and Knowledge", () => {
   });
 
   it("reads Health after a client navigation from the overview", async () => {
-    const fetcher = healthNetwork(healthReply([healthDay("2026-09-21", 8412)]));
+    const fetcher = healthNetwork(
+      healthReply([healthDay("2026-09-21", { steps: 8412 })]),
+    );
     vi.stubGlobal("fetch", fetcher);
     const healthSession = createPrivateReaderSession({
       fetch: fetcher as unknown as typeof fetch,
