@@ -3,8 +3,6 @@ import { createHash } from "node:crypto";
 export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 export const MAX_MEDIA_PIXELS = 16 * 1024 * 1024;
 export const MAX_MEDIA_DIMENSION = 16_384;
-export const EDITORIAL_MEDIA_CHUNK_BYTES = 64 * 1024;
-const chunkSize = EDITORIAL_MEDIA_CHUNK_BYTES;
 const identity = /^[a-f0-9]{64}\.(?:jpg|png|webp|gif)$/u;
 export type EditorialMedia = {
   id: string;
@@ -274,68 +272,9 @@ export function inspectEditorialMediaAdmission(
   };
 }
 
-/** Immutable private uploads; no public route or Git write is created here. */
+/** Immutable private uploads. Only publishing copies an image to a public key. */
 export class EditorialMediaStore {
-  constructor(private storage: DurableObjectStorage) {}
-
-  async save(
-    bytes: Uint8Array,
-  ): Promise<
-    | { ok: true; media: EditorialMedia }
-    | { ok: false; error: "image_too_large" | "unsupported_image" }
-  > {
-    const admission = inspectEditorialMediaAdmission(bytes);
-    if (!admission.ok) return admission;
-    const { media: metadata } = admission;
-    const { id } = metadata;
-    const entries: Record<string, EditorialMedia | Uint8Array> = {
-      [`media:${id}`]: metadata,
-    };
-    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-      entries[`media:${id}:${offset / chunkSize}`] = bytes.slice(
-        offset,
-        offset + chunkSize,
-      );
-    }
-    // One transaction keeps metadata and all chunks visible together.
-    await this.storage.transaction(async (transaction) => {
-      for (const [key, value] of Object.entries(entries))
-        await transaction.put(key, value);
-    });
-    return { ok: true, media: metadata };
-  }
-
-  async read(
-    id: string,
-  ): Promise<{ metadata: EditorialMedia; bytes: Uint8Array } | null> {
-    if (!identity.test(id)) return null;
-    const metadata = await this.storage.get<EditorialMedia>(`media:${id}`);
-    if (!metadata) return null;
-    if (metadata.size < 1 || metadata.size > MAX_MEDIA_BYTES)
-      throw new Error("media_corrupt");
-    const bytes = new Uint8Array(metadata.size);
-    for (let offset = 0; offset < metadata.size; offset += chunkSize) {
-      const chunk = await this.storage.get<Uint8Array>(
-        `media:${id}:${offset / chunkSize}`,
-      );
-      if (
-        !chunk ||
-        chunk.length !== Math.min(chunkSize, metadata.size - offset)
-      )
-        throw new Error("media_corrupt");
-      bytes.set(chunk, offset);
-    }
-    if (!id.startsWith(createHash("sha256").update(bytes).digest("hex")))
-      throw new Error("media_corrupt");
-    return { metadata, bytes };
-  }
-}
-
-export class R2EditorialMediaStore {
-  constructor(
-    private bucket: R2Bucket,
-    private legacy: EditorialMediaStore,
-  ) {}
+  constructor(private bucket: R2Bucket) {}
   async save(bytes: Uint8Array) {
     const admission = inspectEditorialMediaAdmission(bytes);
     if (!admission.ok) return admission;
@@ -349,19 +288,12 @@ export class R2EditorialMediaStore {
   ): Promise<{ metadata: EditorialMedia; bytes: Uint8Array } | null> {
     if (!identity.test(id)) return null;
     const object = await this.bucket.get(`editorial-private/${id}`);
-    if (object) {
-      if (object.size > MAX_MEDIA_BYTES) throw new Error("media_corrupt");
-      const bytes = new Uint8Array(await object.arrayBuffer()),
-        admission = inspectEditorialMediaAdmission(bytes);
-      if (!admission.ok || admission.media.id !== id)
-        throw new Error("media_corrupt");
-      return { metadata: admission.media, bytes };
-    }
-    const old = await this.legacy.read(id);
-    if (!old) return null;
-    await this.bucket.put(`editorial-private/${id}`, old.bytes, {
-      httpMetadata: { contentType: old.metadata.type },
-    });
-    return old;
+    if (!object) return null;
+    if (object.size > MAX_MEDIA_BYTES) throw new Error("media_corrupt");
+    const bytes = new Uint8Array(await object.arrayBuffer()),
+      admission = inspectEditorialMediaAdmission(bytes);
+    if (!admission.ok || admission.media.id !== id)
+      throw new Error("media_corrupt");
+    return { metadata: admission.media, bytes };
   }
 }

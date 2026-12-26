@@ -91,10 +91,9 @@ describe("private editorial media storage", () => {
     expect(image.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(Buffer.from(await image.arrayBuffer())).toEqual(bytes);
   });
-  it("retains original bytes across chunks and retries without changing the identity", async () => {
+  it("retains original bytes and retries without changing the identity", async () => {
     const storage = env.EDITORIAL.getByName(crypto.randomUUID());
-    // Legal JPEG comment segments exercise storage chunking without using a
-    // signature-only filler payload that cannot be rendered as an image.
+    // Legal JPEG comment segments make a large image that still renders.
     const comment = Buffer.alloc(60_004, 7);
     comment.set([0xff, 0xfe, 0xea, 0x62]);
     const bytes = new Uint8Array(
@@ -117,11 +116,6 @@ describe("private editorial media storage", () => {
     expect(restored?.bytes).toEqual(bytes);
     expect(await storage.readMedia("../../private")).toBeNull();
     expect(await storage.readMedia(`${"0".repeat(64)}.jpg`)).toBeNull();
-    expect(
-      await env.EDITORIAL.getByName(crypto.randomUUID()).readMedia(
-        saved.media.id,
-      ),
-    ).toBeNull();
   });
   it("rejects active document formats and oversized uploads", async () => {
     const storage = env.EDITORIAL.getByName(crypto.randomUUID());

@@ -288,16 +288,18 @@ it("stops a late second-image failure after a completed first payload", async ()
 });
 
 it("keeps real media-store corruption checks in the read path", async () => {
-  const values = new Map<string, unknown>();
-  const storage = {
-    get: async (key: string) => values.get(key),
-    put: async (key: string, value: unknown) => {
+  const values = new Map<string, Uint8Array>();
+  const bucket = {
+    get: async (key: string) => {
+      const bytes = values.get(key);
+      return bytes && { size: bytes.length, arrayBuffer: async () => bytes };
+    },
+    put: async (key: string, value: Uint8Array) => {
       values.set(key, value);
     },
-    transaction: async (run: (value: unknown) => Promise<void>) => run(storage),
   };
   const store = new EditorialMediaStore(
-    storage as unknown as ConstructorParameters<typeof EditorialMediaStore>[0],
+    bucket as unknown as ConstructorParameters<typeof EditorialMediaStore>[0],
   );
   const saved = await store.save(png);
   if (!saved.ok) throw new Error("real synthetic PNG must be admitted");
@@ -306,12 +308,15 @@ it("keeps real media-store corruption checks in the read path", async () => {
     input([one], (id) => store.read(id)),
   );
   expect(valid.ok).toBe(true);
-  // Same-size corruption passes chunk-size checks but fails the real store hash.
-  values.set(`media:${saved.media.id}:0`, new Uint8Array(png.length).fill(9));
+  // Same-size corruption fails the real store checks.
+  values.set(
+    `editorial-private/${saved.media.id}`,
+    new Uint8Array(png.length).fill(9),
+  );
   expect(
     await prepareOwnedPreviewMedia(input([one], (id) => store.read(id))),
   ).toEqual({ ok: false, reason: "media_unavailable" });
-  values.delete(`media:${saved.media.id}:0`);
+  values.delete(`editorial-private/${saved.media.id}`);
   expect(
     await prepareOwnedPreviewMedia(input([one], (id) => store.read(id))),
   ).toEqual({ ok: false, reason: "media_unavailable" });
