@@ -10,7 +10,6 @@ import {
   editorialInventorySearch,
   projectEditorialInventory,
   readInventoryDrafts,
-  SEED_PUBLICATION_PREFIX,
   type InventoryEntry,
 } from "./editorial-inventory-projection";
 const entries: InventoryEntry[] = [
@@ -45,12 +44,7 @@ function draft(overrides: Partial<Draft> = {}): Draft {
 }
 describe("editorial inventory projection", () => {
   it("overlays a private title without replacing published state/provenance or duplicating records", () => {
-    const published = { at: "2025-01-01T00:00:00Z", source: "git" as const };
-    const records = projectEditorialInventory(
-      entries,
-      [draft()],
-      () => published,
-    );
+    const records = projectEditorialInventory(entries, [draft()]);
     expect(records).toHaveLength(3);
     expect(records[0]).toMatchObject({
       title: "Private title",
@@ -73,35 +67,29 @@ describe("editorial inventory projection", () => {
   // A seed activation is a real CMS publication with exact source provenance.
   const SEEDED_AT = "2026-09-21T17:09:31.683Z";
   it("uses the active CMS seed publication time", () => {
-    const git = { at: "2026-09-08T12:00:00Z", source: "git" as const };
     const [record] = projectEditorialInventory(
       [
         {
           ...entries[0]!,
-          published: true,
           publishedAt: SEEDED_AT,
           publicationId: "git-seed.writing.post",
         },
       ],
       [],
-      () => git,
     );
     expect(record!.updated).toEqual({ at: SEEDED_AT, source: "cms" });
     expect(record!.publishedUpdated).toEqual({ at: SEEDED_AT, source: "cms" });
   });
-  it("reads an edited record's publish time when it is newer than the last Git change", () => {
-    const git = { at: "2026-09-08T12:00:00Z", source: "git" as const };
+  it("reads an edited record's publish time", () => {
     const [record] = projectEditorialInventory(
       [
         {
           ...entries[0]!,
-          published: true,
           publishedAt: "2026-09-21T21:03:36Z",
           publicationId: "pub-2",
         },
       ],
       [],
-      () => git,
     );
     expect(record).toMatchObject({
       status: "published",
@@ -110,26 +98,22 @@ describe("editorial inventory projection", () => {
     });
   });
   it("reads an explicit unpublication as hidden from the site, never published", () => {
-    const git = { at: "2026-09-08T12:00:00Z", source: "git" as const };
     const [writing, project] = projectEditorialInventory(
       [
         {
           ...entries[0]!,
           data: { ...entries[0]!.data, status: "draft" },
-          published: true,
           publishedAt: "2026-09-21T22:00:00Z",
           publicationId: "pub-3",
         },
         {
           ...entries[2]!,
           data: { ...entries[2]!.data, public_state: "hidden" },
-          published: true,
           publishedAt: "2026-09-21T22:05:00Z",
           publicationId: "pub-4",
         },
       ],
       [],
-      () => git,
     );
     expect(writing).toMatchObject({
       status: "hidden",
@@ -141,45 +125,22 @@ describe("editorial inventory projection", () => {
     });
   });
   it("never counts a publication without an id", () => {
-    const git = { at: "2026-09-08T12:00:00Z", source: "git" as const };
     const [record] = projectEditorialInventory(
       [
         {
           ...entries[0]!,
-          published: true,
           publishedAt: "2026-09-21T15:00:00Z",
         },
       ],
       [],
-      () => git,
     );
     expect(record!.updated).toBeUndefined();
-  });
-  it("uses CMS provenance even when a Git edit is newer", () => {
-    const git = { at: "2026-09-21T16:00:00Z", source: "git" as const };
-    const [record] = projectEditorialInventory(
-      [
-        {
-          ...entries[0]!,
-          published: true,
-          publishedAt: "2026-09-08T12:00:00Z",
-          publicationId: "pub-1",
-        },
-      ],
-      [],
-      () => git,
-    );
-    expect(record!.updated).toEqual({
-      at: "2026-09-08T12:00:00.000Z",
-      source: "cms",
-    });
   });
   it("keeps the private draft time while changes are pending over a newer publish", () => {
     const [record] = projectEditorialInventory(
       [
         {
           ...entries[0]!,
-          published: true,
           publishedAt: "2026-09-21T15:00:00Z",
           publicationId: "pub-1",
         },
@@ -190,18 +151,6 @@ describe("editorial inventory projection", () => {
       updated: { at: "2026-09-22T09:00:00.000Z", source: "private" },
       publishedUpdated: { at: "2026-09-21T15:00:00.000Z", source: "cms" },
     });
-  });
-  it("names the seed's publication ids as the seed script writes them", () => {
-    const script = readFileSync(
-      new URL(
-        "../../../../scripts/content/content-d1-seed.mjs",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-    expect(script).toContain('export const SEED_ID_PREFIX = "git-seed";');
-    expect(script).toContain("`${SEED_ID_PREFIX}.${record.kind}.${record.id}`");
-    expect(SEED_PUBLICATION_PREFIX).toBe("git-seed.");
   });
   it("does not call a retained draft pending when source equals its published Git blob", () => {
     const d = draft();
@@ -264,28 +213,16 @@ describe("editorial inventory projection", () => {
         .records.map((record) => record.id),
     ).toEqual(["project"]);
   });
-  it("keeps successes on partial snapshot failures without requesting history or media", async () => {
-    const requested: string[] = [];
-    const result = await readInventoryDrafts(entries, {
-      listWritingDrafts: async () => [draft()],
-      get: async (record) => {
-        requested.push(`${record.kind}:${record.id}`);
-        if (record.id === "project") throw Error("offline");
-        return draft({ key: "content/public/pages/home.md" });
-      },
-    });
-    expect(result.unavailable).toBe(true);
-    expect(result.drafts).toHaveLength(2);
-    expect(requested).toEqual(["page:home", "work:project"]);
-  });
-  it("preserves non-writing snapshots when writing inventory is unavailable", async () => {
-    const result = await readInventoryDrafts(entries, {
+  it("keeps the other collections when one draft list fails", async () => {
+    const page = draft({ key: "content/public/pages/home.md" });
+    const result = await readInventoryDrafts({
       listWritingDrafts: async () => {
         throw Error("offline");
       },
-      get: async () => null,
+      listProjectDrafts: async () => [],
+      listPageDrafts: async () => [page],
     });
-    expect(result).toEqual({ drafts: [], unavailable: true });
+    expect(result).toEqual({ drafts: [page], unavailable: true });
     expect(projectEditorialInventory(entries, result.drafts)).toHaveLength(3);
   });
 });
@@ -480,23 +417,22 @@ it("projects private page and project summaries into the same search inventory",
   );
 });
 
-it("bounds the entire inventory read while retaining completed snapshots and ignoring late results", async () => {
+it("bounds the draft read, keeps what finished and ignores late results", async () => {
   vi.useFakeTimers();
   try {
     let finishWriting!: (value: Draft[]) => void;
-    let rejectProject!: (error: Error) => void;
+    let rejectProjects!: (error: Error) => void;
     const home = draft({ key: "content/public/pages/home.md" });
-    const reading = readInventoryDrafts(entries, {
+    const reading = readInventoryDrafts({
       listWritingDrafts: () =>
         new Promise<Draft[]>((resolve) => {
           finishWriting = resolve;
         }),
-      get: async (record) =>
-        record.id === "home"
-          ? home
-          : new Promise<Draft | null>((_, reject) => {
-              rejectProject = reject;
-            }),
+      listProjectDrafts: () =>
+        new Promise<Draft[]>((_, reject) => {
+          rejectProjects = reject;
+        }),
+      listPageDrafts: async () => [home],
     });
     let result: Awaited<typeof reading> | undefined;
     void reading.then((value) => {
@@ -505,32 +441,9 @@ it("bounds the entire inventory read while retaining completed snapshots and ign
     await vi.advanceTimersByTimeAsync(15_000);
     expect(result).toEqual({ drafts: [home], unavailable: true });
     finishWriting([draft()]);
-    rejectProject(new Error("Late storage failure"));
+    rejectProjects(new Error("Late storage failure"));
     await vi.advanceTimersByTimeAsync(0);
     expect(result).toEqual({ drafts: [home], unavailable: true });
-    expect(vi.getTimerCount()).toBe(0);
-  } finally {
-    vi.useRealTimers();
-  }
-});
-it("limits reads to four concurrently and never starts another batch after the deadline", async () => {
-  vi.useFakeTimers();
-  try {
-    const pages = Array.from({ length: 12 }, (_, i) => ({
-      collection: "projects",
-      id: `project-${i}`,
-      data: {},
-    }));
-    const get = vi.fn(() => new Promise<Draft | null>(() => {}));
-    const reading = readInventoryDrafts(pages, {
-      listWritingDrafts: async () => [],
-      get,
-    });
-    await vi.advanceTimersByTimeAsync(0);
-    expect(get).toHaveBeenCalledTimes(4);
-    await vi.advanceTimersByTimeAsync(15_000);
-    expect(await reading).toEqual({ drafts: [], unavailable: true });
-    expect(get).toHaveBeenCalledTimes(4);
     expect(vi.getTimerCount()).toBe(0);
   } finally {
     vi.useRealTimers();
@@ -584,34 +497,6 @@ it("keeps exact pending-work metadata without exposing a draft body or base hash
   });
 });
 
-it("uses three collection reads and no per-record reads for a large inventory", async () => {
-  const page = draft({ key: "content/public/pages/home.md" });
-  const project = draft({ key: "content/public/projects/project.md" });
-  const storage = {
-    listWritingDrafts: vi.fn(async () => [draft()]),
-    listProjectDrafts: vi.fn(async () => [project]),
-    listPageDrafts: vi.fn(async () => [page]),
-    get: vi.fn(),
-  };
-  const largeInventory = [
-    ...entries,
-    ...Array.from({ length: 600 }, (_, index) => ({
-      collection: "projects",
-      id: `project-${index}`,
-      data: {},
-    })),
-  ];
-  const result = await readInventoryDrafts(largeInventory, storage);
-  expect(result).toEqual({
-    drafts: [draft(), project, page],
-    unavailable: false,
-  });
-  expect(storage.listWritingDrafts).toHaveBeenCalledTimes(1);
-  expect(storage.listProjectDrafts).toHaveBeenCalledTimes(1);
-  expect(storage.listPageDrafts).toHaveBeenCalledTimes(1);
-  expect(storage.get).not.toHaveBeenCalled();
-});
-
 it("lists private-only projects and routes them back to the project editor", async () => {
   const project = draft({
     key: "content/public/projects/new-project.md",
@@ -622,9 +507,9 @@ it("lists private-only projects and routes them back to the project editor", asy
   const storage = {
     listWritingDrafts: async () => [],
     listProjectDrafts: async () => [project],
-    get: async () => null,
+    listPageDrafts: async () => [],
   };
-  const inventory = await readInventoryDrafts([], storage);
+  const inventory = await readInventoryDrafts(storage);
   expect(inventory.unavailable).toBe(false);
   const records = projectEditorialInventory([], inventory.drafts);
   expect(records).toHaveLength(1);
@@ -648,13 +533,11 @@ it("keeps homepage picker slugs tied to the public baseline rather than a privat
     [
       {
         collection: "writing",
-        published: true,
         id: "post",
         data: { title: "Post", status: "published", slug: "public-address" },
       },
       {
         collection: "writing",
-        published: true,
         id: "default-address",
         data: { title: "Default", status: "published" },
       },
@@ -672,32 +555,13 @@ it("keeps homepage picker slugs tied to the public baseline rather than a privat
   expect(privateOnly[0]!.publishedSlug).toBeUndefined();
 });
 
-it("keeps authorable seed content unpublished without CMS evidence and unknown on failure", () => {
-  const unpublished = projectEditorialInventory(
-    entries.map((entry) => ({ ...entry, published: false })),
-    [],
-    () => ({ at: "2026-10-01T00:00:00Z", source: "git" }),
-  );
-  expect(
-    unpublished.every(
-      (entry) =>
-        entry.status === "unpublished" &&
-        !entry.publishedUpdated &&
-        !entry.publishedSlug,
-    ),
-  ).toBe(true);
-  const unknown = projectEditorialInventory(
-    entries.map((entry) => ({ ...entry, published: null })),
-    [],
-  );
-  expect(
-    unknown.every(
-      (entry) =>
-        entry.status === "unknown" &&
-        !entry.publishedUpdated &&
-        !entry.publishedSlug,
-    ),
-  ).toBe(true);
+it("calls a record unknown, not a draft, when the published records can't be read", () => {
+  const [record] = projectEditorialInventory([], [draft()], {
+    publishedUnavailable: true,
+  });
+  expect(record).toMatchObject({ status: "unknown", changesPending: true });
+  expect(record!.publishedUpdated).toBeUndefined();
+  expect(record!.publishedSlug).toBeUndefined();
 });
 
 it("projects and searches use the current private identity, including removal", () => {
@@ -709,7 +573,6 @@ it("projects and searches use the current private identity, including removal", 
       public_state: "listed",
       identity: { logo_src: "/images/brand/chainedchat-logo.png" },
     },
-    published: true,
   };
   const published = projectEditorialInventory([entry], []);
   expect(published[0].projectIdentity?.logo_src).toBe(

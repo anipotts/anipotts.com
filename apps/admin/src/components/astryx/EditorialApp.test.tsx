@@ -155,71 +155,6 @@ describe("editorial catalog", () => {
     expect(html).toContain("No records yet");
     expect(html).not.toContain("Clear filters");
   });
-  it("does not invent a public link for a private review", () => {
-    const html = renderToStaticMarkup(
-      <EditorialApp
-        title="music"
-        localPreview
-        siteUrl="https://anipotts.com/"
-        review={{
-          back: "/content?group=writing",
-          status: "draft",
-          summary: "private preview",
-        }}
-      />,
-    );
-    expect(html).toContain("private preview");
-    expect(html).not.toContain("view published page");
-    expect(html).toContain('href="/content?group=writing"');
-  });
-  it("groups named workflow steps and preserves long prose outside metadata tokens", () => {
-    const paragraph =
-      "this is a full paragraph that belongs in the record body and should remain readable as prose rather than becoming a tiny metadata chip";
-    const html = renderToStaticMarkup(
-      <EditorialApp
-        title="systems"
-        localPreview
-        siteUrl="https://anipotts.com/"
-        review={{
-          back: "/content?group=systems",
-          status: "published",
-          contentFields: {
-            steps: [
-              {
-                id: "context",
-                label: "retrieve context",
-                detail: "find the relevant files",
-                marks: ["obsidian", "github"],
-              },
-            ],
-            paragraphs: [paragraph],
-          },
-        }}
-      />,
-    );
-    expect(html).toContain("retrieve context");
-    expect(html).toContain("obsidian");
-    expect(html).toContain(paragraph);
-    expect(html).toContain('href="/content?group=systems"');
-    expect(html).not.toContain(">id<");
-  });
-  it("server renders a local public review link without browser globals", () => {
-    const html = renderToStaticMarkup(
-      <EditorialApp
-        title="agent notes"
-        localPreview
-        siteUrl="http://anipotts.localhost:1355/"
-        review={{
-          back: "/content?group=writing",
-          status: "published",
-          publicUrl: "http://anipotts.localhost:1355/writing/agent-notes",
-        }}
-      />,
-    );
-    expect(html).toContain(
-      'href="http://anipotts.localhost:1355/writing/agent-notes?theme=light"',
-    );
-  });
 });
 
 it.each([[records], [[]]])(
@@ -270,25 +205,6 @@ it("reports published inventory errors independently of healthy private drafts",
   expect(html).not.toContain("Draft status unavailable");
   expect(html).toContain("agent notes");
 });
-it("sentence-cases generated metadata labels without changing authored values", () => {
-  const html = renderToStaticMarkup(
-    <EditorialApp
-      title="Review"
-      localPreview
-      siteUrl="https://anipotts.com"
-      review={{
-        back: "/content/writing",
-        status: "draft",
-        fields: { review_ready: true, personal_note: "i like this lowercase" },
-      }}
-    />,
-  );
-  expect(html).toContain("Review ready");
-  expect(html).toContain("Enabled");
-  expect(html).toContain("Personal note");
-  expect(html).toContain("i like this lowercase");
-});
-
 it("titles each library page with its own name and no Overview heading", () => {
   for (const [selectedGroup, heading] of [
     ["website", "Pages"],
@@ -309,7 +225,7 @@ it("titles each library page with its own name and no Overview heading", () => {
   }
 });
 
-it("keeps shared phone navigation on locked authoring and record review without retired tabs", () => {
+it("keeps shared phone navigation on new and open records without retired tabs", () => {
   const page = (props: Partial<React.ComponentProps<typeof EditorialApp>>) =>
     renderToStaticMarkup(
       <EditorialApp
@@ -328,16 +244,14 @@ it("keeps shared phone navigation on locked authoring and record review without 
   expect(library).not.toContain("admin-phone-pages");
   expect(library).toContain('aria-label="Open navigation"');
   const locked = page({ newWriting: true });
-  const review = page({
-    review: { back: "/content/writing", status: "draft" },
-  });
+  const record = page({ editorRecord: { kind: "writing", id: "agent-notes" } });
   expect(locked).toContain('placeholder="Title"');
-  expect(review).toContain("editor-bar");
-  for (const record of [locked, review]) {
-    expect(record).toContain("admin-phone-bar");
-    expect(record).toContain("admin-navigation-drawer");
-    expect(record).toContain('data-record-page="true"');
-    expect(record).toContain('aria-label="Open navigation"');
-    expect(record).not.toContain("admin-phone-pages");
+  expect(record).toContain("editor-bar");
+  for (const html of [locked, record]) {
+    expect(html).toContain("admin-phone-bar");
+    expect(html).toContain("admin-navigation-drawer");
+    expect(html).toContain('data-record-page="true"');
+    expect(html).toContain('aria-label="Open navigation"');
+    expect(html).not.toContain("admin-phone-pages");
   }
 });

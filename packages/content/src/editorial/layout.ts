@@ -1,14 +1,11 @@
 /** Where editorial sources live under content/public, and which record kind
  * each directory holds. This is the one copy of that table: the public
  * content generator and the D1 seed walk with it, ./source derives record
- * paths from it, and admin maps its baseline glob paths through it.
+ * paths from it, and admin's test samples map their paths through it.
  *
  * Keep this module import-free and erasable TypeScript only (no enum,
  * namespace or parameter properties): node loads it directly, with type
- * stripping, from scripts/content/*.mjs before any package build. Vite glob
- * literals and Astro collection loader bases cannot import it, so
- * apps/admin/src/lib/editorial-source-equivalence.test.ts and the public app's
- * editorial-source-layout.test.mjs hold source-loader literals to it. */
+ * stripping, from scripts/content/*.mjs before any package build. */
 
 export const EDITORIAL_CONTENT_ROOT = "content/public";
 

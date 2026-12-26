@@ -1,4 +1,3 @@
-import type { CollectionEntry } from "astro:content";
 import { isPublicProject, isPublishedWriting } from "@anipotts/content/public";
 import { projectSchema, writingSchema } from "@anipotts/content/public/schema";
 import {
@@ -16,12 +15,17 @@ import { byNewestThenSlug, byRankThenSlug } from "./listing-order";
 import type { PublishedSnapshot } from "@anipotts/content/editorial/direct-publication";
 export { publicContentContext } from "./published-runtime";
 
-export type Project = CollectionEntry<"projects"> & {
+/** A published record in the entry shape Astro's `render` reads. */
+type Entry<Collection extends string, Schema extends { _output: unknown }> = {
+  id: string;
+  collection: Collection;
+  body: string;
+  data: Schema["_output"];
+  rendered?: { html: string };
   publication?: PublishedSnapshot;
 };
-export type Writing = CollectionEntry<"writing"> & {
-  publication?: PublishedSnapshot;
-};
+export type Project = Entry<"projects", typeof projectSchema>;
+export type Writing = Entry<"writing", typeof writingSchema>;
 export const writingSlug = (t: Writing): string => t.data.slug ?? t.id;
 export const projectSlug = (p: Project): string => p.data.slug ?? p.id;
 

@@ -27,9 +27,7 @@ export const seedPublicationId = (record) =>
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const mediaPattern = /\/images\/editorial\/([a-f0-9]{64}\.(?:jpg|png|webp))/gu;
 
-/** Walks content/public with the layout in packages/content/src/editorial/layout.ts.
- * apps/admin/src/lib/editorial-source-equivalence.test.ts holds the admin
- * baseline glob to this record set. */
+/** Walks content/public with the layout in packages/content/src/editorial/layout.ts. */
 export function bundledEntries(root, contract) {
   const entries = [];
   const skipped = [];

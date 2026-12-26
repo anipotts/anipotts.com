@@ -1,6 +1,6 @@
 # Systems page
 
-`content/public/pages/systems.md` owns the hero and four-step workflow copy, ordered source IDs, icon assignments, and return caption.
+The systems page record in the content store owns the hero and four-step workflow copy, ordered source IDs, icon assignments, and return caption.
 `packages/content/src/public/providers.ts` owns the approved local artwork registry used by validation and rendering.
 
 `SystemMap.astro` renders the complete semantic workflow. Its optional controller animates only the source marquee. Content remains readable without JavaScript; reduced motion uses the static source list. The explicit pause control also respects keyboard focus, document visibility, and offscreen state. Hover does not pause the marquee.

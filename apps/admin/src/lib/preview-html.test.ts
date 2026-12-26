@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { siteConfig } from "@anipotts/content/public/site";
 const previewSite = vi.hoisted(() => ({ url: "https://anipotts.com/" }));
-vi.mock("./editorial-content", () => ({
+vi.mock("./public-site-url", () => ({
   get publicSiteUrl() {
     return previewSite.url;
   },

@@ -1251,8 +1251,6 @@ function assertCoverage(tracked) {
       "scripts/dev/admin-local-owner-host.mjs",
       "scripts/dev/admin-preview-identity.mjs",
       "scripts/dev/editorial-public-assets.mjs",
-      "scripts/dev/editorial-updates.mjs",
-      "scripts/dev/public-content-hot-reload.mjs",
       "scripts/dev/review-state.mjs",
     ],
   };

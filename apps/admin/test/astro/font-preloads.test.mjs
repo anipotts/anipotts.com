@@ -8,10 +8,8 @@ import AlertsPage from "../../src/pages/observability/[view].astro";
 // Both layouts preload the fonts every page renders with. Without the
 // preload, `font-display: optional` in styles/fonts.css would often miss the
 // block window and leave the page in the fallback font.
-vi.mock("../../src/lib/editorial-content", () => ({
+vi.mock("../../src/lib/public-site-url", () => ({
   publicSiteUrl: "https://example.com",
-  editorialInventory: async () => ({ pages: [], projects: [], writing: [] }),
-  recordUpdate: () => null,
 }));
 vi.mock("../../src/lib/editorial-inventory-server", () => ({
   loadEditorialInventory: async () => ({

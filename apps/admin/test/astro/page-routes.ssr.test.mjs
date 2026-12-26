@@ -19,79 +19,18 @@ import {
 // empty 200 body. This renders each inventoried page route, and the public
 // sign-in page, with the Data and ops readers on and the production (no
 // fixture) branch, and checks that the whole document arrives. Only data
-// boundaries are synthetic: Git content is read from the repository.
+// boundaries are synthetic: the content store holds the sample records.
 
 const content = vi.hoisted(() => {
-  const { readdirSync, readFileSync } = require("node:fs");
+  const { readFileSync } = require("node:fs");
   const root = new URL("../../../../content/", import.meta.url);
-  /** Git records, as the glob loaders read them, keyed by collection. */
-  const sources = {
-    writing: "public/writing",
-    projects: "public/projects",
-    home: "public/pages/home.md",
-  };
   const read = (path) => readFileSync(new URL(path, root), "utf8");
-  const files = (collection) => {
-    const path = sources[collection];
-    if (!path) return [];
-    if (path.endsWith(".md")) return [[path.split("/").pop(), read(path)]];
-    return readdirSync(new URL(`${path}/`, root))
-      .filter((name) => name.endsWith(".md"))
-      .map((name) => [name, read(`${path}/${name}`)]);
-  };
-  return { files, read };
+  return { read };
 });
 
-vi.mock("astro:content", async () => {
-  const { parseEditorialSource } =
-    await import("@anipotts/content/editorial/source");
-  const { projectSchema, writingSchema } =
-    await import("@anipotts/content/public/schema");
-  const { homepageSchema } = await import("@anipotts/content/public/pages");
-  const { createComponent, render, unescapeHTML } =
-    await import("astro/runtime/server/index.js");
-  const schemas = {
-    writing: writingSchema,
-    projects: projectSchema,
-    home: homepageSchema,
-  };
-  const getCollection = async (collection) =>
-    content.files(collection).map(([name, source]) => {
-      const parsed = parseEditorialSource(source);
-      return {
-        id: name.replace(/\.md$/, ""),
-        collection,
-        body: parsed.body.trim(),
-        data: schemas[collection].parse(parsed.data),
-      };
-    });
-  return {
-    getCollection,
-    getEntry: async (collection, id) =>
-      (await getCollection(collection)).find((entry) => entry.id === id),
-    render: async (entry) => ({
-      Content: createComponent(
-        () => render`${unescapeHTML(entry.rendered?.html ?? "")}`,
-      ),
-      headings: [],
-      remarkPluginFrontmatter: {},
-    }),
-  };
-});
-
-// The admin editorial inventory, from the same Git records.
-vi.mock("../../src/lib/editorial-content", async () => {
-  const { getCollection } = await import("astro:content");
-  return {
-    publicSiteUrl: "https://anipotts.com",
-    recordUpdate: () => undefined,
-    editorialInventory: async () => ({
-      projects: await getCollection("projects"),
-      writing: await getCollection("writing"),
-      pages: await getCollection("home"),
-    }),
-  };
-});
+vi.mock("../../src/lib/public-site-url", () => ({
+  publicSiteUrl: "https://anipotts.com",
+}));
 vi.mock("../../src/lib/editorial-inventory-server", () => ({
   inventoryFixture: () => undefined,
   loadEditorialInventory: async () => ({

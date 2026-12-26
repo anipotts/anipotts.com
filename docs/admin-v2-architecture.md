@@ -234,7 +234,6 @@ Deliverables:
 - sections for homepage, projects, writing, and newsletter
 - each row shows source, current rendered value, editability candidate, risk, and
   next safe action
-- docs link to `docs/content-admin-editor-brief.md`
 - local build and typecheck
 
 Why this slice:

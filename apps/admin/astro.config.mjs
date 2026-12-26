@@ -14,9 +14,7 @@ import icon from "astro-icon";
 import { regularIcons } from "../../scripts/admin/icon-weights.mjs";
 import { previewIcons } from "./src/lib/preview-icons.mjs";
 import astroAdvisoryGuard from "../../config/astro/advisory-guard.mjs";
-import { publicContentHotReload } from "../../scripts/dev/public-content-hot-reload.mjs";
 import { editorialPublicAssets } from "../../scripts/dev/editorial-public-assets.mjs";
-import { editorialUpdates } from "../../scripts/dev/editorial-updates.mjs";
 import { localOwnerLoopbackGuard } from "../../scripts/dev/admin-local-owner-host.mjs";
 import { retiredRoutes } from "./src/lib/retired-routes.mjs";
 
@@ -150,9 +148,7 @@ export default defineConfig({
           return { cacheDir: "node_modules/.vite/editorial-preview" };
         },
       },
-      publicContentHotReload(),
       editorialPublicAssets(),
-      editorialUpdates(),
       {
         name: "editorial-build-boundaries",
         apply: "build",

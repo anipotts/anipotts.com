@@ -1,43 +1,20 @@
 import {
   editorialRecordPath,
-  editorialRecordSchema,
   type EditorialRecord,
 } from "@anipotts/content/editorial/source";
-import { editorialRecordKind } from "@anipotts/content/editorial/layout";
 import {
   getPublishedInventory,
   getPublishedRecord,
   type PublicationDatabase,
   type PublishedSnapshot,
 } from "@anipotts/content/editorial/direct-publication";
-import {
-  publicationSourceHash,
-  bundledPublicationSourceHash,
-} from "@anipotts/content/editorial/publication-contract";
+import { publicationSourceHash } from "@anipotts/content/editorial/publication-contract";
 import {
   validateEditorialSnapshot,
   type EditorialSourceRecord,
 } from "@anipotts/content/editorial/snapshot";
 import { gitBlobSha1 } from "./crypto";
 import { newRecordSource } from "./editorial-collections";
-
-export function bundledEditorialSources() {
-  // Vite compiles this literal glob for production, astro dev and
-  // provider-runtime tests. Access is deferred until a publication baseline is
-  // actually requested; never substitute an empty inventory for direct mode.
-  const sources = import.meta.glob("../../../../content/public/**/*.md", {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  }) as Record<string, string>;
-  return Object.entries(sources).flatMap(([path, source]) => {
-    const match = /\/public\/([^/]+)\/([^/]+)\.md$/.exec(path);
-    const kind = match?.[1] ? editorialRecordKind(match[1]) : undefined;
-    if (!match || !kind) return [];
-    const record = editorialRecordSchema.safeParse({ kind, id: match[2] });
-    return record.success ? [{ record: record.data, source }] : [];
-  });
-}
 
 type Inventory = { version: number; publications: PublishedSnapshot[] };
 export async function publishedBaseFromInventory(
@@ -48,17 +25,9 @@ export async function publishedBaseFromInventory(
   const published = inventory.publications.find(
     (entry) => editorialRecordPath(entry.record) === path,
   );
-  const bundled = bundledEditorialSources().find(
-    (entry) => editorialRecordPath(entry.record) === path,
-  );
-  const existing = published?.source ?? bundled?.source;
-  if (
-    existing === undefined &&
-    record.kind !== "writing" &&
-    record.kind !== "work"
-  )
+  if (!published && record.kind !== "writing" && record.kind !== "work")
     throw new Error("record_not_found");
-  const source = existing ?? newRecordSource(record);
+  const source = published?.source ?? newRecordSource(record);
   return {
     source,
     // Compatibility with existing private save envelopes only. Direct activation
@@ -66,7 +35,7 @@ export async function publishedBaseFromInventory(
     baseCommit:
       import.meta.env.PUBLIC_RELEASE_SHA ||
       "0000000000000000000000000000000000000000",
-    baseFileHash: existing === undefined ? null : gitBlobSha1(source),
+    baseFileHash: published ? gitBlobSha1(source) : null,
     publicationId: published?.publicationId ?? null,
     sourceSha256: await publicationSourceHash(source),
     inventoryVersion: inventory.version,
@@ -105,11 +74,4 @@ export async function validatePublishedCandidate(
     inventoryVersion: inventory.version,
     baseline,
   };
-}
-
-let bundledHash: Promise<string> | undefined;
-export function bundledEditorialSourceHash(): Promise<string> {
-  return (bundledHash ??= bundledPublicationSourceHash(
-    bundledEditorialSources(),
-  ));
 }
