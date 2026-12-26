@@ -92,8 +92,6 @@ export function ArticleTable({
       key: "about",
       header: "About",
       share: 0.6,
-      compact: "detail",
-      compactLabel: false,
       render: ({ description }) => (
         <LineCell title={description}>{description}</LineCell>
       ),
@@ -104,8 +102,6 @@ export function ArticleTable({
       sortable,
       width: CELL_WIDTHS.figure,
       numeric: true,
-      compact: "trailing",
-      compactLabel: false,
       render: ({ slug }) => <Figure value={links.get(slug) ?? 0} />,
     },
   ];
@@ -187,8 +183,6 @@ export function ChangeTable({
           key: "change",
           header: "Change",
           share: 0.6,
-          compact: "detail",
-          compactLabel: false,
           render: ({ summary }) => (
             <LineCell title={summary}>{summary}</LineCell>
           ),
@@ -198,8 +192,6 @@ export function ChangeTable({
           header: "Lines",
           width: CELL_WIDTHS.time,
           numeric: true,
-          compact: "trailing",
-          compactLabel: false,
           render: ({ added, removed }) => (
             <Delta added={added} removed={removed} />
           ),

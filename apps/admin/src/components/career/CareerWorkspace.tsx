@@ -93,14 +93,12 @@ const ACTION_COLUMNS: Column<ActionRow>[] = [
     header: "Role",
     width: 180,
     priority: 2,
-    compact: "inline",
     render: (row) => <DetailText>{row.role || "Not recorded"}</DetailText>,
   },
   {
     key: "action",
     header: "Next step",
     priority: 3,
-    compact: "detail",
     share: 0.5,
     render: (row) => <DetailText lines={2}>{row.action}</DetailText>,
   },
@@ -109,7 +107,6 @@ const ACTION_COLUMNS: Column<ActionRow>[] = [
     header: "Due",
     width: 132,
     priority: 1,
-    compact: "trailing",
     render: (row) => <DueDay day={row.due} />,
   },
 ];
@@ -329,9 +326,9 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
               columns={ACTION_COLUMNS}
               rowKey="id"
               tableId="career-actions"
+              phoneDetails
               label="Career actions due"
               noun={["action", "actions"]}
-              footer={false}
             />
           ) : rows ? (
             <StateNotice kind="empty" title="No actions due" />
@@ -345,7 +342,6 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
               rows={3}
               columns={ACTION_COLUMNS}
               label="career actions"
-              footer={false}
             />
           ) : (
             <StateNotice kind="error" title="The tracker is unavailable" />

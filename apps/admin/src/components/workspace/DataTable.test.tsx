@@ -17,7 +17,6 @@ const columns: Column<RecordRow>[] = [
     key: "title",
     header: "Title",
     sortable: true,
-    room: 300,
     render: (row) => <a href={`/${row.id}`}>{row.title}</a>,
   },
   {
@@ -85,7 +84,6 @@ describe("global table interactions", () => {
     draw({
       groupBy: (row) => row.group,
       groupTotals: { live: 12 },
-      totalCount: 15,
     });
     const toggle = host.querySelector<HTMLButtonElement>(
       ".admin-table-group-toggle",
@@ -116,10 +114,8 @@ describe("global table interactions", () => {
     read.mockRestore();
     draw({
       groupBy: (row) => row.group,
-      loadedCount: 9,
       groupCounts: { live: 7, idle: 2 },
       groupTotals: { live: 8 },
-      totalCount: 10,
     });
     expect(host.querySelector(".admin-table-count")?.textContent).toBe("7 / 8");
     expect(host.querySelector(".workspace-table-footer")).toBeNull();
@@ -164,13 +160,11 @@ describe("global table interactions", () => {
         {
           key: "summary",
           header: "Summary",
-          compact: "detail",
           render: () => "An excerpt",
         },
         {
           key: "updated",
           header: "Last activity",
-          compact: "trailing",
           render: () => "2h ago",
         },
       ],
@@ -227,7 +221,6 @@ describe("global table interactions", () => {
       rows: [],
       loading: true,
       loadingRows: 3,
-      footer: false,
       selectedKeys: new Set(),
       onSelectionChange: change,
     });
@@ -235,9 +228,6 @@ describe("global table interactions", () => {
     const geometry = (row: Element) =>
       [...row.querySelectorAll("[data-column]")].map((cell) => ({
         key: cell.getAttribute("data-column"),
-        compact: cell.getAttribute("data-compact"),
-        hidden: cell.getAttribute("data-hide-below"),
-        order: (cell as HTMLElement).style.order,
       }));
     expect(
       [...header.querySelectorAll("[data-column]")].map(
@@ -254,7 +244,7 @@ describe("global table interactions", () => {
       true,
     );
     const pendingGeometry = geometry(placeholders.querySelector("tr")!);
-    draw({ footer: false, selectedKeys: new Set(), onSelectionChange: change });
+    draw({ selectedKeys: new Set(), onSelectionChange: change });
     expect(host.querySelector("thead")).toBe(header);
     expect(geometry(host.querySelector('[data-record-id="a"]')!)).toEqual(
       pendingGeometry,
@@ -288,7 +278,7 @@ describe("global table interactions", () => {
     expect(host.querySelectorAll("[data-record-id]")).toHaveLength(3);
   });
   it("retains loaded rows during refresh instead of collapsing them into placeholders", () => {
-    draw({ loading: true, footer: false });
+    draw({ loading: true });
     expect(
       host.querySelector('[role="status"]')?.getAttribute("aria-label"),
     ).toBe("Loading synthetic records");

@@ -441,9 +441,6 @@ function HealthTable({
       header: metric.label,
       width: 132,
       numeric: true,
-      compact: index === 0 ? "trailing" : "inline",
-      compactLabel: index > 0,
-      yieldOrder: metrics.length - index,
       render: (row) => {
         const value = row.item?.[metric.key] ?? null;
         if (value !== null)
@@ -465,7 +462,6 @@ function HealthTable({
       rowKey="date"
       label="Health by day"
       noun={["day", "days"]}
-      footer={false}
       columns={columns}
       pagination={
         rows.length > PAGE_DAYS

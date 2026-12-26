@@ -11,8 +11,6 @@
 .admin-data-table .openai-table-frame {
   min-width: 0;
   container-type: inline-size;
-  --workspace-table-fixed: var(--workspace-table-fixed-wide, 0px);
-  --workspace-table-spread: var(--workspace-table-spread-wide, 1);
 }
 .admin-data-table .admin-table-scroll {
   min-width: 0;
@@ -137,17 +135,10 @@
   overflow-wrap: anywhere;
   overflow: visible;
 }
-.admin-data-table
-  :is(
-    .workspace-row-end,
-    .workspace-compact-only,
-    .workspace-yield-only,
-    .workspace-row-meta[data-compact-only="true"]
-  ) {
+.admin-data-table .workspace-row-meta[data-compact-only="true"] {
   display: none;
 }
-.admin-data-table
-  :is(.openai-table-footer, .openai-pagination, .admin-table-controls) {
+.admin-data-table :is(.openai-pagination, .admin-table-controls) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -157,9 +148,6 @@
 }
 .admin-data-table .openai-pagination {
   justify-content: flex-end;
-}
-.admin-data-table .openai-mobile-label {
-  display: none;
 }
 .admin-data-table .admin-table-state {
   padding: var(--spacing-5, 20px) var(--spacing-3, 12px);
@@ -236,9 +224,6 @@
   color: var(--color-text-secondary);
   font-size: var(--text-supporting-size);
 }
-.admin-data-table .openai-table-footer {
-  padding-block: 12px;
-}
 .admin-data-table .editorial-record-exception {
   display: inline-flex;
   align-items: center;
@@ -254,8 +239,6 @@
 }
 
 /* Keep row geometry while hiding the loaded table's rule during loading. */
-.admin-data-table .openai-record-table tbody tr[data-loading-row] {
-}
 
 .admin-table-loading-primary {
   display: flex;
@@ -372,20 +355,12 @@
 }
 
 @media (max-width: 640px) {
-  .ops-alerts .admin-data-table[data-responsive="fit"] .workspace-row-meta,
-  .admin-data-table[data-table-id="data-records"][data-responsive="fit"]
-    .workspace-row-meta,
-  .admin-data-table[data-table-id="data-sources"][data-responsive="fit"]
-    .workspace-row-meta,
-  .admin-data-table[data-table-id="career-actions"][data-responsive="fit"]
+  .admin-data-table[data-responsive="fit"][data-phone-details]
     .workspace-row-meta {
     display: flex !important;
     min-width: 0;
   }
-  .ops-alerts .workspace-row-meta > .workspace-row-detail,
-  .admin-data-table[data-table-id="data-records"] .workspace-row-detail,
-  .admin-data-table[data-table-id="data-sources"] .workspace-row-detail,
-  .admin-data-table[data-table-id="career-actions"] .workspace-row-detail {
+  .admin-data-table[data-phone-details] .workspace-row-detail {
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-1);

@@ -113,8 +113,7 @@
 /* Times, counts and codes line up in columns and stay on one line. */
 .workspace-time,
 .workspace-figure,
-.workspace-count,
-.workspace-table-footer {
+.workspace-count {
   font-variant-numeric: tabular-nums;
 }
 .workspace-time,
@@ -124,7 +123,7 @@
 }
 
 /* A missing time reads at the size of the times around it. */
-:is(.workspace-table, .admin-data-table) .workspace-time:not(#\#) {
+.admin-data-table .workspace-time:not(#\#) {
   font-size: inherit;
 }
 
@@ -164,155 +163,15 @@
   color: var(--color-text-accent, var(--color-accent));
 }
 
-/* Table surface: a raised panel with rounded corners that clip the row
-   tints. Workspace themes tint Astryx tables; every admin table sits on the
-   same surface instead. StyleX sets the fill, so this outranks it. */
-.workspace-table {
-  min-width: 0;
-  max-width: 100%;
-  background: var(--color-background-surface);
-  border-radius: var(--radius-container);
-}
-.workspace-table .astryx-table-scroll-wrapper {
-  background: var(--color-background-surface);
-  border-radius: var(--radius-container);
-  padding-block: var(--spacing-1);
-}
-.workspace-table[data-footer="true"] .astryx-table-scroll-wrapper {
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
-  padding-block-end: 0;
-}
-.workspace-table .astryx-table:not(#\#):not(#\#) {
-  background: transparent;
-}
-/* Each range's minimum width counts only the columns it shows. DataTable
-   writes the four figures; the range picks one. */
-/* The frame is a size container, so a column with a `share` can take its
-   part of what the range's fixed columns leave (100cqw minus
-   --workspace-table-fixed). */
+/* The frame is a size container, so its columns can give way to its width. */
 .workspace-table-frame {
   position: relative;
   min-width: 0;
   container-type: inline-size;
-  --workspace-table-min: var(--workspace-table-min-wide);
-  --workspace-table-fixed: var(--workspace-table-fixed-wide, 0px);
-  --workspace-table-spread: var(--workspace-table-spread-wide, 1);
-}
-.workspace-table-grid {
-  min-width: var(--workspace-table-min);
-}
-@media (max-width: 1439px) {
-  .workspace-table-frame {
-    --workspace-table-min: var(--workspace-table-min-large);
-    --workspace-table-fixed: var(--workspace-table-fixed-large, 0px);
-    --workspace-table-spread: var(--workspace-table-spread-large, 1);
-  }
-  .workspace-table [data-hide-below="wide"] {
-    display: none;
-  }
-}
-@media (max-width: 1023px) {
-  .workspace-table-frame {
-    --workspace-table-min: var(--workspace-table-min-medium);
-    --workspace-table-fixed: var(--workspace-table-fixed-medium, 0px);
-    --workspace-table-spread: var(--workspace-table-spread-medium, 1);
-  }
-  .workspace-table [data-hide-below="large"] {
-    display: none;
-  }
-}
-
-/* Cells: one line each, their own inset, no rules. Column labels stay on
-   one line; the column, not the label, gives way, and text that does not
-   fit ends in an ellipsis instead of running under the next column. */
-.workspace-table .astryx-table-header-cell,
-.workspace-table .astryx-table-cell {
-  padding-inline: var(--spacing-3);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  /* Astryx cells break words anywhere; a title or a time here wraps only
-     at a space, and a column gives way before a word is split. */
-  word-break: normal;
-  overflow-wrap: normal;
-}
-/* A cell's content past the lead: inline everywhere but where the lead
-   carries a line 2 (below). */
-.workspace-cell {
-  display: contents;
-}
-/* Figures: right-aligned with their header, in tabular numerals. */
-.workspace-table [data-numeric] {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-}
-.workspace-table .astryx-table-cell:first-child,
-.workspace-table .astryx-table-header-cell:first-child {
-  padding-inline-start: var(--spacing-4);
-}
-.workspace-table .astryx-table-cell:last-child,
-.workspace-table .astryx-table-header-cell:last-child {
-  padding-inline-end: var(--spacing-4);
-}
-.workspace-table .astryx-table-header-cell {
-  padding-block: var(--spacing-2);
-}
-/* The row is as tall as the 36px control it must carry, and no taller. The
-   cell holding that control goes without its own inset. */
-.workspace-table .astryx-table-cell {
-  vertical-align: middle;
-  padding-block: var(--spacing-1);
-}
-.workspace-table .astryx-table-cell:last-child {
-  padding-block: 0;
-}
-
-/* Rows are the tap target: the title link wraps only its text and a
-   stretched hit area covers the row. Other controls in the row sit above
-   it. Hover tints only where hover exists; a press tints everywhere; a
-   keyboard focus tints the row, never rings it. */
-.workspace-table tbody tr {
-  position: relative;
-}
-.workspace-table[data-interactive="false"] tbody tr {
-  position: static;
-}
-.workspace-table td :is(a, button):not(.workspace-row-link),
-.workspace-table td [role="button"] {
-  position: relative;
-  z-index: 1;
-}
-@media (hover: hover) {
-  .workspace-table[data-interactive="true"] tbody tr:hover {
-    background-color: var(--color-overlay-hover);
-    cursor: pointer;
-  }
-}
-.workspace-table[data-interactive="true"] tbody tr:active {
-  background-color: var(--color-overlay-pressed, var(--color-overlay-hover));
-}
-.workspace-table tbody tr:has(.workspace-row-link:focus-visible) {
-  background-color: var(--color-accent-muted);
 }
 
 /* A group's heading row inside one table: the group's name on the row
    inset, with air above every group but the first. It is never a target. */
-.workspace-group-row {
-  padding: var(--spacing-4) var(--spacing-4) var(--spacing-1);
-  text-align: start;
-  font-weight: var(--font-weight-semibold, 600);
-  color: var(--color-text-primary);
-  white-space: nowrap;
-}
-.workspace-table tbody tr[data-group-row]:first-child .workspace-group-row {
-  padding-block-start: var(--spacing-2);
-}
-.workspace-table[data-interactive="true"]
-  tbody
-  tr[data-group-row]:is(:hover, :active) {
-  background-color: transparent;
-  cursor: default;
-}
 /* The folded group's heading opens it: the caret turns, the count stays
    beside the name, and the tint is the button's own, never a ring. */
 .workspace-group-toggle {
@@ -333,16 +192,6 @@
 .workspace-group-toggle .workspace-count {
   font-weight: var(--font-weight-normal, 400);
   color: var(--color-text-secondary);
-}
-.workspace-group-caret {
-  flex: none;
-  width: var(--spacing-3);
-  height: var(--spacing-3);
-  color: var(--color-text-secondary);
-  transition: transform var(--duration-fast, 120ms) ease;
-}
-.workspace-group-toggle[aria-expanded="true"] .workspace-group-caret {
-  transform: rotate(90deg);
 }
 @media (hover: hover) {
   .workspace-group-toggle:hover {
@@ -445,10 +294,6 @@
   position: absolute;
   inset: 0;
 }
-/* In a table the row takes the focus tint, so the link does not repeat it. */
-html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
-  background-color: transparent;
-}
 .workspace-row-title {
   display: block;
   overflow: hidden;
@@ -488,17 +333,6 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   flex: none;
   white-space: pre;
 }
-/* Line 1's end and time belong to compact, where their columns are gone. */
-.workspace-row-end {
-  display: none;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--spacing-2);
-  margin-inline-start: auto;
-  text-align: end;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
 .workspace-row-meta {
   display: flex;
   align-items: center;
@@ -522,71 +356,6 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   flex: 0 1 auto;
   min-width: 0;
 }
-/* Parts of line 2 that a wider range already shows in a column, or that
-   only medium needs there. */
-.workspace-compact-only,
-.workspace-medium-only,
-.workspace-yield-only {
-  display: none;
-}
-@media (min-width: 641px) and (max-width: 1023px) {
-  .workspace-medium-only {
-    display: contents;
-  }
-}
-/* A row whose detail column drops below large carries its detail as line 2
-   there too (medium), as phones do. */
-@media (max-width: 1023px) {
-  .workspace-row-meta[data-below="large"][data-compact-only="true"] {
-    display: flex;
-  }
-  .workspace-row-meta[data-below="large"] > .workspace-row-detail {
-    display: inline-flex;
-  }
-}
-/* Medium: line 2 runs the row's whole width, from the title's start to the
-   table's end inset, under the other columns (which hold line 1 only), so
-   a reason wraps as a paragraph, never a word to a line in the lead's
-   column. Every column's content sits in a box of line 1's height at the
-   top, and the lead's line 1 takes the same centre, so a chip, a time and a
-   runbook glyph read on the title's line. */
-@media (min-width: 641px) and (max-width: 1023px) {
-  .workspace-table
-    .astryx-table-cell:first-child:has(
-      .workspace-row-meta[data-below="large"]
-    ) {
-    overflow: visible;
-    text-overflow: clip;
-  }
-  .workspace-table
-    .astryx-table-cell:first-child
-    .workspace-row-meta[data-below="large"] {
-    /* 100cqw is the table frame; the title starts 52px in (16px inset, the
-       24px tile, 12px gap) and the row ends 16px in. */
-    inline-size: calc(100cqw - 68px);
-    max-inline-size: none;
-  }
-  .workspace-table tbody .astryx-table-cell {
-    vertical-align: top;
-  }
-  .workspace-table tbody .astryx-table-cell:first-child {
-    padding-block: 6px var(--spacing-1);
-  }
-  .workspace-table tbody .astryx-table-cell:not(:first-child) {
-    padding-block: 0;
-  }
-  .workspace-table .workspace-cell {
-    display: flex;
-    align-items: center;
-    min-block-size: var(--spacing-9);
-    min-width: 0;
-  }
-  .workspace-table [data-numeric] > .workspace-cell,
-  .workspace-table [style*="text-align: end"] > .workspace-cell,
-  .workspace-table [style*="text-align:end"] > .workspace-cell {
-    justify-content: flex-end;
-  }
-}
 .workspace-row-secondary {
   display: block;
   min-width: 0;
@@ -597,24 +366,8 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
 
 /* Count strip under a table: the count that screen readers hear, then the
    figures that describe what is in view. */
-.workspace-table-footer {
-  padding-block: var(--spacing-2);
-  padding-inline: var(--spacing-4);
-  box-sizing: border-box;
-  min-width: 0;
-}
 .workspace-table-count {
   white-space: nowrap;
-}
-.workspace-table-figure strong {
-  font-weight: var(--font-weight-medium, 500);
-  color: var(--color-text-primary);
-}
-
-/* A default state renders only its name for assistive technology. The
-   wrapper around it steps aside, so no gap or line is kept for nothing. */
-.workspace-table :is(span, div):has(> .sr-only:only-child) {
-  display: contents;
 }
 
 /* Chips hold their full label. */
@@ -711,26 +464,6 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
 
 /* Content library cells: a record's state beside its chip, and the summary
    column. The whole row opens the record. */
-.workspace-table .editorial-record-state {
-  align-items: flex-start;
-  min-width: 0;
-}
-.workspace-table
-  .editorial-record-state
-  > .astryx-token:not(#\#):not(#\#):not(#\#) {
-  flex: 0 0 auto;
-}
-.workspace-table .editorial-record-state-detail:not(#\#):not(#\#):not(#\#) {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.workspace-table .editorial-record-summary,
-.workspace-table .editorial-record-state-detail {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .editorial-record-unavailable {
   display: inline-flex;
   flex: 0 0 auto;
@@ -874,9 +607,6 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
     justify-self: end;
     min-height: 0;
   }
-  .workspace-table-frame {
-    --workspace-table-min: var(--workspace-table-min-compact);
-  }
   /* Sample data is its flask alone beside a phone's title; the words stay
      for assistive technology. */
   .workspace-sample > span:not(#\#) {
@@ -888,39 +618,12 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
     white-space: nowrap;
   }
   /* The id-free :not(#\#) outranks the page frame's max-width on stacks. */
-  .workspace-table:not(#\#),
   .workspace-skeleton:not(#\#) {
     width: calc(100% + 2 * var(--admin-gutter, 0px));
     max-width: none;
     margin-inline: calc(-1 * var(--admin-gutter, 0px));
     background: transparent;
     border-radius: 0;
-  }
-  .workspace-table .astryx-table-scroll-wrapper {
-    background: transparent;
-    border-radius: 0;
-    padding-block: 0;
-  }
-  .workspace-table :is(th, td):not(:first-child) {
-    display: none;
-  }
-  .workspace-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .workspace-table .astryx-table-cell:first-child {
-    padding-block: var(--spacing-1);
-    padding-inline: var(--admin-gutter, var(--spacing-3));
-  }
-  .workspace-group-row {
-    padding-inline: var(--admin-gutter, var(--spacing-3));
-  }
-  .workspace-table-footer {
-    display: none;
   }
   /* The search fills its line and stands as tall as the menus. */
   .workspace-filter-bar > :is(.astryx-field, .openai-search) {
@@ -937,24 +640,11 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   .workspace-row {
     min-height: var(--spacing-9);
   }
-  .workspace-row-end {
-    display: inline-flex;
-  }
-  /* The end sits on a wrapped title's first line, centred on the mark's
-     height, as it does beside a title of one line. */
-  .workspace-row-line > .workspace-row-end {
-    align-self: flex-start;
-    min-height: var(--row-mark-size);
-  }
   .workspace-row-meta[data-compact-only="true"] {
     display: flex;
   }
   .workspace-row-detail {
     display: inline-flex;
-  }
-  .workspace-compact-only,
-  .workspace-yield-only {
-    display: contents;
   }
   .workspace-row-meta {
     overflow: hidden;

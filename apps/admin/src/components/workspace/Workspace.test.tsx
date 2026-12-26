@@ -34,11 +34,6 @@ import {
   badgeFor,
   easternClockText,
   easternClockTitle,
-  leadWidth,
-  figureWidth,
-  shareWidthAt,
-  tableMinWidths,
-  titleWidth,
   type Column,
 } from "./Workspace";
 
@@ -59,7 +54,6 @@ const columns: Column<Row>[] = [
         kind="Article"
         title={row.title}
         href={`/x/${row.id}`}
-        time={row.at}
       />
     ),
   },
@@ -161,55 +155,6 @@ describe("the page title line", () => {
 });
 
 describe("DataTable", () => {
-  it("counts only the columns each range shows toward the minimum width", () => {
-    expect(tableMinWidths(columns)).toEqual({
-      compact: 0,
-      medium: 80 + 132 + 112,
-      large: 80 + 80 + 132 + 112,
-      wide: 80 + 80 + 104 + 132 + 112,
-    });
-    const host = html(
-      <DataTable
-        rows={rows}
-        columns={columns}
-        rowKey="id"
-        label="Records"
-        noun={["record", "records"]}
-      />,
-    );
-    const frame = host.querySelector<HTMLElement>(".workspace-table-frame")!;
-    expect(frame.style.getPropertyValue("--workspace-table-min-medium")).toBe(
-      "324px",
-    );
-    // Astryx gets no widths, so it never writes a minimum of its own.
-    expect(host.querySelector("table")!.style.minWidth).toBe("");
-    expect(host.querySelector("style")?.textContent).toContain("@container");
-  });
-
-  it("marks hidden columns by range and sizes the header cells itself", () => {
-    const host = html(
-      <DataTable
-        rows={rows}
-        columns={columns}
-        rowKey="id"
-        label="Records"
-        noun={["record", "records"]}
-      />,
-    );
-    const headers = [...host.querySelectorAll("thead th")];
-    expect(headers.map((th) => th.getAttribute("data-hide-below"))).toEqual([
-      null,
-      "large",
-      "wide",
-      null,
-      null,
-    ]);
-    expect((headers[2] as HTMLElement).style.width).toBe("104px");
-    expect((headers[0] as HTMLElement).style.width).toBe("auto");
-    const cells = [...host.querySelectorAll("tbody tr")[0]!.children];
-    expect(cells[1]!.getAttribute("data-hide-below")).toBe("large");
-  });
-
   it("is a tab stop only while it overflows, and names itself then", () => {
     const host = html(
       <DataTable
@@ -223,23 +168,6 @@ describe("DataTable", () => {
     const wrapper = host.querySelector(".astryx-table-scroll-wrapper")!;
     expect(wrapper.hasAttribute("tabindex")).toBe(false);
     expect(wrapper.hasAttribute("role")).toBe(false);
-  });
-
-  it("keeps counts out of the table footer", () => {
-    const host = html(
-      <DataTable
-        rows={rows}
-        columns={columns}
-        rowKey="id"
-        label="Records"
-        noun={["record", "records"]}
-        figures={[
-          ["drafts", 1],
-          ["hidden", 0],
-        ]}
-      />,
-    );
-    expect(host.querySelector(".workspace-table-footer")).toBeNull();
   });
 });
 
@@ -334,8 +262,6 @@ describe("RowTitle", () => {
         href="/x"
         secondary="source-id"
         mobile={<StateBadge domain="content" state="draft" />}
-        end="3 open"
-        time="2026-09-21T12:00:00Z"
       />,
     );
     const mark = host.querySelector(".workspace-row-mark")!;
@@ -343,10 +269,6 @@ describe("RowTitle", () => {
     expect(mark.querySelector("svg")).not.toBeNull();
     const link = host.querySelector("a[data-row-link]")!;
     expect(link.textContent).toBe("A title");
-    expect(host.querySelector(".workspace-row-end")!.textContent).toMatch(
-      /^3 open/,
-    );
-    expect(host.querySelector(".workspace-row-end time")).not.toBeNull();
     const meta = host.querySelector(".workspace-row-meta")!;
     expect(meta.hasAttribute("data-compact-only")).toBe(false);
     expect(meta.querySelector(".workspace-row-detail")!.textContent).toBe(
@@ -593,11 +515,6 @@ describe("the table convention", () => {
             kind={naming.tooltip}
             title={naming.name}
             tooltip={naming.tooltip}
-            end={
-              naming.device && (
-                <BrandTile id={naming.device.id} kind="device" size={20} />
-              )
-            }
           />
         );
       },
@@ -650,13 +567,10 @@ describe("the table convention", () => {
     const byId = (id: string) =>
       body.find((row) => row.querySelector(`[title="${id}"]`))!;
     const cells = (id: string) => [...byId(id).children];
-    // The lead reads the short name with its app and device tiles.
+    // The lead reads the short name beside its app tile.
     expect(cells("pc.writer")[0]!.textContent).toContain(
       "Personal context writer",
     );
-    expect(
-      cells("pro.whatsapp")[0]!.querySelector('[data-mark="ap-pro"]'),
-    ).not.toBeNull();
     expect(
       cells("pro.whatsapp")[0]!.querySelector('[data-mark="whatsapp"]'),
     ).not.toBeNull();
@@ -696,103 +610,10 @@ describe("the table convention", () => {
     expect(cells("pc.writer")[5]!.hasAttribute("data-numeric")).toBe(true);
     const header = [...host.querySelectorAll("thead th")].at(-1)!;
     expect(header.hasAttribute("data-numeric")).toBe(true);
-    // Two flexible columns share the width the fixed ones leave.
-    const widths = [...host.querySelectorAll("thead th")].map(
-      (th) => (th as HTMLElement).style.width,
-    );
-    expect(widths).toEqual(["auto", "144px", "auto", "116px", "116px", "80px"]);
   });
 });
 
 describe("a name that never truncates", () => {
-  it("keeps room for the longest title, the detail giving way first", () => {
-    type Row = { id: string; name: string; detail: string };
-    const rows: Row[] = [
-      {
-        id: "a",
-        name: "Session transcripts to R2, ap-mini",
-        detail: "healthy",
-      },
-      { id: "b", name: "Sync", detail: "last run ok" },
-    ];
-    const room = leadWidth(rows.map((row) => row.name));
-    // Instrument Sans draws the longest title at about 219px; the lead's
-    // inset, tile and gaps add 64, and the estimate errs wide.
-    expect(room).toBeGreaterThanOrEqual(64 + 219);
-    expect(room).toBeLessThan(64 + 219 + 16);
-    const host = html(
-      <DataTable
-        rows={rows}
-        rowKey="id"
-        label="Entries"
-        noun={["entry", "entries"]}
-        columns={[
-          {
-            key: "name",
-            header: "Service",
-            render: (row) => <RowTitle kind="Job" title={row.name} />,
-          },
-          { key: "state", header: "State", width: 116, render: () => null },
-          {
-            key: "detail",
-            header: "Detail",
-            share: 0.5,
-            reserve: room,
-            render: (row) => <DetailText>{row.detail}</DetailText>,
-          },
-        ]}
-      />,
-    );
-    const [lead, state, detail] = [
-      ...host.querySelectorAll("thead th"),
-    ] as HTMLElement[];
-    expect(lead!.style.width).toBe("auto");
-    expect(state!.style.width).toBe("116px");
-    // Half of what the fixed columns leave, but never the lead's room.
-    expect(detail!.style.width).toContain(`- ${room}px`);
-    expect(detail!.style.width).toContain("* 0.5");
-    expect(detail!.style.minWidth).toBe(detail!.style.width);
-    // Every cell names its column for page rules.
-    expect(detail!.getAttribute("data-column")).toBe("detail");
-  });
-
-  it("keeps a floor under a shared column whose cells must stay whole", () => {
-    const columns: Column<{ id: string }>[] = [
-      { key: "name", header: "Event", render: () => null },
-      {
-        key: "change",
-        header: "Change",
-        share: 0.5,
-        reserve: 290,
-        min: 256,
-        render: () => null,
-      },
-      { key: "at", header: "When", width: 116, render: () => null },
-    ];
-    const host = html(
-      <DataTable
-        rows={[{ id: "a" }]}
-        rowKey="id"
-        label="Events"
-        noun={["event", "events"]}
-        columns={columns}
-      />,
-    );
-    const change = host.querySelectorAll("thead th")[1] as HTMLElement;
-    expect(change.style.width.startsWith("max(256px,")).toBe(true);
-    // The floor counts toward the table's minimum, so the table scrolls
-    // before it would cut the chips.
-    expect(tableMinWidths(columns).wide).toBe(80 + 256 + 116);
-  });
-
-  it("clamps the room between its bounds and counts wide glyphs wider", () => {
-    expect(leadWidth(["OK"])).toBe(160);
-    expect(leadWidth(["x".repeat(200)])).toBe(360);
-    expect(titleWidth("mmmm")).toBeGreaterThan(titleWidth("iiii") * 3);
-    // Anything outside printable ASCII counts as wide.
-    expect(titleWidth("é")).toBeGreaterThanOrEqual(10);
-  });
-
   it("keeps a host suffix whole while the base gives way", () => {
     const host = html(
       <TitleText title="Session transcripts to R2, ap-mini" keep=", ap-mini" />,
@@ -874,36 +695,6 @@ describe("no word is ever cut", () => {
         (w) => w.textContent,
       ),
     ).toEqual(["blocked:", "pc.reader-key", "12d"]);
-  });
-
-  it("gives a shared column its want, never the lead's reserve", () => {
-    const detail = { share: 0.5, reserve: 254, want: 400 };
-    // Room for both: the want before an even split.
-    expect(shareWidthAt(detail, 1384, 696)).toBe(400);
-    // Too little for both: the lead keeps its reserve.
-    expect(shareWidthAt(detail, 911, 436)).toBe(911 - 436 - 254);
-    // A want below the even split changes nothing.
-    expect(shareWidthAt({ ...detail, want: 100 }, 1384, 696)).toBe(344);
-    const host = html(
-      <DataTable
-        rows={[{ id: "a" }]}
-        rowKey="id"
-        label="Entries"
-        noun={["entry", "entries"]}
-        columns={[
-          { key: "name", header: "Service", render: () => null },
-          {
-            key: "detail",
-            header: "Detail",
-            ...detail,
-            render: () => null,
-          },
-        ]}
-      />,
-    );
-    const th = host.querySelectorAll("thead th")[1] as HTMLElement;
-    expect(th.style.width).toContain("400px");
-    expect(th.style.width).toContain("- 254px");
   });
 });
 
@@ -1018,13 +809,10 @@ describe("cells", () => {
       Number.MAX_SAFE_INTEGER,
     ]) {
       const host = html(<Figure compact value={value} />);
-      expect(
-        figureWidth(
-          host.querySelector('[aria-hidden="true"]')?.textContent ??
-            host.textContent ??
-            "",
-        ) + 24,
-      ).toBeLessThanOrEqual(CELL_WIDTHS.figure);
+      // Six characters are what the figure column holds beside its inset.
+      const shown =
+        host.querySelector('[aria-hidden="true"]') ?? host.firstElementChild!;
+      expect(shown.textContent!.length).toBeLessThanOrEqual(6);
       if (value >= 1000) {
         const cell = host.querySelector(".workspace-figure")!;
         expect(cell.getAttribute("title")).toBe(value.toLocaleString("en-US"));

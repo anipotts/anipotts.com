@@ -7,11 +7,6 @@
   min-width: 0;
 }
 
-/* Rows hold 36px on wide screens, like the controls around them. */
-.observability-workspace .workspace-table .astryx-table-cell {
-  height: var(--spacing-9);
-}
-
 /* Cells. */
 .ops-muted {
   color: var(--color-text-secondary);
@@ -43,14 +38,6 @@
 }
 .ops-success-fact > .ops-warning {
   flex: 1 1 calc(9 * var(--spacing-4));
-}
-/* A phone row's device, after its time: a 20px place of its own, kept
-   empty for a host, so tiles line up down the rows. */
-.ops-device-slot {
-  display: inline-flex;
-  flex: none;
-  width: var(--spacing-5);
-  height: var(--spacing-5);
 }
 .ops-inline-glyph {
   flex: none;
@@ -745,27 +732,6 @@ html[data-astryx-theme] .ops-day:focus-visible {
     white-space: nowrap;
   }
 }
-.observability-workspace
-  .workspace-table[data-interactive="false"]
-  tbody
-  tr:has(.workspace-row-link) {
-  position: relative;
-}
-@media (hover: hover) {
-  .observability-workspace
-    .workspace-table[data-interactive="false"]
-    tbody
-    tr:has(.workspace-row-link):hover {
-    background-color: var(--color-overlay-hover);
-    cursor: pointer;
-  }
-}
-.observability-workspace
-  .workspace-table[data-interactive="false"]
-  tbody
-  tr:has(.workspace-row-link):active {
-  background-color: var(--color-overlay-pressed, var(--color-overlay-hover));
-}
 
 /* The source menu's counts. Its items take the shared touch size
    (styles/admin-interactions.css). */
@@ -781,13 +747,6 @@ html[data-astryx-theme] .ops-day:focus-visible {
   .ops-alerts [data-column="detail"] {
     display: none;
   }
-  .ops-alerts
-    .workspace-row-meta[data-below="large"][data-compact-only="true"] {
-    display: flex;
-  }
-  .ops-alerts .workspace-row-meta[data-below="large"] > .workspace-row-detail {
-    display: inline-flex;
-  }
 }
 /* There, as at medium (workspace.css), line 2 runs the row's width under
    the other columns, which keep to line 1. */
@@ -797,11 +756,6 @@ html[data-astryx-theme] .ops-day:focus-visible {
       overflow: visible;
       text-overflow: clip;
     }
-    .ops-alerts
-      .astryx-table-cell:first-child
-      .workspace-row-meta[data-below="large"] {
-      inline-size: calc(100cqw - 68px);
-    }
     .ops-alerts tbody .astryx-table-cell {
       vertical-align: top;
     }
@@ -810,15 +764,6 @@ html[data-astryx-theme] .ops-day:focus-visible {
     }
     .ops-alerts tbody .astryx-table-cell:not(:first-child) {
       padding-block: 0;
-    }
-    .ops-alerts .workspace-cell {
-      display: flex;
-      align-items: center;
-      min-block-size: var(--spacing-9);
-      min-width: 0;
-    }
-    .ops-alerts [data-numeric] > .workspace-cell {
-      justify-content: flex-end;
     }
   }
 }
@@ -895,9 +840,6 @@ html[data-astryx-theme] .ops-day:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .observability-workspace .workspace-table .astryx-table-cell {
-    height: auto;
-  }
   .ops-card-link {
     min-height: calc(var(--spacing-12) + var(--spacing-2));
   }
@@ -907,9 +849,6 @@ html[data-astryx-theme] .ops-day:focus-visible {
   flex-wrap: wrap;
 }
 @media (max-width: 640px) {
-  .ops-alerts .workspace-row-meta[data-below="large"] {
-    display: flex;
-  }
   .ops-alerts .workspace-row-detail,
   .ops-panel .workspace-transition {
     display: flex;
@@ -918,14 +857,22 @@ html[data-astryx-theme] .ops-day:focus-visible {
   }
 }
 
+/* At medium the Device column is gone, so its tile sits with the time. */
+.ops-when-device {
+  display: none;
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  .ops-when-device {
+    display: contents;
+  }
+}
+
 /* Phones: what a row has to say (why it is not ok, what changed) is its line
    2, read whole. The state and the time keep their columns. */
 @media (max-width: 640px) {
   .observability-workspace
-    .admin-data-table[data-responsive="fit"]
+    .admin-data-table[data-phone-details]
     .workspace-row-meta {
-    display: flex !important;
-    min-width: 0;
     padding-block-end: var(--spacing-1);
   }
   .observability-workspace .admin-data-table .workspace-row-detail {

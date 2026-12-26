@@ -3,11 +3,7 @@ import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { Text } from "@astryxdesign/core/Text";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import type { DataTableProps } from "./Workspace";
-import {
-  tableColumnStyle,
-  tableFrameStyle,
-  tableFitRules,
-} from "./table-layout";
+import { tableFitRules } from "./table-layout";
 import "./openai-table.css";
 
 export function groupTableRows<T>(
@@ -71,6 +67,7 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
   onRetry,
   emptyMessage,
   searchActive = false,
+  phoneDetails = false,
 }: DataTableProps<T>) {
   const scope = useId();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -162,8 +159,6 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
     : 1;
   const cellAttributes = (column: (typeof columns)[number]) => ({
     "data-column": column.key,
-    "data-compact": column.compact ?? "inline",
-    "data-hide-below": column.hideBelow,
     "data-numeric": column.numeric || undefined,
     "data-align": column.numeric ? "end" : column.align,
   });
@@ -173,6 +168,7 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
       data-interactive={interactive}
       data-table-id={tableId}
       data-responsive="fit"
+      data-phone-details={phoneDetails || undefined}
     >
       <style>{tableFitRules(columns, scope, selection ? 44 : 0)}</style>
       {selection && selectedKeys.size > 0 && (
@@ -204,7 +200,6 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
       <div
         data-table-scope={scope}
         className="openai-table-frame workspace-table-frame"
-        style={tableFrameStyle(columns, selection ? 44 : 0)}
       >
         <div className="admin-table-scroll astryx-table-scroll-wrapper">
           <table
@@ -226,7 +221,6 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
                     scope="col"
                     key={column.key}
                     {...cellAttributes(column)}
-                    style={tableColumnStyle(column, columns)}
                     aria-sort={
                       sort?.key === column.key
                         ? sort.direction === "asc"
@@ -268,23 +262,7 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
                         key={column.key}
                         {...cellAttributes(column)}
                         data-lead={index === 0 || undefined}
-                        style={{
-                          order:
-                            index === 0
-                              ? -1
-                              : column.compact === "trailing"
-                                ? 0
-                                : 2 + (column.priority ?? index),
-                        }}
                       >
-                        {index > 0 && column.compactLabel !== false && (
-                          <span
-                            className="openai-mobile-label"
-                            aria-hidden="true"
-                          >
-                            {column.header}
-                          </span>
-                        )}
                         <span
                           className={
                             index === 0
@@ -394,24 +372,7 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
                                   key={column.key}
                                   {...cellAttributes(column)}
                                   data-lead={index === 0 || undefined}
-                                  style={{
-                                    order:
-                                      index === 0
-                                        ? -1
-                                        : column.compact === "trailing"
-                                          ? 0
-                                          : 2 + (column.priority ?? index),
-                                  }}
                                 >
-                                  {index > 0 &&
-                                    column.compactLabel !== false && (
-                                      <span
-                                        className="openai-mobile-label"
-                                        aria-hidden="true"
-                                      >
-                                        {column.header}
-                                      </span>
-                                    )}
                                   <span
                                     className={
                                       index === 0

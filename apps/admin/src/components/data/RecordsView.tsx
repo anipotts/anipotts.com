@@ -267,7 +267,6 @@ export function recordColumns({
   if (!beside && !hideSource)
     columns.push({
       key: "source",
-      compactLabel: false,
       priority: 2,
       header: "Source",
       width: SOURCE_WIDTH,
@@ -278,8 +277,6 @@ export function recordColumns({
     byDay
       ? {
           key: "occurred",
-          compact: "trailing",
-          compactLabel: false,
           priority: 1,
           header: "Time",
           width: CELL_WIDTHS.figure,
@@ -288,8 +285,6 @@ export function recordColumns({
         }
       : {
           key: "occurred",
-          compact: "trailing",
-          compactLabel: false,
           priority: 1,
           header: "Occurred",
           width: CELL_WIDTHS.time,
@@ -867,18 +862,15 @@ export function RecordsExplorer({
               onReset={filtered ? reset : undefined}
             />
             {!list ? (
-              <LoadingSkeleton label="records" columns={columns} footer />
+              <LoadingSkeleton label="records" columns={columns} />
             ) : list.failure && !list.items.length ? (
               <ReadNotice result={list.failure} onRetry={continueSearch} />
             ) : list.items.length ? (
               <VStack gap={3} aria-busy={busy}>
                 <DataTable
                   tableId="data-records"
+                  phoneDetails
                   searchActive={filtered}
-                  totalCount={!filtered ? (list.total ?? undefined) : undefined}
-                  filteredCount={
-                    filtered ? (list.total ?? undefined) : undefined
-                  }
                   rows={items!}
                   rowKey="id"
                   columns={columns}

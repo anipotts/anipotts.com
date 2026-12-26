@@ -96,7 +96,6 @@ export function DevTableLoadingCatalog() {
           rowKey="id"
           label="Recent records"
           noun={["record", "records"]}
-          footer={false}
           loading={loading}
           loadingRows={5}
         />

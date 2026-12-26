@@ -106,14 +106,6 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { brandMark } from "@anipotts/brand/marks";
-export {
-  tableMinWidths,
-  shareWidthAt,
-  tableFixedWidths,
-  yieldThresholds,
-  columnsAt,
-  tableYieldRules,
-} from "./table-layout";
 import { relativeAgo, useLiveText } from "../../lib/live-clock";
 import { appMark, countNoun, keyLabel } from "../../lib/naming";
 import { sentenceCase } from "../../lib/sentence-case";
@@ -610,8 +602,8 @@ export function FilterMenu({
   );
 }
 
-/** A column's renderer and desktop sizing. Narrow tables retain each cell
- * using explicit compact placement rather than duplicated RowTitle metadata. */
+/** A column's renderer and sizing. What fits is decided once, in CSS the
+ * server writes (table-layout.ts). */
 export type Column<T> = {
   key: string;
   header: ReactNode;
@@ -624,46 +616,15 @@ export type Column<T> = {
    * leave, so the lead keeps the rest: a detail column at 0.4 gives way
    * before the names beside it. Without it flexible columns split evenly. */
   share?: number;
-  /** With `share`: pixels the column always leaves the lead (leadWidth), so
-   * the detail gives way before a name would truncate. */
-  reserve?: number;
-  /** With `share`: the least the column keeps even when the lead's reserve
-   * would take it, for cells that must never be cut (a row of chips). */
+  /** With `share`: the least the column takes. */
   min?: number;
-  /** With `share`: what the column would like, such as the width that holds
-   * its longest detail on two lines. It takes this before its even `share`
-   * when the table has the room, but never out of the lead's `reserve`, so
-   * a long detail wraps and clamps rather than cutting a name. */
-  want?: number;
-  /** On the lead, in a table with no shared column: the most it takes, its
-   * widest content (leadWidth). The width past it goes evenly to the
-   * `spread` columns, so a short-named table has no dead middle. */
-  max?: number;
-  /** With a fixed `width`: the column also takes an even part of the width
-   * the lead leaves past its `max`. */
-  spread?: boolean;
   align?: "start" | "end";
   /** Figures: right-aligned, header included, in tabular numerals. */
   numeric?: boolean;
   /** Hidden in every range narrower than this one. */
   hideBelow?: "large" | "wide";
-  /** Gives way to the lead: in a range where the table is narrower than
-   * the lead's `room` and the shown fixed columns, the column hides, lowest
-   * order first, until the lead has its room. What it held moves to line 2
-   * through YieldOnly, or stays in the row's panel. The rule is CSS the
-   * server writes (a container query), so the first paint is the layout. */
-  yieldOrder?: number;
-  /** On the lead: the width its longest title needs (leadWidth), which the
-   * `yieldOrder` columns give way to. */
-  room?: number;
-  /** Lower values remain earlier in narrow metadata. */
+  /** The highest number gives way first where the table is too narrow. */
   priority?: number;
-  /** Narrow rows keep one trailing cell beside the title; inline metadata
-   * wraps beneath it, and detail cells take the full row width. */
-  compact?: "trailing" | "inline" | "detail";
-  /** Omit a repeated visual label for a self-describing badge or timestamp.
-   * Semantic table headers remain available to assistive technology. */
-  compactLabel?: boolean;
   render: (row: T) => ReactNode;
 };
 
@@ -682,126 +643,12 @@ export const CELL_WIDTHS = {
   tile: 56,
 } as const;
 
-/** The lead's inset, tile and gap around its title: 16px in, a 24px tile,
- * 12px to the title and 12px out. */
-const LEAD_CHROME = 64;
-/** Advance widths, in px, of printable ASCII (space to tilde) in the row
- * title's face: Instrument Sans at 14px and weight 500, as Chromium draws
- * it. Anything else counts as a wide 10px. */
-const TITLE_ADVANCES = [
-  2.8, 4, 5.8, 10.1, 8.7, 11, 10.7, 3.4, 5.9, 5.9, 5.9, 7.5, 3.7, 7, 3.7, 6.2,
-  9.4, 5.5, 7.7, 8.1, 8.5, 8.1, 8.5, 7.7, 8.3, 8.6, 3.7, 3.7, 7.5, 7.5, 7.5, 8,
-  12, 10.2, 9, 10.4, 10.6, 8.9, 8.4, 10.7, 10.2, 3.6, 6.2, 9.8, 8.2, 12.6, 10.2,
-  11.1, 9.3, 11.2, 9.2, 8.7, 9.2, 9.9, 10.2, 15.2, 9.8, 9.6, 8.8, 5.9, 6.2, 5.9,
-  7.5, 6.2, 5, 7.6, 8.6, 7.6, 8.6, 7.9, 5.1, 8.6, 8.5, 3.5, 3.5, 7.7, 3.5, 13,
-  8.5, 8.3, 8.6, 8.6, 5.4, 6.8, 5.5, 8.3, 7.4, 11, 8, 7.4, 7.1, 5.9, 3.3, 5.9,
-  7.5,
-];
-/** Kerning and rendering differences, so the estimate errs wide. */
-const TITLE_SLACK = 1.04;
-
-/** A title's width in the row's face, estimated from its characters. */
-export function titleWidth(title: string): number {
-  let width = 0;
-  for (const char of title) {
-    const code = char.charCodeAt(0) - 32;
-    width += TITLE_ADVANCES[code] ?? 10;
-  }
-  return width * TITLE_SLACK;
-}
-
-/** A digit's advance in tabular numerals at 14px, as every time, figure and
- * duration cell draws them (font-variant-numeric: tabular-nums): wider than
- * a proportional "1" (5.5px), so a time's column is sized from this. */
-const TABULAR_DIGIT = 8.4;
-
-/** A time's or figure's width at 14px in tabular numerals ("Before Sep 11,
- * 11:11"): its letters at the title advances, its digits at the tabular
- * one, so a column sized from it never cuts a digit. */
-export function figureWidth(text: string): number {
-  let width = 0;
-  for (const char of text) {
-    const code = char.charCodeAt(0) - 32;
-    width +=
-      char >= "0" && char <= "9" ? TABULAR_DIGIT : (TITLE_ADVANCES[code] ?? 10);
-  }
-  return width * TITLE_SLACK;
-}
-
-/** A cell's inline inset: 12px each side. */
-const CELL_INSET = 24;
-/** A chip's inset, dot or glyph and gap around its 12px label. */
-const CHIP_CHROME = 32;
-/** A quiet default state's dot box (StateCell). */
-const QUIET_STATE = 24;
-
-/** A state chip's width: its label at 12px (the title advances scaled from
- * 14px), its dot or glyph and its inset; a default state's quiet dot. */
-export function chipWidth(label: string, quiet = false): number {
-  return quiet
-    ? QUIET_STATE
-    : Math.ceil((titleWidth(label) * 12) / 14 + CHIP_CHROME);
-}
-
-/** A state column's width: the widest cell its rows draw (StateCell), with
- * the cell inset, so a column of dots is not as wide as a column that holds
- * "Degraded". `extra` adds cells drawn another way (a past state's words). */
-export function stateWidth(
-  domain: BadgeDomain,
-  states: Iterable<string>,
-  extra: Iterable<number> = [],
-): number {
-  let widest = 0;
-  for (const state of states) {
-    const badge = badgeFor(domain, state);
-    widest = Math.max(widest, chipWidth(badge.label, badge.isDefault));
-  }
-  for (const width of extra) widest = Math.max(widest, width);
-  return Math.ceil(CELL_INSET + widest);
-}
-
-/**
- * The width a lead column needs to show its longest title whole, for a
- * `share` column's `reserve`. The server cannot measure text, so it is
- * estimated from the face's advances (titleWidth), and kept between `min`
- * and `max` so a very long title truncates rather than squeezing the detail
- * away.
- */
-export function leadWidth(
-  titles: Iterable<string>,
-  { min = 160, max = 360 }: { min?: number; max?: number } = {},
-): number {
-  let widest = 0;
-  for (const title of titles) widest = Math.max(widest, titleWidth(title));
-  const width = Math.ceil(LEAD_CHROME + widest);
-  return Math.min(max, Math.max(min, width));
-}
-
-/** What a `yieldOrder` column holds, on the lead's line 2 where the column
- * gives way (and on phones, where no column but the lead shows). */
-export function YieldOnly({
-  column,
-  children,
-}: {
-  column: string;
-  children: ReactNode;
-}) {
-  return (
-    <span className="workspace-yield-only" data-yield-for={column}>
-      {children}
-    </span>
-  );
-}
-
 export type DataTableProps<T extends Record<string, unknown>> = {
   /** Stable across routes and renders. Defaults to the accessible label. */
   tableId?: string;
   renderExpanded?: (row: T) => ReactNode;
   /** Counts are caller-owned; omission never implies all records loaded. */
-  totalCount?: number;
-  loadedCount?: number;
   groupCounts?: Readonly<Record<string, number>>;
-  filteredCount?: number;
   groupTotals?: Readonly<Record<string, number>>;
   loading?: boolean;
   /** Placeholder rows use the same table cells and responsive layout. */
@@ -816,9 +663,9 @@ export type DataTableProps<T extends Record<string, unknown>> = {
   label: string;
   /** Singular and plural for the count strip. */
   noun: [string, string];
-  /** Extra non-zero figures after the count. */
-  figures?: Array<[label: string, value: number]>;
-  footer?: boolean;
+  /** On a phone each row keeps its second line (RowTitle's `mobile` and
+   * `secondary`), for a table whose columns give way there. */
+  phoneDetails?: boolean;
   /** Rows open something: the whole row takes the hover and the tap.
    * Read-only tables (Activity) keep rows still. */
   interactive?: boolean;
@@ -885,9 +732,9 @@ export function TitleText({
 }
 
 /**
- * A row's lead cell. Line 1 is the mark tile, the title and, at compact, the
- * `end` slot and a right-aligned time. Line 2 is `secondary` at every width
- * and, at compact, `mobile` before it: only what adds information there.
+ * A row's lead cell: the mark tile and the title. A table with `phoneDetails`
+ * adds line 2 on a phone, `mobile` then `secondary`: only what adds
+ * information there.
  *
  * `mark` fills the tile: a BrandTile, or any node sized to the slot. The slot
  * sets `--row-mark-size` (24px, 28px at compact), `--row-mark-glyph` and
@@ -906,9 +753,6 @@ export function RowTitle({
   controls,
   secondary,
   mobile,
-  mobileBelow = "compact",
-  end,
-  time,
   external = false,
   linkLabel,
   tooltip,
@@ -933,18 +777,10 @@ export function RowTitle({
   onSelect?: (trigger: HTMLElement) => void;
   isPressed?: boolean;
   controls?: string;
-  /** Line 2 at every width. */
+  /** Line 2, after `mobile`. */
   secondary?: ReactNode;
-  /** Line 2 at compact, before `secondary`: a non-default state, a reason. */
+  /** Line 2 on a phone: a non-default state, a reason. */
   mobile?: ReactNode;
-  /** The range below which `mobile` shows. "large" also shows it at medium,
-   * for a row whose detail column drops there; wrap what medium's columns
-   * still show (a state chip) in CompactOnly. */
-  mobileBelow?: "compact" | "large";
-  /** Line 1's trailing slot at compact, before the time. */
-  end?: ReactNode;
-  /** Line 1's right-aligned time at compact. */
-  time?: string | number | null;
   /** The destination is outside admin: it opens in a new tab. */
   external?: boolean;
   /** The link's accessible name when it differs from the title. */
@@ -985,12 +821,6 @@ export function RowTitle({
       <TitleText title={title} keep={keep} wrap={wrap} />
       {titleIndicator}
     </>
-  );
-  const trailing = (end != null || time != null) && (
-    <Text type="supporting" color="secondary" className="workspace-row-end">
-      {end}
-      {time != null && <RelativeTime value={time} />}
-    </Text>
   );
   return (
     <div className="workspace-row" id={anchorId}>
@@ -1044,13 +874,11 @@ export function RowTitle({
               {tooltip}
             </Text>,
           )}
-          {trailing}
         </div>
         {(secondary || mobile) && (
           <div
             className="workspace-row-meta"
             data-compact-only={secondary ? undefined : "true"}
-            data-below={mobileBelow === "large" ? "large" : undefined}
           >
             {mobile && <span className="workspace-row-detail">{mobile}</span>}
             {secondary && (
@@ -1071,19 +899,6 @@ export function RowTitle({
       </div>
     </div>
   );
-}
-
-/** Part of a row's `mobile` line that only compact shows, because the
- * medium range still has its column (a state chip beside its State
- * column). */
-export function CompactOnly({ children }: { children: ReactNode }) {
-  return <span className="workspace-compact-only">{children}</span>;
-}
-
-/** Part of a row's `mobile` line that only medium shows, because compact
- * carries it elsewhere and large has its column (a device tile). */
-export function MediumOnly({ children }: { children: ReactNode }) {
-  return <span className="workspace-medium-only">{children}</span>;
 }
 
 /** `rest` is a host that sleeps on purpose: blue, so it reads apart from
@@ -1687,12 +1502,10 @@ export function LoadingSkeleton<T extends Record<string, unknown>>({
   label,
   rows = 6,
   columns = 3,
-  footer = false,
 }: {
   label: string;
   rows?: number;
   columns?: number | Column<T>[];
-  footer?: boolean;
 }) {
   if (Array.isArray(columns))
     return (
@@ -1702,7 +1515,6 @@ export function LoadingSkeleton<T extends Record<string, unknown>>({
         rowKey={"id" as keyof T & string}
         label={label}
         noun={["record", "records"]}
-        footer={footer}
         loading
         loadingRows={rows}
       />

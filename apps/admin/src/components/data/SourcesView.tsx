@@ -442,8 +442,6 @@ export function SourcesExplorer({
         ] satisfies Column<TableRow>[])),
     {
       key: "sync",
-      compact: "trailing",
-      compactLabel: false,
       priority: 1,
       header: "Last sync",
       width: CELL_WIDTHS.time,
@@ -454,7 +452,7 @@ export function SourcesExplorer({
     <SplitView
       list={
         !sources ? (
-          <LoadingSkeleton label="sources" columns={columns} footer />
+          <LoadingSkeleton label="sources" columns={columns} />
         ) : (
           <VStack
             gap={3}
@@ -465,8 +463,7 @@ export function SourcesExplorer({
             {wantsJobs && ops && <JobStates ops={ops} onJobs={setJobs} />}
             <DataTable
               tableId="data-sources"
-              loadedCount={sources.length}
-              totalCount={!failure ? total : undefined}
+              phoneDetails
               groupCounts={Object.fromEntries(
                 Object.keys(SOURCE_GROUPS).map((group) => [
                   group,

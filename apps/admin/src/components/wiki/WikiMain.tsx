@@ -266,8 +266,6 @@ function Portals() {
             key: "best",
             header: "Best connected",
             share: 0.7,
-            compact: "detail",
-            compactLabel: false,
             render: ({ articles: found }) => (
               <LineCell>
                 {found.slice(0, 4).map((article, at) => (
@@ -284,8 +282,6 @@ function Portals() {
             header: "Articles",
             width: CELL_WIDTHS.figure,
             numeric: true,
-            compact: "trailing",
-            compactLabel: false,
             render: ({ articles: found }) => <Figure value={found.length} />,
           },
         ]}

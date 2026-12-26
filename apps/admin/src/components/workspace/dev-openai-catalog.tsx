@@ -306,8 +306,6 @@ export function DevOpenAICatalog() {
           ) : (
             <DataTable
               tableId="catalog-synthetic-articles"
-              totalCount={state.scenario === "empty" ? 0 : state.records.length}
-              filteredCount={state.scenario === "empty" ? 0 : filtered.length}
               searchActive={Boolean(search || filter !== "all")}
               groupBy={(row) => row.status}
               rows={

@@ -78,13 +78,11 @@ const statusColumns: Column<StatusRow>[] = [
           title={naming.name}
           tooltip={naming.tooltip}
           onSelect={() => undefined}
-          end={naming.device && <Device id={naming.device.id} />}
           mobile={
             row.state === "ok" ? undefined : (
               <StateCell domain="ops" state={row.state} />
             )
           }
-          time={row.success}
         />
       );
     },
@@ -160,7 +158,6 @@ function activityColumns(snapshot: OpsSnapshot): Column<ActivityRow>[] {
             kind={row.event.subject}
             title={row.name}
             tooltip={row.event.subject}
-            time={row.event.at}
           />
         );
       },
@@ -318,8 +315,6 @@ const sourceColumns: Column<SourceRow>[] = [
           title={naming.name}
           tooltip={naming.tooltip}
           href="#"
-          end={naming.device && <Device id={naming.device.id} />}
-          time={row.last}
         />
       );
     },

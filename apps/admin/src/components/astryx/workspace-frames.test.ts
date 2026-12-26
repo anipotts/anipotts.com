@@ -7,17 +7,6 @@ const shell = read("../../styles/shell.css");
 const observability = read("./observability-workspace.css");
 const kit = read("../workspace/workspace.css");
 const header = read("./WorkspaceHeader.css");
-const block = (css: string, query: string) => {
-  const start = css.indexOf(`@media ${query} {`);
-  expect(start, query).toBeGreaterThan(-1);
-  let depth = 0;
-  for (let index = css.indexOf("{", start); index < css.length; index++) {
-    if (css[index] === "{") depth++;
-    if (css[index] === "}" && --depth === 0) return css.slice(start, index);
-  }
-  return css.slice(start);
-};
-
 // styles/theme-contract.test.ts holds the gutter, and lib/breakpoints.test.ts
 // with Workspace.test.tsx the named column ranges.
 describe("workspace page frames", () => {
@@ -31,24 +20,6 @@ describe("workspace page frames", () => {
   it("never counts columns by position", () => {
     for (const css of [shell, kit, observability])
       expect(css).not.toMatch(/nth-child|nth-last-child/);
-  });
-
-  it("turns every table into a full-bleed list of lead cells at compact", () => {
-    const compact = block(kit, "(max-width: 640px)");
-    expect(compact).toContain(
-      ".workspace-table :is(th, td):not(:first-child) { display: none; }",
-    );
-    expect(compact).toContain(
-      "margin-inline: calc(-1 * var(--admin-gutter, 0px));",
-    );
-    expect(compact).toContain(".workspace-table-footer { display: none; }");
-    expect(compact).toContain(".workspace-row-end { display: inline-flex; }");
-    // Observability keeps no column rules of its own.
-    expect(observability).not.toMatch(/ops-status-table|ops-mobile-status/);
-    // Workspace themes cannot tint a table apart from the others.
-    expect(kit).toContain(
-      ".workspace-table .astryx-table:not(#\\#):not(#\\#) { background: transparent; }",
-    );
   });
 
   it("keeps every sidebar icon on one centerline", () => {
@@ -93,26 +64,5 @@ describe("workspace page frames", () => {
     expect(header).toContain(
       ".admin-unified-nav-pages { display: flex; flex-direction: column; gap: var(--spacing-0-5); }",
     );
-  });
-
-  it("keeps each table row one control tall, the whole row the target", () => {
-    // Cells carry their own inset; only the cell holding the tallest control
-    // goes without, so rows stay one control tall.
-    expect(kit).toContain(
-      ".workspace-table .astryx-table-cell { vertical-align: middle; padding-block: var(--spacing-1); }",
-    );
-    expect(kit).toContain(
-      ".workspace-table .astryx-table-cell:last-child { padding-block: 0; }",
-    );
-    // The whole row is the click target; the title link wraps only its text.
-    expect(kit).toContain(
-      '.workspace-row-link::after { content: ""; position: absolute; inset: 0; }',
-    );
-    expect(kit).toContain(".workspace-table tbody tr { position: relative; }");
-    // Hover tints only where hover exists, and focus tints instead of rings.
-    expect(block(kit, "(hover: hover)")).toContain(
-      '.workspace-table[data-interactive="true"] tbody tr:hover',
-    );
-    expect(kit).not.toMatch(/outline:\s*(?!none)[^;]*solid/);
   });
 });

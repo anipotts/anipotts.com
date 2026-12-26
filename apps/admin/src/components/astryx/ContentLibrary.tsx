@@ -34,7 +34,6 @@ import {
   StateNotice,
   WorkspacePage,
   badgeFor,
-  leadWidth,
   type Column,
 } from "../workspace/Workspace";
 import {
@@ -371,15 +370,12 @@ export function ContentLibrary({
                 </span>
               ) : undefined
             }
-            time={item.updated?.at}
           />
         );
       },
     },
     {
       key: "summary",
-      compact: "detail",
-      compactLabel: false,
       priority: 1,
       min: 200,
       header: "Summary",
@@ -387,12 +383,6 @@ export function ContentLibrary({
       // The summary is a teaser and gives way first: the titles keep room
       // for the library's longest, so a search never moves the columns.
       share: 0.5,
-      // Up to the library's longest title, so no title wraps while the
-      // summary beside it still has room.
-      reserve: leadWidth(
-        group.records.map((item) => item.title),
-        { max: 520 },
-      ),
       render: (item) =>
         item.summary ? (
           <Text
@@ -407,8 +397,6 @@ export function ContentLibrary({
     },
     {
       key: "updated",
-      compact: "trailing",
-      compactLabel: false,
       priority: 2,
       header: "Last activity",
       width: 120,
@@ -494,10 +482,6 @@ export function ContentLibrary({
         {records.length ? (
           <DataTable
             tableId={`content-${group.name}`}
-            totalCount={group.records.length}
-            filteredCount={
-              query || status !== "all" ? matched.length : undefined
-            }
             groupTotals={Object.fromEntries(
               [...new Set(group.records.map((record) => record.status))].map(
                 (status) => [

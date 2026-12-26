@@ -183,7 +183,6 @@ describe("record rows", () => {
         rowKey="id"
         label="Records"
         noun={["record", "records"]}
-        footer={false}
         columns={recordColumns({ href: (row) => `/r/${row.id}`, ...options })}
       />,
     );

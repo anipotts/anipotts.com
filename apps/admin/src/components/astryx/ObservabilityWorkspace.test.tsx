@@ -14,16 +14,7 @@ import {
   opsAlertParam,
   opsEntryParam,
 } from "./ObservabilityWorkspace";
-import {
-  badgeFor,
-  DataTable,
-  easternClockText,
-  leadWidth,
-  figureWidth,
-  shareWidthAt,
-  tableFixedWidths,
-  titleWidth,
-} from "../workspace/Workspace";
+import { badgeFor, DataTable, easternClockText } from "../workspace/Workspace";
 import {
   AlertsTable,
   alertStartWidth,
@@ -43,12 +34,7 @@ import {
 } from "../../lib/ops-reader";
 import { LIVE_CLOCK_SLACK_MS, sharedLiveClock } from "../../lib/live-clock";
 import { OPS_V1_STATES, opsIsHost, parseOpsSnapshot } from "../../lib/ops-v1";
-import { opsNaming } from "../../lib/naming";
-import {
-  opsView,
-  reasonWant,
-  statusColumns,
-} from "../observability/StatusView";
+import { opsView, statusColumns } from "../observability/StatusView";
 
 import { providedSearchEntries } from "../../lib/admin-search-index";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -413,45 +399,6 @@ describe("Status layout with the longest live reason and name", () => {
     );
     return value;
   };
-  // The Status table frame's width at each viewport, measured in Chromium
-  // with the sidebar open: 911px at 1024, 1003px at 1280, 1154px at 1440.
-  const FRAMES = [
-    ["large", 1024, 911],
-    ["large", 1280, 1003],
-    ["wide", 1440, 1154],
-  ] as const;
-
-  it.each(FRAMES)(
-    "keeps every service name whole at %s %ipx: the reason wraps and clamps instead",
-    (range, _viewport, frame) => {
-      const services = opsView(parseOpsSnapshot(worst()), false).filter(
-        (service) => !opsIsHost(service),
-      );
-      const leadRoom = leadWidth(
-        services.map((service) => opsNaming(service).name),
-      );
-      expect(leadRoom).toBeGreaterThanOrEqual(
-        64 + titleWidth("Declared credential expiries"),
-      );
-      const want = reasonWant(services);
-      const columns = statusColumns(
-        {
-          narrow: false,
-          names: new Map(),
-          leadRoom,
-          reasonWant: want,
-        },
-        { selected: null, open: () => undefined },
-      );
-      const detail = columns.find((column) => column.key === "detail")!;
-      expect(detail.min).toBeUndefined();
-      const fixed = tableFixedWidths(columns)[range];
-      const width = shareWidthAt(detail, frame, fixed);
-      // The service column keeps its longest name's room at every width.
-      expect(frame - fixed - width).toBeGreaterThanOrEqual(leadRoom);
-      expect(width).toBeGreaterThanOrEqual(80);
-    },
-  );
 
   it("keeps the failure reason visible beside an open detail panel", () => {
     const services = opsView(parseOpsSnapshot(worst()), false).filter(
@@ -465,7 +412,7 @@ describe("Status layout with the longest live reason and name", () => {
         label="Services"
         noun={["service", "services"]}
         columns={statusColumns(
-          { narrow: true, names: new Map(), leadRoom: 280, reasonWant: 280 },
+          { narrow: true, names: new Map() },
           { selected: null, open: () => undefined },
         )}
       />,
@@ -493,20 +440,6 @@ describe("Status layout with the longest live reason and name", () => {
     expect(words).toContain("59d");
     expect(words.join(" ")).toBe(REASON);
     expect(reason.querySelector(".ops-exit")?.textContent).toBe("exit 1");
-  });
-
-  it("takes what holds the reason on two lines where the table has room", () => {
-    const services = opsView(parseOpsSnapshot(worst()), false);
-    const want = reasonWant(services);
-    // Half the reason, its longest word and its exit code, plus the inset.
-    expect(want).toBeGreaterThan(24 + titleWidth(REASON) / 2);
-    const detail = { share: 0.5, reserve: 254, want };
-    // At 1680 the frame is 1384px and the wide columns take 696px: the
-    // detail takes its want before an even split, never the name's room.
-    expect(shareWidthAt(detail, 1384, 696)).toBe(
-      Math.min(want, 1384 - 696 - 254),
-    );
-    expect(shareWidthAt(detail, 1384, 696)).toBeGreaterThan((1384 - 696) / 2);
   });
 });
 
@@ -2025,7 +1958,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     ).toContain("inference failed");
   });
 
-  it("gives the Alert name its room at medium, State to line 2 and then Started giving way (641 to 760)", () => {
+  it("keeps the alert's name, state, start and whole reason in its row", () => {
     const value = fresh();
     const entry = value.catalog.find(
       (item: Json) => item.id === "pc.inference",
@@ -2057,38 +1990,32 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(table.textContent).toContain(name);
     expect(heads.map((head) => head.textContent)).toContain("State");
     expect(heads.map((head) => head.textContent)).toContain("Started");
-    // What gives way still reads on line 2: the chip, and the reason whole.
+    // What gives way still reads on line 2: the reason, whole.
     const lead = [...table.querySelectorAll("tbody tr td:first-child")].find(
       (td) => td.textContent?.includes(name),
     )!;
-    expect(
-      lead.querySelector('[data-yield-for="state"] .workspace-state')
-        ?.textContent,
-    ).toContain("Failing");
+    expect(lead.closest("tr")!.textContent).toContain("Failing");
     expect(lead.querySelector(".ops-reason")?.textContent).toBe(reason);
   });
 
-  it("sizes a bounded start's column at tabular digits, so no 1 is ever cut", () => {
-    // "Before Sep 11, 11:11" draws 133.3px in tabular numerals at 14px
-    // (8.4px a digit), where the proportional advances would say 118px.
-    const width = alertStartWidth(
-      [
-        {
-          subject: "x",
-          status: "firing",
-          state: "failing",
-          peak: "failing",
-          since: null,
-          startedBefore: "2026-09-11T15:11:00Z",
-          resolvedAt: null,
-          detail: null,
-          incidents: 1,
-        },
-      ],
-      Date.parse("2026-09-22T12:00:00Z"),
-    );
-    expect(width).toBeGreaterThanOrEqual(24 + 133.3);
-    expect(figureWidth("Before Sep 11, 11:11")).toBeGreaterThan(133.3);
+  it("gives Started room for a bounded start, and an age's width otherwise", () => {
+    const row = {
+      subject: "x",
+      status: "firing",
+      state: "failing",
+      peak: "failing",
+      since: null,
+      startedBefore: "2026-09-11T15:11:00Z",
+      resolvedAt: null,
+      detail: null,
+      incidents: 1,
+    } as const;
+    // "Before May 22, 17:26", the widest month, draws 142.9px beside the
+    // cell's 24px inset.
+    expect(alertStartWidth([row])).toBeGreaterThanOrEqual(24 + 142.9);
+    expect(
+      alertStartWidth([{ ...row, since: "2026-09-11T15:11:00Z" }]),
+    ).toBeLessThan(alertStartWidth([row]));
   });
 
   it("reconciles a firing alert with a later snapshot, and drops an entry no longer watched", () => {
