@@ -93,8 +93,8 @@ export function PartDown({
 /** A loading layout that waits for nothing. */
 export function Still({ children }: { children: ReactNode }) {
   return (
-    <div className="workspace-still" aria-hidden="true" inert>
+    <VStack className="workspace-still" aria-hidden="true" inert>
       {children}
-    </div>
+    </VStack>
   );
 }

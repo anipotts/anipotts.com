@@ -275,7 +275,7 @@
   cursor: default;
 }
 .panel-chart-still {
-  block-size: 15rem;
+  block-size: calc(var(--spacing-12) * 5);
   border-radius: var(--radius-container);
   background: var(--color-background-muted);
 }

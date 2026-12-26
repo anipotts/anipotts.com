@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
+import { VStack } from "@astryxdesign/core/VStack";
 import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -576,19 +577,19 @@ function PanelBody({
 function PanelDown({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <PartDown title={title} action={action}>
-      <div className="panel-body">
-        <div className="panel-tiles">
+      <VStack className="panel-body">
+        <VStack className="panel-tiles">
           {Array.from({ length: 8 }, (_, tile) => (
-            <div key={tile} className="panel-tile panel-tile-still">
+            <VStack key={tile} className="panel-tile panel-tile-still">
               <Withheld size="date" />
               <Withheld />
               <Withheld size="date" />
-            </div>
+            </VStack>
           ))}
-        </div>
-        <div className="panel-chart-still" />
+        </VStack>
+        <VStack className="panel-chart-still" />
         <LoadingSkeleton label="days" columns={4} />
-      </div>
+      </VStack>
     </PartDown>
   );
 }
