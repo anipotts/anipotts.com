@@ -209,7 +209,7 @@ describe("an article", () => {
       all('[role="tab"]').find((node) => node.textContent?.includes(name))!;
     await click(tab("History"));
     expect(host.textContent).toContain("Rewrite early life");
-    expect(host.textContent).toContain("+41−22");
+    expect(host.textContent).toContain("Added +41Removed −22");
     await click(tab("What links here"));
     expect(host.textContent).toContain("Corner Cafe");
     expect(host.textContent).not.toContain("Jordan Placeholder");

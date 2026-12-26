@@ -40,7 +40,6 @@ const dayNumber = (day: string) => Math.floor(dayStart(day) / DAY_MS);
 
 export const weekdayOf = (day: string) => weekday.format(dayStart(day));
 /** "2026-12-25" as "Friday, December 25, 2026". */
-export const longDay = (day: string) => `${weekdayOf(day)}, ${wikiDate(day)}`;
 /** "2026-12-25" as "December 25". */
 export const monthDay = (day: string) => wikiDate(day).replace(/, \d+$/, "");
 
@@ -345,21 +344,6 @@ export function byDay<T extends { at: string }>(
     days.set(day, [...(days.get(day) ?? []), change]);
   }
   return [...days].map(([day, found]) => ({ day, changes: found }));
-}
-
-const START: readonly WikiKind[] = ["person", "project", "place", "topic"];
-/** One well-connected open article of each main kind. */
-export function startHere(
-  articles: readonly WikiSummary[],
-  counts: ReadonlyMap<string, number>,
-): WikiSummary[] {
-  const open = articles
-    .filter(({ tier, slug }) => tier !== "intimate" && counts.get(slug))
-    .sort(byLinks(counts));
-  return START.flatMap((kind) => {
-    const found = open.find((article) => article.kind === kind);
-    return found ? [found] : [];
-  });
 }
 
 /** A readable name for an article nobody has written. */
