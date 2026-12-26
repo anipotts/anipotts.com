@@ -285,7 +285,7 @@ describe("the pages", () => {
       },
     });
     expect(
-      host.querySelector(".wiki-main")!.querySelectorAll("h2"),
+      host.querySelector(".wiki-main")!.querySelectorAll("section"),
     ).toHaveLength(0);
     expect(host.textContent).toContain("No articles yet");
   });
@@ -294,11 +294,11 @@ describe("the pages", () => {
     await draw("special:all");
     await press("Places");
     expect(
-      [...host.querySelectorAll(".wiki-dir-entry .wiki-link")].map(
+      [...host.querySelectorAll(".wiki-dir-index [data-row-link]")].map(
         (link) => link.textContent,
       ),
     ).toEqual(["Corner Cafe", "Placeholder Bay"]);
-    expect(host.querySelector(".wiki-dir-intro")!.textContent).toContain(
+    expect(host.querySelector(".workspace-page-title")!.textContent).toContain(
       "2 of 11 articles",
     );
   });

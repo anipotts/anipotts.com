@@ -30,8 +30,16 @@ import {
 } from "../../lib/wiki-graph";
 import { wikiHref } from "../../lib/wiki-routes";
 import { countWikiKinds, wikiTitleIndex } from "../../lib/wiki-search";
-import { StateNotice } from "../workspace/Workspace";
-import { useWiki } from "./context";
+import {
+  CELL_WIDTHS,
+  DataTable,
+  Figure,
+  RowTitle,
+  StateNotice,
+  WorkspaceSection,
+} from "../workspace/Workspace";
+import { useWiki, useWikiHead } from "./context";
+import { WIKI_KIND_ICONS } from "./kinds";
 import { mapLabel, MapScene, type MapPlaces } from "./map-scene";
 import { WikiCombobox } from "./WikiCombobox";
 import { WikiKindChips, wikiKindColor } from "./WikiKindChips";
@@ -150,37 +158,77 @@ function Connected({
         ),
     [graph, picked],
   );
+  const rows = ranked
+    .slice(0, limit)
+    .map(({ node: { slug, title, kind }, near }) => ({
+      slug,
+      title,
+      kind,
+      near,
+    }));
   return (
-    <section className="wiki-map-connected" aria-labelledby="wiki-map-list">
-      <h2 className="wiki-heading" id="wiki-map-list">
-        Most connected
-      </h2>
-      <ol>
-        {ranked.slice(0, limit).map(({ node, near }) => (
-          <li key={node.slug}>
-            <span
-              className="wiki-kind-dot"
-              style={wikiKindColor(node.kind)}
-              aria-hidden="true"
-            />
-            <span className="wiki-map-row">
-              <WikiLink slug={node.slug} preview={false}>
-                {node.title}
-              </WikiLink>
-              <span>
-                {WIKI_KINDS[node.kind].one}, linked with {near}
+    <WorkspaceSection title="Most connected">
+      <DataTable
+        tableId="wiki-map"
+        label="Most connected"
+        noun={["article", "articles"]}
+        rows={rows}
+        rowKey="slug"
+        columns={[
+          {
+            key: "article",
+            header: "Article",
+            render: ({ slug, title, kind }) => (
+              <RowTitle
+                icon={WIKI_KIND_ICONS[kind]}
+                kind={WIKI_KINDS[kind].one}
+                title={title}
+                href={wikiHref(slug)}
+              />
+            ),
+          },
+          {
+            key: "kind",
+            header: "Kind",
+            width: CELL_WIDTHS.state,
+            hideBelow: "large",
+            render: ({ kind }) => (
+              <span className="wiki-map-kind">
+                <span
+                  className="wiki-kind-dot"
+                  style={wikiKindColor(kind)}
+                  aria-hidden="true"
+                />
+                {WIKI_KINDS[kind].one}
               </span>
-            </span>
-            <IconButton
-              label={`Show ${node.title} on the map`}
-              tooltip="Show on the map"
-              variant="ghost"
-              icon={<CrosshairIcon weight="regular" aria-hidden="true" />}
-              onClick={() => onShow(node.slug)}
-            />
-          </li>
-        ))}
-      </ol>
+            ),
+          },
+          {
+            key: "near",
+            header: "Linked with",
+            width: CELL_WIDTHS.time,
+            numeric: true,
+            render: ({ near }) => <Figure value={near} />,
+          },
+          {
+            key: "show",
+            header: <span className="sr-only">Show on the map</span>,
+            width: 64,
+            align: "end",
+            compact: "trailing",
+            compactLabel: false,
+            render: ({ slug, title }) => (
+              <IconButton
+                label={`Show ${title} on the map`}
+                tooltip="Show on the map"
+                variant="ghost"
+                icon={<CrosshairIcon weight="regular" aria-hidden="true" />}
+                onClick={() => onShow(slug)}
+              />
+            ),
+          },
+        ]}
+      />
       {ranked.length > limit && (
         <div>
           <Button
@@ -191,7 +239,7 @@ function Connected({
           />
         </div>
       )}
-    </section>
+    </WorkspaceSection>
   );
 }
 
@@ -276,29 +324,31 @@ export function WikiMap() {
   const hovered = hover && bySlug.get(hover.slug);
   const hoveredAt = hover ? graph.at.get(hover.slug) : undefined;
   const box = canvas.current;
+  useWikiHead({
+    title: "Map",
+    count: graph.nodes.length,
+    meta: center
+      ? `Around ${bySlug.get(center.slug)?.title}, ${links(graph.edges.length)}`
+      : links(graph.edges.length),
+  });
   if (articles.length < 2)
     return (
-      <>
-        <h1 className="wiki-title">Map</h1>
-        <StateNotice
-          kind="empty"
-          icon={GraphIcon}
-          title="The map needs two articles or more"
-        />
-      </>
+      <StateNotice
+        kind="empty"
+        icon={GraphIcon}
+        title="The map needs two articles or more"
+      />
     );
   return (
     <div className="wiki-map">
-      <header className="wiki-map-head">
-        <div>
-          <h1 className="wiki-title">
-            {center ? bySlug.get(center.slug)?.title : "Map"}
-          </h1>
-          <p className="wiki-map-sum">
-            {graph.nodes.length.toLocaleString("en-US")} articles,{" "}
-            {links(graph.edges.length)}
-          </p>
-        </div>
+      <div className="wiki-tools">
+        <WikiKindChips
+          label="Kinds on the map"
+          counts={counts}
+          picked={picked}
+          onPicked={setPicked}
+          colored
+        />
         <div className="wiki-map-tools">
           {center && (
             <>
@@ -334,14 +384,7 @@ export function WikiMap() {
             }}
           />
         </div>
-      </header>
-      <WikiKindChips
-        label="Kinds on the map"
-        counts={counts}
-        picked={picked}
-        onPicked={setPicked}
-        colored
-      />
+      </div>
       <div className="wiki-map-stage" ref={stage}>
         <canvas
           ref={canvas}

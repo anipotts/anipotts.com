@@ -19,7 +19,7 @@ import type {
 import { countWikiKinds } from "../../lib/wiki-search";
 import { wikiDate } from "../../lib/wiki-text";
 import { StateNotice } from "../workspace/Workspace";
-import { useWiki } from "./context";
+import { useWiki, useWikiHead } from "./context";
 import { WikiKindChips, wikiKindColor } from "./WikiKindChips";
 import { WikiLine, WikiLink } from "./WikiText";
 import "./timeline.css";
@@ -358,31 +358,32 @@ export function WikiTimeline() {
     settle();
   };
   const covered = revealed ? 0 : index.events.length - events.length;
+  useWikiHead({
+    title: "Timeline",
+    count: total,
+    noun: ["event", "events"],
+    meta: years.length
+      ? `${years.length} ${years.length === 1 ? "year" : "years"}${covered > 0 ? `, ${eventCount(covered)} hidden` : ""}`
+      : undefined,
+  });
   if (!events.length)
     return (
-      <>
-        <h1 className="wiki-title">Timeline</h1>
-        <StateNotice
-          kind="empty"
-          icon={TimerIcon}
-          title={
-            covered ? "Every dated event is hidden" : "No dated events yet"
-          }
-        />
-      </>
+      <StateNotice
+        kind="empty"
+        icon={TimerIcon}
+        title={covered ? "Every dated event is hidden" : "No dated events yet"}
+      />
     );
-  let decade = 0;
   return (
     <div className="wiki-time">
-      <header className="wiki-time-head">
-        <div>
-          <h1 className="wiki-title">Timeline</h1>
-          <p>
-            {eventCount(total)} in {years.length}{" "}
-            {years.length === 1 ? "year" : "years"}
-            {covered > 0 && `, ${covered.toLocaleString("en-US")} hidden`}
-          </p>
-        </div>
+      <div className="wiki-tools">
+        <WikiKindChips
+          label="Kinds on the timeline"
+          counts={counts}
+          picked={picked}
+          onPicked={setPicked}
+          colored
+        />
         <SegmentedControl
           label="Order"
           value={order}
@@ -395,14 +396,7 @@ export function WikiTimeline() {
           <SegmentedControlItem value="newest" label="Newest first" />
           <SegmentedControlItem value="oldest" label="Oldest first" />
         </SegmentedControl>
-      </header>
-      <WikiKindChips
-        label="Kinds on the timeline"
-        counts={counts}
-        picked={picked}
-        onPicked={setPicked}
-        colored
-      />
+      </div>
       {years.length > 0 ? (
         <>
           <Density
@@ -415,21 +409,9 @@ export function WikiTimeline() {
             onMonth={(year, month) => go(monthId(year, month))}
           />
           <div className="wiki-time-years" ref={list}>
-            {years.map((year) => {
-              const next = Math.floor(year.year / 10) * 10;
-              const opens = next !== decade;
-              decade = next;
-              return (
-                <React.Fragment key={year.year}>
-                  {opens && (
-                    <p className="wiki-time-decade" aria-hidden="true">
-                      {next}s
-                    </p>
-                  )}
-                  <YearSection year={year} />
-                </React.Fragment>
-              );
-            })}
+            {years.map((year) => (
+              <YearSection key={year.year} year={year} />
+            ))}
           </div>
         </>
       ) : (

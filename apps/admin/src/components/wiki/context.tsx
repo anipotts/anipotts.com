@@ -1,4 +1,9 @@
-import { createContext, useContext, type RefObject } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  type RefObject,
+} from "react";
 import type {
   WikiEvent,
   WikiFact,
@@ -33,4 +38,26 @@ export function useWiki(): Wiki {
   const wiki = useContext(WikiContext);
   if (!wiki) throw new Error("Wiki context is missing");
   return wiki;
+}
+
+/** The page's title line. The frame around every wiki page draws it, so the
+ * search field below it stays put from page to page. */
+export type WikiHead = {
+  title: string;
+  count?: number;
+  noun?: readonly [string, string];
+  meta?: string;
+};
+export const WikiHeadContext = createContext<(head: WikiHead) => void>(
+  () => {},
+);
+
+export function useWikiHead({ title, count, noun, meta }: WikiHead) {
+  const show = useContext(WikiHeadContext);
+  const [one, many] = noun ?? ["article", "articles"];
+  // Before the browser paints, so the last page's title never shows here.
+  useLayoutEffect(
+    () => show({ title, count, noun: [one, many], meta }),
+    [show, title, count, one, many, meta],
+  );
 }
