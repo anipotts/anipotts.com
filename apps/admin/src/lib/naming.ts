@@ -57,6 +57,7 @@ export function withoutOwner(label: string): string {
 const WORDS: Readonly<Record<string, string>> = {
   "1to1": "1:1",
   api: "API",
+  ci: "CI",
   d1: "D1",
   html: "HTML",
   id: "ID",
@@ -65,6 +66,7 @@ const WORDS: Readonly<Record<string, string>> = {
   os: "OS",
   r2: "R2",
   url: "URL",
+  whatsapp: "WhatsApp",
 };
 
 /** The word a device tile makes redundant, by device. */
@@ -188,7 +190,16 @@ type OpsEntry = {
 export function opsNaming(entry: OpsEntry): Naming {
   const tile = opsMark(entry);
   if (entry.id.startsWith("host.") || entry.kind === "host")
-    return { name: entry.name, tile, device: null, tooltip: entry.id };
+    return {
+      // A machine keeps its own name ("ap-mini"); its check reads as words
+      // ("Mini CI capacity").
+      name: entry.name.includes(" ")
+        ? sentenceCase(caseWords(entry.name))
+        : entry.name,
+      tile,
+      device: null,
+      tooltip: entry.id,
+    };
   const device =
     hostDevice(entry.host) ??
     (entry.id.startsWith("pro.") ? hostDevice("ap-pro") : null);

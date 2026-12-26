@@ -1284,6 +1284,12 @@ html[data-astryx-theme] .workspace-table .workspace-row-link:focus-visible {
   align-items: start;
   row-gap: var(--spacing-2);
 }
+/* Status chips wrap beside an open panel; the title never does. */
+@media (min-width: 1024px) {
+  .workspace-page-line:has(> .workspace-page-end > .workspace-page-status) {
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto);
+  }
+}
 .workspace-page-title:not(#\#) {
   min-width: 0;
   overflow-wrap: anywhere;

@@ -33,12 +33,13 @@ import "./observability-workspace.css";
 
 /**
  * Observability, read-only, on System's ops_v1 snapshot and ops_events_v1
- * feed. Status shows the hosts, every entry grouped by System group in
- * owner priority, and the synced apps with their freshness; a tapped entry
- * opens its facts, runs and changes beside the list (components/
- * observability). Activity lists the events by day with plumbing folded
- * away and bursts folded into one row. Alerts lists incidents, firing and
- * resolved, each opening in admin before its runbook.
+ * feed. Status shows each machine with its own checks, then every entry:
+ * what needs attention first, what is paused on purpose last, System's
+ * groups between, each with its last 14 days. A tapped entry opens its
+ * facts, past days, runs and changes beside the list (components/
+ * observability). Activity counts problems per day and lists what changed
+ * and what failed, with routine work one press away. Alerts lists
+ * incidents, firing and resolved, each opening in admin.
  *
  * Every view reads the events: a state change or a finished run reads the
  * snapshot at once (lib/ops-reader.ts). Only exceptions carry a chip; ids
@@ -141,8 +142,11 @@ function ObservabilityPage({
   useOpsSearchEntries(data);
   // Activity and Alerts read the catalog for names and runbooks; with no
   // snapshot and no events there is nothing to show but the notice.
+  // While the history is still being read, its loading shape says so, never a
+  // list of alerts with no start.
   const eventsRead =
     Boolean(data.events) &&
+    (data.fixtureMode || data.state.eventsInitial !== "pending") &&
     (data.fixtureMode ||
       data.state.checkedAt !== null ||
       (data.events?.cursor ?? 0) > 0);

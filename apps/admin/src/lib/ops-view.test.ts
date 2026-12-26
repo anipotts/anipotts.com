@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import sample from "../fixtures/ops_v1.sample.json";
-import {
-  OPS_GROUP_PRIORITY,
-  opsServices,
-  parseOpsSnapshot,
-  type OpsServiceView,
-} from "./ops-v1";
+import { OPS_GROUP_PRIORITY, type OpsServiceView } from "./ops-v1";
 import { parseOpsEvents, type OpsEvent, type OpsRunEvent } from "./ops-events";
 import {
   OPS_BURST_GAP_MS,
@@ -17,8 +11,6 @@ import {
   opsRunCount,
   opsRunHistory,
   opsRuns,
-  opsSyncState,
-  opsSyncRows,
   opsDistinctNames,
   opsNextRun,
   opsPeriodText,
@@ -441,147 +433,6 @@ describe("activity rows", () => {
     const rows = opsActivityRows(events);
     const days = new Set(rows.map((row) => row.day));
     expect(rows).toHaveLength(days.size);
-  });
-});
-
-describe("syncs", () => {
-  const catalogEntry = (id: string, name: string, budget: number | null) => ({
-    id,
-    name,
-    group: "personal context",
-    kind: "job",
-    host: "ap-pro",
-    owner: "life",
-    freshness_budget_s: budget,
-    runbook: "docs/runbooks/ops-pro.md",
-    schedule: null,
-  });
-  const snapshot = parseOpsSnapshot({
-    ...structuredClone(sample),
-    catalog: [
-      ...sample.catalog,
-      catalogEntry("pro.whatsapp", "whatsapp sync", null),
-      catalogEntry("pro.pc-send", "pro intake and offsite upload", 1800),
-      catalogEntry("pro.voicememos", "voice memos mirror", null),
-    ],
-    status: [
-      ...sample.status,
-      {
-        id: "pro.pc-send",
-        state: "ok",
-        detail: "last pass completed",
-        last_success_at: "2026-09-21T17:45:00Z",
-        last_run_at: "2026-09-21T17:45:00Z",
-        last_exit: 0,
-      },
-      {
-        id: "pro.whatsapp",
-        state: "ok",
-        detail: "last run ok",
-        last_success_at: "2026-09-21T13:00:00Z",
-        last_run_at: "2026-09-21T13:00:00Z",
-        last_exit: 0,
-      },
-    ],
-  });
-  const services = opsServices(snapshot);
-  const now = Date.parse(snapshot.generated_at);
-
-  it("lists every synced app in the catalog, by app, each with its sync", () => {
-    expect(opsSyncRows(services).map((row) => row.key)).toEqual([
-      "health.ingest:applehealth",
-      "pro.voicememos:voicememos",
-      "pro.whatsapp:whatsapp",
-      // A multi-app pass is its own job, after the apps: its receipt never
-      // lends Messages, Contacts or Voice Memos a fresh mark.
-      "pro.pc-send:job",
-    ]);
-    expect(opsSyncRows(services).at(-1)!.app).toBeNull();
-  });
-
-  it("judges freshness against each sync's own budget, never a null one", () => {
-    const byId = new Map(services.map((service) => [service.id, service]));
-    expect(opsSyncState(byId.get("pro.pc-send")!, now)).toEqual({
-      kind: "fresh",
-    });
-    expect(opsSyncState(byId.get("pro.pc-send")!, now + 2 * 3600_000)).toEqual({
-      kind: "stale",
-    });
-    // A null budget is never stale, however old.
-    expect(
-      opsSyncState(byId.get("pro.whatsapp")!, now + 30 * 86_400_000),
-    ).toEqual({ kind: "unjudged" });
-  });
-
-  // A-10: a sync card honours its row's state before any age.
-  it("shows the row's own state whenever it is not ok, whatever the age", () => {
-    const pcSend = services.find((service) => service.id === "pro.pc-send")!;
-    const withState = (
-      state: OpsServiceView["status"]["state"],
-    ): OpsServiceView => ({ ...pcSend, status: { ...pcSend.status, state } });
-    // Inside its budget, where an age alone would read Fresh.
-    for (const state of [
-      "failing",
-      "degraded",
-      "asleep",
-      "unknown",
-      "stale",
-    ] as const)
-      expect(opsSyncState(withState(state), now)).toEqual({
-        kind: "state",
-        state,
-      });
-    expect(
-      opsSyncState(
-        { ...pcSend, status: { ...pcSend.status, detail: "never_run" } },
-        now,
-      ),
-    ).toEqual({ kind: "unverified" });
-  });
-
-  it("reads a budgeted sync with no status row as unknown, never as no success", () => {
-    const voiceMemos = services.find(
-      (service) => service.id === "pro.voicememos",
-    )!;
-    expect(voiceMemos.missingStatus).toBe(true);
-    expect(opsSyncState(voiceMemos, now)).toEqual({
-      kind: "state",
-      state: "unknown",
-    });
-    expect(
-      opsSyncState({ ...voiceMemos, freshness_budget_s: 3600 }, now),
-    ).toEqual({ kind: "state", state: "unknown" });
-  });
-
-  it("has nothing to judge on an ok row that records no success", () => {
-    const pcSend = services.find((service) => service.id === "pro.pc-send")!;
-    expect(
-      opsSyncState(
-        { ...pcSend, status: { ...pcSend.status, last_success_at: null } },
-        now,
-      ),
-    ).toEqual({ kind: "unrecorded" });
-  });
-
-  it("A-38: judges health.ingest's arrival against its budget like any sync", () => {
-    const ingest = services.find((service) => service.id === "health.ingest")!;
-    const ok = {
-      ...ingest,
-      freshness_budget_s: 93_600,
-      status: {
-        ...ingest.status,
-        state: "ok" as const,
-        detail: "last push parsed at least one metric",
-        last_success_at: snapshot.generated_at,
-      },
-    };
-    expect(opsSyncState(ok, now)).toEqual({ kind: "fresh" });
-    expect(opsSyncState(ok, now + 93_600_000 + 60_000)).toEqual({
-      kind: "stale",
-    });
-    expect(
-      opsSyncState({ ...ok, status: { ...ok.status, state: "failing" } }, now),
-    ).toEqual({ kind: "state", state: "failing" });
   });
 });
 
