@@ -1,8 +1,10 @@
 import { publicSiteUrl } from "../../lib/public-site-url";
 import React from "react";
 import {
-  projectMark,
   ownedProjectArtwork,
+  projectMark,
+  projectMarkFit,
+  projectMarkTone,
 } from "@anipotts/brand/project-marks";
 import { BrandTile } from "../BrandTile";
 import {
@@ -17,18 +19,24 @@ import {
 } from "@phosphor-icons/react";
 import { projectMediaPreview } from "../../lib/project-media-preview";
 import type { CatalogRecord } from "../astryx/EditorialApp";
+const GLYPHS: Readonly<Record<string, Icon>> = {
+  briefcase: BriefcaseIcon,
+  "chart-line-up": ChartLineUpIcon,
+  "desktop-tower": DesktopTowerIcon,
+  "hard-drives": HardDrivesIcon,
+  "book-open-text": BookOpenTextIcon,
+  waveform: WaveformIcon,
+  activity: ActivityIcon,
+};
 /** One project identity renderer for library rows and other catalog surfaces. */
 export function ContentRecordMark({
   record,
   className,
   siteUrl = publicSiteUrl,
-  preferOfficialArtwork = false,
 }: {
   record: Pick<CatalogRecord, "id" | "href" | "projectIdentity">;
   className?: string;
   siteUrl?: string;
-  /** Activity uses known provider marks when a project only stores a glyph. */
-  preferOfficialArtwork?: boolean;
 }) {
   const id = record.id ?? record.href.split("?")[0].split("/").at(-1);
   const identity = record.projectIdentity;
@@ -38,35 +46,30 @@ export function ContentRecordMark({
   const artwork =
     configuredArtwork ??
     (!identity ||
-    (preferOfficialArtwork && identity.icon && identity.logo_src === undefined)
+    // A saved icon is a stand-in: the project's own mark comes first.
+    (identity.icon && identity.logo_src === undefined)
       ? projectMark(id)
       : null);
-  if (artwork)
+  if (artwork) {
+    const fit = projectMarkFit(artwork);
     return (
       <BrandTile
         id={id}
         artwork={artwork}
-        artworkTone={configuredArtwork ? identity?.logo_tone : undefined}
+        artworkTone={
+          // A one-ink tone would flatten artwork that fills its square.
+          fit === "opaque"
+            ? undefined
+            : ((configuredArtwork ? identity?.logo_tone : undefined) ??
+              projectMarkTone(artwork))
+        }
+        artworkFit={fit}
         className={className}
       />
     );
-  const configuredGlyph = (
-    {
-      briefcase: BriefcaseIcon,
-      "chart-line-up": ChartLineUpIcon,
-      "desktop-tower": DesktopTowerIcon,
-      "hard-drives": HardDrivesIcon,
-      "book-open-text": BookOpenTextIcon,
-      waveform: WaveformIcon,
-      activity: ActivityIcon,
-    } as Record<string, Icon>
-  )[identity?.icon ?? ""];
+  }
   const Glyph =
-    configuredGlyph ??
-    (id === "options-pricing-sensitivity"
-      ? ChartLineUpIcon
-      : id === "range-media-partners" || id === "saeshify"
-        ? WaveformIcon
-        : BriefcaseIcon);
+    GLYPHS[identity?.icon ?? ""] ??
+    (id === "options-pricing-sensitivity" ? ChartLineUpIcon : BriefcaseIcon);
   return <BrandTile glyph={Glyph} className={className} />;
 }
