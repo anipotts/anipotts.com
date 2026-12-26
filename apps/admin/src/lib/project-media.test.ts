@@ -5,6 +5,7 @@ import {
   setEditorialField,
   validateEditorialSource,
 } from "@anipotts/content/editorial/source";
+import { publicIcons } from "../../../../config/astro/public-icons.mjs";
 import { newProjectSource } from "./project-draft";
 import { editProjectMedia, projectIconOptions } from "./project-media";
 import { projectMediaPreview } from "./project-media-preview";
@@ -277,7 +278,7 @@ it("offers only icons bundled by the public renderer", () => {
     new URL("../../../www/astro.config.mjs", import.meta.url),
     "utf8",
   );
-  for (const { value } of projectIconOptions) {
-    if (value) expect(config).toContain(`"${value}"`);
-  }
+  expect(config).toContain("include: { ph: publicIcons }");
+  for (const { value } of projectIconOptions)
+    if (value) expect(publicIcons).toContain(value);
 });

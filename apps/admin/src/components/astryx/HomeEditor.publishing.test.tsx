@@ -1157,6 +1157,106 @@ it("unpublishes a public piece only after a compact confirmation, bound to the s
   expect(host.textContent).not.toContain("Unpublish this piece?");
 });
 
+it("gives a republish after an unpublish its own operation", async () => {
+  const { unpublishedSource } = await import("../../lib/editorial-visibility");
+  const hidden = unpublishedSource({ kind: "writing", id: "test" }, source);
+  let base = {
+    source: hidden,
+    baseCommit: "a".repeat(40),
+    baseFileHash: "b".repeat(40),
+    publicationId: "receipt-0",
+  };
+  const operations = new Map<string, { input: string; publication: unknown }>();
+  const sent: { action: string; operationId: string }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/csrf")) return response({ csrf: "test-only" });
+      if (url.includes("/baseline")) return response({ base });
+      const action = /\/(publish|unpublish)\?/.exec(url)?.[1];
+      if (action) {
+        const { operationId, ...input } = JSON.parse(String(init!.body));
+        sent.push({ action, operationId });
+        const previous = operations.get(operationId);
+        // direct-publisher.ts start(): same id, different input is refused.
+        if (previous && previous.input !== JSON.stringify(input))
+          return jsonResponse(
+            JSON.stringify({ error: "idempotency_key_reused" }),
+            { status: 409 },
+          );
+        const publicationId = `receipt-${sent.length}`;
+        const publication = {
+          mode: "direct",
+          action,
+          id: operationId,
+          phase: "live",
+          version: 1,
+          attempts: 1,
+          dueAt: 0,
+          lease: null,
+          leaseUntil: 0,
+          blocked: null,
+          checkpoint: {},
+          publicationId,
+          sourceSha256: input.reviewedSourceSha256,
+          baselineSha256: input.expectedBaselineSha256,
+          inventoryVersion: sent.length,
+          verifiedAt: 1000 + sent.length,
+          superseded: false,
+          revision: input.expectedRevision,
+          canCancel: false,
+          queue: null,
+        };
+        operations.set(operationId, {
+          input: JSON.stringify(input),
+          publication,
+        });
+        base = {
+          ...base,
+          publicationId,
+          source: action === "publish" ? source : hidden,
+        };
+        return jsonResponse(JSON.stringify({ publication }), { status: 202 });
+      }
+      if (url.includes("/publication?")) {
+        const id = new URL(url, location.origin).searchParams.get(
+          "operationId",
+        )!;
+        return response({
+          publication: operations.get(id)?.publication ?? null,
+        });
+      }
+      return response({ ...snapshot, base });
+    }),
+  );
+  const settle = async () => {
+    for (let pass = 0; pass < 6; pass++)
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+  };
+  await mount("", false);
+  await click("Publish again");
+  await settle();
+  await click("Publish now");
+  await settle();
+  await click("Review open");
+  await menuItem("Unpublish");
+  await click("Unpublish");
+  await settle();
+  await click("Publish again");
+  await settle();
+  await click("Publish now");
+  await settle();
+  expect(sent.map(({ action }) => action)).toEqual([
+    "publish",
+    "unpublish",
+    "publish",
+  ]);
+  expect(sent[2]!.operationId).not.toBe(sent[0]!.operationId);
+  expect(base.source).toContain("status: published");
+});
+
 it("offers Publish again, not Unpublish, while a piece is hidden from the website", async () => {
   const { publicationSourceHash } =
     await import("@anipotts/content/editorial/publication-contract");

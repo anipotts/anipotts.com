@@ -33,6 +33,7 @@
     "@anipotts/admin#build": {
       "dependsOn": ["^build"],
       "inputs": [
+        "$TURBO_ROOT$/apps/www/src/**",
         "$TURBO_ROOT$/scripts/admin/**",
         "$TURBO_ROOT$/content/public/**",
         "$TURBO_ROOT$/content/editorial/**",
@@ -100,6 +101,7 @@
     "@anipotts/admin#test": {
       "dependsOn": ["build"],
       "inputs": [
+        "$TURBO_ROOT$/apps/www/src/**",
         "$TURBO_ROOT$/scripts/admin/**",
         "src/**",
         "test/**",
@@ -111,6 +113,7 @@
     "@anipotts/admin#typecheck": {
       "dependsOn": ["^build"],
       "inputs": [
+        "$TURBO_ROOT$/apps/www/src/**",
         "$TURBO_ROOT$/scripts/admin/**",
         "src/**",
         "test/**",
