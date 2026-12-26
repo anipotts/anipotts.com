@@ -1,5 +1,5 @@
-# Production worker for the astro public site. Serves the apex (anipotts.com) and
-# staging.anipotts.com after the supervised cutover from the old Next.js worker.
+# Production worker for the astro public site. Serves the apex (anipotts.com).
+# Pull requests get their own preview links; see [previews] below.
 # The pre-astro site is preserved at git tag v1-nextjs-monorepo plus the
 # filesystem snapshot under ~/Archive; see docs/archive/version-history.md.
 name = "anipotts-www-astro"
@@ -11,11 +11,6 @@ account_id = "0f856093bdcd34a7da1bde5ee4385163"
 
 [vars]
 CONTENT_RUNTIME = "cms"
-
-[[routes]]
-pattern = "staging.anipotts.com"
-custom_domain = true
-zone_id = "d56476e2905a2a19ad86aaa4b7c719c2"
 
 [[routes]]
 pattern = "anipotts.com"

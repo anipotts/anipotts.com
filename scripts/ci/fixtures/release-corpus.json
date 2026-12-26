@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "d35de2d16b5bb4ac9938fc63b91ae89651de436c",
+  "source": "16abc77b7d56bc41e71821117a82d388f028792f",
   "options": {
     "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "eventName": "pull_request"
@@ -4473,6 +4473,7 @@
     "apps/admin/src/components/data/DataNotices.test.tsx": [10, 10, 10],
     "apps/admin/src/components/data/DataNotices.tsx": [10, 10, 10],
     "apps/admin/src/components/data/DataWorkspace.tsx": [10, 10, 10],
+    "apps/admin/src/components/data/HealthChart.tsx": [10, 10, 10],
     "apps/admin/src/components/data/HealthView.tsx": [10, 10, 10],
     "apps/admin/src/components/data/KnowledgeView.tsx": [10, 10, 10],
     "apps/admin/src/components/data/PrivateShell.auth.test.tsx": [10, 10, 10],
@@ -4502,12 +4503,16 @@
     "apps/admin/src/components/observability/ActivityView.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/AlertsView.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/EntryPanel.tsx": [10, 10, 10],
+    "apps/admin/src/components/observability/HealthStrip.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/StatusView.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/auth-reentry.test.tsx": [
       10, 10, 10
     ],
     "apps/admin/src/components/observability/cells.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/frame.tsx": [10, 10, 10],
+    "apps/admin/src/components/observability/selection.motion.test.tsx": [
+      10, 10, 10
+    ],
     "apps/admin/src/components/observability/selection.ts": [10, 10, 10],
     "apps/admin/src/components/overview/AdminOverview.live.test.tsx": [
       10, 10, 10
@@ -4533,6 +4538,7 @@
     "apps/admin/src/components/wiki/WikiMap.tsx": [10, 10, 10],
     "apps/admin/src/components/wiki/WikiSearch.test.tsx": [10, 10, 10],
     "apps/admin/src/components/wiki/WikiSearch.tsx": [10, 10, 10],
+    "apps/admin/src/components/wiki/WikiTable.tsx": [10, 10, 10],
     "apps/admin/src/components/wiki/WikiText.tsx": [10, 10, 10],
     "apps/admin/src/components/wiki/WikiTimeline.tsx": [10, 10, 10],
     "apps/admin/src/components/wiki/WikiView.tsx": [10, 10, 10],
@@ -4751,6 +4757,8 @@
     "apps/admin/src/lib/hashed-assets.ts": [19, 19, 19],
     "apps/admin/src/lib/health-metrics.test.ts": [19, 19, 19],
     "apps/admin/src/lib/health-metrics.ts": [19, 19, 19],
+    "apps/admin/src/lib/health-summary.test.ts": [19, 19, 19],
+    "apps/admin/src/lib/health-summary.ts": [19, 19, 19],
     "apps/admin/src/lib/hide-private.test.tsx": [19, 19, 19],
     "apps/admin/src/lib/hide-private.ts": [19, 19, 19],
     "apps/admin/src/lib/home-autosave.test.ts": [19, 19, 19],
@@ -4763,11 +4771,15 @@
     "apps/admin/src/lib/live-clock.ts": [19, 19, 19],
     "apps/admin/src/lib/marks.test.ts": [19, 19, 19],
     "apps/admin/src/lib/marks.ts": [19, 19, 19],
+    "apps/admin/src/lib/motion.test.tsx": [19, 19, 19],
+    "apps/admin/src/lib/motion.ts": [19, 19, 19],
     "apps/admin/src/lib/naming.test.ts": [19, 19, 19],
     "apps/admin/src/lib/naming.ts": [19, 19, 19],
     "apps/admin/src/lib/openai-theme.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-events.test.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-events.ts": [19, 19, 19],
+    "apps/admin/src/lib/ops-insights.test.ts": [19, 19, 19],
+    "apps/admin/src/lib/ops-insights.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-reader.test.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-reader.ts": [19, 19, 19],
     "apps/admin/src/lib/ops-v1.test.ts": [19, 19, 19],
@@ -4915,6 +4927,7 @@
     "apps/admin/src/styles/fonts.css": [10, 10, 10],
     "apps/admin/src/styles/fonts.test.ts": [10, 10, 10],
     "apps/admin/src/styles/layers.css": [10, 10, 10],
+    "apps/admin/src/styles/motion.css": [10, 10, 10],
     "apps/admin/src/styles/no-dividers.test.ts": [10, 10, 10],
     "apps/admin/src/styles/openai-scope.mjs": [10, 10, 10],
     "apps/admin/src/styles/openai.css": [10, 10, 10],
