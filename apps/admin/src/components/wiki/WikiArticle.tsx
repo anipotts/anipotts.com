@@ -25,6 +25,7 @@ import { parseWikiBody, wikiSlug, type WikiSection } from "../../lib/wiki-text";
 import {
   HistoryList,
   LoadingSkeleton,
+  PartDown,
   StateNotice,
   WorkspaceSection,
 } from "../workspace/Workspace";
@@ -490,8 +491,7 @@ export function WikiArticle({ slug }: { slug: string }) {
       {covered ? (
         <Cover what="article" />
       ) : failed ? (
-        <StateNotice
-          kind="error"
+        <PartDown
           title="Could not load this article"
           action={
             <Button
@@ -502,7 +502,9 @@ export function WikiArticle({ slug }: { slug: string }) {
               onClick={() => setAttempt((n) => n + 1)}
             />
           }
-        />
+        >
+          <LoadingSkeleton label="article" rows={6} columns={1} />
+        </PartDown>
       ) : page === undefined ? (
         <div className="wiki-article-loading">
           <LoadingSkeleton label="article" rows={6} columns={1} />
