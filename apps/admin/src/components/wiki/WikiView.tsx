@@ -32,10 +32,21 @@ import {
   type WikiPlace,
 } from "../../lib/wiki-routes";
 import type { DataNavigate } from "../data/DataNotices";
-import { LoadingSkeleton, StateNotice } from "../workspace/Workspace";
-import { WikiContext, type Wiki } from "./context";
+import {
+  LoadingSkeleton,
+  StateNotice,
+  WorkspacePage,
+} from "../workspace/Workspace";
+import {
+  useWikiHead,
+  WikiContext,
+  WikiHeadContext,
+  type Wiki,
+  type WikiHead,
+} from "./context";
 import { WikiArticle } from "./WikiArticle";
 import {
+  showCurrent,
   WikiAll,
   WikiCategories,
   WikiCategory,
@@ -84,6 +95,7 @@ const NAV: { href: string; label: string; icon: Icon; page: string }[] = [
 
 function Random({ wiki }: { wiki: Wiki }) {
   const { articles, navigate } = wiki;
+  useWikiHead({ title: "Random article" });
   useEffect(() => {
     const pick = articles[Math.floor(Math.random() * articles.length)];
     navigate(pick ? wikiHref(pick.slug) : WIKI_PATH, { replace: true });
@@ -91,6 +103,17 @@ function Random({ wiki }: { wiki: Wiki }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return <LoadingSkeleton label="random article" rows={3} columns={2} />;
+}
+
+function Nowhere() {
+  useWikiHead({ title: "Wiki" });
+  return (
+    <StateNotice
+      kind="empty"
+      title="No page at this address"
+      action={<a href={WIKI_PATH}>Main page</a>}
+    />
+  );
 }
 
 function Place({ place, wiki }: { place: WikiPlace; wiki: Wiki }) {
@@ -118,13 +141,7 @@ function Place({ place, wiki }: { place: WikiPlace; wiki: Wiki }) {
     case "random":
       return <Random wiki={wiki} />;
     default:
-      return (
-        <StateNotice
-          kind="empty"
-          title="No page at this address"
-          action={<a href={WIKI_PATH}>Main page</a>}
-        />
-      );
+      return <Nowhere />;
   }
 }
 
@@ -151,6 +168,7 @@ export function WikiView({
   const [index, setIndex] = useState<WikiIndex | null>(null);
   const [error, setError] = useState<{ cause: unknown } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [head, setHead] = useState<WikiHead>({ title: "Wiki" });
   const revealed = !useHidePrivate();
   const pendingAnchor = useRef<string | null>(null);
   useEffect(() => {
@@ -186,63 +204,66 @@ export function WikiView({
     };
   }, [index, reader, navigate, revealed, shows]);
   const place = wikiPlace(route);
+  const nav = useRef<HTMLElement>(null);
+  const ready = wiki !== null;
+  useEffect(() => {
+    showCurrent(nav.current);
+  }, [place.page, ready]);
   const replaced = error && fallback?.(error.cause);
   if (replaced) return replaced;
   let body: ReactNode;
   if (wiki)
     body = (
       <WikiContext.Provider value={wiki}>
-        <div className="wiki-bar">
-          <WikiSearchBox />
-          <nav aria-label="Wiki" className="wiki-nav">
-            {NAV.map(({ href, label, icon: Glyph, page }) => (
-              <a
-                key={href}
-                href={href}
-                aria-current={place.page === page ? "page" : undefined}
-              >
-                <Glyph weight="regular" aria-hidden="true" />
-                <span>{label}</span>
-              </a>
-            ))}
-          </nav>
-          <div className="wiki-bar-end">
-            {badge}
-            {actions}
+        <WikiHeadContext.Provider value={setHead}>
+          <div className="wiki-bar">
+            <WikiSearchBox />
+            <nav ref={nav} aria-label="Wiki" className="wiki-nav">
+              {NAV.map(({ href, label, icon: Glyph, page }) => (
+                <a
+                  key={href}
+                  href={href}
+                  aria-current={place.page === page ? "page" : undefined}
+                >
+                  <Glyph weight="regular" aria-hidden="true" />
+                  <span>{label}</span>
+                </a>
+              ))}
+            </nav>
           </div>
-        </div>
-        <Place place={place} wiki={wiki} />
+          <Place place={place} wiki={wiki} />
+        </WikiHeadContext.Provider>
       </WikiContext.Provider>
     );
   else if (error)
     body = (
-      <>
-        <h1 className="wiki-title">Wiki</h1>
-        <StateNotice
-          kind="error"
-          title={failureTitle(error.cause)}
-          action={
-            <Button
-              label="Try again"
-              size="sm"
-              variant="secondary"
-              icon={<ArrowClockwiseIcon weight="regular" aria-hidden="true" />}
-              onClick={() => setAttempt((n) => n + 1)}
-            />
-          }
-        />
-      </>
+      <StateNotice
+        kind="error"
+        title={failureTitle(error.cause)}
+        action={
+          <Button
+            label="Try again"
+            size="sm"
+            variant="secondary"
+            icon={<ArrowClockwiseIcon weight="regular" aria-hidden="true" />}
+            onClick={() => setAttempt((n) => n + 1)}
+          />
+        }
+      />
     );
-  else
-    body = (
-      <>
-        <h1 className="wiki-title">Wiki</h1>
-        <LoadingSkeleton label="wiki" columns={3} />
-      </>
-    );
+  else body = <LoadingSkeleton label="wiki" columns={3} />;
   return (
     <div className="wiki" data-page={place.page}>
-      {body}
+      <WorkspacePage
+        title={head.title}
+        count={head.count}
+        countNoun={head.noun}
+        meta={head.meta}
+        badge={badge}
+        actions={actions}
+      >
+        {body}
+      </WorkspacePage>
     </div>
   );
 }

@@ -742,7 +742,7 @@ describe("Health and Knowledge", () => {
     await render("/wiki", {
       dataFixture: { ...dataFixture, wiki: wikiFixture },
     });
-    expect(host.querySelector(".wiki-main h1")).not.toBeNull();
+    expect(host.querySelector(".wiki h1")).not.toBeNull();
     expect(host.querySelector(".knowledge-list")).toBeNull();
   });
 
