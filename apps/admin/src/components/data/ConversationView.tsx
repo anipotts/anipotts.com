@@ -20,6 +20,8 @@ type Message = {
   text: string;
   /** It carried no words: an attachment, or nothing saved. */
   silent: boolean;
+  /** Only the start of a long message came with the conversation. */
+  cut: boolean;
   at: string | null;
   tier: string | null;
 };
@@ -53,6 +55,7 @@ function parseMessage(value: unknown): Message | null {
               typeof item.attachments === "number" ? item.attachments : 0,
           }),
     silent: retracted || !body,
+    cut: !retracted && item.body_truncated === true,
     at: text(item.occurred_at),
     tier: text(item.tier),
   };
@@ -81,10 +84,13 @@ export function ConversationView({
   record,
   conversation,
   reader,
+  onOpen,
 }: {
   record: DataRecord;
   conversation: Conversation;
   reader: DataReader;
+  /** Opens another message as the panel's record, where it reads in full. */
+  onOpen?: (id: string) => void;
 }) {
   const [thread, setThread] = useState<Thread | null>(null);
   const [busy, setBusy] = useState<"earlier" | "later" | null>(null);
@@ -164,7 +170,7 @@ export function ConversationView({
   const messages = (thread?.messages ?? (own ? [own] : [])).map((message) => {
     const shown = own && message.id === own.id ? own : message;
     return hidePrivate && isPrivateRecord(shown)
-      ? { ...shown, text: "Private message, hidden", silent: true }
+      ? { ...shown, text: "Private message, hidden", silent: true, cut: false }
       : shown;
   });
   const name = conversationName(conversation);
@@ -218,6 +224,14 @@ export function ConversationView({
                 <p title={Number.isFinite(ms) ? clockText(ms) : undefined}>
                   {message.text}
                 </p>
+                {message.cut && message.id !== record.id && onOpen && (
+                  <Button
+                    label="Read full message"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => onOpen(message.id)}
+                  />
+                )}
                 {ends && Number.isFinite(ms) && (
                   <Text type="supporting" color="secondary">
                     <time dateTime={message.at!}>{hourText(ms)}</time>

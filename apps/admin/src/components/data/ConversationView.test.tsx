@@ -50,6 +50,7 @@ async function show(
   reader: DataReader,
   n = 5,
   extra: Record<string, unknown> = {},
+  onOpen?: (id: string) => void,
 ) {
   await act(async () =>
     root.render(
@@ -59,6 +60,7 @@ async function show(
         failure={null}
         onMore={vi.fn()}
         reader={reader}
+        onOpen={onOpen}
       />,
     ),
   );
@@ -144,6 +146,22 @@ describe("a message in its conversation", () => {
       "Synthetic text 4",
       "Synthetic text 5",
     ]);
+  });
+
+  it("opens another message in full when only its start came", async () => {
+    const cut = message(4, { body: "Synth", body_truncated: true });
+    const onOpen = vi.fn();
+    await show(async () => ready([cut, message(5)]), 5, {}, onOpen);
+    expect(bubbles()[0]!.text).toBe("Synth…");
+    await act(async () => button("Read full message")!.click());
+    expect(onOpen).toHaveBeenCalledWith(id(4));
+  });
+
+  it("leaves only the next message's conversation when the record changes", async () => {
+    const reader: DataReader = async () => ready([message(4), message(5)]);
+    await show(reader, 5);
+    await show(reader, 4);
+    expect(bubbles().map((item) => item.open)).toEqual([true, false]);
   });
 
   it("never shows the words of a message marked retracted", async () => {

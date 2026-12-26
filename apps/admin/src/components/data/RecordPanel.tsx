@@ -342,6 +342,7 @@ function Body({
   moreFailed,
   onMore,
   reader,
+  onOpen,
 }: {
   record: DataRecord;
   mark: RecordMark;
@@ -349,6 +350,7 @@ function Body({
   moreFailed: boolean;
   onMore: () => void;
   reader?: DataReader;
+  onOpen?: (id: string) => void;
 }) {
   const { conversation } = record;
   const isMessage =
@@ -368,11 +370,14 @@ function Body({
   return (
     <VStack gap={5}>
       {conversation && reader ? (
+        // Its own key: the details below are keyed by the record too, and two
+        // siblings with one key leave the last record's on screen.
         <ConversationView
-          key={record.id}
+          key={`conversation:${record.id}`}
           record={record}
           conversation={conversation}
           reader={reader}
+          onOpen={onOpen}
         />
       ) : isMessage ? (
         retracted ? (
@@ -462,6 +467,7 @@ export function RecordPanel({
   panelRef,
   id,
   reader,
+  onOpen,
   stale = false,
 }: {
   record: DataRecord | null;
@@ -478,6 +484,7 @@ export function RecordPanel({
   id?: string;
   /** Reads the conversation around a message. Without one it stands alone. */
   reader?: DataReader;
+  onOpen?: (id: string) => void;
 }) {
   const split = useSplitView();
   const hidePrivate = useHidePrivate();
@@ -535,6 +542,7 @@ export function RecordPanel({
           moreFailed={moreFailed}
           onMore={onMore}
           reader={reader}
+          onOpen={onOpen}
         />
       )}
     </SplitPanel>

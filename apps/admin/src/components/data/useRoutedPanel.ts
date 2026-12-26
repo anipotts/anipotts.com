@@ -61,11 +61,13 @@ export function useRoutedPanel({
     return () => document.removeEventListener("keydown", onKey);
   });
 
-  const select = (next: string, trigger: HTMLElement) => {
+  /** `trigger` is the row that opened it; without one, focus still returns to
+   * the row that opened the last. */
+  const select = (next: string, trigger?: HTMLElement) => {
     // A first item may still be waiting a frame to open (lib/motion.ts).
     const opening = id === null && pushedFor.current !== null;
     if (next === (opening ? pushedFor.current : id)) return;
-    opener.current = trigger;
+    if (trigger) opener.current = trigger;
     const replace = opening || id !== null;
     pushedFor.current =
       !replace || opening || pushedFor.current === id ? next : null;

@@ -959,6 +959,7 @@ export function RecordsExplorer({
               onRetry={() => void open(id)}
               onClose={close}
               reader={reader}
+              onOpen={select}
             />
           )
         }

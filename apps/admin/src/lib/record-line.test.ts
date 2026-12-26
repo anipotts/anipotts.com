@@ -141,6 +141,10 @@ describe("one line of what a record says", () => {
     expect(note('{"mood":"calm"}')).toBe("Mood: calm");
     expect(note('{"cut": "off')).toBe('{"cut": "off');
     expect(note("Reading list")).toBeNull();
+    expect(note("Planning the next release", "Plan")).toBe(
+      "Planning the next release",
+    );
+    expect(note("Plan: ship it", "Plan")).toBe("ship it");
     expect(note("  ")).toBeNull();
   });
 

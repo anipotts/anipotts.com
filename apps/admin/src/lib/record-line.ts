@@ -246,7 +246,12 @@ export function recordLine(record: LineRecord, name: string): string | null {
   if (!line) return null;
   // A body that opens with its own title goes on from there.
   for (const title of [name, withoutOwner(record.title ?? "")])
-    if (title && line.toLowerCase().startsWith(title.toLowerCase()))
+    if (
+      title &&
+      line.toLowerCase().startsWith(title.toLowerCase()) &&
+      // "Plan" does not open "Planning the next release".
+      !/^['’]?[\p{L}\p{N}]/u.test(line.slice(title.length))
+    )
       return line.slice(title.length).replace(/^[\s.:,;-]+/, "") || null;
   return line;
 }
