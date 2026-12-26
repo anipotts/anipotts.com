@@ -278,12 +278,12 @@ function PastDays({
   ).length;
   return (
     <FactSection title={`Last ${PANEL_DAYS} days`}>
-      <div className="ops-past-days">
+      <VStack gap={1}>
         <HealthStrip history={history} wide />
-        <p className="ops-past-scale" aria-hidden="true">
+        <HStack justify="between" className="ops-past-scale" aria-hidden="true">
           <span>{shortDay(first)}</span>
           <span>Today</span>
-        </p>
+        </HStack>
         <p className="ops-past-text">
           Healthy <strong>{opsHealthyText(history.healthy)}</strong> of the time
           {", "}
@@ -291,7 +291,7 @@ function PastDays({
             ? "no incidents"
             : `${count} ${count === 1 ? "incident" : "incidents"}`}
         </p>
-      </div>
+      </VStack>
     </FactSection>
   );
 }

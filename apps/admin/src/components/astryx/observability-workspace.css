@@ -536,8 +536,14 @@ html[data-astryx-theme] .ops-check:focus-visible {
   background-color: var(--ops-critical);
 }
 .observability-workspace {
-  --ops-warning: light-dark(#b8860b, #d9a93a);
-  --ops-critical: light-dark(#c4362f, #f0716a);
+  /* The theme's yellow fill is too pale to draw a mark on white, so it takes
+     some of the warning ink. */
+  --ops-warning: color-mix(
+    in srgb,
+    var(--astryx-theme-neutral-color-status-fill-warning) 55%,
+    var(--color-warning)
+  );
+  --ops-critical: var(--astryx-theme-neutral-color-status-fill-error);
 }
 .ops-strip[data-wide] {
   display: flex;
@@ -546,15 +552,7 @@ html[data-astryx-theme] .ops-check:focus-visible {
 .ops-strip[data-wide] > .ops-strip-day {
   flex: 1 1 0;
 }
-.ops-past-days {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-}
 .ops-past-scale {
-  display: flex;
-  justify-content: space-between;
-  margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--text-caption-size, 12px);
 }
@@ -569,10 +567,6 @@ html[data-astryx-theme] .ops-check:focus-visible {
 
 /* Problems per day: one bar a day on a shared baseline, its count above it
    and its date below. The whole column is the target. */
-.ops-days {
-  display: flex;
-  gap: 2px;
-}
 .ops-day {
   display: flex;
   flex: 1 1 0;
@@ -592,10 +586,6 @@ html[data-astryx-theme] .ops-check:focus-visible {
     var(--ease-standard, ease);
 }
 .ops-day-plot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
   inline-size: 100%;
   block-size: calc(var(--spacing-12) + var(--spacing-8));
 }

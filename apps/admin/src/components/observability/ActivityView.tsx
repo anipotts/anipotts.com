@@ -9,6 +9,7 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "@astryxdesign/core/ToggleButton";
+import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
   BroadcastIcon,
@@ -508,7 +509,7 @@ function DayChart({
       title="Problems per day"
       meta={selected ? shortDay(selected) : `Last ${days.length} days`}
     >
-      <div className="ops-days" role="group" aria-label="Problems per day">
+      <HStack gap={0.5} role="group" aria-label="Problems per day">
         {days.map((day, index) => {
           const text = `${shortDay(day.day)}: ${plural(day.problems, "problem", "problems")}, ${plural(day.changes, "change", "changes")}, ${plural(day.runs, "run", "runs")}`;
           return (
@@ -521,7 +522,13 @@ function DayChart({
               title={text}
               onClick={() => onSelect(selected === day.day ? null : day.day)}
             >
-              <span className="ops-day-plot" aria-hidden="true">
+              <VStack
+                as="span"
+                hAlign="center"
+                vAlign="end"
+                className="ops-day-plot"
+                aria-hidden="true"
+              >
                 <span className="ops-day-value workspace-figure">
                   {day.problems || ""}
                 </span>
@@ -530,7 +537,7 @@ function DayChart({
                   data-empty={day.problems === 0 || undefined}
                   style={{ blockSize: `${(day.problems / most) * 100}%` }}
                 />
-              </span>
+              </VStack>
               <span
                 className="ops-day-label"
                 aria-hidden="true"
@@ -541,7 +548,7 @@ function DayChart({
             </button>
           );
         })}
-      </div>
+      </HStack>
     </WorkspaceSection>
   );
 }

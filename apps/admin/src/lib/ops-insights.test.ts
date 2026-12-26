@@ -228,7 +228,10 @@ describe("problems per day", () => {
         change(2, "2026-09-20T15:00:00Z", "degraded", "failing"),
         change(3, "2026-09-20T16:00:00Z", "failing", "ok"),
         run(4, "2026-09-21T14:00:00Z", 1),
-        run(5, "2026-09-21T15:00:00Z", 0),
+        {
+          ...run(5, "2026-09-21T15:00:00Z", 0),
+          detail: "2 run(s)",
+        } as OpsEvent,
         read(6, 500),
         change(7, "2026-08-01T15:00:00Z", "ok", "failing"),
       ],
@@ -237,7 +240,7 @@ describe("problems per day", () => {
     );
     expect(days).toEqual([
       { day: "2026-09-20", problems: 1, changes: 3, runs: 0 },
-      { day: "2026-09-21", problems: 1, changes: 0, runs: 2 },
+      { day: "2026-09-21", problems: 1, changes: 0, runs: 3 },
     ]);
   });
 });

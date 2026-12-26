@@ -13,7 +13,7 @@ import {
   type OpsTransitionEvent,
 } from "./ops-events";
 import { opsIsHost, type OpsServiceView, type OpsState } from "./ops-v1";
-import { opsUnverified, type OpsActivityRow } from "./ops-view";
+import { opsRunCount, opsUnverified, type OpsActivityRow } from "./ops-view";
 
 const DAY_MS = 86_400_000;
 
@@ -234,7 +234,8 @@ export function opsDayCounts(
     const day = days.get(dayKey(event.at));
     if (!day) continue;
     if (event.kind === "run") {
-      day.runs += 1;
+      // One event can carry several runs, but only the last one's exit.
+      day.runs += opsRunCount(event);
       if (event.exit) day.problems += 1;
     } else {
       day.changes += 1;
