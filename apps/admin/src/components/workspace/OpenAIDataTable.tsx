@@ -2,7 +2,7 @@ import { Fragment, useEffect, useId, useState } from "react";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { Text } from "@astryxdesign/core/Text";
 import { CaretRightIcon } from "@phosphor-icons/react";
-import type { DataTableProps } from "./Workspace";
+import type { DataTableProps } from "./table";
 import { tableFitRules } from "./table-layout";
 import "./openai-table.css";
 

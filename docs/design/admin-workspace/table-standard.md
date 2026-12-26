@@ -82,6 +82,7 @@ Exact changed paths at this checkpoint:
 - `apps/admin/src/components/workspace/OpenAIDataTable.tsx`
 - `apps/admin/src/components/workspace/Workspace.test.tsx`
 - `apps/admin/src/components/workspace/Workspace.tsx`
+- `apps/admin/src/components/workspace/table.tsx`
 - `apps/admin/src/components/workspace/dev-kit-catalog.tsx`
 - `apps/admin/src/components/workspace/dev-openai-catalog.test.tsx`
 - `apps/admin/src/components/workspace/dev-openai-catalog.tsx`

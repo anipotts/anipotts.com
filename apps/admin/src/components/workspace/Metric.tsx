@@ -2,7 +2,7 @@ import React from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Text } from "@astryxdesign/core/Text";
-import { Figure } from "./Workspace";
+import { Figure } from "./cells";
 
 export function Metric({
   label,

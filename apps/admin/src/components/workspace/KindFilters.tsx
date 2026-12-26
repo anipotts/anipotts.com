@@ -8,7 +8,7 @@ import {
   DropdownMenuRadioItem,
 } from "@astryxdesign/core/DropdownMenu";
 import { DotsThreeIcon } from "@phosphor-icons/react";
-import { FilterMenu } from "./Workspace";
+import { FilterMenu } from "./filters";
 
 /** Two shortcuts and one complete menu. The selected overflow kind remains named. */
 export function KindFilters<T extends string>({

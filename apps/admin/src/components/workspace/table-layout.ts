@@ -1,4 +1,4 @@
-import type { Column } from "./Workspace";
+import type { Column } from "./table";
 
 /** Keep semantic rows inside their container. State remains alongside the
  * lead, with a stable shared width. Secondary facts yield before either.
