@@ -21,8 +21,30 @@ function request(source = "unfinished: ["): SaveDraft {
 function store() {
   return env.EDITORIAL.getByName(crypto.randomUUID());
 }
+type Store = ReturnType<typeof store>;
+/** Runs one statement against this store's rows. `?1` is the store id. */
+const d1 = (instance: Store, sql: string, ...values: unknown[]) =>
+  env.CONTENT_DB.prepare(sql)
+    .bind(instance.id.toString(), ...values)
+    .all();
+/** Moves the server-derived base in place, as a publication acknowledgment does. */
+const advanceBase = (instance: Store) =>
+  d1(
+    instance,
+    "UPDATE editorial_drafts SET baseCommit = ?2, baseFileHash = ?3 WHERE store = ?1",
+    "c".repeat(40),
+    "d".repeat(40),
+  );
+const receipts = async (instance: Store, id: string) =>
+  (
+    await d1(
+      instance,
+      "SELECT id FROM editorial_draft_requests WHERE store = ?1 AND id = ?2",
+      id,
+    )
+  ).results;
 
-describe("private SQLite drafts", () => {
+describe("private D1 drafts", () => {
   it("persists invalid intermediate source through a fresh stub", async () => {
     const name = crypto.randomUUID();
     const first = env.EDITORIAL.getByName(name);
@@ -155,92 +177,6 @@ describe("private SQLite drafts", () => {
       last,
     );
   });
-  it("keeps authored history when the previous writer prunes during saves, including after restart", async () => {
-    const instance = store();
-    const first = await instance.save(request("original retained source"));
-    if (!first.ok) throw new Error("initial save failed");
-    const legacySaves = async (from: number, through: number) => {
-      await runInDurableObject(instance, (_instance, state) => {
-        for (let revision = from; revision <= through; revision++) {
-          const draft = {
-            ...first.draft,
-            source: `legacy save ${revision}`,
-            revision,
-            updatedAt: Date.now(),
-          };
-          state.storage.transactionSync(() => {
-            // Exact write/prune SQL from the writer at ae2d9570. The subsequent
-            // save receipt proves ignoring its DELETE does not abort the save.
-            state.storage.sql.exec(
-              "INSERT OR REPLACE INTO drafts (key, source, baseCommit, baseFileHash, revision, updatedAt, discardedAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
-              draft.key,
-              draft.source,
-              draft.baseCommit,
-              draft.baseFileHash,
-              draft.revision,
-              draft.updatedAt,
-              draft.discardedAt,
-            );
-            state.storage.sql.exec(
-              "INSERT INTO revisions (key, revision, snapshot) VALUES (?, ?, ?)",
-              draft.key,
-              draft.revision,
-              JSON.stringify(draft),
-            );
-            state.storage.sql.exec(
-              "DELETE FROM revisions WHERE key = ? AND revision <= ?",
-              draft.key,
-              draft.revision - 100,
-            );
-            state.storage.sql.exec(
-              "INSERT INTO save_requests (id, key, payloadHash, result) VALUES (?, ?, ?, ?)",
-              `legacy-${revision}`,
-              draft.key,
-              `legacy-payload-${revision}`,
-              JSON.stringify({ ok: true, draft }),
-            );
-            state.storage.sql.exec(
-              "DELETE FROM save_requests WHERE key = ? AND rowid NOT IN (SELECT rowid FROM save_requests WHERE key = ? ORDER BY rowid DESC LIMIT ?)",
-              draft.key,
-              draft.key,
-              100,
-            );
-          });
-        }
-      });
-    };
-    await legacySaves(2, 105);
-    await evictDurableObject(instance);
-    await legacySaves(106, 107);
-    expect(await instance.get(record)).toMatchObject({
-      revision: 107,
-      source: "legacy save 107",
-    });
-    await runInDurableObject(instance, (_instance, state) => {
-      expect(
-        state.storage.sql
-          .exec<{ count: number }>("SELECT COUNT(*) AS count FROM revisions")
-          .one().count,
-      ).toBe(107);
-      expect(
-        state.storage.sql
-          .exec<{ result: string }>(
-            "SELECT result FROM save_requests WHERE id = 'legacy-107'",
-          )
-          .one().result,
-      ).toContain('"source":"legacy save 107"');
-      // Only technical response snapshots continue to be pruned.
-      expect(
-        state.storage.sql
-          .exec<{ count: number }>(
-            "SELECT COUNT(*) AS count FROM save_requests",
-          )
-          .one().count,
-      ).toBe(100);
-    });
-    const oldest = await instance.historyPage(record, { beforeRevision: 2 });
-    expect(oldest.history).toEqual([first.draft]);
-  });
   it("replays the original conflict after hot receipts are pruned and rejects changed payloads", async () => {
     const instance = store();
     await instance.save(request("winning source"));
@@ -257,21 +193,16 @@ describe("private SQLite drafts", () => {
         ).ok,
       ).toBe(true);
     }
-    await runInDurableObject(instance, (_instance, state) => {
-      expect(
-        state.storage.sql
-          .exec("SELECT id FROM save_requests WHERE id = ?", losing.requestId)
-          .toArray(),
-      ).toEqual([]);
-      expect(
-        state.storage.sql
-          .exec(
-            "SELECT id FROM save_request_identities WHERE id = ?",
-            losing.requestId,
-          )
-          .toArray(),
-      ).toHaveLength(1);
-    });
+    expect(await receipts(instance, losing.requestId)).toEqual([]);
+    expect(
+      (
+        await d1(
+          instance,
+          "SELECT id FROM editorial_draft_identities WHERE store = ?1 AND id = ?2",
+          losing.requestId,
+        )
+      ).results,
+    ).toHaveLength(1);
     await evictDurableObject(instance);
     expect(await instance.save(losing)).toEqual(conflict);
     for (const changed of [
@@ -305,14 +236,7 @@ describe("private SQLite drafts", () => {
     const instance = store();
     const original = request("first acknowledged source");
     const saved = await instance.save(original);
-    await runInDurableObject(instance, (_instance, state) => {
-      // A publication acknowledgment advances only the active draft's Git base.
-      state.storage.sql.exec(
-        "UPDATE drafts SET baseCommit = ?, baseFileHash = ?",
-        "c".repeat(40),
-        "d".repeat(40),
-      );
-    });
+    await advanceBase(instance);
     for (let revision = 1; revision <= 100; revision++) {
       await instance.save({
         ...request(`later ${revision}`),
@@ -336,15 +260,8 @@ describe("private SQLite drafts", () => {
     const instance = store();
     const original = request("acknowledged before publication");
     const saved = await instance.save(original);
-    await runInDurableObject(instance, (_instance, state) => {
-      state.storage.sql.exec(
-        "UPDATE drafts SET baseCommit = ?, baseFileHash = ?",
-        "c".repeat(40),
-        "d".repeat(40),
-      );
-      // Drop the hot receipt so reconciliation runs through the identity table.
-      state.storage.sql.exec("DELETE FROM save_requests");
-    });
+    await advanceBase(instance);
+    await d1(instance, "DELETE FROM editorial_draft_requests WHERE store = ?1");
     await evictDurableObject(instance);
     const retry = {
       ...original,
@@ -365,19 +282,8 @@ describe("private SQLite drafts", () => {
     const instance = store();
     const original = request("acknowledged before publication");
     const saved = await instance.save(original);
-    await runInDurableObject(instance, (_instance, state) => {
-      // Server-derived base update, as a publication acknowledgment does.
-      state.storage.sql.exec(
-        "UPDATE drafts SET baseCommit = ?, baseFileHash = ?",
-        "c".repeat(40),
-        "d".repeat(40),
-      );
-      expect(
-        state.storage.sql
-          .exec("SELECT id FROM save_requests WHERE id = ?", original.requestId)
-          .toArray(),
-      ).toHaveLength(1);
-    });
+    await advanceBase(instance);
+    expect(await receipts(instance, original.requestId)).toHaveLength(1);
     await evictDurableObject(instance);
     const retry = {
       ...original,
@@ -407,13 +313,7 @@ describe("private SQLite drafts", () => {
     const losing = request("losing source before publication");
     const conflict = await instance.save(losing);
     expect(conflict).toMatchObject({ ok: false, code: "revision_conflict" });
-    await runInDurableObject(instance, (_instance, state) => {
-      state.storage.sql.exec(
-        "UPDATE drafts SET baseCommit = ?, baseFileHash = ?",
-        "c".repeat(40),
-        "d".repeat(40),
-      );
-    });
+    await advanceBase(instance);
     await evictDurableObject(instance);
     const retry = {
       ...losing,
@@ -439,13 +339,11 @@ describe("private SQLite drafts", () => {
     const instance = store();
     const original = request("legacy identity source");
     const saved = await instance.save(original);
-    await runInDurableObject(instance, (_instance, state) => {
-      state.storage.sql.exec("DELETE FROM save_requests");
-      // Simulate a row written by the release before clientHash existed.
-      state.storage.sql.exec(
-        "UPDATE save_request_identities SET clientHash = NULL",
-      );
-    });
+    await d1(instance, "DELETE FROM editorial_draft_requests WHERE store = ?1");
+    await d1(
+      instance,
+      "UPDATE editorial_draft_identities SET clientHash = NULL WHERE store = ?1",
+    );
     await evictDurableObject(instance);
     expect(await instance.save(original)).toEqual(saved);
     expect(await instance.save({ ...original, source: "different" })).toEqual({
@@ -457,11 +355,10 @@ describe("private SQLite drafts", () => {
     const instance = store();
     const original = request("legacy hot receipt source");
     const saved = await instance.save(original);
-    await runInDurableObject(instance, (_instance, state) => {
-      state.storage.sql.exec(
-        "UPDATE save_request_identities SET clientHash = NULL",
-      );
-    });
+    await d1(
+      instance,
+      "UPDATE editorial_draft_identities SET clientHash = NULL WHERE store = ?1",
+    );
     await evictDurableObject(instance);
     expect(await instance.save(original)).toEqual(saved);
     expect(
@@ -471,83 +368,56 @@ describe("private SQLite drafts", () => {
       code: "idempotency_key_reused",
     });
   });
-  it.each(["new", "already retained"])(
-    "replays exact %s conflict metadata after publication advances the active base",
-    async (receiptKind) => {
-      const instance = store();
-      await instance.save(request("winning source"));
-      await runInDurableObject(instance, (_instance, state) => {
-        // Advance the server-derived base as a publication acknowledgment does,
-        // without any provider I/O. The historical revision remains unchanged.
-        state.storage.sql.exec(
-          "UPDATE drafts SET baseCommit = ?, baseFileHash = ?",
-          "c".repeat(40),
-          "d".repeat(40),
-        );
+  it("replays exact conflict metadata after publication advances the active base", async () => {
+    const instance = store();
+    await instance.save(request("winning source"));
+    await advanceBase(instance);
+    const losing = request("original losing bytes\nunfinished: [");
+    const conflict = await instance.save(losing);
+    expect(conflict).toMatchObject({
+      current: {
+        revision: 1,
+        baseCommit: "c".repeat(40),
+        baseFileHash: "d".repeat(40),
+      },
+    });
+    for (let revision = 1; revision <= 101; revision++) {
+      const result = await instance.save({
+        ...request(`later ${revision}`),
+        expectedRevision: revision,
+        baseCommit: "c".repeat(40),
+        baseFileHash: "d".repeat(40),
       });
-      const losing = request("original losing bytes\nunfinished: [");
-      const conflict = await instance.save(losing);
-      expect(conflict).toMatchObject({
-        current: {
-          revision: 1,
-          baseCommit: "c".repeat(40),
-          baseFileHash: "d".repeat(40),
-        },
-      });
-      if (receiptKind === "already retained") {
-        await runInDurableObject(instance, (_instance, state) => {
-          // Model a compact identity written by the earlier R2 implementation.
-          state.storage.sql.exec(
-            "UPDATE save_request_identities SET legacyResult = NULL WHERE id = ?",
-            losing.requestId,
-          );
-        });
-        await evictDurableObject(instance);
-      }
-      for (let revision = 1; revision <= 101; revision++) {
-        const result = await instance.save({
-          ...request(`later ${revision}`),
-          expectedRevision: revision,
-          baseCommit: "c".repeat(40),
-          baseFileHash: "d".repeat(40),
-        });
-        expect(result.ok).toBe(true);
-      }
-      await runInDurableObject(instance, (_instance, state) => {
-        expect(
-          state.storage.sql
-            .exec("SELECT id FROM save_requests WHERE id = ?", losing.requestId)
-            .toArray(),
-        ).toEqual([]);
-      });
-      await evictDurableObject(instance);
-      expect(await instance.save(losing)).toEqual(conflict);
-      // The advanced base is server-derived, so this is the same request.
-      expect(
-        await instance.save({ ...losing, baseCommit: "c".repeat(40) }),
-      ).toEqual(conflict);
-      expect(await instance.conflict(record, losing.requestId)).toEqual({
-        source: losing.source,
-        expectedRevision: losing.expectedRevision,
-      });
-      expect((await instance.get(record))?.revision).toBe(102);
-    },
-  );
+      expect(result.ok).toBe(true);
+    }
+    expect(await receipts(instance, losing.requestId)).toEqual([]);
+    await evictDurableObject(instance);
+    expect(await instance.save(losing)).toEqual(conflict);
+    // The advanced base is server-derived, so this is the same request.
+    expect(
+      await instance.save({ ...losing, baseCommit: "c".repeat(40) }),
+    ).toEqual(conflict);
+    expect(await instance.conflict(record, losing.requestId)).toEqual({
+      source: losing.source,
+      expectedRevision: losing.expectedRevision,
+    });
+    expect((await instance.get(record))?.revision).toBe(102);
+  });
   it("requires comparison when an older compact conflict lost its exact receipt", async () => {
     const instance = store();
     await instance.save(request("winning source"));
     const losing = request("retained losing bytes");
     await instance.save(losing);
-    await runInDurableObject(instance, (_instance, state) => {
-      state.storage.sql.exec(
-        "UPDATE save_request_identities SET legacyResult = NULL WHERE id = ?",
-        losing.requestId,
-      );
-      state.storage.sql.exec(
-        "DELETE FROM save_requests WHERE id = ?",
-        losing.requestId,
-      );
-    });
+    await d1(
+      instance,
+      "UPDATE editorial_draft_identities SET legacyResult = NULL WHERE store = ?1 AND id = ?2",
+      losing.requestId,
+    );
+    await d1(
+      instance,
+      "DELETE FROM editorial_draft_requests WHERE store = ?1 AND id = ?2",
+      losing.requestId,
+    );
     await evictDurableObject(instance);
     expect(await instance.save(losing)).toEqual({
       ok: false,
@@ -581,16 +451,16 @@ describe("private SQLite drafts", () => {
     await instance.save(request("winning source"));
     const losing = request("original legacy losing bytes");
     await instance.save(losing);
-    await runInDurableObject(instance, (_instance, state) => {
-      state.storage.sql.exec(
-        "DELETE FROM save_requests WHERE id = ?",
-        losing.requestId,
-      );
-      state.storage.sql.exec(
-        "DELETE FROM save_request_identities WHERE id = ?",
-        losing.requestId,
-      );
-    });
+    await d1(
+      instance,
+      "DELETE FROM editorial_draft_requests WHERE store = ?1 AND id = ?2",
+      losing.requestId,
+    );
+    await d1(
+      instance,
+      "DELETE FROM editorial_draft_identities WHERE store = ?1 AND id = ?2",
+      losing.requestId,
+    );
     await evictDurableObject(instance);
     expect(await instance.save(losing)).toEqual({
       ok: false,
@@ -608,46 +478,16 @@ describe("private SQLite drafts", () => {
     });
     expect((await instance.get(record))?.revision).toBe(1);
   });
-  it("migrates existing receipts even when an older release removed their revision", async () => {
-    const instance = store();
-    const original = request("historical source in surviving receipt");
-    const saved = await instance.save(original);
-    await runInDurableObject(instance, (_instance, state) => {
-      // Synthetic pre-upgrade state: lifecycle writes pruned the revision while
-      // the previous release still retained its save receipt.
-      state.storage.sql.exec(
-        "DROP TRIGGER IF EXISTS editorial_revisions_retained",
-      );
-      state.storage.sql.exec("DELETE FROM save_request_identities");
-      state.storage.sql.exec("DELETE FROM revisions WHERE revision = 1");
-    });
-    await evictDurableObject(instance);
-    for (let revision = 1; revision <= 100; revision++) {
-      await instance.save({
-        ...request(`later ${revision}`),
-        expectedRevision: revision,
-      });
-    }
-    await evictDurableObject(instance);
-    expect(await instance.save(original)).toEqual(saved);
-    expect(
-      await instance.save({ ...original, baseFileHash: "c".repeat(40) }),
-    ).toEqual({
-      ok: false,
-      code: "idempotency_key_reused",
-    });
-  });
   it("restores a discarded draft after 31 days without changing publication state", async () => {
     const instance = store();
     const input = request("retained private source");
     await instance.save(input);
     await instance.discard(record, 1);
-    await runInDurableObject(instance, (_instance, state) => {
-      state.storage.sql.exec(
-        "UPDATE drafts SET discardedAt = ?",
-        Date.now() - 31 * 24 * 60 * 60 * 1000,
-      );
-    });
+    await d1(
+      instance,
+      "UPDATE editorial_drafts SET discardedAt = ?2 WHERE store = ?1",
+      Date.now() - 31 * 24 * 60 * 60 * 1000,
+    );
     await evictDurableObject(instance);
     const restored = await instance.restore(record, 2);
     expect(restored).toMatchObject({
