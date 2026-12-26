@@ -34,6 +34,8 @@ PRIVATE_READER_ENABLED = "true"
 PRIVATE_READER_OPS_ENABLED = "true"
 PRIVATE_READER_CAREER_ENABLED = "true"
 PRIVATE_READER_KNOWLEDGE_ENABLED = "true"
+# Data Health's daily readings, under its own health:read credential.
+PRIVATE_READER_HEALTH_ENABLED = "true"
 # The reader signing key is the PRIVATE_READER_SIGNING_KEY secret.
 
 [[durable_objects.bindings]]
