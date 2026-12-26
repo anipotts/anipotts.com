@@ -136,6 +136,7 @@ const READERS_ON = {
   EDITORIAL_ENABLED: "true",
   EDITORIAL_PUBLISH_ENABLED: "true",
   CONTENT_DB: publishedDatabase,
+  DRAFTS_DB: {},
   EDITORIAL: { getByName: () => draftStorage },
 };
 // Every route reads these bindings, as a Worker reads its own.

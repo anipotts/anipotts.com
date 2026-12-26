@@ -30,9 +30,12 @@ const PROTECTED = new Set([
   "anipotts-db",
   "anipotts-content",
   "anipotts-content-media",
+  "anipotts-drafts",
+  "anipotts-drafts-media",
   "newsletter-send",
   "a8aadf73-bbf4-447c-97db-cb3e50b4e26f",
   "2679fc97-e251-46b7-ad01-db8b9fe04e8d",
+  "c494229d-cea0-4bec-b4b4-bd7a147e854f",
 ]);
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 class PreflightError extends Error {
