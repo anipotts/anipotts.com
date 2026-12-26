@@ -1,6 +1,6 @@
-/* Data Health. The table is the workspace kit's; this adds the header's
-   line of facts and a phone row's fixed reading slots, so every day lines
-   up in columns on a phone too. Storage only: no colour judges a value. */
+/* Data Health. The table, sections and panel are the workspace kit's; this
+   adds the header's line of facts, the reading tiles and the chart. One hue
+   for every reading: no colour judges a value. */
 
 .health-meta {
   display: inline-flex;
@@ -49,28 +49,271 @@
   white-space: nowrap;
 }
 
-/* A phone row: the day, then one fixed slot per reading. The glyph keeps a
-   fixed place and the figure is right-aligned in a fixed width of tabular
-   figures ("10,065" and "3,200" end on one edge), so the glyphs form a
-   column too. A slot with no reading stays empty, holding its place. */
-.health-phone {
-  display: inline-flex;
+/* The list is its own container: beside an open panel it narrows, and the
+   tiles and figures follow it, not the window. */
+.health-list {
+  container: health / inline-size;
+}
+.health-body,
+.health-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  min-width: 0;
+}
+
+/* The reading tiles: a surface tint, never a border. */
+.health-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: var(--spacing-2);
+}
+.health-tile {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--spacing-3);
+  border: 0;
+  border-radius: var(--radius-container);
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.health-tile[aria-pressed="true"] {
+  background: var(--color-accent-muted);
+}
+@media (hover: hover) {
+  .health-tile:hover {
+    background-image: linear-gradient(
+      var(--color-overlay-hover),
+      var(--color-overlay-hover)
+    );
+  }
+}
+.health-tile-name {
+  display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }
-.health-phone-slot {
-  display: inline-grid;
-  grid-template-columns: var(--spacing-3) 6ch;
-  align-items: center;
-  column-gap: var(--spacing-1);
+.health-tile-name > svg {
+  flex: none;
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+}
+.health-tile-value {
+  margin-block-start: var(--spacing-2);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
   white-space: nowrap;
 }
-.health-phone-slot > svg {
-  width: var(--spacing-3);
-  height: var(--spacing-3);
+.health-tile-value > span {
+  margin-inline-start: var(--spacing-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+.health-tile-note {
+  margin-block-start: var(--spacing-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+.health-spark {
+  position: relative;
+  display: block;
+  block-size: var(--spacing-8);
+  margin-block-start: var(--spacing-3);
+}
+
+/* Marks, placed in percent. A bar fills its day less a gap of surface, and
+   never grows past 24px. */
+.health-bar {
+  position: absolute;
+  inset-block-end: 0;
+  min-block-size: 2px;
+}
+.health-bar::before {
+  content: "";
+  display: block;
+  block-size: 100%;
+  inline-size: min(24px, max(1px, 100% - min(2px, 25%)));
+  margin-inline: auto;
+  border-radius: min(4px, var(--radius-inner)) min(4px, var(--radius-inner)) 0 0;
+  background: var(--color-accent);
+}
+.health-spark > .health-bar::before {
+  border-radius: 1px 1px 0 0;
+}
+.health-spark > svg,
+.health-chart-plot > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.health-spark polyline,
+.health-chart-plot polyline {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.health-dot {
+  position: absolute;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  transform: translate(-50%, 50%);
+}
+.health-chart-plot > .health-dot[data-active] {
+  box-shadow: 0 0 0 2px var(--color-background-surface);
+}
+.health-spark > .health-dot {
+  inline-size: 4px;
+  block-size: 4px;
+}
+
+/* The chart: the scale's own column, then the plot, then its dates. */
+.health-chart {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--spacing-3);
+  padding-block-start: var(--spacing-3);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.health-chart-scale {
+  display: grid;
+  position: relative;
+  min-inline-size: 5ch;
   color: var(--color-text-secondary);
 }
-.health-phone-figure {
-  text-align: end;
+.health-chart-scale > span {
+  position: absolute;
+  inset-inline-end: 0;
+  line-height: 1;
+  transform: translateY(50%);
+}
+.health-chart-plot {
+  position: relative;
+  block-size: 15rem;
+  outline-offset: var(--spacing-1);
+  touch-action: pan-y;
+}
+.health-chart-plot[data-opens] {
+  cursor: pointer;
+}
+.health-chart-line {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--color-neutral);
+}
+.health-chart-band {
+  position: absolute;
+  inset-block: 0;
+  background: var(--color-overlay-hover);
+}
+.health-chart-tip {
+  position: absolute;
+  inset-block-end: calc(100% + var(--spacing-1));
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  padding: var(--spacing-1) var(--spacing-2);
+  border-radius: var(--radius-inner);
+  background: var(--color-background-popover);
+  box-shadow: var(--shadow-med, 0 2px 12px rgb(0 0 0 / 16%));
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.health-chart-tip > strong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+.health-chart-dates {
+  grid-column: 2;
+  position: relative;
+  block-size: var(--spacing-6);
+  color: var(--color-text-secondary);
+}
+.health-chart-dates > span {
+  position: absolute;
+  inset-block-end: 0;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.health-chart-dates > [data-edge="start"] {
+  transform: none;
+}
+.health-chart-dates > [data-edge="end"] {
+  transform: translateX(-100%);
+}
+.health-chart-empty,
+.health-never {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+/* The chosen reading's figures, one line of label, value and note each. */
+.health-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--spacing-4);
+  margin: 0;
+}
+.health-facts dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+.health-facts dd {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+.health-facts dd > span {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+.health-day-value {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-2);
+  font-variant-numeric: tabular-nums;
+}
+.health-day-value > span {
+  color: var(--color-text-secondary);
+}
+
+@container health (max-width: 30rem) {
+  .health-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .health-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .health-chart-plot {
+    block-size: 12rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .health-tile {
+    transition: none;
+  }
 }

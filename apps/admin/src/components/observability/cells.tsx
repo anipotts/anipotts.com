@@ -14,6 +14,7 @@ import {
   LightningIcon,
   ListBulletsIcon,
   MagnifyingGlassIcon,
+  PauseCircleIcon,
   ProhibitIcon,
   PulseIcon,
   RepeatIcon,
@@ -31,6 +32,7 @@ import {
   type OpsState,
   type OpsTrigger,
 } from "../../lib/ops-v1";
+import { opsPaused } from "../../lib/ops-insights";
 import { opsNextRun, opsTriggerFacts, opsUnverified } from "../../lib/ops-view";
 import type { OpsAlert } from "../../lib/ops-events";
 import {
@@ -82,6 +84,8 @@ export const OPS_WIDTHS = {
   /** A 20px tile as the last column, whose end inset is 16px. */
   lastTile: 48,
   figure: 72,
+  /** A daily strip (HealthStrip) of 14 ticks. */
+  strip: 136,
   age: 88,
   /** "Last success" as the last column beside an open panel: "Not
    * recorded" (85px) with a 12px start and 16px end inset. */
@@ -208,26 +212,6 @@ const TRIGGER_GLYPHS: Record<OpsTrigger, Icon> = {
   manual: HandTapIcon,
   sampled: GaugeIcon,
 };
-
-/** How launchd starts an entry as one muted glyph: its label and cadence
- * are the tooltip and accessible name. */
-export function TriggerMark({
-  entry,
-  status,
-}: {
-  entry: Pick<OpsCatalogEntry, "trigger" | "schedule" | "kind">;
-  status: OpsServiceView["status"];
-}) {
-  const facts = opsTriggerFacts(entry, status);
-  if (!facts || !entry.trigger) return null;
-  const Glyph = TRIGGER_GLYPHS[entry.trigger];
-  const name = facts.cadence ? `${facts.label}, ${facts.cadence}` : facts.label;
-  return (
-    <span className="ops-trigger" role="img" aria-label={name} title={name}>
-      <Glyph weight="regular" aria-hidden="true" />
-    </span>
-  );
-}
 
 /** A trigger in words, for a panel: its glyph, label and cadence. A cadence
  * that is the schedule itself is left to the Schedule row above it. */
@@ -371,6 +355,23 @@ export function UnverifiedBadge({ count }: { count?: number }) {
   );
 }
 
+/** Off because the configuration says so: neutral, never a fault. */
+export function PausedBadge({ count }: { count?: number }) {
+  return (
+    <StateBadge
+      tone="neutral"
+      label={count === undefined ? "Paused" : `${count} Paused`}
+      icon={
+        <PauseCircleIcon
+          weight="regular"
+          aria-hidden="true"
+          className="workspace-state-mark"
+        />
+      }
+    />
+  );
+}
+
 /**
  * An entry's state: in a state column (`cell`) a quiet dot for ok and a
  * chip otherwise; elsewhere a chip only for an exception. A restore drill
@@ -384,6 +385,7 @@ export function EntryState({
   cell?: boolean;
 }) {
   if (opsUnverified(service)) return <UnverifiedBadge />;
+  if (opsPaused(service)) return <PausedBadge />;
   return cell ? (
     <StateCell domain="ops" state={service.status.state} />
   ) : (
@@ -622,9 +624,9 @@ export function AlertStart({
   );
 }
 
-/** How long an alert has fired or lasted, from an observed start. A start
- * that was not observed has no duration, not even a lower bound: it reads
- * "Unknown" (A-31). */
+/** How long an alert has fired or lasted. A firing alert whose start was not
+ * observed has lasted at least since its bound, so it reads "35d+"; with no
+ * bound, or once resolved, it is "Unknown" (A-31). */
 export function AlertFor({
   alert,
   now,
@@ -634,6 +636,15 @@ export function AlertFor({
   now?: number;
   serverNow: number;
 }) {
+  const bound = alert.resolvedAt ? null : alert.startedBefore;
+  if (!alert.since && bound)
+    return (
+      <span className="workspace-figure" title={boundTitle(alert, bound)}>
+        <span className="sr-only">At least </span>
+        <Lasted from={bound} now={now} serverNow={serverNow} />
+        <span aria-hidden="true">+</span>
+      </span>
+    );
   if (!alert.since)
     return (
       <span
