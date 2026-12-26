@@ -1,45 +1,56 @@
-import {
-  DEFAULT_CMS_PROJECTS,
-  DEFAULT_HOMEPAGE_CONTENT,
-} from "@anipotts/content/public";
-
-/** Existing public artwork only. Shape/tone are the same Markdown hints used
- * by the public inline renderer; inserting a logo never changes its asset. */
-const candidates = [
-  ...Object.values(DEFAULT_HOMEPAGE_CONTENT.mentions).flatMap((mention) =>
-    mention.logoSrc
-      ? [
-          {
-            src: mention.logoSrc,
-            label: mention.logoAlt || mention.label,
-            title:
-              [
-                mention.logoTone === "white" ? "white" : "",
-                ["wide", "mark"].includes(mention.logoShape ?? "")
-                  ? mention.logoShape
-                  : "",
-              ]
-                .filter(Boolean)
-                .join(" ") || null,
-          },
-        ]
-      : [],
-  ),
-  ...DEFAULT_CMS_PROJECTS.flatMap((project) =>
-    project.identity?.logo_src
-      ? [
-          {
-            src: project.identity.logo_src,
-            label: project.identity.logo_alt || project.title,
-            title: project.identity.logo_tone === "adaptive" ? "white" : null,
-          },
-        ]
-      : [],
-  ),
+/** The brand logos the editor offers inside a sentence. A title carries the
+ * shape and tone hints the public inline renderer reads. */
+export const INLINE_ICONS: {
+  src: string;
+  label: string;
+  title: string | null;
+}[] = [
+  {
+    src: "/images/brand/structured-ai-mark.svg",
+    label: "structured ai",
+    title: "white mark",
+  },
+  { src: "/images/brand/ycombinator-favicon.ico", label: "YC", title: null },
+  {
+    src: "/images/brand/bad-habit-favicon.png",
+    label: "our bad habit",
+    title: null,
+  },
+  {
+    src: "/images/brand/atlantic-records-logo-cropped.png",
+    label: "atlantic records",
+    title: "wide",
+  },
+  {
+    src: "/images/brand/business-insider-favicon.svg",
+    label: "business insider",
+    title: null,
+  },
+  { src: "/images/brand/agents-favicon.svg", label: "agents", title: null },
+  {
+    src: "/images/brand/chainedchat-logo.png",
+    label: "chainedchat",
+    title: null,
+  },
+  { src: "/images/brand/npm-icon.svg", label: "npm", title: null },
+  {
+    src: "/images/brand/nyu-purity-test-favicon.png",
+    label: "nyu purity test",
+    title: null,
+  },
+  {
+    src: "/images/brand/paragon-favicon.png",
+    label: "paragon global investments",
+    title: null,
+  },
+  {
+    src: "/images/brand/google-chrome-logo.svg",
+    label: "Google Chrome",
+    title: null,
+  },
+  {
+    src: "/images/brand/quantercise-legacy-icon.png",
+    label: "quantercise",
+    title: null,
+  },
 ];
-// Homepage identities come first, preserving their precise inline shape hints.
-export const INLINE_ICONS = candidates.filter(
-  (icon, index) =>
-    icon.src.startsWith("/images/brand/") &&
-    candidates.findIndex((other) => other.src === icon.src) === index,
-);

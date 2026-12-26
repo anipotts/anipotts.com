@@ -8,17 +8,22 @@ import CodingAgentTipsCard from "../components/CodingAgentTipsCard.astro";
 import HomepageRichSummary from "../components/HomepageRichSummary.astro";
 import PressMention from "../components/PressMention.astro";
 import { Icon } from "astro-icon/components";
-import type { CollectionEntry } from "astro:content";
-import { projectSlug, writingSlug } from "../lib/content";
+import type { Homepage } from "@anipotts/content/public/pages";
+import {
+  projectSlug,
+  writingSlug,
+  type Project,
+  type Writing,
+} from "../lib/content";
 import { byRankThenSlug } from "../lib/listing-order";
 import { personIdentity, websiteId } from "../lib/identity";
 import { siteConfig, resolveSiteSettings } from "@anipotts/content/public/site";
 import { normalizeHomepageSectionOrder } from "@anipotts/content/public/homepage";
 
 type Props = {
-  cmsHome: CollectionEntry<"home">["data"];
-  allWork: CollectionEntry<"projects">[];
-  allWriting: CollectionEntry<"writing">[];
+  cmsHome: Homepage;
+  allWork: Project[];
+  allWriting: Writing[];
   preview?: boolean;
 };
 const { cmsHome, allWork, allWriting } = Astro.props;

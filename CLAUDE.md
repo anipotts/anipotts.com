@@ -256,10 +256,10 @@ above. Sending and publication keep their existing approval requirements.
 
 Public content defaults, normalizers, validators, settings, and homepage summary
 helpers live in `@anipotts/content/public`. Canonical frontmatter schemas are
-shared by Astro and generation. www serves only published records from `anipotts-content`
-(`CONTENT_RUNTIME="cms"`), and Admin publishes and unpublishes directly. Git
-content is the seed and the source for build-time social cards, not a
-runtime reader. The Git renderer and the legacy GitHub publisher were removed
+shared by Admin, www and generation. www serves only published records from
+`anipotts-content` (`CONTENT_RUNTIME="cms"`), and Admin publishes and unpublishes
+directly. `content/public` holds sample records for tests, previews and new local
+databases. No app reads it, so editing it never changes the live site. The Git renderer and the legacy GitHub publisher were removed
 on 2026-09-22. Recovery is D1 Time Travel plus the nightly
 `anipotts-content` export on ap-mini, which System owns.
 

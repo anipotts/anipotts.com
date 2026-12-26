@@ -31,10 +31,6 @@ const environment = readFileSync(
 );
 const adminConfig = readFileSync("apps/admin/astro.config.mjs", "utf8");
 const publicConfig = readFileSync("apps/www/astro.config.mjs", "utf8");
-const publicContentHotReload = readFileSync(
-  "scripts/dev/public-content-hot-reload.mjs",
-  "utf8",
-);
 const lockfile = readFileSync("pnpm-lock.yaml", "utf8");
 
 // Local development runs plain Astro dev servers on loopback. No local proxy,
@@ -151,25 +147,6 @@ assert.deepEqual(
 );
 assert.ok(!adminConfig.includes("anipotts.localhost"));
 assert.ok(!publicConfig.includes("anipotts.localhost"));
-assert.ok(adminConfig.includes("publicContentHotReload()"));
-assert.ok(
-  !publicConfig.includes("publicContentHotReload()"),
-  "public development must use Astro's Markdown loader without regenerating editable projections",
-);
-for (const invariant of [
-  "server.watcher.add(CONTENT_ROOT)",
-  'server.watcher.on("change", schedule)',
-  '["content:generate"]',
-  '["turbo", "build", "--filter=@anipotts/content..."]',
-  "server.moduleGraph.invalidateAll()",
-  'server.ws.send({ type: "full-reload" })',
-]) {
-  assert.ok(
-    publicContentHotReload.includes(invariant),
-    `missing canonical content hot-reload invariant: ${invariant}`,
-  );
-}
-
 // Local owner is opt-in: the default Admin server and the managed 4311
 // fallback never inherit it, and the served build stays on loopback.
 assert.equal(

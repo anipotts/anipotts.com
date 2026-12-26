@@ -16,7 +16,7 @@ const fixture = vi.hoisted(() => ({
   fetchKeys: vi.fn(),
 }));
 vi.mock("./lib/runtime-env", () => ({ runtimeEnv: () => fixture.config }));
-vi.mock("./lib/editorial-content", () => ({
+vi.mock("./lib/public-site-url", () => ({
   publicSiteUrl: "https://fixture.example",
 }));
 vi.mock("./lib/editorial-media", () => ({

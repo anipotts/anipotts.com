@@ -25,13 +25,9 @@ export type InventoryEntry = {
   id: string;
   data: Record<string, unknown>;
   body?: string;
-  /** Set when the content store holds this record, so a hidden state there
-   * means it was published and then taken off the site. */
-  published?: boolean | null;
   /** When the content store last published this record. */
   publishedAt?: string;
-  /** The content store's id for that publication. The Git seed's are
-   * `git-seed.<kind>.<id>` (scripts/content/content-d1-seed.mjs). */
+  /** The content store's id for that publication. */
   publicationId?: string;
 };
 export type ProjectedRecord = CatalogRecord & {
@@ -81,32 +77,20 @@ function timestamp(value: number): string | undefined {
     ? new Date(value).toISOString()
     : undefined;
 }
-/** The Git seed's publication ids (scripts/content/content-d1-seed.mjs
- * SEED_ID_PREFIX): the store's first copy of each Git file, stamped with the
- * moment the seed ran, not a publish. */
-export const SEED_PUBLICATION_PREFIX = "git-seed.";
-
-/** Every active CMS identity counts, including explicitly activated Git seeds. */
-export function editorPublication(publicationId: string | undefined): boolean {
-  return typeof publicationId === "string" && publicationId !== "";
-}
-
 /** A record's public state that keeps it on the site. */
 const LIVE_STATES = new Set(["published", "featured", "listed"]);
 
-/** Publication provenance belongs to CMS; Git file dates are authoring metadata. */
-export function latestPublishedUpdate(
-  publication: { publishedAt?: string; publicationId?: string } | undefined,
-  _git: CatalogRecord["updated"],
-  status?: string,
+/** When the content store last published or hid a record. */
+function latestPublishedUpdate(
+  publication: Pick<InventoryEntry, "publishedAt" | "publicationId">,
+  status: string,
 ): CatalogRecord["updated"] {
-  if (!publication || !editorPublication(publication.publicationId))
-    return undefined;
+  if (!publication.publicationId) return undefined;
   const cms = Date.parse(publication.publishedAt ?? "");
   if (!Number.isFinite(cms)) return undefined;
   return {
     at: new Date(cms).toISOString(),
-    source: status !== undefined && !LIVE_STATES.has(status) ? "hidden" : "cms",
+    source: LIVE_STATES.has(status) ? "cms" : "hidden",
   };
 }
 function text(value: unknown): string | undefined {
@@ -222,12 +206,12 @@ export function inventoryChangedFields(
   }
 }
 
-/** Project current snapshots only. Never serialize private source into list/search props. */
+/** Project current snapshots only. Never serialize private source into list/search props.
+ * Without the published records, a draft alone can't say whether it is live. */
 export function projectEditorialInventory(
   entries: InventoryEntry[],
   drafts: Array<Draft | InventoryDraftMetadata>,
-  updated: (collection: string, id: string) => CatalogRecord["updated"] = () =>
-    undefined,
+  { publishedUnavailable = false }: { publishedUnavailable?: boolean } = {},
 ): ProjectedRecord[] {
   const privateByPath = new Map<string, Draft | InventoryDraftMetadata>();
   for (const draft of drafts) {
@@ -246,28 +230,19 @@ export function projectEditorialInventory(
     const privateUpdatedAt = draft ? timestamp(draft.updatedAt) : undefined;
     const changesPending = privateMetadata?.changesPending ?? false;
     const status = isPrivateOnly
-      ? "draft"
-      : entry.published === null
+      ? publishedUnavailable
         ? "unknown"
-        : entry.published === false
-          ? "unpublished"
-          : entry.collection === "projects"
-            ? (text(entry.data.public_state) ?? "hidden")
-            : entry.collection === "writing" && entry.published
-              ? // Unpublished writing keeps status draft in its hidden revision.
-                text(entry.data.status) === "published"
-                ? "published"
-                : "hidden"
-              : entry.collection === "writing"
-                ? (text(entry.data.status) ?? "draft")
-                : "published";
+        : "draft"
+      : entry.collection === "projects"
+        ? (text(entry.data.public_state) ?? "hidden")
+        : entry.collection === "writing" &&
+            text(entry.data.status) !== "published"
+          ? // Unpublished writing keeps status draft in its hidden revision.
+            "hidden"
+          : "published";
     const publishedUpdated = isPrivateOnly
       ? undefined
-      : latestPublishedUpdate(
-          entry.published ? entry : undefined,
-          updated(entry.collection, entry.id),
-          status,
-        );
+      : latestPublishedUpdate(entry, status);
     const rawVisibility = privateMetadata?.visibility;
     const visibilityValues =
       entry.collection === "projects"
@@ -289,7 +264,6 @@ export function projectEditorialInventory(
           }
         : {}),
       ...(entry.collection === "writing" &&
-      entry.published === true &&
       status === "published" &&
       !isPrivateOnly
         ? { publishedSlug: text(entry.data.slug) ?? entry.id }
@@ -387,70 +361,34 @@ export function editorialInventorySearch(
   }));
 }
 
-/** Four concurrent latest-snapshot reads; no history/media or operational sources. */
-export async function readInventoryDrafts(
-  entries: InventoryEntry[],
-  storage: {
-    listWritingDrafts(): Promise<Draft[]>;
-    listProjectDrafts?(): Promise<Draft[]>;
-    listPageDrafts?(): Promise<Draft[]>;
-    get(record: EditorialRecord): Promise<Draft | null>;
-  },
-) {
-  const drafts: Draft[] = [];
-  let unavailable = false;
-  const identities = entries
-    .map(inventoryIdentity)
-    .filter(
-      (entry): entry is EditorialRecord =>
-        entry !== null &&
-        ((entry.kind === "page" && !storage.listPageDrafts) ||
-          (entry.kind === "work" && !storage.listProjectDrafts)),
-    );
-  const reads: Array<() => Promise<Draft[]>> = [
-    () => storage.listWritingDrafts(),
-    ...(storage.listProjectDrafts ? [() => storage.listProjectDrafts!()] : []),
-    ...(storage.listPageDrafts ? [() => storage.listPageDrafts!()] : []),
-    ...identities.map((identity) => async () => {
-      const draft = await storage.get(identity);
-      return draft ? [draft] : [];
-    }),
-  ];
-  const expired = Symbol("inventory deadline");
-  let timedOut = false;
+/** The latest draft of every record; no history, media or operational sources.
+ * One failed or late collection leaves the others usable. */
+export async function readInventoryDrafts(storage: {
+  listWritingDrafts(): Promise<Draft[]>;
+  listProjectDrafts(): Promise<Draft[]>;
+  listPageDrafts(): Promise<Draft[]>;
+}) {
   let timer: ReturnType<typeof setTimeout>;
-  const deadline = new Promise<typeof expired>((resolve) => {
-    timer = setTimeout(() => {
-      timedOut = true;
-      resolve(expired);
-    }, 15_000);
-  });
-  let cursor = 0;
-  const worker = async () => {
-    while (!timedOut && cursor < reads.length) {
-      const read = reads[cursor++]!;
-      try {
-        // The storage interface cannot abort reads. Race only the read result;
-        // late resolutions/rejections remain handled and cannot mutate this view.
-        const result = await Promise.race([
-          Promise.resolve().then(read),
-          deadline,
-        ]);
-        if (result === expired) {
-          unavailable = true;
-          return;
-        }
-        drafts.push(...result);
-      } catch {
-        unavailable = true;
-      }
-    }
-  };
-  try {
-    await Promise.all(
-      Array.from({ length: Math.min(4, reads.length) }, worker),
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("editorial_inventory_timeout")),
+      15_000,
     );
-    return { drafts, unavailable };
+  });
+  try {
+    const reads = await Promise.allSettled(
+      [
+        () => storage.listWritingDrafts(),
+        () => storage.listProjectDrafts(),
+        () => storage.listPageDrafts(),
+      ].map((read) => Promise.race([Promise.resolve().then(read), deadline])),
+    );
+    return {
+      drafts: reads.flatMap((read) =>
+        read.status === "fulfilled" ? read.value : [],
+      ),
+      unavailable: reads.some((read) => read.status === "rejected"),
+    };
   } finally {
     clearTimeout(timer!);
   }

@@ -105,21 +105,6 @@ export type CatalogGroup = {
   href: string;
   records: CatalogRecord[];
 };
-export type Review = {
-  back: string;
-  repositorySource?: string;
-  status: string;
-  publicUrl?: string | null;
-  metadata?: string[];
-  summary?: string;
-  media?: { src: string; alt: string; kind: string } | null;
-  sections?: { heading: string; paragraphs: string[]; items?: string[] }[];
-  fields?: unknown;
-  contentFields?: unknown;
-  claims?: unknown;
-  sources?: unknown;
-  updated?: CatalogRecord["updated"];
-};
 export type EditorialAppProps = {
   title: string;
   searchEntries?: AdminSearchResult[];
@@ -132,7 +117,6 @@ export type EditorialAppProps = {
   groups?: CatalogGroup[];
   selectedGroup?: string;
   librarySearch?: string;
-  review?: Review;
   inventoryError?: boolean;
   inventoryStatus?: EditorialInventoryStatus;
   newWriting?: boolean;
@@ -197,7 +181,6 @@ export function EditorialApp({
   groups,
   selectedGroup: pageGroup,
   librarySearch,
-  review,
   editHome,
   newWriting,
   newProject,
@@ -359,7 +342,7 @@ export function EditorialApp({
         ? selectedGroup
         : "website";
   const back = {
-    href: libraryBack ?? review?.back ?? libraryPaths[library],
+    href: libraryBack ?? libraryPaths[library],
     label:
       libraryBack?.split("?")[0] === "/content/recent"
         ? "Back to recent content"
@@ -396,11 +379,16 @@ export function EditorialApp({
         localOwner={localOwner}
         searchEntries={inventoryView.searchEntries}
         knowledgeEnabled={knowledgeEnabled}
-        groupCounts={navigationCounts(
-          inventoryView.groups,
-          inventoryView.searchEntries,
-        )}
-        recordPage={recordPage || (Boolean(review) && !hideHeader)}
+        groupCounts={
+          // Without the published records a count would read as zero.
+          publicationUnavailable
+            ? undefined
+            : navigationCounts(
+                inventoryView.groups,
+                inventoryView.searchEntries,
+              )
+        }
+        recordPage={recordPage}
       >
         <AdminUIProvider
           enabled={
@@ -417,12 +405,8 @@ export function EditorialApp({
             gap={editorRecord ? 4 : 6}
             className={`editorial-content${groups ? " editorial-library-page" : ""}${recordPage ? " writing-content" : ""}`}
           >
-            {!hideHeader && review && !editHome && !editorRecord && (
-              <EditorActionBar back={back} title={title} />
-            )}
             {!hideHeader &&
               !groups &&
-              !review &&
               !editorRecord &&
               !editHome &&
               !newWriting &&
@@ -511,99 +495,7 @@ export function EditorialApp({
                 </React.Suspense>
               </EditorLoadingBoundary>
             )}
-            {review && !editHome && !editorRecord && (
-              <>
-                <HStack gap={3} hAlign="between" vAlign="center" wrap="wrap">
-                  <HStack gap={3} vAlign="center" wrap="wrap">
-                    <RecordStatus status={review.status} />
-                    {review.updated && (
-                      <Text type="supporting" color="secondary">
-                        Updated <RelativeTime value={review.updated.at} />
-                      </Text>
-                    )}
-                  </HStack>
-                  <HStack gap={2} vAlign="center" wrap="wrap">
-                    {review.publicUrl && (
-                      <Button
-                        label="View published page"
-                        href={themedUrl(review.publicUrl, mode)}
-                      />
-                    )}
-                    {review.repositorySource && (
-                      <Button
-                        label="Open repository draft"
-                        href={review.repositorySource}
-                      />
-                    )}
-                  </HStack>
-                </HStack>
-                {review.metadata?.filter(Boolean).map((value, i) => (
-                  <Text key={i} color="secondary">
-                    {value}
-                  </Text>
-                ))}
-                <Card padding={5} className="editorial-review-card">
-                  <VStack gap={5} className="editorial-prose">
-                    {review.summary && <Text as="p">{review.summary}</Text>}
-                    {review.media &&
-                      (review.media.kind === "video" ? (
-                        <video
-                          controls
-                          preload="metadata"
-                          src={review.media.src}
-                          aria-label={review.media.alt}
-                        />
-                      ) : (
-                        <img src={review.media.src} alt={review.media.alt} />
-                      ))}
-                    {review.sections?.map((section, i) => (
-                      <VStack gap={3} key={i}>
-                        {section.heading && (
-                          <Heading level={2}>{section.heading}</Heading>
-                        )}
-                        {section.paragraphs.map((paragraph, j) => (
-                          <Text as="p" key={j}>
-                            {paragraph}
-                          </Text>
-                        ))}
-                        {section.items && (
-                          <ul>
-                            {section.items.map((item, j) => (
-                              <li key={j}>
-                                <Text>{item}</Text>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </VStack>
-                    ))}
-                    {review.contentFields != null && (
-                      <Fields value={review.contentFields} />
-                    )}
-                    {children}
-                  </VStack>
-                </Card>
-                <CollapsibleGroup type="multiple" density="balanced">
-                  {review.claims != null && (
-                    <Collapsible value="claims" trigger="Claims to review">
-                      <Fields value={review.claims} />
-                    </Collapsible>
-                  )}
-                  {review.sources != null && (
-                    <Collapsible value="sources" trigger="Sources">
-                      <Fields value={review.sources} />
-                    </Collapsible>
-                  )}
-                  {review.fields != null && (
-                    <Collapsible value="details" trigger="Details">
-                      <Fields value={review.fields} />
-                    </Collapsible>
-                  )}
-                </CollapsibleGroup>
-              </>
-            )}
             {!groups &&
-              !review &&
               !newWriting &&
               !newProject &&
               !editorRecord &&
@@ -621,91 +513,5 @@ export function EditorialApp({
         </AdminUIProvider>
       </EditorialWorkspaceShell>
     </Theme>
-  );
-}
-
-function Fields({ value }: { value: unknown }): ReactNode {
-  if (typeof value === "boolean")
-    return <Token size="sm" label={value ? "Enabled" : "Disabled"} />;
-  if (value instanceof Date)
-    return <Timestamp value={value.toISOString()} format="date" />;
-  if (
-    Array.isArray(value) &&
-    value.every((item) => typeof item === "string" && item.length <= 64)
-  )
-    return (
-      <HStack gap={2} wrap="wrap">
-        {value.map((item, index) => (
-          <Token key={index} size="sm" label={item} />
-        ))}
-      </HStack>
-    );
-  if (Array.isArray(value))
-    return (
-      <CollapsibleGroup type="multiple" density="balanced">
-        {value.map((item, index) =>
-          item &&
-          typeof item === "object" &&
-          (typeof item.label === "string" || typeof item.title === "string") ? (
-            <Collapsible
-              key={index}
-              value={String(index)}
-              trigger={item.label ?? item.title}
-            >
-              <VStack padding={3}>
-                <Fields
-                  value={Object.fromEntries(
-                    Object.entries(item).filter(
-                      ([key]) => !["id", "label", "title"].includes(key),
-                    ),
-                  )}
-                />
-              </VStack>
-            </Collapsible>
-          ) : (
-            <Fields key={index} value={item} />
-          ),
-        )}
-      </CollapsibleGroup>
-    );
-  if (value && typeof value === "object")
-    return (
-      <CollapsibleGroup type="multiple" density="balanced">
-        {Object.entries(value)
-          .filter(
-            ([, item]) =>
-              item != null && (!Array.isArray(item) || item.length > 0),
-          )
-          .map(([key, item]) =>
-            item && typeof item === "object" && !(item instanceof Date) ? (
-              <Collapsible
-                key={key}
-                value={key}
-                trigger={key
-                  .replaceAll("_", " ")
-                  .replace(/^./, (letter) => letter.toUpperCase())}
-              >
-                <VStack gap={3} padding={3}>
-                  <Fields value={item} />
-                </VStack>
-              </Collapsible>
-            ) : (
-              <DefinitionList
-                key={key}
-                items={[
-                  [
-                    key
-                      .replaceAll("_", " ")
-                      .replace(/^./, (letter) => letter.toUpperCase()),
-                    <Fields key="value" value={item} />,
-                  ],
-                ]}
-              />
-            ),
-          )}
-      </CollapsibleGroup>
-    );
-  return (
-    <Text color="secondary">{value == null ? "Not set" : String(value)}</Text>
   );
 }
