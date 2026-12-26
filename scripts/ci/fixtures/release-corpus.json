@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "2bb80307b325feb668ec918eae5a6bc558854876",
+  "source": "819c1ca5a18641edfe54902eba0b167447496033",
   "options": {
     "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "eventName": "pull_request"
@@ -4252,6 +4252,7 @@
     ".github/workflows/ci.yml": [6, 6, 6],
     ".github/workflows/dependabot-automerge.yml": [6, 6, 6],
     ".github/workflows/deploy.yml": [6, 6, 6],
+    ".github/workflows/preview.yml": [6, 6, 6],
     ".github/workflows/security-review.yml": [6, 6, 6],
     ".github/workflows/smoke.yml": [6, 6, 6],
     ".gitignore": [2, 2, 2],
@@ -5667,6 +5668,8 @@
     "scripts/ci/path-hygiene.test.mjs": [30, 30, 30],
     "scripts/ci/path-manifest.mjs": [6, 6, 6],
     "scripts/ci/path-manifest.test.mjs": [30, 30, 30],
+    "scripts/ci/preview-config.mjs": [30, 30, 30],
+    "scripts/ci/preview-config.test.mjs": [30, 30, 30],
     "scripts/ci/preview-script-urls.test.mjs": [30, 30, 30],
     "scripts/ci/production-rollback.mjs": [30, 30, 30],
     "scripts/ci/production-rollback.test.mjs": [30, 30, 30],
