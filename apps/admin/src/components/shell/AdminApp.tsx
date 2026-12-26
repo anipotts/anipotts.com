@@ -50,6 +50,12 @@ const SELF_ROUTED: ReadonlySet<AdminView> = new Set([
   "health",
 ]);
 
+/** What a page's scroll is kept under. A list and the row it opens can share a
+ * path, so the query counts, except where the view moves within itself. */
+function placeKey(url: URL, view: AdminView): string {
+  return SELF_ROUTED.has(view) ? url.pathname : url.pathname + url.search;
+}
+
 /** How long the first page has to itself before the others are fetched. */
 const OTHER_VIEWS_MS = 1500;
 
@@ -131,10 +137,10 @@ export function AdminApp({
     const timer = setTimeout(loadOtherViews, OTHER_VIEWS_MS);
     return () => clearTimeout(timer);
   }, [locked]);
-  // Where each page was left, by path, in memory only.
+  // Where each page was left (placeKey), in memory only.
   const places = useRef(new Map<string, ViewScroll>());
-  const shownPath = useRef(
-    new URL(initialPath, "https://admin.invalid").pathname,
+  const shownPlace = useRef(
+    placeKey(new URL(initialPath, "https://admin.invalid"), route.view),
   );
   const returning = useRef<ViewScroll | null>(null);
   const stopRestoring = useRef<(() => void) | null>(null);
@@ -177,12 +183,14 @@ export function AdminApp({
       document.title = `${ADMIN_TITLES[next.view]} | Admin`;
       if (!page && SELF_ROUTED.has(next.view)) {
         if (!event && !url.search) pageTop();
+        // A view still waiting for its data opens from the route instead.
+        setRoute(next);
         return;
       }
       stopRestoring.current?.();
-      places.current.set(shownPath.current, readViewScroll());
-      shownPath.current = url.pathname;
-      const place = event && places.current.get(url.pathname);
+      places.current.set(shownPlace.current, readViewScroll());
+      shownPlace.current = placeKey(url, next.view);
+      const place = event && places.current.get(shownPlace.current);
       moveView(
         () => {
           if (inactive.current || protectedSessionIsLocked()) return;
@@ -222,7 +230,7 @@ export function AdminApp({
     const next = adminRoute(url);
     if (!next) return window.location.replace(url.href);
     window.history.replaceState(null, "", url.pathname + url.search);
-    shownPath.current = url.pathname;
+    shownPlace.current = placeKey(url, next.view);
     settleView();
     setRoute(next);
   }, []);

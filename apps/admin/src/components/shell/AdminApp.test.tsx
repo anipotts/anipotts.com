@@ -6,7 +6,10 @@ import opsSample from "../../fixtures/ops_v1.sample.json";
 import opsEvents from "../../fixtures/ops_events_v1.synthetic.json";
 import dataFixture from "../../fixtures/data_v1.synthetic.json";
 import type { DataFixture } from "../../lib/data-fixture-reader";
+import { dataSourcesHref } from "../../lib/data-routes";
 import { clientNavigate } from "../../lib/client-routes";
+import type { OpsStatusController, OpsStatusState } from "../../lib/ops-reader";
+import { parseOpsSnapshot } from "../../lib/ops-v1";
 import { ObservabilityShell } from "./ObservabilityShell";
 import { loadView, viewIsReady } from "./views";
 
@@ -130,6 +133,69 @@ it("opens a linked entry, closes it from the sidebar's own link, and leaves clea
   expect(host.querySelector(".admin-split-panel")).not.toBeNull();
   await back();
   expect(heading()).toBe("Activity");
+});
+
+it("returns to a list's own place when its row opened under the same path", async () => {
+  await loadView("sources");
+  await open("/data/sources");
+  const width = window.innerWidth;
+  window.innerWidth = 390;
+  try {
+    host.scrollTop = 640;
+    await go(dataSourcesHref("sample-source"));
+    host.scrollTop = 90;
+    await back();
+    expect(host.scrollTop).toBe(640);
+  } finally {
+    window.innerWidth = width;
+  }
+});
+
+it("opens nothing when the entry's link was left before the snapshot arrived", async () => {
+  let state: OpsStatusState = {
+    connection: "connecting",
+    snapshot: null,
+    checkedAt: null,
+    events: null,
+    eventsStale: false,
+    eventsInitial: "off",
+  };
+  const listeners = new Set<() => void>();
+  const controller = {
+    getState: () => state,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    start() {},
+    end() {},
+    visibilityChanged() {},
+    setEventsEnabled() {},
+  } as unknown as OpsStatusController;
+  const path = `/observability/status?entry=${encodeURIComponent(entry)}`;
+  window.history.replaceState(null, "", path);
+  await act(async () =>
+    root.render(
+      <ObservabilityShell
+        initialPath={path}
+        dataEnabled
+        enabled
+        controller={controller}
+      />,
+    ),
+  );
+  await go("/observability/status");
+  await act(async () => {
+    state = {
+      ...state,
+      connection: "connected",
+      snapshot: parseOpsSnapshot(opsSample),
+      checkedAt: Date.now(),
+    };
+    listeners.forEach((listener) => listener());
+  });
+  expect(host.querySelector("table")).not.toBeNull();
+  expect(host.querySelector(".admin-split-panel")).toBeNull();
 });
 
 it("takes one motion to leave a page with a panel open", async () => {

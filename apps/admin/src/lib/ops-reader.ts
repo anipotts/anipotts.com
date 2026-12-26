@@ -284,6 +284,8 @@ export function createOpsStatusController(options: OpsStatusOptions) {
   let inflight: AbortController | null = null;
   let running = false;
   let paused = false;
+  /** Forgets a paused snapshot. Apart from `timer`, which a hidden tab clears. */
+  let expiry: Timer | null = null;
   let lastAttempt = -Infinity;
   let eventsTimer: Timer | null = null;
   let eventsInflight: AbortController | null = null;
@@ -321,9 +323,15 @@ export function createOpsStatusController(options: OpsStatusOptions) {
     eventsInflight = null;
   }
 
+  function cancelExpiry() {
+    if (expiry !== null) clearTimer(expiry);
+    expiry = null;
+  }
+
   function cancel() {
     if (timer !== null) clearTimer(timer);
     timer = null;
+    cancelExpiry();
     inflight?.abort();
     inflight = null;
     owed = false;
@@ -702,6 +710,7 @@ export function createOpsStatusController(options: OpsStatusOptions) {
       if (disposed) return;
       running = true;
       paused = false;
+      cancelExpiry();
       if (!inflight) schedule(0);
       if (eventsRead && !eventsInflight) scheduleEvents(0);
     },
@@ -713,8 +722,8 @@ export function createOpsStatusController(options: OpsStatusOptions) {
       running = false;
       paused = true;
       cancel();
-      timer = setTimer(() => {
-        timer = null;
+      expiry = setTimer(() => {
+        expiry = null;
         if (state.connection === "connected") drop("connecting");
       }, OPS_SAMPLER_STALE_SECONDS * 1000);
     },
