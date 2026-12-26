@@ -626,7 +626,6 @@ function declaredRuntimeNames(text: string): Declared {
 
 /** Feature flags left unset in production until their access is approved. */
 const UNSET_IN_PRODUCTION: readonly RuntimeName[] = [
-  "PRIVATE_READER_HEALTH_ENABLED",
   "PRIVATE_READER_CANARY_ENABLED",
 ];
 
@@ -665,7 +664,7 @@ describe("admin wrangler.toml runtime contract drift", () => {
     expect(undeclared(declaredRuntimeNames(wrangler))).toEqual([]);
   });
 
-  it("leaves the Health and canary flags unset", () => {
+  it("leaves the canary flag unset", () => {
     const declared = declaredRuntimeNames(wrangler);
     for (const name of UNSET_IN_PRODUCTION)
       expect(declared.vars).not.toContain(name);

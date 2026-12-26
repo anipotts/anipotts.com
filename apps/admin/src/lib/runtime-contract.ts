@@ -39,8 +39,7 @@ export const RUNTIME_CONTRACT = {
   PRIVATE_READER_ENABLED: { source: "vars", check: "flag" },
   PRIVATE_READER_CAREER_ENABLED: { source: "vars", check: "flag" },
   PRIVATE_READER_OPS_ENABLED: { source: "vars", check: "flag" },
-  /** Data Health's health:read issuance. Unset in production until System's
-   * daily health collection is proven. */
+  /** Data Health's health:read issuance and reads. */
   PRIVATE_READER_HEALTH_ENABLED: { source: "vars", check: "flag" },
   /** Data Knowledge's entity reads. Unset in production until System serves
    * the entity routes. */
