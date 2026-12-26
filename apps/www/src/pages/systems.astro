@@ -1,9 +1,9 @@
 ---
-import InlineText from "../components/InlineText.astro";
-import Shell from "../layouts/Shell.astro";
-import SystemMap from "../components/SystemMap.astro";
-import PageHero from "../components/PageHero.astro";
-import { publicPage, publicContentContext } from "../lib/content";
+import InlineText from "@anipotts/site/components/InlineText.astro";
+import Shell from "@anipotts/site/layouts/Shell.astro";
+import SystemMap from "@anipotts/site/components/SystemMap.astro";
+import PageHero from "@anipotts/site/components/PageHero.astro";
+import { publicPage, publicContentContext } from "@anipotts/site/lib/content";
 
 export const prerender = false;
 const page = await publicPage("systems", publicContentContext(Astro.locals));

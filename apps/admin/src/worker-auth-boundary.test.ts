@@ -136,8 +136,8 @@ beforeEach(() => {
           { owner: (context.locals as { accessOwner?: never }).accessOwner },
           url.pathname.includes("ops-")
             ? "ops"
-            : url.pathname.includes("health-")
-              ? "health"
+            : url.pathname.includes("panel-")
+              ? "panel"
               : url.pathname.includes("career-")
                 ? "career"
                 : "data",
@@ -375,7 +375,7 @@ describe("Worker, signed identity and actual handler composition", () => {
     privateResponse(response);
     noEffects();
   });
-  it("preserves separate data, ops and career scopes and parent expiry and refuses health when disabled", async () => {
+  it("preserves separate data, ops and career scopes and parent expiry and refuses panels when disabled", async () => {
     for (const [path, scope] of [
       ["credential", "data:read activity:read"],
       ["ops-credential", "ops:read"],
@@ -403,7 +403,7 @@ describe("Worker, signed identity and actual handler composition", () => {
       (
         await dispatch(
           request(
-            "/api/private-reader/health-credential",
+            "/api/private-reader/panel-credential",
             await sign(),
             mutation(),
           ),

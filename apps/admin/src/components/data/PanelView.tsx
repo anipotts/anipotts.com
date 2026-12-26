@@ -1,0 +1,796 @@
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@astryxdesign/core/DropdownMenu";
+import {
+  ArrowClockwiseIcon,
+  BarbellIcon,
+  CalendarDotsIcon,
+  ChartLineIcon,
+  ClockIcon,
+  DropIcon,
+  EyeSlashIcon,
+  FireIcon,
+  GaugeIcon,
+  HeartbeatIcon,
+  MoonIcon,
+  PathIcon,
+  PercentIcon,
+  PersonSimpleWalkIcon,
+  PulseIcon,
+  SneakerMoveIcon,
+  StairsIcon,
+  WarningCircleIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import { Button } from "@astryxdesign/core/Button";
+import type { PrivateReaderSession } from "../../lib/private-reader-client";
+import { PrivateReaderError } from "../../lib/private-reader-fetch";
+import { READER_HOP_TITLES, ReaderNoReplyError } from "../../lib/reader-reach";
+import {
+  PanelError,
+  parsePanel,
+  readPanel,
+  sharedPanelSession,
+  type Panel,
+  type PanelMetric,
+} from "../../lib/private-reader-panel";
+import {
+  USUAL_DAYS,
+  changeText,
+  hasReading,
+  panelFigure,
+  panelLevel,
+  panelNoun,
+  panelValue,
+  rangeDays,
+  topWeekday,
+  usualText,
+  type PanelLevel,
+} from "../../lib/panel-summary";
+
+import { useHidePrivate } from "../../lib/hide-private";
+import { moveView } from "../../lib/motion";
+import { useLiveText } from "../../lib/live-clock";
+import {
+  opsSelectionHref,
+  opsSelectionParam,
+  useOpsSelection,
+} from "../observability/selection";
+import { SplitPanel, SplitView, useSplitView } from "../astryx/SplitView";
+import {
+  DataTable,
+  DefinitionList,
+  EasternClock,
+  FactSection,
+  FilterMenu,
+  LoadingSkeleton,
+  RecordHeader,
+  RelativeTime,
+  RowTitle,
+  SampleBadge,
+  StateNotice,
+  WorkspacePage,
+  WorkspaceSection,
+  type Column,
+} from "../workspace/Workspace";
+import { dayKey, dayLabel } from "../workspace/format";
+import { DataSessionControl, SessionNotice } from "./DataNotices";
+import { PanelChart, PanelSpark, shortDate } from "./PanelChart";
+import { useDataSession } from "./useDataSession";
+import "./data-workspace.css";
+import "./panel.css";
+
+/**
+ * One service's panel, drawn from what the service says about itself: only
+ * what really arrived. The header says when data last reached the service and
+ * how many days of the range hold a reading. Then a tile for every metric that
+ * has ever arrived, the chosen one's chart and figures, the metrics that never
+ * arrived, and the days, each opening in the right panel.
+ *
+ * Nothing here names a metric. The labels, units, groups, order and what counts
+ * as late all come with the reply (lib/private-reader-panel.ts), so a service
+ * changes its page without a change to this site. Nothing fills a gap: a day
+ * without a reading reads "Nothing arrived", never a zero.
+ *
+ * Off (PRIVATE_READER_PANELS_ENABLED unset), the view makes no request. On, it
+ * reads everything the service offers once, in memory only, so another range is
+ * drawn without another read.
+ */
+
+const PANEL_ID = "panel-day-detail";
+
+/** Where a panel lives in this site and what the page calls it. */
+export type PanelPlace = { service: string; title: string; path: string };
+
+/** The glyphs a service may ask for. Any other name draws the default. */
+const GLYPHS: Record<string, Icon | undefined> = {
+  steps: SneakerMoveIcon,
+  path: PathIcon,
+  stairs: StairsIcon,
+  flame: FireIcon,
+  walk: PersonSimpleWalkIcon,
+  moon: MoonIcon,
+  scale: BarbellIcon,
+  percent: PercentIcon,
+  heart: HeartbeatIcon,
+  pulse: PulseIcon,
+  gauge: GaugeIcon,
+  drop: DropIcon,
+};
+const glyph = ({ icon }: PanelMetric): Icon =>
+  (Object.hasOwn(GLYPHS, icon) && GLYPHS[icon]) || ChartLineIcon;
+
+type Read =
+  | { status: "loading" }
+  | { status: "ready"; data: Panel }
+  | { status: "failed"; title: string };
+
+const REFUSED = "Access refused";
+
+function failureTitle(error: unknown): string {
+  if (error instanceof PanelError) return "Unreadable response";
+  if (error instanceof PrivateReaderError) {
+    if (error.failure === "forbidden" || error.failure === "unauthorized")
+      return REFUSED;
+    if (error.failure === "malformed") return "Unreadable response";
+  }
+  // Which hop failed (A-26): only a request that got no reply names ap-mini.
+  if (error instanceof ReaderNoReplyError) return READER_HOP_TITLES[error.hop];
+  return READER_HOP_TITLES.reader;
+}
+
+/** The ranges the view offers, in days. */
+const RANGES = [7, 30, 90, 365] as const;
+type Range = (typeof RANGES)[number];
+const DEFAULT_RANGE: Range = 30;
+const RANGE_LABELS: Record<Range, string> = {
+  7: "7 days",
+  30: "30 days",
+  90: "90 days",
+  365: "1 year",
+};
+
+/** The header's line: when data last reached the service, by its own word on
+ * whether that is late, and how many days of the range hold a reading. */
+function PanelMeta({ data, days }: { data: Panel; days: string[] }) {
+  const { at, stale } = data.updated;
+  const covered = days.filter((date) => hasReading(data, date)).length;
+  return (
+    <span className="panel-meta">
+      <span className="panel-meta-item">
+        <ClockIcon weight="regular" aria-hidden="true" />
+        <span>Last update</span>
+        {at === null ? (
+          <span className="panel-none">Not recorded</span>
+        ) : (
+          <span className={stale ? "panel-late" : undefined}>
+            <RelativeTime value={at} />
+            {stale && (
+              <WarningCircleIcon
+                weight="regular"
+                role="img"
+                aria-label="Later than expected"
+              />
+            )}
+          </span>
+        )}
+      </span>
+      <span
+        className="panel-meta-item"
+        title={`${shortDate(days.at(-1)!)} to ${shortDate(days[0]!)}`}
+      >
+        <CalendarDotsIcon weight="regular" aria-hidden="true" />
+        <span>
+          {covered} of {days.length} days
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/** One reading's tile: what it stands at, how that compares with the range
+ * before, and its trend. A reading that stopped arriving keeps its last value
+ * and says when that was. Choosing it draws its chart. */
+function MetricTile({
+  level,
+  days,
+  isChosen,
+  onChoose,
+}: {
+  level: PanelLevel;
+  days: string[];
+  isChosen: boolean;
+  onChoose: () => void;
+}) {
+  const { metric, average } = level;
+  const { latest, stale } = metric;
+  const Glyph = glyph(metric);
+  // A total is judged by its average day, a level by where it stands.
+  const daily = metric.kind === "total" && average !== null;
+  const value = daily ? average : latest!.value;
+  const unit = [metric.unit, daily && "a day"].filter(Boolean).join(" ");
+  const note =
+    stale || level.days === 0
+      ? `Last on ${shortDate(latest!.date)}`
+      : (changeText(level.change, days.length) ??
+        (daily
+          ? `${level.days} of ${days.length} days`
+          : shortDate(latest!.date)));
+  return (
+    <button
+      type="button"
+      className="panel-tile"
+      aria-pressed={isChosen}
+      data-quiet={stale || level.days === 0 || undefined}
+      onClick={onChoose}
+    >
+      <span className="panel-tile-name">
+        <Glyph weight="regular" aria-hidden="true" />
+        {metric.label}
+      </span>
+      <span className="panel-tile-value">
+        {panelFigure(metric, value)}
+        {unit && <span>{unit}</span>}
+      </span>
+      <span className="panel-tile-note">{note}</span>
+      <PanelSpark days={days} metric={metric} />
+    </button>
+  );
+}
+
+/** The chosen reading's figures over the range, each with its day. */
+function LevelFacts({ level, days }: { level: PanelLevel; days: string[] }) {
+  const { metric, average, high, low } = level;
+  if (!high) return null;
+  const weekday = metric.kind === "total" ? topWeekday(days, metric) : null;
+  const facts: Array<[label: string, value: string, note: string]> = [];
+  if (average !== null)
+    facts.push([
+      metric.kind === "total" ? "Average day" : "Average",
+      panelValue(metric, average),
+      `${level.days} of ${days.length} days`,
+    ]);
+  facts.push(["Highest", panelValue(metric, high.value), shortDate(high.date)]);
+  if (low)
+    facts.push(["Lowest", panelValue(metric, low.value), shortDate(low.date)]);
+  if (weekday)
+    facts.push([
+      "Highest weekday",
+      weekday.name,
+      `${panelValue(metric, weekday.average)} on average`,
+    ]);
+  return (
+    <dl className="panel-facts" aria-label={`${metric.label} over the range`}>
+      {facts.map(([label, value, note]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            {value}
+            <span>{note}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const LIST = new Intl.ListFormat("en-US", { type: "disjunction" });
+
+type Row = {
+  date: string;
+  label: string;
+  arrived: boolean;
+} & Record<string, unknown>;
+
+/** Readings the day table has columns for. The panel holds the rest. */
+const TABLE_COLUMNS = 5;
+/** Days per page of the table: a month. */
+const PAGE_DAYS = 31;
+
+type Selection = Pick<ReturnType<typeof useOpsSelection>, "open" | "selected">;
+
+/** Every day of the range, newest first. A day with nothing reads
+ * "Nothing arrived"; one missing a single reading leaves that cell empty. */
+function DayTable({
+  place,
+  data,
+  days,
+  select,
+  isBeside,
+}: {
+  place: PanelPlace;
+  data: Panel;
+  days: string[];
+  select: Selection;
+  isBeside: boolean;
+}) {
+  const today = useLiveText((now) => dayKey(now), Date.now());
+  const [page, setPage] = useState(0);
+  const rows = useMemo(
+    () =>
+      days.map((date): Row => ({
+        date,
+        arrived: hasReading(data, date),
+        label: dayLabel(date, Date.parse(`${today}T16:00:00Z`)),
+      })),
+    [data, days, today],
+  );
+  const metrics = useMemo(
+    () =>
+      data.metrics
+        .filter(
+          ({ detail, values }) =>
+            !detail && days.some((date) => values.has(date)),
+        )
+        .slice(0, isBeside ? 2 : TABLE_COLUMNS),
+    [data, days, isBeside],
+  );
+  const shown = Math.min(page, Math.ceil(rows.length / PAGE_DAYS) - 1);
+  const columns: Column<Row>[] = [
+    {
+      key: "day",
+      priority: 0,
+      header: "Day",
+      render: (row) => (
+        <RowTitle
+          kind="Day"
+          title={row.label}
+          tooltip={row.date}
+          {...(row.arrived && {
+            href: opsSelectionHref(place.path, "day", row.date),
+            onSelect: (trigger: HTMLElement) => select.open(row.date, trigger),
+            isPressed: select.selected === row.date,
+            controls: select.selected ? PANEL_ID : undefined,
+          })}
+        />
+      ),
+    },
+    ...metrics.map((metric, index): Column<Row> => ({
+      key: metric.key,
+      header: metric.label,
+      width: 132,
+      numeric: true,
+      render: (row) => {
+        const value = metric.values.get(row.date);
+        if (value !== undefined)
+          return (
+            <span className="workspace-figure">
+              {panelValue(metric, value)}
+            </span>
+          );
+        if (!row.arrived && index === 0)
+          return <span className="panel-none">Nothing arrived</span>;
+        return <span className="sr-only">Nothing arrived</span>;
+      },
+    })),
+  ];
+  return (
+    <DataTable
+      tableId="data-panel-days"
+      rows={rows.slice(shown * PAGE_DAYS, (shown + 1) * PAGE_DAYS)}
+      rowKey="date"
+      label={`${place.title} by day`}
+      noun={["day", "days"]}
+      columns={columns}
+      pagination={
+        rows.length > PAGE_DAYS
+          ? {
+              page: shown,
+              pageSize: PAGE_DAYS,
+              total: rows.length,
+              onPageChange: (next) => moveView(() => setPage(next)),
+            }
+          : undefined
+      }
+    />
+  );
+}
+
+/** One day in the right panel: each reading it holds, totals set beside the
+ * 30 days before it. */
+function DayPanel({
+  place,
+  day,
+  data,
+  onClose,
+  panelRef,
+}: {
+  place: PanelPlace;
+  day: string;
+  data: Panel;
+  onClose: () => void;
+  panelRef: React.Ref<HTMLElement>;
+}) {
+  const split = useSplitView();
+  const title = dayLabel(day);
+  const row = (metric: PanelMetric) => {
+    const value = metric.values.get(day);
+    if (value === undefined) return [];
+    const usual = usualText(metric, day);
+    return [
+      [
+        metric.label,
+        <span className="panel-day-value">
+          {panelValue(metric, value)}
+          {usual && (
+            <span title={`Beside the ${USUAL_DAYS} days before`}>{usual}</span>
+          )}
+        </span>,
+      ] as const,
+    ];
+  };
+  return (
+    <SplitPanel
+      id={PANEL_ID}
+      ref={panelRef}
+      tabIndex={-1}
+      aria-label={`${title} details`}
+      onClose={onClose}
+      closeLabel="Close day"
+      backLabel={`Back to ${place.title.toLowerCase()}`}
+      barEnd={<EasternClock />}
+      header={<RecordHeader title={title} level={split ? 2 : 1} />}
+    >
+      <div className="panel-day">
+        {[...new Set(data.metrics.map(({ group }) => group))].map((group) => {
+          const items = data.metrics
+            .filter((metric) => metric.group === group)
+            .flatMap(row);
+          return items.length ? (
+            <FactSection key={group} title={group} level={split ? 3 : 2}>
+              <DefinitionList items={items} label={group} />
+            </FactSection>
+          ) : null;
+        })}
+      </div>
+    </SplitPanel>
+  );
+}
+
+/** Everything under the header, for one range. */
+function PanelBody({
+  place,
+  data,
+  days,
+}: {
+  place: PanelPlace;
+  data: Panel;
+  days: string[];
+}) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const { selected, open, close, panel } = useOpsSelection(
+    // Read once the page is live: the server draws no day.
+    typeof window === "undefined"
+      ? null
+      : opsSelectionParam(window.location.search, "day"),
+    { path: place.path, param: "day" },
+  );
+  const main = data.metrics.filter(({ detail }) => !detail);
+  const levels = useMemo(
+    () =>
+      data.metrics
+        .filter(({ detail, latest }) => !detail && latest)
+        .map((metric) => panelLevel(data.today, metric, days.length)),
+    [data, days.length],
+  );
+  if (!levels.length)
+    return (
+      <StateNotice
+        kind="empty"
+        icon={ChartLineIcon}
+        title="No readings yet"
+        description="Readings show here once the first ones arrive."
+      />
+    );
+  const level =
+    levels.find(({ metric }) => metric.key === chosen) ??
+    levels.find((each) => each.days > 0) ??
+    levels[0]!;
+  const never = main.filter(({ latest }) => !latest);
+  const day = selected && hasReading(data, selected) ? selected : null;
+  return (
+    <SplitView
+      listClassName="panel-list"
+      list={
+        <div className="panel-body">
+          <div className="panel-tiles" role="group" aria-label="Readings">
+            {levels.map((each) => (
+              <MetricTile
+                key={each.metric.key}
+                level={each}
+                days={days}
+                isChosen={each === level}
+                onChoose={() => moveView(() => setChosen(each.metric.key))}
+              />
+            ))}
+          </div>
+          <WorkspaceSection
+            title={level.metric.label}
+            meta={changeText(level.change, days.length)}
+          >
+            <PanelChart
+              // Another reading or range starts with nothing pointed at.
+              key={`${level.metric.key}:${days.length}`}
+              days={days}
+              metric={level.metric}
+              onOpen={open}
+            />
+            <LevelFacts level={level} days={days} />
+          </WorkspaceSection>
+          {never.length > 0 && (
+            <p className="panel-never">
+              Nothing has ever arrived for {LIST.format(never.map(panelNoun))}.
+            </p>
+          )}
+          <WorkspaceSection title="Days">
+            <DayTable
+              key={days.length}
+              place={place}
+              data={data}
+              days={days}
+              select={{ open, selected: day }}
+              isBeside={Boolean(day)}
+            />
+          </WorkspaceSection>
+        </div>
+      }
+      panel={
+        day && (
+          <DayPanel
+            place={place}
+            day={day}
+            data={data}
+            onClose={close}
+            panelRef={panel}
+          />
+        )
+      }
+    />
+  );
+}
+
+/** Private content leaves the page while Hide private is on. */
+function HiddenPanel({ title }: { title: string }) {
+  return (
+    <StateNotice
+      kind="empty"
+      icon={EyeSlashIcon}
+      title={`${title} is hidden`}
+      description="Turn off Hide private in the sidebar to see it."
+    />
+  );
+}
+
+/** The chosen range over what was read. */
+function useRange(data: Panel | null) {
+  const [range, setRange] = useState<Range>(DEFAULT_RANGE);
+  const days = useMemo(
+    () => (data ? rangeDays(data.today, range) : null),
+    [data, range],
+  );
+  const change = (next: Range) => moveView(() => setRange(next));
+  return { days, menu: <RangeMenu range={range} onChange={change} /> };
+}
+
+function RangeMenu({
+  range,
+  onChange,
+}: {
+  range: Range;
+  onChange: (range: Range) => void;
+}) {
+  return (
+    <FilterMenu
+      label="Range"
+      icon={CalendarDotsIcon}
+      value={RANGE_LABELS[range]}
+      isActive={range !== DEFAULT_RANGE}
+    >
+      <DropdownMenuRadioGroup
+        label="Range"
+        value={String(range)}
+        onChange={(next) => {
+          const days = Number(next);
+          if ((RANGES as readonly number[]).includes(days))
+            onChange(days as Range);
+        }}
+      >
+        {RANGES.map((days) => (
+          <DropdownMenuRadioItem
+            key={days}
+            value={String(days)}
+            label={RANGE_LABELS[days]}
+          />
+        ))}
+      </DropdownMenuRadioGroup>
+    </FilterMenu>
+  );
+}
+
+function Page({
+  place,
+  badge,
+  actions,
+  meta,
+  children,
+}: {
+  place: PanelPlace;
+  badge?: React.ReactNode;
+  actions?: React.ReactNode;
+  meta?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="data-workspace panel-view" data-view={place.service}>
+      <WorkspacePage
+        title={place.title}
+        badge={badge}
+        actions={actions}
+        meta={meta}
+      >
+        {children}
+      </WorkspacePage>
+    </div>
+  );
+}
+
+/** Development: a synthetic panel through the same strict parser, no
+ * session. */
+function FixturePanel({
+  place,
+  fixture,
+}: {
+  place: PanelPlace;
+  fixture: unknown;
+}) {
+  const hidden = useHidePrivate();
+  const read = useMemo((): Read => {
+    try {
+      return { status: "ready", data: parsePanel(fixture, place.service) };
+    } catch (error) {
+      return { status: "failed", title: failureTitle(error) };
+    }
+  }, [fixture, place.service]);
+  const data = read.status === "ready" ? read.data : null;
+  const { days, menu } = useRange(data);
+  return (
+    <Page
+      place={place}
+      badge={<SampleBadge from={[]} />}
+      meta={
+        days && data && !hidden ? <PanelMeta data={data} days={days} /> : null
+      }
+      actions={menu}
+    >
+      {hidden ? (
+        <HiddenPanel title={place.title} />
+      ) : data && days ? (
+        <PanelBody place={place} data={data} days={days} />
+      ) : (
+        <StateNotice kind="error" title="Unreadable response" />
+      )}
+    </Page>
+  );
+}
+
+/** Production: the panel:read session, read once. */
+function LivePanel({
+  place,
+  session: injected,
+  fetch: fetcher,
+}: {
+  place: PanelPlace;
+  session?: PrivateReaderSession;
+  fetch?: typeof fetch;
+}) {
+  const { service, title } = place;
+  const [reader] = useState<PrivateReaderSession | null>(
+    () =>
+      injected ?? (typeof window === "undefined" ? null : sharedPanelSession()),
+  );
+  const session = useDataSession({
+    enabled: true,
+    session: reader ?? undefined,
+    fetch: fetcher,
+  });
+  const hidden = useHidePrivate();
+  const [read, setRead] = useState<Read>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const ready = session.status === "ready" && reader !== null;
+  useEffect(() => {
+    if (!ready || !reader) return;
+    const controller = new AbortController();
+    setRead({ status: "loading" });
+    readPanel(reader, service, {
+      fetch: fetcher,
+      signal: controller.signal,
+    }).then(
+      (data) => {
+        if (!controller.signal.aborted) setRead({ status: "ready", data });
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted)
+          setRead({ status: "failed", title: failureTitle(error) });
+      },
+    );
+    return () => controller.abort();
+  }, [ready, reader, service, fetcher, session.generation, attempt]);
+  // Readings never outlive the session that read them.
+  const shown = ready && read.status === "ready" ? read.data : null;
+  const { days, menu } = useRange(shown);
+  let body: React.ReactNode;
+  if (!ready)
+    body = <SessionNotice session={session} label={title.toLowerCase()} />;
+  else if (hidden) body = <HiddenPanel title={place.title} />;
+  else if (read.status === "loading")
+    body = <LoadingSkeleton label={title.toLowerCase()} columns={4} />;
+  else if (read.status === "failed")
+    body = (
+      <StateNotice
+        kind="error"
+        title={read.title}
+        action={
+          // Another try cannot change a refusal.
+          read.title === REFUSED ? undefined : (
+            <Button
+              label="Try again"
+              size="sm"
+              variant="secondary"
+              icon={<ArrowClockwiseIcon weight="regular" aria-hidden="true" />}
+              onClick={() => setAttempt((count) => count + 1)}
+            />
+          )
+        }
+      />
+    );
+  else body = days && <PanelBody place={place} data={read.data} days={days} />;
+  return (
+    <Page
+      place={place}
+      meta={
+        days && shown && !hidden ? <PanelMeta data={shown} days={days} /> : null
+      }
+      actions={
+        <>
+          {ready && menu}
+          <DataSessionControl session={session} />
+        </>
+      }
+    >
+      {body}
+    </Page>
+  );
+}
+
+export function PanelView({
+  enabled,
+  fixture,
+  session,
+  fetch: fetcher,
+  ...place
+}: PanelPlace & {
+  /** PRIVATE_READER_ENABLED and PRIVATE_READER_PANELS_ENABLED are both
+   * exactly "true" on the server. */
+  enabled: boolean;
+  /** Development only: a synthetic panel_v1 reply. */
+  fixture?: unknown;
+  session?: PrivateReaderSession;
+  fetch?: typeof fetch;
+}) {
+  if (fixture !== undefined)
+    return <FixturePanel place={place} fixture={fixture} />;
+  if (!enabled)
+    return (
+      <Page place={place}>
+        <StateNotice
+          kind="empty"
+          icon={ChartLineIcon}
+          title={`${place.title} is off`}
+          description="Readings show once the panel reader is on."
+        />
+      </Page>
+    );
+  return <LivePanel place={place} session={session} fetch={fetcher} />;
+}

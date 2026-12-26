@@ -1,6 +1,6 @@
-import { publicContentContext } from "../lib/content";
+import { publicContentContext } from "@anipotts/site/lib/content";
 import { inlinePlainText } from "@anipotts/content/public/inline";
-import { publishedWriting, writingSlug } from "../lib/content";
+import { publishedWriting, writingSlug } from "@anipotts/site/lib/content";
 
 export const prerender = false;
 

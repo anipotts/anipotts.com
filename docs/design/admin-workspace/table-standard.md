@@ -14,7 +14,7 @@ Admin retains Instrument Sans and its existing theme, spacing and control tokens
 | AdminOverview            | Overview recent content and records             | Bounded subsets, detail navigation                            |
 | RecordsView              | Data Records and selected detail                | Server filters, append pagination, right panel, partial reads |
 | SourcesView              | Data Sources                                    | Lifecycle groups, family expansion, discovered group          |
-| HealthView               | Data Health                                     | Date range, missing versus zero, metric comparisons           |
+| PanelView                | Data Health                                     | Date range, missing versus zero, metric comparisons           |
 | KnowledgeView            | Data Knowledge, entity timeline and backlinks   | Search, kinds, pagination, detail navigation                  |
 | StatusView               | Observability Status services and syncs         | Groups, detail selection, status evidence                     |
 | ActivityView             | Observability Activity                          | Day groups, source filter, show more                          |
@@ -64,7 +64,7 @@ Exact changed paths at this checkpoint:
 - `apps/admin/src/components/astryx/HomeEditor.tsx`
 - `apps/admin/src/components/astryx/HomepageWritingSelection.tsx`
 - `apps/admin/src/components/astryx/ObservabilityWorkspace.test.tsx`
-- `apps/admin/src/components/data/HealthView.tsx`
+- `apps/admin/src/components/data/PanelView.tsx`
 - `apps/admin/src/components/data/KnowledgeView.tsx`
 - `apps/admin/src/components/data/RecordPanel.test.tsx`
 - `apps/admin/src/components/data/RecordPanel.tsx`

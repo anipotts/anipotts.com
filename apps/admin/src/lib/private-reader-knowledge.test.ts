@@ -67,7 +67,6 @@ describe("the life wiki contract", () => {
   });
 
   it.each([
-    ["an unknown entity field", page([summary({ email: "x" })])],
     ["a missing field", page([{ id: "ent-sample", kind: "person" }])],
     ["an id outside one path segment", page([summary({ id: "a/b" })])],
     ["an empty name", page([summary({ name: " " })])],
@@ -97,12 +96,6 @@ describe("the life wiki contract", () => {
   it.each([
     ["another entity", entity({ id: "ent-other" })],
     [
-      "a fact with a stray field",
-      entity({
-        facts: [{ label: "a", value: "b", record_id: null, source: "x" }],
-      }),
-    ],
-    [
       "a fact pointing at no record id",
       entity({ facts: [{ label: "a", value: "b", record_id: "123" }] }),
     ],
@@ -115,11 +108,36 @@ describe("the life wiki contract", () => {
       "an undated timeline entry",
       entity({ timeline: [{ at: null, title: "x", record_id: null }] }),
     ],
-    ["an unknown entity field", entity({ aliases: [] })],
   ])("rejects an entity with %s", (_name, value) => {
     expect(() => parseEntity(envelope(value), "ent-sample")).toThrow(
       KnowledgeContractError,
     );
+  });
+
+  it("reads newer replies and drops the fields it does not know", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const stray = { stray_field: "private text" };
+    const known = entity();
+    expect(
+      parseEntity(
+        envelope(
+          entity({
+            ...stray,
+            facts: known.facts.map((fact) => ({ ...fact, ...stray })),
+            timeline: known.timeline.map((event) => ({ ...event, ...stray })),
+          }),
+          stray,
+        ),
+      ),
+    ).toEqual(parseEntity(envelope(known)));
+    expect(parseEntityPage(page([summary(stray)]))).toEqual(
+      parseEntityPage(page([summary()])),
+    );
+    // One name, once, and never its value.
+    expect(warn.mock.calls).toEqual([
+      ["Ignored unknown field in knowledge reply: stray_field"],
+    ]);
+    warn.mockRestore();
   });
 
   it("reads a full page as possibly more, and a short one as the end", () => {

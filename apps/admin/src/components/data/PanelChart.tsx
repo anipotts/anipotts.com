@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from "react";
 import {
-  healthPoints,
-  healthRuns,
-  healthScale,
-  healthValue,
+  panelNoun,
+  panelPoints,
+  panelRuns,
+  panelScale,
+  panelValue,
   shiftDate,
-  type HealthMetric,
-  type HealthPoint,
-  type RangeDay,
-} from "../../lib/health-summary";
+  type PanelPoint,
+} from "../../lib/panel-summary";
+import type { PanelMetric } from "../../lib/private-reader-panel";
 
 const DAY = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -24,30 +24,30 @@ const WEEKDAY = new Intl.DateTimeFormat("en-US", {
 /** "Dec 20". */
 export const shortDate = (date: string) => DAY.format(Date.parse(date));
 
-const pointDate = (point: HealthPoint) =>
+const pointDate = (point: PanelPoint) =>
   point.span === 1
     ? WEEKDAY.format(Date.parse(point.date))
     : `${shortDate(point.date)} to ${shortDate(shiftDate(point.date, point.span - 1))}`;
 
 /** The value a point holds, said whole: a week's is a daily average over the
  * days that have one. */
-const pointValue = (metric: HealthMetric, point: HealthPoint) =>
+const pointValue = (metric: PanelMetric, point: PanelPoint) =>
   point.value === null
     ? "Nothing arrived"
-    : `${healthValue(metric, point.value)}${point.span > 1 && metric.kind === "total" ? " a day" : ""}`;
+    : `${panelValue(metric, point.value)}${point.span > 1 && metric.kind === "total" ? " a day" : ""}`;
 
 type Plot = {
-  points: HealthPoint[];
+  points: PanelPoint[];
   min: number;
   max: number;
   ticks: number[];
 };
 
-function plotOf(days: readonly RangeDay[], metric: HealthMetric): Plot | null {
-  const points = healthPoints(days, metric.key);
+function plotOf(days: readonly string[], metric: PanelMetric): Plot | null {
+  const points = panelPoints(days, metric);
   const values = points.flatMap(({ value }) => (value === null ? [] : [value]));
   if (!values.length) return null;
-  return { points, ...healthScale(values, metric.kind === "total") };
+  return { points, ...panelScale(values, metric.kind === "total") };
 }
 
 const share = (value: number, { min, max }: Plot) =>
@@ -63,7 +63,7 @@ function Marks({
   active,
 }: {
   plot: Plot;
-  metric: HealthMetric;
+  metric: PanelMetric;
   active?: number | null;
 }) {
   const count = plot.points.length;
@@ -72,7 +72,7 @@ function Marks({
       value === null ? null : (
         <span
           key={date}
-          className="health-bar"
+          className="panel-bar"
           data-active={index === active || undefined}
           style={{
             insetInlineStart: `${(index / count) * 100}%`,
@@ -82,7 +82,7 @@ function Marks({
         />
       ),
     );
-  const runs = healthRuns(plot.points);
+  const runs = panelRuns(plot.points);
   return (
     <>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -106,7 +106,7 @@ function Marks({
           .map(({ index, value }) => (
             <span
               key={index}
-              className="health-dot"
+              className="panel-dot"
               data-active={index === active || undefined}
               style={{
                 insetInlineStart: `${across(index, count)}%`,
@@ -120,16 +120,16 @@ function Marks({
 }
 
 /** A tile's trend: the marks alone. The chart beside it holds the numbers. */
-export function HealthSpark({
+export function PanelSpark({
   days,
   metric,
 }: {
-  days: readonly RangeDay[];
-  metric: HealthMetric;
+  days: readonly string[];
+  metric: PanelMetric;
 }) {
   const plot = useMemo(() => plotOf(days, metric), [days, metric]);
   return (
-    <span className="health-spark" aria-hidden="true">
+    <span className="panel-spark" aria-hidden="true">
       {plot && <Marks plot={plot} metric={metric} />}
     </span>
   );
@@ -144,21 +144,21 @@ const DATE_LABELS = 5;
  * the arrow keys, read it out; a click or Enter opens it. The table under it
  * holds the same numbers.
  */
-export function HealthChart({
+export function PanelChart({
   days,
   metric,
   onOpen,
 }: {
-  days: readonly RangeDay[];
-  metric: HealthMetric;
+  days: readonly string[];
+  metric: PanelMetric;
   onOpen: (date: string, trigger: HTMLElement) => void;
 }) {
   const plot = useMemo(() => plotOf(days, metric), [days, metric]);
   const [picked, setPicked] = useState<number | null>(null);
   if (!plot)
     return (
-      <p className="health-chart-empty">
-        No {metric.noun} arrived in these {days.length} days
+      <p className="panel-chart-empty">
+        No {panelNoun(metric)} arrived in these {days.length} days
       </p>
     );
   const { points, ticks } = plot;
@@ -179,8 +179,8 @@ export function HealthChart({
     return Math.min(count - 1, Math.max(0, Math.floor(along * count)));
   };
   return (
-    <div className="health-chart">
-      <div className="health-chart-scale" aria-hidden="true">
+    <div className="panel-chart">
+      <div className="panel-chart-scale" aria-hidden="true">
         {ticks.map((tick) => (
           <span key={tick} style={{ insetBlockEnd: `${share(tick, plot)}%` }}>
             {tick.toLocaleString("en-US")}
@@ -188,7 +188,7 @@ export function HealthChart({
         ))}
       </div>
       <div
-        className="health-chart-plot"
+        className="panel-chart-plot"
         data-opens={point?.span === 1 && point.value !== null ? "" : undefined}
         role="slider"
         tabIndex={0}
@@ -230,13 +230,13 @@ export function HealthChart({
         {ticks.map((tick) => (
           <span
             key={tick}
-            className="health-chart-line"
+            className="panel-chart-line"
             style={{ insetBlockEnd: `${share(tick, plot)}%` }}
           />
         ))}
         {active !== null && (
           <span
-            className="health-chart-band"
+            className="panel-chart-band"
             style={{
               insetInlineStart: `${(active / count) * 100}%`,
               inlineSize: `${100 / count}%`,
@@ -246,7 +246,7 @@ export function HealthChart({
         <Marks plot={plot} metric={metric} active={active} />
         {point && (
           <span
-            className="health-chart-tip"
+            className="panel-chart-tip"
             aria-hidden="true"
             style={{
               insetInlineStart: `${at}%`,
@@ -264,7 +264,7 @@ export function HealthChart({
           </span>
         )}
       </div>
-      <div className="health-chart-dates" aria-hidden="true">
+      <div className="panel-chart-dates" aria-hidden="true">
         {points.map((each, index) =>
           (count - 1 - index) % every === 0 ? (
             <span

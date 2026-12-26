@@ -1,9 +1,9 @@
 ---
-import Shell from "../../layouts/Shell.astro";
-import WritingRow from "../../components/WritingRow.astro";
-import PageHero from "../../components/PageHero.astro";
-import { publishedWriting } from "../../lib/content";
-import { publicPage, publicContentContext } from "../../lib/content";
+import Shell from "@anipotts/site/layouts/Shell.astro";
+import WritingRow from "@anipotts/site/components/WritingRow.astro";
+import PageHero from "@anipotts/site/components/PageHero.astro";
+import { publishedWriting } from "@anipotts/site/lib/content";
+import { publicPage, publicContentContext } from "@anipotts/site/lib/content";
 
 export const prerender = false;
 const context = publicContentContext(Astro.locals);

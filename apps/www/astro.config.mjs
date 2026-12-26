@@ -5,7 +5,7 @@ import { adminPreviewIdentity } from "../../scripts/dev/admin-preview-identity.m
 import { defineConfig } from "astro/config";
 import cloudflare from "@astrojs/cloudflare";
 import { unified } from "@astrojs/markdown-remark";
-import { publishedHeadingIds } from "./src/lib/published-heading-ids.mjs";
+import { publishedHeadingIds } from "@anipotts/site/lib/published-heading-ids";
 import icon from "astro-icon";
 import { publicIcons } from "../../config/astro/public-icons.mjs";
 import { siteConfig } from "@anipotts/content/public";

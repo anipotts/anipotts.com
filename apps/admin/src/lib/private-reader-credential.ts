@@ -8,13 +8,13 @@ import {
 import {
   PRIVATE_READER_PATH,
   PRIVATE_READER_OPS_PATH,
-  PRIVATE_READER_HEALTH_PATH,
+  PRIVATE_READER_PANEL_PATH,
   PRIVATE_READER_CAREER_PATH,
   PRIVATE_READER_ISSUER,
   PRIVATE_READER_AUDIENCE,
   PRIVATE_READER_SCOPES,
   PRIVATE_READER_OPS_SCOPES,
-  PRIVATE_READER_HEALTH_SCOPES,
+  PRIVATE_READER_PANEL_SCOPES,
   PRIVATE_READER_CAREER_SCOPES,
   PRIVATE_READER_MAX_LIFETIME_SECONDS,
   PRIVATE_READER_MAX_BODY_BYTES as MAX_BODY_BYTES,
@@ -25,12 +25,12 @@ import {
 export {
   PRIVATE_READER_PATH,
   PRIVATE_READER_OPS_PATH,
-  PRIVATE_READER_HEALTH_PATH,
+  PRIVATE_READER_PANEL_PATH,
   PRIVATE_READER_ISSUER,
   PRIVATE_READER_AUDIENCE,
   PRIVATE_READER_SCOPES,
   PRIVATE_READER_OPS_SCOPES,
-  PRIVATE_READER_HEALTH_SCOPES,
+  PRIVATE_READER_PANEL_SCOPES,
   PRIVATE_READER_MAX_LIFETIME_SECONDS,
 } from "./generated/private-reader";
 
@@ -46,8 +46,8 @@ export {
 /**
  * Each mode has its own path, fixed scope set and switch, so an
  * Observability credential can never read Data, a Data credential never
- * carries ops or health, and a health credential reads only the daily health
- * summary. A mode with a `flag` also needs that flag exactly "true", on top
+ * carries ops or panels, and a panel credential reads only the panels other
+ * services on mini registered with System. A mode with a `flag` also needs that flag exactly "true", on top
  * of PRIVATE_READER_ENABLED.
  */
 export const PRIVATE_READER_MODES = {
@@ -62,10 +62,10 @@ export const PRIVATE_READER_MODES = {
     scope: PRIVATE_READER_CAREER_SCOPES,
     flag: "PRIVATE_READER_CAREER_ENABLED",
   },
-  health: {
-    path: PRIVATE_READER_HEALTH_PATH,
-    scope: PRIVATE_READER_HEALTH_SCOPES,
-    flag: "PRIVATE_READER_HEALTH_ENABLED",
+  panel: {
+    path: PRIVATE_READER_PANEL_PATH,
+    scope: PRIVATE_READER_PANEL_SCOPES,
+    flag: "PRIVATE_READER_PANELS_ENABLED",
   },
 } as const;
 export type PrivateReaderMode = keyof typeof PRIVATE_READER_MODES;
@@ -77,8 +77,8 @@ export type PrivateReaderConfig = {
   PRIVATE_READER_CAREER_ENABLED?: string;
   /** Ops issuance also needs this, exactly "true". */
   PRIVATE_READER_OPS_ENABLED?: string;
-  /** Health issuance also needs this, exactly "true". Unset in production. */
-  PRIVATE_READER_HEALTH_ENABLED?: string;
+  /** Panel issuance also needs this, exactly "true". Unset in production. */
+  PRIVATE_READER_PANELS_ENABLED?: string;
   PRIVATE_READER_SIGNING_KEY?: string;
 };
 
@@ -101,11 +101,11 @@ export function privateReaderOpsEnabled(config: PrivateReaderConfig): boolean {
   return privateReaderModeEnabled(config, "ops");
 }
 
-/** Health mode is on only when both flags are exactly "true". */
-export function privateReaderHealthEnabled(
+/** Panel mode is on only when both flags are exactly "true". */
+export function privateReaderPanelsEnabled(
   config: PrivateReaderConfig,
 ): boolean {
-  return privateReaderModeEnabled(config, "health");
+  return privateReaderModeEnabled(config, "panel");
 }
 
 /**
@@ -120,7 +120,7 @@ export function privateShellFlags(
   config: PrivateReaderConfig & { PRIVATE_READER_KNOWLEDGE_ENABLED?: string },
 ): {
   dataEnabled: boolean;
-  healthEnabled: boolean;
+  panelsEnabled: boolean;
   knowledgeEnabled: boolean;
   careerEnabled: boolean;
   /** Ops reads (the overview's alerts, Sources' jobs). */
@@ -129,7 +129,7 @@ export function privateShellFlags(
   const dataEnabled = config.PRIVATE_READER_ENABLED === "true";
   return {
     dataEnabled,
-    healthEnabled: privateReaderHealthEnabled(config),
+    panelsEnabled: privateReaderPanelsEnabled(config),
     knowledgeEnabled:
       dataEnabled && config.PRIVATE_READER_KNOWLEDGE_ENABLED === "true",
     careerEnabled: privateReaderModeEnabled(config, "career"),

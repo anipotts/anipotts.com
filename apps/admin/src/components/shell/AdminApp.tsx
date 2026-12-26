@@ -67,14 +67,14 @@ export type AdminAppProps = {
   dataEnabled: boolean;
   /** Career's own reader mode is on (PRIVATE_READER_CAREER_ENABLED). */
   careerEnabled?: boolean;
-  /** Health's own reader mode is on (PRIVATE_READER_HEALTH_ENABLED). */
-  healthEnabled?: boolean;
+  /** The service panels' reader mode is on (PRIVATE_READER_PANELS_ENABLED). */
+  panelsEnabled?: boolean;
   /** Knowledge's entity reads are on (PRIVATE_READER_KNOWLEDGE_ENABLED). */
   knowledgeEnabled?: boolean;
   dataFixture?: DataFixture;
   /** Test seams for the private sessions. */
   session?: PrivateReaderSession;
-  healthSession?: PrivateReaderSession;
+  panelSession?: PrivateReaderSession;
   fetch?: typeof fetch;
   ops: OpsViewProps;
 };
@@ -93,11 +93,11 @@ export function AdminApp({
   contentInventoryUrl,
   dataEnabled,
   careerEnabled,
-  healthEnabled,
+  panelsEnabled,
   knowledgeEnabled,
   dataFixture,
   session,
-  healthSession,
+  panelSession,
   fetch: fetcher,
   ...ops
 }: Omit<AdminAppProps, "ops"> & OpsViewProps) {
@@ -259,11 +259,11 @@ export function AdminApp({
           contentInventoryUrl,
           dataEnabled,
           careerEnabled,
-          healthEnabled,
+          panelsEnabled,
           knowledgeEnabled,
           dataFixture,
           session,
-          healthSession,
+          panelSession,
           fetch: fetcher,
           ops,
         })}

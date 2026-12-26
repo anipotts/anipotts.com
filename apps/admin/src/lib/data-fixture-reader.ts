@@ -14,8 +14,8 @@ export type DataFixture = {
   /** When the synthetic source times were written. The preview moves them
    * to its own now; a replayed capture has none and keeps its real times. */
   sources_as_of?: string;
-  /** System's /v1/health/daily reply for its widest range, synthetic. */
-  health?: unknown;
+  /** Each service's panel_v1 reply by name, synthetic. */
+  panels?: Record<string, unknown>;
   /** The life wiki's target contract, synthetic. */
   knowledge?: import("./private-reader-knowledge").KnowledgeFixture;
   /** The encyclopedia, synthetic. */

@@ -12,9 +12,10 @@ export function adminPreviewIdentity(root) {
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         // Astro's non-runnable dev renderer can emit filesystem-rooted script
-        // URLs. Cross-app components need Vite’s filesystem URL; application
+        // URLs. Shared components need Vite’s filesystem URL; application
         // components can use URLs relative to the active Vite root.
         const appPrefix = `${join(root, "apps", "www")}/`;
+        const sitePrefix = `${join(root, "packages", "site")}/`;
         const dependencyPrefix = `${join(root, "node_modules", ".pnpm")}/`;
         const [pathname = "", query = ""] = (request.url ?? "").split("?");
         const params = new URLSearchParams(query);
@@ -27,10 +28,11 @@ export function adminPreviewIdentity(root) {
             ? resolve(server.config.root) === resolve(root, "apps", "www")
               ? `/${pathname.slice(appPrefix.length)}?${query}`
               : `/@fs${pathname}?${query}`
-            : pathname.startsWith(dependencyPrefix) &&
-                pathname.endsWith(
-                  "/node_modules/astro/components/ClientRouter.astro",
-                )
+            : pathname.startsWith(sitePrefix) ||
+                (pathname.startsWith(dependencyPrefix) &&
+                  pathname.endsWith(
+                    "/node_modules/astro/components/ClientRouter.astro",
+                  ))
               ? `/@fs${pathname}?${query}`
               : null;
           if (target) {

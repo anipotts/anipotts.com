@@ -1,6 +1,6 @@
 import { AdminOverview } from "../overview/AdminOverview";
 import { DataWorkspace } from "../data/DataWorkspace";
-import { HealthView } from "../data/HealthView";
+import { PanelView } from "../data/PanelView";
 import { KnowledgeView } from "../data/KnowledgeView";
 import type { DataRoute } from "../../lib/data-routes";
 import type { DataViews, ViewProps } from "./views";
@@ -46,12 +46,14 @@ export const dataViews: DataViews = {
   records: list,
   sources: list,
   health: (props) => (
-    <HealthView
-      enabled={props.dataEnabled && Boolean(props.healthEnabled)}
-      fixture={props.dataFixture?.health}
-      session={props.healthSession}
+    <PanelView
+      service="health"
+      title="Health"
+      path="/data/health"
+      enabled={props.dataEnabled && Boolean(props.panelsEnabled)}
+      fixture={props.dataFixture?.panels?.health}
+      session={props.panelSession}
       fetch={props.fetch}
-      ops={props.ops}
     />
   ),
   knowledge: (props) => (

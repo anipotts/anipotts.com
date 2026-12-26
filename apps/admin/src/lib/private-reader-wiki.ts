@@ -19,7 +19,9 @@ import { ISO_INSTANT, strictReaders } from "./strict-json";
  *
  * `tier` is a label. An intimate article, section or event is sent with the
  * rest, and the interface keeps it covered until the owner shows it. The
- * parsers are strict: a reply outside the contract is refused whole.
+ * parsers are strict: a reply outside the contract is refused whole. A field
+ * this version does not know is dropped and only its name is logged
+ * (lib/strict-json.ts).
  */
 export const WIKI_KINDS = {
   person: { label: "People", one: "Person" },
@@ -126,7 +128,7 @@ export class WikiContractError extends Error {
 const fail = (): never => {
   throw new WikiContractError();
 };
-const { plain, exactKeys, matching, time } = strictReaders(fail);
+const { fields, matching, time } = strictReaders("wiki", fail);
 
 const SLUG = PRIVATE_READER_BOUNDS.wikiSlug;
 const WHEN = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/;
@@ -153,12 +155,6 @@ function list<T>(
 }
 const nullable = <T>(value: unknown, read: (value: unknown) => T) =>
   value === null ? null : read(value);
-/** An object with exactly these keys. */
-function shape(value: unknown, keys: readonly string[]) {
-  const item = plain(value);
-  exactKeys(item, keys);
-  return item;
-}
 const slug = (value: unknown) => matching(value, SLUG);
 const slugs = (value: unknown) => list(value, MANY, slug);
 const when = (value: unknown) => matching(value, WHEN);
@@ -174,7 +170,7 @@ const flag = (value: unknown): boolean =>
   typeof value === "boolean" ? value : fail();
 
 function envelopeData(value: unknown): unknown {
-  const envelope = shape(value, ["data", "response_observed_at", "schema"]);
+  const envelope = fields(value, ["data", "response_observed_at", "schema"]);
   if (envelope.schema !== "personal_context_data_v1") fail();
   time(envelope.response_observed_at, ISO_INSTANT);
   return envelope.data;
@@ -212,7 +208,7 @@ const shared = (item: Record<string, unknown>) => ({
 });
 
 export function parseWikiIndex(value: unknown): WikiIndex {
-  const data = shape(envelopeData(value), [
+  const data = fields(envelopeData(value), [
     "built_at",
     "stats",
     "articles",
@@ -221,9 +217,14 @@ export function parseWikiIndex(value: unknown): WikiIndex {
     "recent",
     "wanted",
   ]);
-  const stats = shape(data.stats, ["articles", "words", "links", "references"]);
+  const stats = fields(data.stats, [
+    "articles",
+    "words",
+    "links",
+    "references",
+  ]);
   const articles = list(data.articles, 2000, (entry): WikiSummary => {
-    const item = shape(entry, [...SHARED, "featured", "links"]);
+    const item = fields(entry, [...SHARED, "featured", "links"]);
     return {
       ...shared(item),
       featured: flag(item.featured),
@@ -246,7 +247,7 @@ export function parseWikiIndex(value: unknown): WikiIndex {
     },
     articles,
     events: list(data.events, 50_000, (entry) => {
-      const item = shape(entry, ["at", "text", "tier", "slug"]);
+      const item = fields(entry, ["at", "text", "tier", "slug"]);
       return {
         at: when(item.at),
         text: text(item.text, 400),
@@ -255,7 +256,7 @@ export function parseWikiIndex(value: unknown): WikiIndex {
       };
     }),
     facts: list(data.facts, 20_000, (entry) => {
-      const item = shape(entry, ["text", "tier", "slug"]);
+      const item = fields(entry, ["text", "tier", "slug"]);
       return {
         text: text(item.text, 2000),
         tier: tier(item.tier),
@@ -263,18 +264,18 @@ export function parseWikiIndex(value: unknown): WikiIndex {
       };
     }),
     recent: list(data.recent, 60, (entry) => {
-      const item = shape(entry, [...REVISION, "slug"]);
+      const item = fields(entry, [...REVISION, "slug"]);
       return { ...revision(item), slug: article(item.slug) };
     }),
     wanted: list(data.wanted, 100, (entry) => {
-      const item = shape(entry, ["slug", "count"]);
+      const item = fields(entry, ["slug", "count"]);
       return { slug: slug(item.slug), count: count(item.count) };
     }),
   };
 }
 
 export function parseWikiPage(value: unknown, wanted?: string): WikiPage {
-  const item = shape(envelopeData(value), [
+  const item = fields(envelopeData(value), [
     ...SHARED,
     "references",
     "hatnote",
@@ -291,7 +292,7 @@ export function parseWikiPage(value: unknown, wanted?: string): WikiPage {
   return {
     ...page,
     references: list(item.references, 300, (entry) => {
-      const source = shape(entry, [
+      const source = fields(entry, [
         "id",
         "title",
         "record_id",
@@ -315,17 +316,17 @@ export function parseWikiPage(value: unknown, wanted?: string): WikiPage {
     // Resolved links make a field longer than the words its author wrote.
     hatnote: nullable(item.hatnote, (hatnote) => text(hatnote, 4000)),
     infobox: list(item.infobox, 12, (entry) => {
-      const group = shape(entry, ["heading", "rows"]);
+      const group = fields(entry, ["heading", "rows"]);
       return {
         heading: nullable(group.heading, (heading) => text(heading, 80)),
         rows: list(group.rows, 40, (row) => {
-          const pair = shape(row, ["label", "value"]);
+          const pair = fields(row, ["label", "value"]);
           return { label: text(pair.label, 60), value: text(pair.value, 6000) };
         }),
       };
     }),
     timeline: list(item.timeline, 200, (entry) => {
-      const event = shape(entry, ["at", "text", "tier"]);
+      const event = fields(entry, ["at", "text", "tier"]);
       return {
         at: when(event.at),
         text: text(event.text, 4000),
@@ -335,7 +336,7 @@ export function parseWikiPage(value: unknown, wanted?: string): WikiPage {
     body: text(item.body, 700 * 1024),
     seeAlso: slugs(item.see_also),
     revisions: list(item.revisions, 100, (entry) =>
-      revision(shape(entry, REVISION)),
+      revision(fields(entry, REVISION)),
     ),
     backlinks: slugs(item.backlinks),
     missing: slugs(item.missing),
@@ -344,7 +345,7 @@ export function parseWikiPage(value: unknown, wanted?: string): WikiPage {
 
 export function parseWikiHits(value: unknown): WikiHit[] {
   return list(envelopeData(value), 40, (entry) => {
-    const item = shape(entry, ["slug", "title", "section", "tier", "snippet"]);
+    const item = fields(entry, ["slug", "title", "section", "tier", "snippet"]);
     return {
       slug: slug(item.slug),
       title: text(item.title, 200),

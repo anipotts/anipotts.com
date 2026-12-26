@@ -11,11 +11,11 @@ import { EDITORIAL_OWNER_EMAIL } from "./editorial-owner";
 import {
   PRIVATE_READER_AUDIENCE,
   PRIVATE_READER_ISSUER,
-  PRIVATE_READER_HEALTH_PATH,
+  PRIVATE_READER_PANEL_PATH,
   PRIVATE_READER_MODES,
   PRIVATE_READER_OPS_PATH,
   privateReaderCredentialApi,
-  privateReaderHealthEnabled,
+  privateReaderPanelsEnabled,
   privateReaderModeEnabled,
   privateReaderOpsEnabled,
   type PrivateReaderConfig,
@@ -35,8 +35,8 @@ describe("canonical reader protocol adapter", () => {
     expect(PRIVATE_READER_MODES.ops.path).toBe(
       readerContract.PRIVATE_READER_OPS_PATH,
     );
-    expect(PRIVATE_READER_MODES.health.path).toBe(
-      readerContract.PRIVATE_READER_HEALTH_PATH,
+    expect(PRIVATE_READER_MODES.panel.path).toBe(
+      readerContract.PRIVATE_READER_PANEL_PATH,
     );
     expect(PRIVATE_READER_MODES.data.scope).toBe(
       readerContract.PRIVATE_READER_SCOPES,
@@ -44,16 +44,16 @@ describe("canonical reader protocol adapter", () => {
     expect(PRIVATE_READER_MODES.ops.scope).toBe(
       readerContract.PRIVATE_READER_OPS_SCOPES,
     );
-    expect(PRIVATE_READER_MODES.health.scope).toBe(
-      readerContract.PRIVATE_READER_HEALTH_SCOPES,
+    expect(PRIVATE_READER_MODES.panel.scope).toBe(
+      readerContract.PRIVATE_READER_PANEL_SCOPES,
     );
     const data = new Set<string>(PRIVATE_READER_MODES.data.scope);
     const ops = new Set<string>(PRIVATE_READER_MODES.ops.scope);
-    const health = new Set<string>(PRIVATE_READER_MODES.health.scope);
+    const panel = new Set<string>(PRIVATE_READER_MODES.panel.scope);
     expect(
-      [...ops].filter((scope) => data.has(scope) || health.has(scope)),
+      [...ops].filter((scope) => data.has(scope) || panel.has(scope)),
     ).toEqual([]);
-    expect([...health].filter((scope) => data.has(scope))).toEqual([]);
+    expect([...panel].filter((scope) => data.has(scope))).toEqual([]);
   });
 });
 
@@ -383,15 +383,15 @@ describe("ops credential issuance", () => {
   });
 });
 
-describe("health credential issuance", () => {
-  const health = (options: Parameters<typeof request>[0] = {}) =>
-    request({ path: PRIVATE_READER_HEALTH_PATH, ...options });
-  const on = { PRIVATE_READER_HEALTH_ENABLED: "true" };
-  const issueHealth = (req: Request, overrides: PrivateReaderConfig = {}) =>
-    issue(req, { ...on, ...overrides }, "health");
+describe("panel credential issuance", () => {
+  const panel = (options: Parameters<typeof request>[0] = {}) =>
+    request({ path: PRIVATE_READER_PANEL_PATH, ...options });
+  const on = { PRIVATE_READER_PANELS_ENABLED: "true" };
+  const issuePanel = (req: Request, overrides: PrivateReaderConfig = {}) =>
+    issue(req, { ...on, ...overrides }, "panel");
 
-  it("issues a short ES256 delegation that carries only health:read", async () => {
-    const response = await issueHealth(await health());
+  it("issues a short ES256 delegation that carries only panel:read", async () => {
+    const response = await issuePanel(await panel());
     expect(response.status).toBe(200);
     expectPrivate(response);
     const body = (await response.json()) as {
@@ -399,7 +399,7 @@ describe("health credential issuance", () => {
       scope: string[];
       expiresAt: number;
     };
-    expect(body.scope).toEqual(["health:read"]);
+    expect(body.scope).toEqual(["panel:read"]);
     const { payload, protectedHeader } = await jwtVerify(
       body.credential,
       readerPublic,
@@ -410,7 +410,7 @@ describe("health credential issuance", () => {
       },
     );
     expect(protectedHeader.alg).toBe("ES256");
-    expect(payload.scope).toBe("health:read");
+    expect(payload.scope).toBe("panel:read");
     expect(payload.sub).toBe("fixture-access-subject");
     expect(payload.email).toBe(EDITORIAL_OWNER_EMAIL);
     expect(payload.nbf).toBe(payload.iat);
@@ -420,70 +420,70 @@ describe("health credential issuance", () => {
 
   it("refuses issuance while its flag is off, whatever the other flags say", async () => {
     for (const overrides of [
-      { PRIVATE_READER_HEALTH_ENABLED: undefined },
-      { PRIVATE_READER_HEALTH_ENABLED: "1" },
-      { PRIVATE_READER_HEALTH_ENABLED: "TRUE" },
+      { PRIVATE_READER_PANELS_ENABLED: undefined },
+      { PRIVATE_READER_PANELS_ENABLED: "1" },
+      { PRIVATE_READER_PANELS_ENABLED: "TRUE" },
       {
-        PRIVATE_READER_HEALTH_ENABLED: undefined,
+        PRIVATE_READER_PANELS_ENABLED: undefined,
         PRIVATE_READER_OPS_ENABLED: "true",
       },
       { PRIVATE_READER_ENABLED: undefined },
       { PRIVATE_READER_ENABLED: "false" },
     ]) {
-      const off = await issueHealth(await health(), overrides);
+      const off = await issuePanel(await panel(), overrides);
       expect(off.status).toBe(503);
       expectPrivate(off);
       expect(await off.json()).toEqual({ error: "reader_unavailable" });
     }
-    // The health flag never switches Data or ops issuance on or off.
+    // The panels flag never switches Data or ops issuance on or off.
     expect((await issue(await request())).status).toBe(200);
     expect(
       (
         await issue(
           await request({ path: PRIVATE_READER_OPS_PATH }),
-          { PRIVATE_READER_HEALTH_ENABLED: "true" },
+          { PRIVATE_READER_PANELS_ENABLED: "true" },
           "ops",
         )
       ).status,
     ).toBe(503);
-    expect(privateReaderHealthEnabled({ PRIVATE_READER_ENABLED: "true" })).toBe(
+    expect(privateReaderPanelsEnabled({ PRIVATE_READER_ENABLED: "true" })).toBe(
       false,
     );
     expect(
-      privateReaderHealthEnabled({
+      privateReaderPanelsEnabled({
         PRIVATE_READER_ENABLED: "true",
-        PRIVATE_READER_HEALTH_ENABLED: "true",
+        PRIVATE_READER_PANELS_ENABLED: "true",
       }),
     ).toBe(true);
     expect(
       privateReaderModeEnabled(
         {
           PRIVATE_READER_ENABLED: "true",
-          PRIVATE_READER_HEALTH_ENABLED: "true",
+          PRIVATE_READER_PANELS_ENABLED: "true",
         },
         "ops",
       ),
     ).toBe(false);
   });
 
-  it("keeps the modes apart: no other mode carries health:read", async () => {
-    expect((await issue(await health(), on, "data")).status).toBe(404);
-    expect((await issue(await health(), on, "ops")).status).toBe(404);
-    expect((await issueHealth(await request())).status).toBe(404);
+  it("keeps the modes apart: no other mode carries panel:read", async () => {
+    expect((await issue(await panel(), on, "data")).status).toBe(404);
+    expect((await issue(await panel(), on, "ops")).status).toBe(404);
+    expect((await issuePanel(await request())).status).toBe(404);
     expect(
-      (await issueHealth(await request({ path: PRIVATE_READER_OPS_PATH })))
+      (await issuePanel(await request({ path: PRIVATE_READER_OPS_PATH })))
         .status,
     ).toBe(404);
-    expect(PRIVATE_READER_MODES.data.scope).not.toContain("health:read");
-    expect(PRIVATE_READER_MODES.ops.scope).not.toContain("health:read");
-    expect(PRIVATE_READER_MODES.health.scope).toEqual(["health:read"]);
+    expect(PRIVATE_READER_MODES.data.scope).not.toContain("panel:read");
+    expect(PRIVATE_READER_MODES.ops.scope).not.toContain("panel:read");
+    expect(PRIVATE_READER_MODES.panel.scope).toEqual(["panel:read"]);
     const paths = Object.values(PRIVATE_READER_MODES).map((mode) => mode.path);
     expect(new Set(paths).size).toBe(paths.length);
   });
 
   it("ignores client-requested scopes and spoofed headers", async () => {
-    const response = await issueHealth(
-      await health({
+    const response = await issuePanel(
+      await panel({
         body: JSON.stringify({ scope: "data:read ops:read" }),
         headers: {
           "X-Reader-Scope": "data:read",
@@ -496,19 +496,17 @@ describe("health credential issuance", () => {
       credential: string;
       scope: string[];
     };
-    expect(body.scope).toEqual(["health:read"]);
+    expect(body.scope).toEqual(["panel:read"]);
     const { payload } = await jwtVerify(body.credential, readerPublic);
-    expect(payload.scope).toBe("health:read");
+    expect(payload.scope).toBe("panel:read");
   });
 
   it("keeps the owner gate, origin, CSRF, method and lifetime rules", async () => {
-    expect((await issueHealth(await health({ access: null }))).status).toBe(
-      401,
-    );
+    expect((await issuePanel(await panel({ access: null }))).status).toBe(401);
     expect(
       (
-        await issueHealth(
-          await health({
+        await issuePanel(
+          await panel({
             access: await assertion({ email: "x@example.com" }),
           }),
         )
@@ -516,30 +514,30 @@ describe("health credential issuance", () => {
     ).toBe(401);
     expect(
       (
-        await issueHealth(
-          await health({ access: await assertion({ expiresIn: -1 }) }),
+        await issuePanel(
+          await panel({ access: await assertion({ expiresIn: -1 }) }),
         )
       ).status,
     ).toBe(401);
     expect(
       (
-        await issueHealth(
-          await health({ headers: { Origin: "https://evil.example" } }),
+        await issuePanel(
+          await panel({ headers: { Origin: "https://evil.example" } }),
         )
       ).status,
     ).toBe(403);
     expect(
       (
-        await issueHealth(
-          await health({ headers: { "X-Editorial-CSRF": "b".repeat(64) } }),
+        await issuePanel(
+          await panel({ headers: { "X-Editorial-CSRF": "b".repeat(64) } }),
         )
       ).status,
     ).toBe(403);
-    const get = await issueHealth(await health({ method: "GET" }));
+    const get = await issuePanel(await panel({ method: "GET" }));
     expect(get.status).toBe(405);
     expect(get.headers.get("Allow")).toBe("POST");
-    const short = await issueHealth(
-      await health({ access: await assertion({ expiresIn: 20 }) }),
+    const short = await issuePanel(
+      await panel({ access: await assertion({ expiresIn: 20 }) }),
     );
     const body = (await short.json()) as {
       issuedAt: number;
@@ -548,15 +546,15 @@ describe("health credential issuance", () => {
     expect(body.expiresAt - body.issuedAt).toBeLessThanOrEqual(20);
     expect(
       (
-        await issueHealth(
-          await health({ path: `${PRIVATE_READER_HEALTH_PATH}?days=90` }),
+        await issuePanel(
+          await panel({ path: `${PRIVATE_READER_PANEL_PATH}?days=90` }),
         )
       ).status,
     ).toBe(400);
   });
 
   it("needs a signing key like every mode", async () => {
-    const response = await issueHealth(await health(), {
+    const response = await issuePanel(await panel(), {
       PRIVATE_READER_SIGNING_KEY: undefined,
     });
     expect(response.status).toBe(503);

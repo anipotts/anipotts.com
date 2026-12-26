@@ -327,13 +327,8 @@ export const PATH_RULES = Object.freeze(
     // Deploy targets. Shared Astro integrations run inside both app builds.
     target("target.astro-config", { prefix: "config/astro/" }, "www", "admin"),
     target("target.www-app", { prefix: "apps/www/" }, "www"),
-    target(
-      "target.www-shared-modules",
-      {
-        pattern: /^apps\/www\/src\/(?:components|layouts|styles|lib|scripts)\//,
-      },
-      "admin",
-    ),
+    // The page components both apps render: www's pages, admin's previews.
+    target("target.site-package", { prefix: "packages/site/" }, "www", "admin"),
     target(
       "target.public-content",
       { prefix: "content/public/" },

@@ -35,10 +35,33 @@ describe("the encyclopedia contract", () => {
     expect(await reader.page("seed-library")).toBeNull();
   });
 
-  it("refuses a reply with an unknown field, tier or article", () => {
-    expect(() => parseWikiPage(envelope({ ...page(), html: "<b>" }))).toThrow(
-      WikiContractError,
+  it("reads newer replies and drops the fields it does not know", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const newer = { ...page(), html: "<b>private</b>" };
+    expect(parseWikiPage(envelope(newer))).toEqual(
+      parseWikiPage(envelope(page())),
     );
+    const index = structuredClone(fixture.index);
+    expect(
+      parseWikiIndex(
+        envelope({
+          ...index,
+          articles: index.articles.map((item) => ({ ...item, html: "<b>" })),
+        }),
+      ),
+    ).toEqual(parseWikiIndex(envelope(index)));
+    expect(warn.mock.calls).toEqual([
+      ["Ignored unknown field in wiki reply: html"],
+    ]);
+    warn.mockRestore();
+  });
+
+  it("refuses a missing field, another schema, or an unknown tier or article", () => {
+    const { body: _body, ...bodiless } = page();
+    expect(() => parseWikiPage(envelope(bodiless))).toThrow(WikiContractError);
+    expect(() =>
+      parseWikiPage({ ...envelope(page()), schema: "wiki_v2" }),
+    ).toThrow(WikiContractError);
     expect(() =>
       parseWikiPage(envelope({ ...page(), tier: "closed" })),
     ).toThrow(WikiContractError);

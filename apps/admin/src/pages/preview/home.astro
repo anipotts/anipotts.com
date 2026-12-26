@@ -3,15 +3,12 @@ import { readEditorialPreviewSource } from "../../lib/editorial-preview-source";
 import { runtimeEnv } from "../../lib/runtime-env";
 import { applyEditorialPreviewContext } from "../../lib/editorial-preview-context";
 applyEditorialPreviewContext(Astro.locals);
-import { publicContentContext } from "../../../../www/src/lib/published-runtime";
+import { publicContentContext } from "@anipotts/site/lib/published-runtime";
 const context = publicContentContext(Astro.locals);
-import HomePage from "../../../../www/src/components/HomePage.astro";
+import HomePage from "@anipotts/site/components/HomePage.astro";
 import { homepageSchema } from "@anipotts/content/public/pages";
 import { parseEditorialSource } from "@anipotts/content/editorial/source";
-import {
-  publishedWriting,
-  visibleProjects,
-} from "../../../../www/src/lib/content";
+import { publishedWriting, visibleProjects } from "@anipotts/site/lib/content";
 import { productionEditor } from "../../lib/editorial-server";
 import { previewFailure } from "../../lib/preview-status";
 const record = { kind: "page", id: "home" } as const;

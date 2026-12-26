@@ -24,7 +24,7 @@ export type { DataNavigate } from "./DataNotices";
 /**
  * Records and Sources, which read the private reader through one session
  * that opens on its own, is shared by every Data view in this document, and
- * is memory only. Health and Knowledge are their own views (HealthView,
+ * is memory only. Health and Knowledge are their own views (PanelView,
  * KnowledgeView), siblings in the same shell.
  */
 export function DataWorkspace({

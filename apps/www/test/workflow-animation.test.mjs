@@ -126,7 +126,7 @@ test("the motion toggle keeps its server-rendered name while paused", async () =
 
   const button = mountFakeWorkflow(rendered.attributes);
   const { mountWorkflows } =
-    await import("../src/scripts/workflow-animation.ts");
+    await import("@anipotts/site/scripts/workflow-animation");
   mountWorkflows();
   assert.equal(button.hidden, false, "motion controls appear once enhanced");
 

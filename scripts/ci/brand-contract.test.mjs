@@ -86,7 +86,7 @@ assert.ok(
   typography.includes("APStructuralDisplayBlack-v0.2.0-candidate.1.woff2"),
 );
 
-const www = readFileSync("apps/www/src/styles/global.css", "utf8");
+const www = readFileSync("packages/site/src/styles/global.css", "utf8");
 const admin = readFileSync("apps/admin/src/styles/admin.css", "utf8");
 assert.ok(www.startsWith('@import "@anipotts/brand/public.css"'));
 // Admin takes brand motion from the package and every color from its Astryx

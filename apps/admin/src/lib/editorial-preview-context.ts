@@ -1,4 +1,4 @@
-import { projectRuntimeEnv } from "../../../www/src/lib/runtime-env";
+import { projectRuntimeEnv } from "@anipotts/site/lib/runtime-env";
 
 /** Public components inside an owner preview must see the same published
  * inventory as the website, while the selected candidate stays private. The
