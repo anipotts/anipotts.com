@@ -179,12 +179,18 @@ export function SourcePanel({
               [
                 "Device",
                 row.device && (
-                  <span key="device" className="data-inline">
+                  <HStack
+                    as="span"
+                    key="device"
+                    gap={2}
+                    vAlign="center"
+                    className="data-inline"
+                  >
                     <BrandTile id={row.device} kind="device" size={20} />
                     <span className="data-inline-text">
                       {deviceName(row.device)}
                     </span>
-                  </span>
+                  </HStack>
                 ),
               ],
             ]}

@@ -43,7 +43,7 @@ import { recordLine } from "../../lib/record-line";
 import { countText, hourText } from "../workspace/format";
 import { BrandTile } from "../BrandTile";
 import { pageTop } from "../../lib/motion";
-import { SplitView, useSplitView } from "../astryx/SplitView";
+import { SplitView } from "../astryx/SplitView";
 import {
   badgeFor,
   CELL_WIDTHS,
@@ -53,7 +53,6 @@ import {
   FilterMenu,
   InlineNotice,
   LoadingSkeleton,
-  RelativeTime,
   RowTitle,
   StateBadge,
   StateNotice,
@@ -230,12 +229,19 @@ export function recordColumns({
             title={mark.name}
             tooltip={mark.name}
             titleIndicator={
-              count > 1 && (
-                <span className="records-row-count">
-                  <span aria-hidden="true">{count}</span>
-                  <span className="sr-only">, {count} messages</span>
-                </span>
-              )
+              <>
+                {count > 1 && (
+                  <span className="records-row-count">
+                    <span aria-hidden="true">{count}</span>
+                    <span className="sr-only">, {count} messages</span>
+                  </span>
+                )}
+                {showState && (
+                  <span className="records-row-state">
+                    <StateBadge domain="record" state={record.status} />
+                  </span>
+                )}
+              </>
             }
             href={href(record)}
             onSelect={
@@ -253,10 +259,6 @@ export function recordColumns({
                 <span className="records-row-line">{line}</span>
               ) : undefined
             }
-            mobile={
-              showState && <StateBadge domain="record" state={record.status} />
-            }
-            mobileBelow="large"
           />
         );
       },
@@ -270,12 +272,7 @@ export function recordColumns({
       header: "Source",
       width: SOURCE_WIDTH,
       hideBelow: "large",
-      render: (record) => (
-        <HStack as="span" gap={2} vAlign="center">
-          <RecordSource record={record} slot />
-          <StateBadge domain="record" state={record.status} />
-        </HStack>
-      ),
+      render: (record) => <RecordSource record={record} slot />,
     });
   columns.push(
     byDay

@@ -252,12 +252,12 @@ describe("record rows", () => {
     expect(host.querySelectorAll(".records-row-line")).toHaveLength(1);
   });
 
-  it("names a state other than the default beside the source", () => {
+  it("names a state other than the default beside the title", () => {
     const superseded = records.find((row) => row.status === "superseded")!;
     const row = table()
       .querySelector(`a[href="/r/${superseded.id}"]`)!
       .closest("tr")!;
-    expect(row.querySelectorAll("td")[1]!.textContent).toContain("Superseded");
+    expect(row.querySelectorAll("td")[0]!.textContent).toContain("Superseded");
   });
 
   it("shows the time of day alone under a day heading", () => {

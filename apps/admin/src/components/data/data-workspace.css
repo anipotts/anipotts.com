@@ -160,12 +160,8 @@
 
 /* A tile and its name inside a sentence of facts or a detail value. */
 .data-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
   min-width: 0;
   max-width: 100%;
-  vertical-align: middle;
 }
 .data-inline > :is(.brand-tile, svg) {
   flex: none;
@@ -350,6 +346,10 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.records-row-state {
+  flex: none;
+  margin-inline-start: var(--spacing-2);
 }
 .records-row-count {
   flex: none;

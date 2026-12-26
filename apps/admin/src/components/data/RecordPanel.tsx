@@ -115,10 +115,12 @@ function Tile({
   title?: string;
 }) {
   return (
-    <span className="data-inline" title={title}>
+    <HStack as="span" gap={2} vAlign="center" className="data-inline">
       <BrandTile id={id} kind={kind} size={20} />
-      <span className="data-inline-text">{text}</span>
-    </span>
+      <span className="data-inline-text" title={title}>
+        {text}
+      </span>
+    </HStack>
   );
 }
 
@@ -260,23 +262,39 @@ function useOriginFacts(record: DataRecord, mark: RecordMark) {
     [
       "Source",
       source && (
-        <span key="source" className="data-inline" title={source.tooltip}>
+        <HStack
+          as="span"
+          key="source"
+          gap={2}
+          vAlign="center"
+          className="data-inline"
+        >
           {tile ? (
             <BrandTile id={tile.id} kind={tile.kind} size={20} />
           ) : (
             <mark.glyph weight="regular" aria-hidden="true" />
           )}
-          <span className="data-inline-text">{source.name}</span>
-        </span>
+          <span className="data-inline-text" title={source.tooltip}>
+            {source.name}
+          </span>
+        </HStack>
       ),
     ],
     [
       "Device",
       mark.device && record.host && (
-        <span key="device" className="data-inline" title={record.host}>
+        <HStack
+          as="span"
+          key="device"
+          gap={2}
+          vAlign="center"
+          className="data-inline"
+        >
           <BrandTile id={mark.device.id} kind="device" size={20} />
-          <span className="data-inline-text">{deviceName(record.host)}</span>
-        </span>
+          <span className="data-inline-text" title={record.host}>
+            {deviceName(record.host)}
+          </span>
+        </HStack>
       ),
     ],
     ["Date", occurred],
@@ -419,10 +437,16 @@ function Body({
           ...origin,
           [
             "Kind",
-            <span key="kind" className="data-inline">
+            <HStack
+              as="span"
+              key="kind"
+              gap={2}
+              vAlign="center"
+              className="data-inline"
+            >
               <mark.glyph weight="regular" aria-hidden="true" />
               <span className="data-inline-text">{mark.kindName}</span>
-            </span>,
+            </HStack>,
           ],
           ["Observed", <Observed key="observed" value={record.observedAt} />],
           ...details
