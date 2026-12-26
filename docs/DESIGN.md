@@ -34,10 +34,15 @@ documents and in the components, which win if they disagree with this page.
   `--admin-measure` from that same edge. Nothing is centred.
 - One motion system (`lib/motion.ts`, `styles/motion.css`). Wrap a change that
   moves or resizes the screen in `moveView`: a page drawn in place, a panel, the
-  sidebar, the theme. The sheet and the panel travel together on
+  sidebar, the theme. The sidebar and the right panel stay still; only the sheet
+  between them moves, uncovering or covering either one the same way, on
   `--duration-medium` with `--ease-standard`. A control's own state uses
   `--duration-fast`. Stepping between rows beside an open panel is instant, and a
   panel never moves the list's scroll.
+- Everything that folds in place opens and closes like the sidebar's groups, on
+  that same speed and curve. A section uses `Collapsible`, `details`, or
+  `.admin-fold` with `hidden`. Rows in a table or a list use `fold`
+  (`lib/fold.ts`). Never mount or remove folded content without one of these.
 - The page is one inset sheet beside the sidebar. Whatever a row opens sits in
   one right panel that mirrors the sidebar: full height, 24rem, on the sidebar's
   ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list and

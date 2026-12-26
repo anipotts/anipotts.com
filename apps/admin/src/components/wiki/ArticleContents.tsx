@@ -141,7 +141,7 @@ export function ArticleContents({ entries }: { entries: ContentsEntry[] }) {
         <span>Contents</span>
         <CaretDownIcon weight="regular" aria-hidden="true" />
       </button>
-      <ol>
+      <ol className="admin-fold" hidden={!listed}>
         {entries.map((entry) => {
           const { id, title, children } = entry;
           const within =
@@ -166,8 +166,8 @@ export function ArticleContents({ entries }: { entries: ContentsEntry[] }) {
                   />
                 )}
               </div>
-              {open && children.length > 0 && (
-                <ol>
+              {children.length > 0 && (
+                <ol className="admin-fold" hidden={!open}>
                   {children.map((child) => (
                     <li key={child.id}>{link(child)}</li>
                   ))}

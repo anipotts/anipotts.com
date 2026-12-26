@@ -1,4 +1,10 @@
-import React, { useId, useMemo, useState, type CSSProperties } from "react";
+import React, {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -11,6 +17,7 @@ import {
 import { Heading } from "@astryxdesign/core/Heading";
 import { ToggleButton } from "./WritingControls";
 import { CodeIcon } from "@phosphor-icons/react";
+import { fold } from "../../lib/fold";
 import {
   inlineHtml,
   inlineImageClass,
@@ -349,6 +356,9 @@ function FieldDiff({
   const hasHiddenContext = comparison.hunks.some(
     (hunk) => hunk.kind === "equal" && hunk.before.length > 8,
   );
+  const content = useRef<HTMLDivElement>(null);
+  const showContext = (next: boolean) =>
+    fold(content.current, () => setExpanded(next));
   return (
     <VStack
       as="section"
@@ -381,11 +391,11 @@ function FieldDiff({
             aria-expanded={expanded}
             variant="ghost"
             size="sm"
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => showContext(!expanded)}
           />
         )}
       </HStack>
-      <VStack gap={0} className="editor-diff-content">
+      <VStack ref={content} gap={0} className="editor-diff-content">
         <Grid
           columns={2}
           gap={0}
@@ -430,7 +440,7 @@ function FieldDiff({
                 variant="ghost"
                 size="sm"
                 className="editor-diff-context"
-                onClick={() => setExpanded(true)}
+                onClick={() => showContext(true)}
               />
               <DiffHunk
                 hunk={{

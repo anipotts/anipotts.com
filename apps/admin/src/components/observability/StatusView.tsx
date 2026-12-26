@@ -581,7 +581,10 @@ function useAnchorLanding(ready: boolean) {
         ".workspace-row-link, .ops-card-link, .ops-check",
       )
       ?.focus({ preventScroll: true });
-    const timer = setTimeout(() => landed.removeAttribute("data-landed"), 2400);
+    const timer = setTimeout(
+      () => landed.setAttribute("data-landed", "past"),
+      2400,
+    );
     return () => clearTimeout(timer);
   }, [ready]);
 }

@@ -834,9 +834,10 @@ html[data-astryx-theme] .ops-day:focus-visible {
 }
 /* A link into Status tints the row or card it lands on for a moment. */
 .observability-workspace [data-landed] {
+  transition: background-color var(--duration-medium) var(--ease-standard);
+}
+.observability-workspace [data-landed=""] {
   background-color: var(--color-accent-muted);
-  transition: background-color var(--duration-slow, 700ms)
-    var(--ease-standard, ease);
 }
 
 @media (max-width: 640px) {

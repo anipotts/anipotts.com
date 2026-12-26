@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { TagSimpleIcon } from "@phosphor-icons/react";
+import { fold, foldRest } from "../../lib/fold";
 import {
   WIKI_KIND_LIST,
   WIKI_KINDS,
@@ -505,7 +506,9 @@ function YearByYear({ events }: { events: readonly WikiEvent[] }) {
             size="sm"
             variant="ghost"
             aria-expanded={all}
-            onClick={() => setAll(!all)}
+            onClick={({ currentTarget }) =>
+              foldRest(currentTarget, YEAR_EVENTS, setAll)
+            }
           />
         )}
       </div>
@@ -599,7 +602,11 @@ function Spans({
           size="sm"
           variant="ghost"
           aria-expanded={all}
-          onClick={() => setAll(!all)}
+          onClick={({ currentTarget }) =>
+            fold(currentTarget.parentElement?.querySelector("ul"), () =>
+              setAll(!all),
+            )
+          }
         />
       )}
     </WorkspaceSection>

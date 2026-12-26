@@ -1,4 +1,5 @@
 import { flushSync } from "react-dom";
+import { settleFold } from "./fold";
 
 /**
  * The one way an admin screen changes shape or place: a page switch, a panel
@@ -17,6 +18,7 @@ export function moveView(
   { event, page = false }: { event?: PopStateEvent; page?: boolean } = {},
 ): void {
   settleView();
+  settleFold();
   if (!canMove(event)) return update();
   let done = false;
   const apply = () => {
