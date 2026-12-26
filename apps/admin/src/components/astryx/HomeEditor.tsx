@@ -8,7 +8,6 @@ import {
   watchProtectedSession,
 } from "../../lib/protected-admin-json";
 import { EditorToolBoundary } from "./EditorToolBoundary";
-import { AutoSizeTextArea } from "./AutoSizeTextArea";
 import {
   adminNavigationEvent,
   commitAdminNavigation,
@@ -36,11 +35,14 @@ import {
   matchesReviewedDraft,
   type ReviewedDraft,
 } from "../../lib/reviewed-draft";
-import { DocumentTitle } from "./DocumentTitle";
-import { EditorOutline } from "./EditorOutline";
 import { logoutGenerationKey } from "../../lib/editorial-logout";
-import { ArticleBody } from "./ArticleBody";
 import { SavedArticlePreview } from "./SavedArticlePreview";
+import {
+  fieldKey,
+  readDraftFields,
+  requiredField,
+} from "../../lib/draft-fields";
+import { DraftFields } from "./DraftFields";
 import {
   closedDraft,
   comparisonLoaded,
@@ -48,14 +50,10 @@ import {
 } from "../../lib/draft-session";
 import { structuredReviewChanges } from "../../lib/structured-review";
 import { writingReviewChanges } from "../../lib/writing-review";
-import { HomepageWritingSelection } from "./HomepageWritingSelection";
-import { ProjectSections, ProjectFieldControls } from "./ProjectSections";
 import {
   editProjectSections,
   type ProjectSectionEdit,
 } from "../../lib/project-sections";
-import { siteConfig } from "@anipotts/content/public/site-config";
-import { ProjectMedia } from "./ProjectMedia";
 import { editProjectMedia } from "../../lib/project-media";
 import { ProjectSettings } from "./ProjectSettings";
 import { ArticleSettings } from "./ArticleSettings";
@@ -72,7 +70,6 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { Heading } from "@astryxdesign/core/Heading";
-import { TextInput } from "./WritingControls";
 import { saveStatusFromController } from "./SaveStatus";
 import {
   ArrowCounterClockwiseIcon,
@@ -83,7 +80,6 @@ import { Banner } from "./WritingControls";
 import { IconButton } from "./WritingControls";
 import { EditorActionBar } from "./EditorActionBar";
 import { HistoryList, RelativeTime, StateNotice } from "../workspace/Workspace";
-import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { useToast } from "@astryxdesign/core/Toast";
 import {
@@ -91,8 +87,6 @@ import {
   RecoveryBanner,
   useEditorLoading,
 } from "./AdminFeedback";
-import { RichTextField } from "./RichTextField";
-import { editableHomeSummary } from "../../lib/rich-text";
 import { editorialFields } from "../../lib/editorial-fields";
 import { ReviewChanges } from "./ReviewChanges";
 import {
@@ -108,7 +102,6 @@ import type { SnapshotIssue } from "@anipotts/content/editorial/snapshot";
 import { TextArea, Button } from "./WritingControls";
 import {
   parseEditorialSource,
-  setEditorialField,
   validateEditorialSource,
   type EditorialRecord,
 } from "@anipotts/content/editorial/source";
@@ -965,112 +958,20 @@ function HomeEditorImpl({
   /** An unchanged record can preview its pinned baseline without writing a draft. */
   const untouched =
     state.revision === 0 && state.source === snapshot.base.source;
-  let fields = editorialFields(record);
-  let values: string[] = [];
-  let parseable = false;
-  let valid = false;
-  let destinationId = record.id;
-  let unsupportedPublication = false;
-  let projectSectionData: Record<string, unknown> = {};
-  let storyMediaIndexes: number[] = [];
-  let homepageWritingSlugs: string[] | null = [];
-  let homepageWritingLimit = 3;
-  const fieldErrors = new Map<string, string>();
-  try {
-    const parsed = parsedSource;
-    if (!parsed) throw new Error("invalid source");
-    parseable = true;
-    const metadata = parsed.data as Record<string, unknown>;
-    projectSectionData = metadata;
-    if (Array.isArray(metadata.story)) {
-      storyMediaIndexes = metadata.story.flatMap((section, index) =>
-        section && typeof section === "object" ? [index] : [],
-      );
-    }
-    unsupportedPublication =
-      (record.kind === "writing" && metadata.status !== "published") ||
-      (record.kind === "work" &&
-        !["featured", "listed"].includes(String(metadata.public_state))) ||
-      (record.kind === "page" && record.id === "newsletter");
-    const configuredSlug = (parsed.data as Record<string, unknown>).slug;
-    if (
-      record.kind !== "page" &&
-      typeof configuredSlug === "string" &&
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(configuredSlug)
-    )
-      destinationId = configuredSlug;
-    fields = editorialFields(record, parsed.data);
-    values = fields.map((field) =>
-      String(parsed.document.getIn(field.path) ?? field.defaultValue ?? ""),
-    );
-    if (record.kind === "page" && record.id === "home") {
-      const sections = metadata.sections;
-      const writingSection =
-        sections && typeof sections === "object"
-          ? (sections as Record<string, unknown>).latest_thoughts
-          : null;
-      const rawSelection =
-        writingSection && typeof writingSection === "object"
-          ? (writingSection as Record<string, unknown>).writing_slugs
-          : null;
-      const selected = rawSelection === undefined ? [] : rawSelection;
-      homepageWritingSlugs =
-        Array.isArray(selected) &&
-        selected.every((slug) => typeof slug === "string")
-          ? selected
-          : null;
-      const limit = parsed.document.getIn([
-        "sections",
-        "latest_thoughts",
-        "limit",
-      ]);
-      if (typeof limit === "number" && Number.isInteger(limit) && limit > 0)
-        homepageWritingLimit = limit;
-      fields.forEach((field, index) => {
-        if (!field.formatPath) return;
-        values[index] = editableHomeSummary(
-          values[index] ?? "",
-          field.mentionKeysPath
-            ? ((parsed.document.getIn(field.mentionKeysPath) as
-                string[] | undefined) ?? [])
-            : [],
-          (
-            parsed.data as {
-              mentions: Parameters<typeof editableHomeSummary>[2];
-            }
-          ).mentions,
-          parsed.document.getIn(field.formatPath) === "markdown",
-        );
-      });
-    }
-    const validation = validateEditorialSource(record, state.source, parsed);
-    valid = validation.success;
-    if (!validation.success)
-      for (const issue of validation.error.issues)
-        fieldErrors.set(
-          issue.path.join("."),
-          issue.code === "too_small" &&
-            issue.origin === "string" &&
-            issue.minimum === 1
-            ? "This field is required."
-            : issue.message,
-        );
-  } catch {
-    /* Source remains editable and recoverable while malformed. */
-  }
+  const draft = readDraftFields(record, state.source, parsedSource);
+  const { fields, errors: fieldErrors, parseable, valid } = draft;
   // Missing fields are normal while starting a draft. Validate after leaving
   // that field, while retaining immediate feedback for malformed values.
   const inlineFieldError = (key: string) => {
     const message = fieldErrors.get(key);
-    return message === "This field is required." && !visitedFields.has(key)
+    return message === requiredField && !visitedFields.has(key)
       ? undefined
       : message;
   };
   const validationWarning =
     !parseable ||
     [...fieldErrors].some(
-      ([key, message]) =>
-        message !== "This field is required." || visitedFields.has(key),
+      ([key, message]) => message !== requiredField || visitedFields.has(key),
     );
   const downloadSource = (source?: string, name = `${record.id}-draft.md`) => {
     if (protectedSessionIsLocked() || sessionLocked.current || !session.current)
@@ -1355,7 +1256,7 @@ function HomeEditorImpl({
               ? "A publication is already in progress. See its status below; you can keep editing privately."
               : needsNewPublicationReview
                 ? "This publication was stopped. Review again to prepare a new private revision."
-                : unsupportedPublication
+                : draft.unsupportedPublication
                   ? "Publishing keeps a piece visible. To take it off the website, use Unpublish; scheduling is not available yet. Update visibility in Properties or source before reviewing again; your draft is retained."
                   : !valid
                     ? "Correct the marked fields before publishing."
@@ -1625,7 +1526,7 @@ function HomeEditorImpl({
       ? record.id === "home"
         ? "/"
         : `/${record.id}`
-      : `/${record.kind}/${destinationId}`;
+      : `/${record.kind}/${draft.destinationId}`;
   const onSite = onWebsite && (record.kind === "page" || basePublic);
   const editPublicationIssue = (issue: SnapshotIssue) => {
     if (
@@ -1647,7 +1548,6 @@ function HomeEditorImpl({
     } else setTab(fieldElements.current.has(issue.field) ? "edit" : "source");
     return true;
   };
-  const fieldKey = (field: { path: string[] }) => field.path.join(".");
   const invalidInlineField = fields.find((field) =>
     fieldErrors.has(fieldKey(field)),
   );
@@ -1685,8 +1585,8 @@ function HomeEditorImpl({
     });
   };
   /** Return in a title moves to the next field's own input. */
-  const focusAfter = (index: number) => {
-    for (const field of fields.slice(index + 1)) {
+  const focusAfterTitle = () => {
+    for (const field of fields.slice(1)) {
       const target = fieldElements.current
         .get(fieldKey(field))
         ?.querySelector<HTMLElement>(
@@ -2220,302 +2120,58 @@ function HomeEditorImpl({
                   lastEditingFocus.current = target;
               }}
             >
-              {isHome && (
-                <EditorOutline
-                  label="Homepage sections"
-                  items={[
-                    ...fields.flatMap((field) =>
-                      field.group
-                        ? [
-                            {
-                              id: `home-field-${fieldKey(field)}`,
-                              label: field.group,
-                            },
-                          ]
-                        : [],
-                    ),
-                    { id: "home-featured-writing", label: "Featured writing" },
-                  ]}
-                />
-              )}
-              <FormLayout className="editor-fields">
-                {fields.map((field, index) => (
-                  <VStack
-                    gap={2}
-                    key={fieldKey(field)}
-                    // The homepage's one-line labels pair up; a section starts
-                    // its own row (styles/editor.css).
-                    data-section-start={field.group ? "" : undefined}
-                    data-short={field.short ? "" : undefined}
-                    id={
-                      record.kind === "page" && record.id === "home"
-                        ? `home-field-${fieldKey(field)}`
-                        : undefined
-                    }
-                    onBlurCapture={(event) => {
-                      if (
-                        event.relatedTarget instanceof Node &&
-                        event.currentTarget.contains(event.relatedTarget)
-                      )
-                        return;
-                      const key = fieldKey(field);
-                      setVisitedFields((current) =>
-                        current.has(key) ? current : new Set([...current, key]),
-                      );
-                    }}
-                    ref={(element) => {
-                      if (element)
-                        fieldElements.current.set(fieldKey(field), element);
-                      else fieldElements.current.delete(fieldKey(field));
-                    }}
-                  >
-                    {field.group && (
-                      <Heading level={2} className="editor-sections-title">
-                        {field.group}
-                        {field.group.startsWith("Shared ") && (
-                          <span className="workspace-count">
-                            used on every page
-                          </span>
-                        )}
-                      </Heading>
-                    )}
-                    {record.kind === "work" && parseable && (
-                      <ProjectFieldControls
-                        data={projectSectionData}
-                        path={field.path}
-                        position="before"
-                        disabled={uploadPending || discarded}
-                        onEdit={onProjectSectionEdit}
-                      />
-                    )}
-                    {index === 0 ? (
-                      <DocumentTitle
-                        resetGeneration={replacement}
-                        key={fieldKey(field)}
-                        label={field.label}
-                        value={values[index] ?? ""}
-                        disabled={!parseable || discarded}
-                        error={inlineFieldError(fieldKey(field))}
-                        flushRef={session.buffers.title}
-                        onDirty={() => session.typed()}
-                        onEnter={() => focusAfter(index)}
-                        onDraftTitle={(value) => {
-                          if (!titled || sessionLocked.current) return;
-                          setBarTitle(value || untitled);
-                          onTitleChange?.(value);
-                          document.title = `${value || untitled} | Admin`;
-                        }}
-                        onCommit={(value) =>
-                          session.edit((source) =>
-                            setEditorialField(source, field.path, value),
-                          )
-                        }
-                      />
-                    ) : fieldKey(field) === "opening" ? (
-                      <AutoSizeTextArea
-                        key="opening"
-                        label={field.label}
-                        size="sm"
-                        value={values[index] ?? ""}
-                        isDisabled={!parseable || discarded}
-                        status={
-                          inlineFieldError("opening")
-                            ? {
-                                type: "error",
-                                message: inlineFieldError("opening"),
-                              }
-                            : undefined
-                        }
-                        onChange={(value) =>
-                          session.edit((source) =>
-                            setEditorialField(source, field.path, value),
-                          )
-                        }
-                      />
-                    ) : field.rich ? (
-                      <RichTextField
-                        resetGeneration={replacement}
-                        compact={record.kind === "writing" && index === 1}
-                        limit={field.limit}
-                        tools={
-                          record.kind === "page" && record.id === "home"
-                            ? undefined
-                            : ["bold", "italic", "link"]
-                        }
-                        flushRef={
-                          record.kind === "writing"
-                            ? session.buffers.subtitle
-                            : undefined
-                        }
-                        onDirty={
-                          record.kind === "writing"
-                            ? () => session.typed()
-                            : undefined
-                        }
-                        key={fieldKey(field)}
-                        label={field.label}
-                        validationError={inlineFieldError(fieldKey(field))}
-                        value={values[index] ?? ""}
-                        disabled={!parseable || discarded}
-                        onChange={(value) => {
-                          session.edit((source) => {
-                            const next = setEditorialField(
-                              source,
-                              field.path,
-                              value,
-                            );
-                            return field.formatPath
-                              ? setEditorialField(
-                                  next,
-                                  field.formatPath,
-                                  "markdown",
-                                )
-                              : next;
-                          });
-                        }}
-                      />
-                    ) : (
-                      <AutoSizeTextArea
-                        key={fieldKey(field)}
-                        label={field.label}
-                        status={
-                          inlineFieldError(fieldKey(field))
-                            ? {
-                                type: "error",
-                                message: inlineFieldError(fieldKey(field)),
-                              }
-                            : undefined
-                        }
-                        value={values[index] ?? ""}
-                        isDisabled={!parseable || discarded}
-                        onChange={(value) =>
-                          session.edit((source) =>
-                            setEditorialField(source, field.path, value),
-                          )
-                        }
-                      />
-                    )}
-                    {record.kind === "work" && parseable && (
-                      <ProjectFieldControls
-                        data={projectSectionData}
-                        path={field.path}
-                        position="after"
-                        disabled={uploadPending || discarded}
-                        onEdit={onProjectSectionEdit}
-                      />
-                    )}
-                  </VStack>
-                ))}
-                {record.kind === "page" &&
-                  record.id === "home" &&
-                  parseable && (
-                    <VStack id="home-featured-writing" gap={0}>
-                      {homepageWritingSlugs === null ? (
-                        <Banner
-                          role="alert"
-                          status="warning"
-                          title="Homepage article selection needs repair"
-                          endContent={
-                            <Button
-                              label="Edit source"
-                              size="sm"
-                              onClick={() => setTab("source")}
-                            />
-                          }
-                        />
-                      ) : (
-                        <HomepageWritingSelection
-                          value={homepageWritingSlugs}
-                          options={homepageWritingOptions}
-                          limit={homepageWritingLimit}
-                          disabled={discarded}
-                          onChange={(slugs) => {
-                            if (discarded) return;
-                            session.edit((source) =>
-                              setEditorialField(
-                                source,
-                                [
-                                  "sections",
-                                  "latest_thoughts",
-                                  "writing_slugs",
-                                ],
-                                slugs,
-                              ),
-                            );
-                          }}
-                        />
-                      )}
-                    </VStack>
-                  )}
-                {record.kind === "work" && parseable && (
-                  <ProjectSections
-                    source={state.source}
-                    errors={fieldErrors}
-                    disabled={uploadPending || discarded}
-                    onEdit={onProjectSectionEdit}
-                  />
-                )}
-                {record.kind === "work" &&
-                  parseable &&
-                  [undefined, ...storyMediaIndexes].map((storyIndex) => (
-                    <ProjectMedia
-                      key={
-                        storyIndex === undefined
-                          ? "project"
-                          : `story-${storyIndex}`
-                      }
-                      storyIndex={storyIndex}
-                      source={state.source}
-                      errors={fieldErrors}
-                      disabled={discarded}
-                      siteUrl={siteConfig.url}
-                      onEdit={(edit) => {
-                        if (!mediaAuthorized.current || discarded) return;
-                        try {
-                          session.edit((source) =>
-                            editProjectMedia(source, edit),
-                          );
-                        } catch {
-                          setError(
-                            "The section changed during this media edit. Your draft is preserved. Retry the image on the current section.",
-                          );
-                        }
-                      }}
-                      onPendingChange={(pending) => {
-                        const slot =
-                          storyIndex === undefined
-                            ? "project"
-                            : `story-${storyIndex}`;
-                        if (pending) pendingMediaSlots.current.add(slot);
-                        else pendingMediaSlots.current.delete(slot);
-                        const anyPending = pendingMediaSlots.current.size > 0;
-                        mediaPending.current = anyPending;
-                        setUploadPending(anyPending);
-                        if (!anyPending)
-                          setError((current) =>
-                            current === mediaHoldMessage ? "" : current,
-                          );
-                      }}
-                    />
-                  ))}
-                {record.kind === "writing" && parseable && (
-                  <ArticleBody
-                    resetGeneration={replacement}
-                    flushRef={session.buffers.body}
-                    onDirty={() => session.typed()}
-                    value={parsedSource?.body ?? ""}
-                    disabled={discarded}
-                    onChange={(body) => {
-                      session.edit((source) => {
-                        const oldBody = parseEditorialSource(source).body;
-                        return (
-                          source.slice(0, source.length - oldBody.length) + body
-                        );
-                      });
-                    }}
-                  />
-                )}
-              </FormLayout>
+              <DraftFields
+                record={record}
+                draft={draft}
+                source={state.source}
+                disabled={discarded}
+                uploading={uploadPending}
+                replacement={replacement}
+                buffers={session.buffers}
+                fieldError={inlineFieldError}
+                homepageWritingOptions={homepageWritingOptions}
+                onEdit={(change) => session.edit(change)}
+                onTyped={() => session.typed()}
+                onField={(key, element) => {
+                  if (element) fieldElements.current.set(key, element);
+                  else fieldElements.current.delete(key);
+                }}
+                onVisit={(key) =>
+                  setVisitedFields((current) =>
+                    current.has(key) ? current : new Set([...current, key]),
+                  )
+                }
+                onDraftTitle={(value) => {
+                  if (!titled || sessionLocked.current) return;
+                  setBarTitle(value || untitled);
+                  onTitleChange?.(value);
+                  document.title = `${value || untitled} | Admin`;
+                }}
+                onTitleEnter={focusAfterTitle}
+                onSectionEdit={onProjectSectionEdit}
+                onMediaEdit={(edit) => {
+                  if (!mediaAuthorized.current || discarded) return;
+                  try {
+                    session.edit((source) => editProjectMedia(source, edit));
+                  } catch {
+                    setError(
+                      "The section changed during this media edit. Your draft is preserved. Retry the image on the current section.",
+                    );
+                  }
+                }}
+                onMediaPending={(slot, pending) => {
+                  if (pending) pendingMediaSlots.current.add(slot);
+                  else pendingMediaSlots.current.delete(slot);
+                  const anyPending = pendingMediaSlots.current.size > 0;
+                  mediaPending.current = anyPending;
+                  setUploadPending(anyPending);
+                  if (!anyPending)
+                    setError((current) =>
+                      current === mediaHoldMessage ? "" : current,
+                    );
+                }}
+                onEditSource={() => setTab("source")}
+              />
             </VStack>
           )}
           <input
@@ -2604,7 +2260,7 @@ function HomeEditorImpl({
                   <Button
                     label={
                       invalidInlineField
-                        ? `${fieldErrors.get(fieldKey(invalidInlineField)) === "This field is required." ? "Add" : "Check"} ${invalidInlineField.label.toLowerCase()}`
+                        ? `${fieldErrors.get(fieldKey(invalidInlineField)) === requiredField ? "Add" : "Check"} ${invalidInlineField.label.toLowerCase()}`
                         : "Check properties"
                     }
                     onClick={completeDraftDetails}
