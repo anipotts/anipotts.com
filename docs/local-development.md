@@ -111,7 +111,7 @@ names the port instead of choosing a different one silently.
 
 Admin's development preview allowance accepts only `GET` and `HEAD` for the
 private workspace paths listed in `apps/admin/src/lib/admin-access-policy.ts`
-(`DEV_LOOPBACK_PREVIEW_PATHS` plus the Content record and newsletter patterns),
+(`DEV_LOOPBACK_PREVIEW_PATHS` plus the Content record pattern),
 including Content, Life and Operations views. It requires Astro development
 mode and a plain HTTP loopback origin (`localhost`, `127.0.0.1` or `[::1]` on
 any port), so a clean linked worktree can review private pages without the
@@ -230,7 +230,7 @@ again. Nothing is written to storage.
 ## server timing
 
 Admin responses carry a `Server-Timing` header with durations and counts only,
-under fixed generic names: `app`, `inventory`, `record`, `newsletter`,
+under fixed generic names: `app`, `inventory`, `record`,
 `operations`, `life`, `d1` and `d1q`. Worker clocks advance across I/O, so a
 loader's pure CPU time can read as 0; compare `app` with the browser's
 `responseStart`.

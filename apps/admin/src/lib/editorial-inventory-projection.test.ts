@@ -430,7 +430,7 @@ it("identifies nested homepage copy and visibility without calling them generic 
   ).toEqual(["Title", "Subtitle", "Visibility"]);
 });
 
-it("projects private page and project summaries into the same search inventory while retaining newsletter draft state", () => {
+it("projects private page and project summaries into the same search inventory", () => {
   const records = projectEditorialInventory(
     [
       {
@@ -448,13 +448,9 @@ it("projects private page and project summaries into the same search inventory w
         data: { sections: { intro: { subheading: "Old home" } } },
       },
       {
-        collection: "newsletterPage",
-        id: "newsletter",
-        data: {
-          headline: "Newsletter",
-          deck: "Original deck",
-          status: "draft",
-        },
+        collection: "systemsPage",
+        id: "systems",
+        data: { hero_summary: "Original introduction" },
       },
     ],
     [
@@ -468,21 +464,20 @@ it("projects private page and project summaries into the same search inventory w
           '---\nsections: {intro: {subheading: "New home introduction"}}\n---\n',
       }),
       draft({
-        key: "content/public/pages/newsletter.md",
-        source: "---\ndeck: New newsletter deck\n---\n",
+        key: "content/public/pages/systems.md",
+        source: "---\nhero_summary: New systems introduction\n---\n",
       }),
     ],
   );
   expect(records.map((record) => record.summary)).toEqual([
     "New project card",
     "New home introduction",
-    "New newsletter deck",
+    "New systems introduction",
   ]);
   const search = editorialInventorySearch(records);
   expect(search.map((item) => item.keywords[2])).toEqual(
     records.map((record) => record.summary),
   );
-  expect(records[2]!.status).toBe("draft");
 });
 
 it("bounds the entire inventory read while retaining completed snapshots and ignoring late results", async () => {
@@ -548,7 +543,6 @@ it("uses the same validated editor identities for every editable page family", (
     ["workPage", "work"],
     ["writingPage", "writing"],
     ["systemsPage", "systems"],
-    ["newsletterPage", "newsletter"],
   ]) {
     expect(inventoryIdentity({ collection, id })).toEqual({ kind: "page", id });
   }

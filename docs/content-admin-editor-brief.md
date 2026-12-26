@@ -44,18 +44,16 @@ D1 the public source again.
 
 ## content inventory
 
-| surface            | canonical source                                   | Admin representation                                     |
-| ------------------ | -------------------------------------------------- | -------------------------------------------------------- |
-| homepage           | `content/public/pages/home.md`                     | generated page fields, proof cards, selections, mentions |
-| making             | `content/public/pages/making.md` and project files | generated page copy, buckets, project inventory          |
-| project archive    | `content/public/pages/projects.md`                 | generated page copy                                      |
-| project detail     | `content/public/projects/*.md`                     | generated metadata and body preview                      |
-| writing index      | `content/public/pages/writing.md`                  | generated page copy                                      |
-| writing detail     | `content/public/writing/*.md`                      | generated metadata and body preview                      |
-| newsletter         | `content/public/pages/newsletter.md`               | generated copy plus private draft operations             |
-| newsletter archive | `content/public/pages/newsletter_archive.md`       | generated page copy                                      |
-| systems            | `content/public/pages/systems.md`                  | generated structured page content                        |
-| orchestrating      | `content/public/pages/orchestrating.md`            | generated structured page content                        |
+| surface         | canonical source                                   | Admin representation                                     |
+| --------------- | -------------------------------------------------- | -------------------------------------------------------- |
+| homepage        | `content/public/pages/home.md`                     | generated page fields, proof cards, selections, mentions |
+| making          | `content/public/pages/making.md` and project files | generated page copy, buckets, project inventory          |
+| project archive | `content/public/pages/projects.md`                 | generated page copy                                      |
+| project detail  | `content/public/projects/*.md`                     | generated metadata and body preview                      |
+| writing index   | `content/public/pages/writing.md`                  | generated page copy                                      |
+| writing detail  | `content/public/writing/*.md`                      | generated metadata and body preview                      |
+| systems         | `content/public/pages/systems.md`                  | generated structured page content                        |
+| orchestrating   | `content/public/pages/orchestrating.md`            | generated structured page content                        |
 
 Archived labs content under `docs/archive/labs/content` is reference material,
 not an active public source.
@@ -80,16 +78,11 @@ featured state, and deterministic sort order.
 Writing fields include title, date, tags, preview, body, source links, status,
 and related project.
 
-Newsletter fields include headline, deck, CTA label, response text, footer,
-sender metadata, and archive copy. Newsletter delivery remains a separately
-authorized outbound action.
-
 ## next improvements
 
 - make approved Admin drafts produce a reviewable source patch instead of a D1
   public override
 - keep canonical content validation and generation deterministic
 - preserve article claims and source links during editing
-- keep newsletter planning separate from send authority
 - reconcile or retire historical `page_content` rows after the D1 ledger is
   bootstrapped and rollback proof exists

@@ -14,7 +14,6 @@
     "./editorial/record": "./src/editorial/record.ts",
     "./editorial/snapshot": "./src/editorial/snapshot.ts",
     "./editorial/source": "./src/editorial/source.ts",
-    "./newsletter-draft": "./src/newsletter-draft.ts",
     "./public/site": "./src/public/site.ts",
     "./public/pages": "./src/public/pages.ts",
     "./public/references": "./src/public/references.ts",

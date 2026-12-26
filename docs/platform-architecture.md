@@ -87,7 +87,7 @@ receive read authority only. Reader delegations retain fixed read scopes and a
 60-second expiry capped by the parent assertion. The canary endpoint retains its
 separate service identity/audience; human identity cannot authorize it. Health
 and Knowledge keep their existing flags. No new role or machine-auth mode is
-introduced. Newsletter and reserved operation controls retain their boundaries.
+introduced. Reserved operation controls retain their boundaries.
 
 Same-origin Admin JSON requests send `X-Requested-With: XMLHttpRequest`, reject
 redirected HTML and handle bounded JSON. Confirmed expiry locks the document and

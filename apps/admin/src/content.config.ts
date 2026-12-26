@@ -7,19 +7,9 @@ import {
   listingPageSchema,
   workPageSchema,
   systemsPageSchema,
-  newsletterPageSchema,
 } from "@anipotts/content/public/pages";
 
-import { newsletterDraftSchema } from "@anipotts/content/newsletter-draft";
-
 export const collections = {
-  newsletterDrafts: defineCollection({
-    loader: glob({
-      pattern: "*.md",
-      base: "../../content/editorial/newsletter",
-    }),
-    schema: astroSchema(newsletterDraftSchema),
-  }),
   home: defineCollection({
     loader: glob({ pattern: "home.md", base: "../../content/public/pages" }),
     schema: astroSchema(homepageSchema),
@@ -35,13 +25,6 @@ export const collections = {
   systemsPage: defineCollection({
     loader: glob({ pattern: "systems.md", base: "../../content/public/pages" }),
     schema: astroSchema(systemsPageSchema),
-  }),
-  newsletterPage: defineCollection({
-    loader: glob({
-      pattern: "newsletter.md",
-      base: "../../content/public/pages",
-    }),
-    schema: astroSchema(newsletterPageSchema),
   }),
   writing: defineCollection({
     loader: glob({ pattern: "*.md", base: "../../content/public/writing" }),

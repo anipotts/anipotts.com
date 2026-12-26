@@ -237,7 +237,10 @@ describe("Worker, signed identity and actual handler composition", () => {
         expect(response.headers.get("cloudflare-cdn-cache-control")).toBe(
           "no-store",
         );
-        const destination = path === "/" ? "/content/pages" : path;
+        // The overview and retired newsletter URLs return to Pages.
+        const destination = path.startsWith("/content/")
+          ? path
+          : "/content/pages";
         expect(response.headers.get("location")).toBe(
           `/auth?next=${encodeURIComponent(destination)}`,
         );

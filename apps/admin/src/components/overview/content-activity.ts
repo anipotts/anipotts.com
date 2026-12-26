@@ -46,7 +46,6 @@ const pageCollections = new Set([
   "workPage",
   "writingPage",
   "systemsPage",
-  "newsletterPage",
   "pages",
 ]);
 

@@ -6,11 +6,7 @@ import {
 // Retired: the mixed Content overview. `/` is the one overview, and the old
 // `?group=` links land on their library route with their filters kept.
 return Astro.redirect(
-  libraryStateUrl(
-    "/content",
-    Astro.url.search,
-    readLibraryState(Astro.url.search),
-  ),
+  libraryStateUrl(Astro.url.search, readLibraryState(Astro.url.search)),
   308,
 );
 ---

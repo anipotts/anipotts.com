@@ -204,7 +204,6 @@ describe("sidebar selection and search", () => {
       "/content/pages",
       "/content/writing",
       "/content/projects",
-      "/content/newsletter",
       "/data/records",
       "/data/sources",
       "/data/health",

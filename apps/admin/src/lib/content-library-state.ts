@@ -3,7 +3,6 @@ const libraryGroups = [
   "website",
   "writing",
   "work",
-  "newsletter",
   "systems",
   "recent",
 ] as const;
@@ -14,12 +13,9 @@ export const libraryPaths = {
   recent: "/content/recent",
   writing: "/content/writing",
   work: "/content/projects",
-  newsletter: "/content/newsletter",
 } as const;
-const NEWSLETTER_PATHS = [libraryPaths.newsletter, "/newsletter"];
 /** The library a route shows, or undefined for a route that is not a library. */
 export function libraryGroupForPath(pathname: string): string | undefined {
-  if (NEWSLETTER_PATHS.includes(pathname)) return "newsletter";
   const match = Object.entries(libraryPaths).find(
     ([, path]) => path === pathname,
   );
@@ -78,11 +74,7 @@ export function readLibraryState(
     sort: sort === "title" || sort === "updated" ? sort : "attention",
   };
 }
-export function libraryStateUrl(
-  pathname: string,
-  search: string,
-  state: LibraryState,
-): string {
+export function libraryStateUrl(search: string, state: LibraryState): string {
   const params = new URLSearchParams(search);
   for (const key of [...params.keys()])
     if (!["theme", "q", "status", "sort"].includes(key)) params.delete(key);
@@ -95,9 +87,7 @@ export function libraryStateUrl(
   set("status", state.status, state.status === "all");
   set("sort", state.sort, state.sort === "attention");
   const query = params.toString();
-  const path = NEWSLETTER_PATHS.includes(pathname)
-    ? libraryPaths.newsletter
-    : libraryPath(state.group);
+  const path = libraryPath(state.group);
   return `${path}${query ? `?${query}` : ""}`;
 }
 /** Only a library destination, never an auth endpoint, record, or external redirect. */
@@ -109,22 +99,14 @@ export function libraryReturnPath(value: string | null | undefined): string {
     const url = new URL(value, origin);
     const group = libraryGroupForPath(url.pathname);
     if (url.origin !== origin || !group) return fallback;
-    return libraryStateUrl(
-      url.pathname,
-      url.search,
-      readLibraryState(url.search, group),
-    );
+    return libraryStateUrl(url.search, readLibraryState(url.search, group));
   } catch {
     return fallback;
   }
 }
 export function recordLibraryHref(href: string, returnTo: string): string {
   const url = new URL(href, origin);
-  if (
-    url.origin !== origin ||
-    !/^\/(?:content|newsletter)\//.test(url.pathname)
-  )
-    return href;
+  if (url.origin !== origin || !/^\/content\//.test(url.pathname)) return href;
   url.searchParams.set("returnTo", libraryReturnPath(returnTo));
   return `${url.pathname}${url.search}${url.hash}`;
 }

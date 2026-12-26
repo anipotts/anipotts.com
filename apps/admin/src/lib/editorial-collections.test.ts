@@ -8,7 +8,7 @@ describe("retired /content/edit diagnostics", () => {
     ["projects", "/content/workPage/work"],
     ["writing", "/content/writingPage/writing"],
     ["orchestrating", "/content/systemsPage/systems"],
-    ["newsletter_archive", "/content/newsletterPage/newsletter"],
+    ["newsletter_archive", "/content/pages"],
     ["writing:saturdays", "/content/writing/saturdays"],
     ["writing%3Asaturdays", "/content/writing/saturdays"],
     ["writing%3Asaturdays%3aextra", "/content/pages"],

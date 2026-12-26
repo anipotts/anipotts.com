@@ -16,7 +16,6 @@ export const SERVER_TIMING_METRICS = {
   app: "duration",
   inventory: "duration",
   record: "duration",
-  newsletter: "duration",
   d1: "duration",
   d1q: "count",
 } as const;

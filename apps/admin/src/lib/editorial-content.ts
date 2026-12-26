@@ -8,9 +8,7 @@ export function recordUpdate(collection: string, id: string) {
       ? "public/projects"
       : collection === "writing"
         ? "public/writing"
-        : collection === "newsletterDrafts"
-          ? "editorial/newsletter"
-          : "public/pages";
+        : "public/pages";
   return updates[`content/${directory}/${id}.md`];
 }
 

@@ -8,7 +8,6 @@ import {
   ArrowClockwiseIcon,
   BrowserIcon,
   BriefcaseIcon,
-  EnvelopeSimpleIcon,
   ArticleIcon,
   LinkBreakIcon,
   PencilSimpleLineIcon,
@@ -73,10 +72,7 @@ function contentType(record: CatalogRecord): [Icon, string] {
     : record.collection === "writing" ||
         record.href.startsWith("/content/writing/")
       ? [ArticleIcon, "Writing"]
-      : record.href.startsWith("/newsletter/") ||
-          record.href.startsWith("/content/newsletter/")
-        ? [EnvelopeSimpleIcon, "Newsletter"]
-        : [BrowserIcon, "Page"];
+      : [BrowserIcon, "Page"];
 }
 
 type Down = { title: string; icon?: Icon; kind: "not-connected" | "error" };

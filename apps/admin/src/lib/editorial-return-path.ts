@@ -22,7 +22,7 @@ export function editorialReturnPath(value: string | null): string {
     ? null
     : safeReturnPath(value);
   return url &&
-    (/^\/(?:content|newsletter)(?:\/|$)/.test(url.pathname) ||
+    (/^\/content(?:\/|$)/.test(url.pathname) ||
       /^\/career\/?$/.test(url.pathname))
     ? `${url.pathname}${url.search}${url.hash}`
     : "/content/pages";

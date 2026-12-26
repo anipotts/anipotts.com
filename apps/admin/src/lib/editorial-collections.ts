@@ -12,7 +12,6 @@ export const PAGE_COLLECTIONS = {
   work: "workPage",
   writing: "writingPage",
   systems: "systemsPage",
-  newsletter: "newsletterPage",
 } as const;
 
 const pageCollectionNames = new Set<string>(Object.values(PAGE_COLLECTIONS));
@@ -42,8 +41,6 @@ const LEGACY_PAGE_KEYS: Record<string, keyof typeof PAGE_COLLECTIONS> = {
   projects: "work",
   writing: "writing",
   orchestrating: "systems",
-  newsletter: "newsletter",
-  newsletter_archive: "newsletter",
 };
 
 /** The retired `/content/edit/<page key>` diagnostics: a record lands on its

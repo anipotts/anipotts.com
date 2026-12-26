@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import { editorialReturnPath, safeReturnPath } from "./editorial-return-path";
 
 describe("editorial sign-in destination", () => {
-  it.each([
-    "/content",
-    "/content/projects/quantercise?view=preview#summary",
-    "/newsletter/first-thing-agents-need-control-plane",
-  ])("preserves the editorial destination %s", (path) => {
-    expect(editorialReturnPath(path)).toBe(path);
-  });
+  it.each(["/content", "/content/projects/quantercise?view=preview#summary"])(
+    "preserves the editorial destination %s",
+    (path) => {
+      expect(editorialReturnPath(path)).toBe(path);
+    },
+  );
 
   it.each([
     null,
@@ -18,6 +17,7 @@ describe("editorial sign-in destination", () => {
     "//example.com/content",
     "/\\example.com/content",
     "/auth",
+    "/newsletter/retired-issue",
     "/auth/passkey?next=%2F",
     "/cdn-cgi/access/logout",
     "/api/mcp",
@@ -53,12 +53,12 @@ describe("editorial sign-in destination", () => {
     "https://admin.anipotts.com",
   ])("never changes environment from %s", (origin) => {
     const destination = new URL(
-      editorialReturnPath("/newsletter?review=1"),
+      editorialReturnPath("/content/writing?review=1"),
       origin,
     );
     expect(destination.origin).toBe(origin);
     expect(destination.pathname + destination.search).toBe(
-      "/newsletter?review=1",
+      "/content/writing?review=1",
     );
   });
 });

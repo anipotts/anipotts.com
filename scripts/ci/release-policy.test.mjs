@@ -1036,7 +1036,7 @@ const coverage = {
   "packages/content/package.json": { targets: bothApps },
   // Every other content source file falls back to both apps, so a module www
   // starts importing deploys www before the import walk can see it.
-  "packages/content/src/newsletter-draft.ts": { targets: bothApps },
+  "packages/content/src/index.ts": { targets: bothApps },
   "packages/content/src/new.ts": { targets: bothApps },
   "packages/content/src/new/a.ts": { targets: bothApps },
   "packages/content/src/adminx/a.ts": { targets: bothApps },

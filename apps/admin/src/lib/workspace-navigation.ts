@@ -39,7 +39,7 @@ export function workspaceReturnPath(
   }
   if (workspace === "content") {
     if (
-      !/^\/(content\/(?:pages|writing|projects|newsletter|new|new-project|(?:home|page|work|writing|projects|workPage|writingPage|systemsPage|newsletterPage)\/[a-zA-Z0-9_-]+)|newsletter\/[a-zA-Z0-9_-]+)$/.test(
+      !/^\/(content\/(?:pages|writing|projects|new|new-project|(?:home|page|work|writing|projects|workPage|writingPage|systemsPage)\/[a-zA-Z0-9_-]+))$/.test(
         path,
       )
     )

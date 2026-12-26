@@ -10,7 +10,7 @@ Admin retains Instrument Sans and its existing theme, spacing and control tokens
 
 | Adapter                  | Routes or context                               | Existing interactions                                         |
 | ------------------------ | ----------------------------------------------- | ------------------------------------------------------------- |
-| ContentLibrary           | Content Pages, Writing, Projects, Newsletter    | Search, filter, sort and editorial links                      |
+| ContentLibrary           | Content Pages, Writing, Projects                | Search, filter, sort and editorial links                      |
 | AdminOverview            | Overview recent content and records             | Bounded subsets, detail navigation                            |
 | RecordsView              | Data Records and selected detail                | Server filters, append pagination, right panel, partial reads |
 | SourcesView              | Data Sources                                    | Lifecycle groups, family expansion, discovered group          |
@@ -98,7 +98,7 @@ Content libraries retain a single-line title, with summary and last activity in 
 
 Every list filters through one `FilterBar`: the search, then one `FilterMenu` per choice and a reset. A menu is an icon at its default and spells out its name and value once it narrows the list. Do not add chip rows, native selects or checkboxes beside it. Tables that sit together, such as firing and resolved alerts, keep the same columns in the same places.
 
-Library headers name their record type (articles, projects, pages or newsletter issues). Shared page headers accept a singular/plural `countNoun`; Data and Observability adapters supply source, entity, service, alert or event terminology. On phones, header actions and filter actions keep their complete 44px targets inside the same page gutter, aligning their trailing icon centers without negative margins.
+Library headers name their record type (articles, projects or pages). Shared page headers accept a singular/plural `countNoun`; Data and Observability adapters supply source, entity, service, alert or event terminology. On phones, header actions and filter actions keep their complete 44px targets inside the same page gutter, aligning their trailing icon centers without negative margins.
 
 ## October 5 refinement
 

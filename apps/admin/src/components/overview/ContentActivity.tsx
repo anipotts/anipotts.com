@@ -6,12 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  BrowserIcon,
-  BriefcaseIcon,
-  EnvelopeSimpleIcon,
-  ArticleIcon,
-} from "@phosphor-icons/react";
+import { BrowserIcon, BriefcaseIcon, ArticleIcon } from "@phosphor-icons/react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Text } from "@astryxdesign/core/Text";
 import { BracketQueryControls } from "../workspace/BracketQueryControls";
@@ -69,9 +64,7 @@ export function ContentActivityTable({
                 ? [ArticleIcon, "Writing"]
                 : item.collection === "projects"
                   ? [BriefcaseIcon, "Project"]
-                  : item.href.startsWith("/newsletter/")
-                    ? [EnvelopeSimpleIcon, "Newsletter"]
-                    : [BrowserIcon, "Page"];
+                  : [BrowserIcon, "Page"];
             return (
               <RowTitle
                 icon={icon}

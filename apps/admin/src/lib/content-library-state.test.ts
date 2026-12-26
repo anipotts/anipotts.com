@@ -33,37 +33,30 @@ describe("library URL state", () => {
     expect(libraryPath("website")).toBe("/content/pages");
     expect(libraryPath("writing")).toBe("/content/writing");
     expect(libraryPath("work")).toBe("/content/projects");
-    expect(libraryPath("newsletter")).toBe("/content/newsletter");
     // The mixed overview and the systems subset have no route of their own.
     expect(libraryPath("pages")).toBe("/content/pages");
     expect(libraryPath("systems")).toBe("/content/pages");
     expect(libraryGroupForPath("/content/projects")).toBe("work");
-    expect(libraryGroupForPath("/newsletter")).toBe("newsletter");
     expect(libraryGroupForPath("/content")).toBe("website");
     expect(libraryGroupForPath("/content/new")).toBeUndefined();
   });
   it("preserves theme while updating filters and drops retired parameters", () => {
     const next = libraryStateUrl(
-      "/content",
       "?theme=dark&unknown=discard&sections=writing",
       { ...readLibraryState("?group=writing"), q: "navier stokes" },
     );
     expect(next).toBe("/content/writing?theme=dark&q=navier+stokes");
-    expect(
-      libraryStateUrl("/content", "?status=draft", readLibraryState("")),
-    ).toBe("/content/pages");
+    expect(libraryStateUrl("?status=draft", readLibraryState(""))).toBe(
+      "/content/pages",
+    );
   });
   it("turns legacy group links into their library route", () => {
     expect(
       libraryStateUrl(
-        "/content",
         "?group=work&status=draft",
         readLibraryState("?group=work&status=draft"),
       ),
     ).toBe("/content/projects?status=draft");
-    expect(
-      libraryStateUrl("/newsletter", "?q=lean", readLibraryState("?q=lean")),
-    ).toBe("/content/newsletter?q=lean");
   });
   it("allows only local library return destinations with bounded parameters", () => {
     for (const value of [
@@ -76,9 +69,9 @@ describe("library URL state", () => {
       "/content?x=\n",
     ])
       expect(libraryReturnPath(value)).toBe("/content/pages");
-    expect(libraryReturnPath("/newsletter?q=lean&theme=light&token=bad")).toBe(
-      "/content/newsletter?q=lean&theme=light",
-    );
+    expect(
+      libraryReturnPath("/content/writing?q=lean&theme=light&token=bad"),
+    ).toBe("/content/writing?q=lean&theme=light");
     expect(libraryReturnPath("/content?group=writing&q=lean")).toBe(
       "/content/writing?q=lean",
     );

@@ -31,7 +31,7 @@ export function recordWorkspaceUrl(
   state: RecordWorkspaceState,
 ): string {
   if (
-    !/^\/content\/(?:home|workPage|writingPage|systemsPage|newsletterPage|projects|writing)\/[a-z0-9][a-z0-9-]*\/?$/u.test(
+    !/^\/content\/(?:home|workPage|writingPage|systemsPage|projects|writing)\/[a-z0-9][a-z0-9-]*\/?$/u.test(
       pathname,
     )
   )

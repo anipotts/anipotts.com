@@ -54,7 +54,7 @@ export const ALL_GROUPS_OPEN: SidebarGroupsCollapsed = {
  * outside the three workspaces, which stay workspace-neutral: no group is
  * forced open and the accent is the editorial theme's own. */
 export function workspaceForPath(pathname: string): SidebarGroupId | null {
-  if (/^\/(?:content|newsletter)(?:\/|$)/.test(pathname)) return "content";
+  if (/^\/content(?:\/|$)/.test(pathname)) return "content";
   if (/^\/(?:data|wiki)(?:\/|$)/.test(pathname)) return "data";
   if (/^\/observability(?:\/|$)/.test(pathname)) return "observability";
   return null;
@@ -133,7 +133,7 @@ export function prepaintAdminSidebar() {
     const raw = localStorage.getItem("admin:sidebar-groups");
     const saved = raw ? JSON.parse(raw) : null;
     const path = (window.location && window.location.pathname) || "/";
-    const active = /^\/(?:content|newsletter)(?:\/|$)/.test(path)
+    const active = /^\/content(?:\/|$)/.test(path)
       ? "content"
       : /^\/(?:data|wiki)(?:\/|$)/.test(path)
         ? "data"

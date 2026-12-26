@@ -10,7 +10,6 @@ import {
   ArticleIcon,
   BriefcaseIcon,
   CloudSlashIcon,
-  EnvelopeIcon,
   FileTextIcon,
   FunnelSimpleIcon,
   PlusIcon,
@@ -160,11 +159,6 @@ const LIBRARIES: Record<
     title: "Projects",
     create: ["New project", "/content/new-project"],
   },
-  newsletter: {
-    icon: EnvelopeIcon,
-    kind: "Newsletter issue",
-    title: "Newsletter",
-  },
 };
 
 /** The record's kind, as a glyph and its name. */
@@ -176,9 +170,7 @@ function recordGlyph(record: CatalogRecord): [Icon, string] {
       : record.collection === "writing" ||
           record.href.startsWith("/content/writing/")
         ? LIBRARIES.writing!
-        : record.href.startsWith("/newsletter/")
-          ? LIBRARIES.newsletter!
-          : LIBRARIES.website!;
+        : LIBRARIES.website!;
   return [library.icon, library.kind];
 }
 
@@ -203,7 +195,6 @@ export function ContentLibrary({
   inventoryError = false,
   draftInventoryError = inventoryError,
   siteUrl,
-  area = "content",
   title,
 }: {
   groups: CatalogGroup[];
@@ -212,17 +203,14 @@ export function ContentLibrary({
   inventoryError?: boolean;
   draftInventoryError?: boolean;
   siteUrl?: string;
-  area?: "content" | "newsletter";
   /** The page's H1. Defaults to the library's name. */
   title?: string;
 }) {
-  const home = area === "newsletter" ? "/content/newsletter" : "/content";
   const [state, setState] = useState<LibraryState>(() =>
     readLibraryState(initialSearch, selectedGroup),
   );
   const [currentUrl, setCurrentUrl] = useState(() =>
     libraryStateUrl(
-      home,
       initialSearch,
       readLibraryState(initialSearch, selectedGroup),
     ),
@@ -234,9 +222,7 @@ export function ContentLibrary({
         libraryGroupForPath(window.location.pathname) ?? selectedGroup,
       );
       setState(next);
-      setCurrentUrl(
-        libraryStateUrl(window.location.pathname, window.location.search, next),
-      );
+      setCurrentUrl(libraryStateUrl(window.location.search, next));
     };
     restore();
     window.addEventListener("popstate", restore);
@@ -248,11 +234,7 @@ export function ContentLibrary({
   }, [selectedGroup]);
   const change = (patch: Partial<LibraryState>, replace = false) => {
     const next = { ...state, ...patch };
-    const url = libraryStateUrl(
-      window.location.pathname,
-      window.location.search,
-      next,
-    );
+    const url = libraryStateUrl(window.location.search, next);
     setState(next);
     setCurrentUrl(url);
     if (url !== `${window.location.pathname}${window.location.search}`) {
@@ -274,7 +256,7 @@ export function ContentLibrary({
     `${library.kind.toLowerCase()}s`,
   ];
   const heading = title ?? library.title;
-  const create = area === "content" ? library.create : undefined;
+  const create = library.create;
   const actions = create && (
     <Button
       label={create[0]}
@@ -438,19 +420,7 @@ export function ContentLibrary({
       title={heading}
       count={inventoryError ? undefined : group.records.length}
       countNoun={noun}
-      meta={
-        group.name === "newsletter" ? "Read-only repository drafts" : undefined
-      }
-      actions={
-        actions ??
-        (group.name === "website" && (
-          <Button
-            label="Newsletter drafts"
-            href="/content/newsletter"
-            variant="ghost"
-          />
-        ))
-      }
+      actions={actions}
     >
       <VStack gap={5} className="editorial-library">
         <FilterBar

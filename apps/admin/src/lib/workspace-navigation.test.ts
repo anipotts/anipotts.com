@@ -36,7 +36,7 @@ describe("workspace return destinations", () => {
         "/content/writing?group=writing&status=draft&sort=updated&query=private&q=private&body=secret#draft",
       ),
     ).toBe("/content/writing?status=draft&sort=updated");
-    for (const library of ["pages", "projects", "newsletter"])
+    for (const library of ["pages", "projects"])
       expect(
         workspaceReturnPath("content", `/content/${library}?sort=title`),
       ).toBe(`/content/${library}?sort=title`);
@@ -46,12 +46,14 @@ describe("workspace return destinations", () => {
         "/content/writing/my-post?returnTo=%2Fcontent%3Fq%3Dsecret",
       ),
     ).toBe("/content/writing/my-post");
-    expect(workspaceReturnPath("content", "/newsletter/my-newsletter")).toBe(
-      "/newsletter/my-newsletter",
-    );
   });
-  it("returns the retired Content overview and Newsletter library to Pages", () => {
-    for (const path of ["/content?group=writing", "/content", "/newsletter"])
+  it("returns the retired Content overview and newsletter to Pages", () => {
+    for (const path of [
+      "/content?group=writing",
+      "/content",
+      "/content/newsletter",
+      "/newsletter/issue",
+    ])
       expect(workspaceReturnPath("content", path)).toBe("/content/pages");
   });
   it("keeps creation routes without retaining private form values", () => {
@@ -68,7 +70,6 @@ describe("workspace return destinations", () => {
     ["workPage", "work"],
     ["writingPage", "writing"],
     ["systemsPage", "systems"],
-    ["newsletterPage", "newsletter"],
     ["writing", "my-post"],
   ])(
     "remembers the %s editor without retaining private queries",
