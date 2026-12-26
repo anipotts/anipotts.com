@@ -1,5 +1,5 @@
 /**
- * Strict readers for private replies (Health, Knowledge): a value is exactly
+ * Strict readers for private replies (panels, Knowledge): a value is exactly
  * the shape a contract names or the whole reply is refused. Each contract
  * passes its own failure, so a refusal never carries the reply's text.
  */

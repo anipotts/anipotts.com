@@ -536,6 +536,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "data.record": "Data record",
   "data.sources": "Data sources",
   "health.health": "Health daily",
+  "panel.read": "Service panel",
   "activity.activity": "Activity feed",
   "ops.snapshot": "Ops snapshot",
   "ops.events": "Ops events",

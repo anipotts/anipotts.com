@@ -25,8 +25,8 @@ type AdminEnv = {
   PRIVATE_READER_CAREER_ENABLED?: string;
   /** Observability ops:read issuance and reads; off unless exactly "true". */
   PRIVATE_READER_OPS_ENABLED?: string;
-  /** Data Health health:read issuance and reads; off unless exactly "true". */
-  PRIVATE_READER_HEALTH_ENABLED?: string;
+  /** Service panels' panel:read issuance and reads; off unless exactly "true". */
+  PRIVATE_READER_PANELS_ENABLED?: string;
   /** Data Knowledge entity reads; off unless exactly "true". */
   PRIVATE_READER_KNOWLEDGE_ENABLED?: string;
   /** Dedicated ES256 private JWK. Not installed; absent means 503. */
