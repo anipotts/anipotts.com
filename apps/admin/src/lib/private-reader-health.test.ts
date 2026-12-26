@@ -87,18 +87,8 @@ describe("the daily health contract", () => {
   });
 
   it.each([
-    ["another health field", reply([day("2026-09-21", { glucose: 97 })])],
     ["a missing field", reply([{ date: "2026-09-21", steps: 1 }])],
-    ["a private kind's field", reply([day("2026-09-21", { mood: "x" })])],
-    ["an unknown page field", reply([], 30, { workouts: [] })],
-    ["an unknown envelope field", reply([], 30, {}, { debug: true })],
     ["a missing latest page", reply([], 30, { latest: undefined })],
-    [
-      "an unknown latest reading",
-      reply([], 30, {
-        latest: { glucose: { date: "2026-09-21", value: 1 } },
-      }),
-    ],
     [
       "an empty latest reading",
       reply([], 30, {
@@ -128,6 +118,36 @@ describe("the daily health contract", () => {
     ["items that are not objects", reply([["2026-09-21", 1]])],
   ])("rejects the whole reply for %s", (_name, value) => {
     expect(() => parseHealthDaily(value, 30)).toThrow(HealthDailyError);
+  });
+
+  it("reads a newer reply and drops the fields it does not know", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const latest = { steps: { date: "2026-09-21", value: 1000 } };
+    const known = reply([day("2026-09-21")], 30, { latest });
+    const newer = reply(
+      [day("2026-09-21", { glucose: 97, mood: "private mood" })],
+      30,
+      {
+        latest: {
+          steps: { ...latest.steps, origin: "private origin" },
+          glucose: { date: "2026-09-21", value: 97 },
+        },
+        workouts: ["private workout"],
+      },
+      { debug: true },
+    );
+    expect(parseHealthDaily(newer, 30)).toEqual(parseHealthDaily(known, 30));
+    const logged = warn.mock.calls.flat().join("\n");
+    for (const name of ["glucose", "mood", "origin", "workouts", "debug"])
+      expect(logged).toContain(name);
+    expect(logged).not.toMatch(/private|97/);
+    warn.mockRestore();
+  });
+
+  it("reads an older reply that has no optional field yet", () => {
+    const older = parseHealthDaily(reply([day("2026-09-21")]), 30);
+    expect(older.items).toHaveLength(1);
+    expect(older.latest).toEqual({});
   });
 
   it("keeps one row per date, the first in System's order", () => {

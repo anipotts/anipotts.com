@@ -25,8 +25,9 @@ import { strictReaders } from "./strict-json";
  * Nothing reads these routes unless PRIVATE_READER_KNOWLEDGE_ENABLED is
  * exactly "true"; production leaves it unset, and development serves a
  * synthetic fixture of the same shape through the same parsers. The parsers
- * are strict: an unknown field, a wrong type or an over-long value rejects
- * the whole reply, and nothing from a rejected reply is shown.
+ * are strict: a missing field, a wrong type or an over-long value rejects the
+ * whole reply, and nothing from a rejected reply is shown. A field this version
+ * does not know is dropped and only its name is logged (lib/strict-json.ts).
  */
 export { KNOWLEDGE_KINDS, entityKind, type EntityKind };
 export const ENTITY_KINDS = Object.keys(KNOWLEDGE_KINDS) as EntityKind[];
@@ -104,11 +105,10 @@ const fail = (): never => {
 };
 
 const {
-  plain,
-  exactKeys,
+  fields,
   matching: pattern,
   time: strictTime,
-} = strictReaders(fail);
+} = strictReaders("knowledge", fail);
 
 function text(value: unknown, max: number, allowEmpty = false): string {
   if (
@@ -137,16 +137,14 @@ const recordRef = (value: unknown) =>
 
 /** The Data envelope's `data`: an entity's object or a list's array. */
 function envelopeData(value: unknown): unknown {
-  const envelope = plain(value);
-  exactKeys(envelope, ["data", "response_observed_at", "schema"]);
+  const envelope = fields(value, ["data", "response_observed_at", "schema"]);
   if (envelope.schema !== "personal_context_data_v1") fail();
   time(envelope.response_observed_at);
   return envelope.data;
 }
 
 function parseSummary(value: unknown): EntitySummary {
-  const item = plain(value);
-  exactKeys(item, [
+  const item = fields(value, [
     "id",
     "kind",
     "last_seen_at",
@@ -186,8 +184,7 @@ export function parseEntityPage(value: unknown, offset = 0): EntityPage {
 
 /** One entity's page, strictly. */
 export function parseEntity(value: unknown, id?: string): Entity {
-  const item = plain(envelopeData(value));
-  exactKeys(item, [
+  const item = fields(envelopeData(value), [
     "backlinks",
     "facts",
     "id",
@@ -199,8 +196,7 @@ export function parseEntity(value: unknown, id?: string): Entity {
   const entityId = pattern(item.id, ENTITY_ID);
   if (id !== undefined && entityId !== id) fail();
   const facts = list(item.facts, LIMITS.facts).map((entry): EntityFact => {
-    const fact = plain(entry);
-    exactKeys(fact, ["label", "record_id", "value"]);
+    const fact = fields(entry, ["label", "record_id", "value"]);
     return {
       label: text(fact.label, LIMITS.label),
       value: text(fact.value, LIMITS.value),
@@ -209,8 +205,7 @@ export function parseEntity(value: unknown, id?: string): Entity {
   });
   const timeline = list(item.timeline, LIMITS.timeline).map(
     (entry): EntityEvent => {
-      const event = plain(entry);
-      exactKeys(event, ["at", "record_id", "title"]);
+      const event = fields(entry, ["at", "record_id", "title"]);
       return {
         at: time(event.at),
         title: text(event.title, LIMITS.title),
