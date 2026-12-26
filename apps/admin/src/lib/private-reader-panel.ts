@@ -24,8 +24,10 @@ import { strictReaders } from "./strict-json";
  * and labels. This site draws whatever arrives and lists none of them, so a
  * service can add a metric without a change here.
  *
- * The parser is strict on shape and open on content: an unknown field, a
- * repeated key or an impossible date rejects the whole reply. Readings live in
+ * The parser is strict on shape and open on content: a missing field, a
+ * repeated key or an impossible date rejects the whole reply. A field this
+ * version does not know is dropped and only its name is logged
+ * (lib/strict-json.ts). Readings live in
  * memory only, like every private read (lib/private-reader-fetch.ts), and go
  * with the session. Nothing runs unless PRIVATE_READER_ENABLED and
  * PRIVATE_READER_PANELS_ENABLED are both exactly "true" on the server.
@@ -79,7 +81,7 @@ export class PanelError extends Error {
 const fail = (): never => {
   throw new PanelError();
 };
-const { plain, exactKeys, matching, time } = strictReaders(fail);
+const { fields, matching, time } = strictReaders("panel", fail);
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KEY = /^[a-z][a-z0-9_]{0,63}$/;
@@ -108,8 +110,7 @@ const whole = (value: unknown, min: number, max: number): number =>
     : fail();
 
 function parseMetric(value: unknown, today: string, days: number): PanelMetric {
-  const item = plain(value);
-  exactKeys(item, [
+  const item = fields(value, [
     "key",
     "label",
     "group",
@@ -133,8 +134,7 @@ function parseMetric(value: unknown, today: string, days: number): PanelMetric {
       : fail();
   let latest: Reading | null = null;
   if (item.latest !== null) {
-    const newest = plain(item.latest);
-    exactKeys(newest, ["date", "value"]);
+    const newest = fields(item.latest, ["date", "value"]);
     latest = { date: calendarDate(newest.date), value: number(newest.value) };
   }
   if (!Array.isArray(item.points) || item.points.length > days) return fail();
@@ -165,8 +165,7 @@ function parseMetric(value: unknown, today: string, days: number): PanelMetric {
 
 /** One service's reply, strictly. */
 export function parsePanel(value: unknown, service: string): Panel {
-  const reply = plain(value);
-  exactKeys(reply, [
+  const reply = fields(value, [
     "version",
     "service",
     "observed_at",
@@ -179,8 +178,7 @@ export function parsePanel(value: unknown, service: string): Panel {
   time(reply.observed_at);
   const today = calendarDate(reply.today);
   const days = whole(reply.days, 1, 366);
-  const updated = plain(reply.updated);
-  exactKeys(updated, ["at", "stale"]);
+  const updated = fields(reply.updated, ["at", "stale"]);
   if (!Array.isArray(reply.metrics) || reply.metrics.length > MAX_METRICS)
     return fail();
   const metrics = reply.metrics.map((each) => parseMetric(each, today, days));

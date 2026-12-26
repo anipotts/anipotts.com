@@ -483,8 +483,18 @@ describe("Health and Knowledge", () => {
     expect(host.textContent).toContain("Access refused");
   });
 
-  it("rejects a panel reply with any other field", async () => {
-    await openPanel([steps(["2026-09-21", 1])], { mood: 97 });
+  it("shows a panel from a newer reply without the field it does not know", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await openPanel([steps(["2026-09-21", 8412])], { mood: "private mood" });
+    expect(host.textContent).not.toContain("Unreadable response");
+    expect(host.textContent).toContain("8,412");
+    expect(host.innerHTML).not.toContain("private mood");
+    expect(warn.mock.calls.flat().join()).not.toContain("private mood");
+    warn.mockRestore();
+  });
+
+  it("rejects a panel reply with a wrong value", async () => {
+    await openPanel([metric("Steps", [], { digits: "97" })]);
     expect(host.textContent).toContain("Unreadable response");
     expect(host.querySelector("table")).toBeNull();
     expect(host.textContent).not.toContain("97");

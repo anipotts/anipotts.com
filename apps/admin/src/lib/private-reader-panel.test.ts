@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import fixture from "../fixtures/data_v1.synthetic.json";
 import { PRIVATE_READER_PANEL_PATH } from "./private-reader-credential";
 import {
@@ -83,14 +83,13 @@ describe("the panel contract", () => {
   it.each([
     ["another service's reply", reply({ service: "health" })],
     ["another version", reply({ version: "panel_v2" })],
-    ["an unknown field", reply({ debug: true })],
-    ["a missing field", reply({ updated: undefined })],
+    ["an empty field", reply({ updated: undefined })],
+    ["a missing field", { version: "panel_v1", service: "garden" }],
     ["an unreadable time", reply({ observed_at: "now" })],
     ["an impossible today", reply({ today: "2026-02-30" })],
     ["a window past a year", reply({ days: 367 })],
     ["a repeated key", reply({ metrics: [metric(), metric()] })],
     ["too many metrics", reply({ metrics: Array(65).fill(metric()) })],
-    ["an unknown metric field", reply({ metrics: [metric({ note: "x" })] })],
     ["an unknown kind", reply({ metrics: [metric({ kind: "ratio" })] })],
     ["markup for an icon", reply({ metrics: [metric({ icon: "<svg>" })] })],
     [
@@ -140,6 +139,19 @@ describe("the panel contract", () => {
     ["something else entirely", ["panel_v1"]],
   ])("rejects the whole reply for %s", (_name, value) => {
     expect(() => parsePanel(value, "garden")).toThrow(PanelError);
+  });
+
+  it("reads a newer reply and drops the fields it does not know", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const newer = reply({
+      debug: "private debug",
+      metrics: [metric({ note: "private note" })],
+    });
+    expect(parsePanel(newer, "garden")).toEqual(parsePanel(reply(), "garden"));
+    const logged = warn.mock.calls.flat().join("\n");
+    for (const name of ["debug", "note"]) expect(logged).toContain(name);
+    expect(logged).not.toContain("private");
+    warn.mockRestore();
   });
 
   it("asks only for a plain name", () => {
