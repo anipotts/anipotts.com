@@ -70,8 +70,10 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: calc(var(--spacing-9) - 2px);
-  height: calc(var(--spacing-9) - 2px);
+  width: var(--spacing-9);
+  height: var(--spacing-9);
+  /* Reaches over the field's border, so the field stays the same height. */
+  margin-block: -1px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-element);
