@@ -5,7 +5,7 @@ import { basename } from "node:path";
 import { inspectMigrationChanges } from "./migration-policy.mjs";
 import { firstRule, matchingRules } from "./path-manifest.mjs";
 
-export const DEPLOY_TARGETS = ["www", "admin", "newsletter"];
+export const DEPLOY_TARGETS = ["www", "admin"];
 
 function parseChange(line) {
   const parts = line.split("\t");
@@ -69,7 +69,7 @@ export function classifyRelease(changeLines, options = {}) {
   );
   const migration = inspectMigrationChanges(
     changes
-      .filter((change) => !deletedMigrations.includes(change))
+      .filter((change) => !change.status.startsWith("D"))
       .map((change) => change.path),
     options,
   );

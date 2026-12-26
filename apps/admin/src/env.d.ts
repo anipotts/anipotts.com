@@ -18,7 +18,6 @@ type D1Database = {
 type AdminEnv = {
   /** Existing Cloudflare static asset binding, also used for owner-contained preview bytes. */
   ASSETS?: import("./lib/preview-public-assets").PreviewAssetReader;
-  DB: D1Database;
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_POLICY_AUD: string;
   /** Private reader issuance stays off unless exactly "true". */

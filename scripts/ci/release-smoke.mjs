@@ -188,7 +188,7 @@ async function verifyHealth(
             health.d1 === "connected" &&
             health.tables_ok === true);
         if (versionMatches && schemaMatches && databaseHealthy) return health;
-        if (!databaseHealthy) lastError = "newsletter database unavailable";
+        if (!databaseHealthy) lastError = "content database unavailable";
       } else {
         lastError = `HTTP ${response.status}`;
       }

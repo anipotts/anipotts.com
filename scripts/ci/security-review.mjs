@@ -86,7 +86,7 @@ export function reviewFiles(files, readFile = readFileSync) {
 
     findings.push(...scanForSecrets(file, content));
     findings.push(...scanForBannedLlmReview(file, content));
-    if (file.startsWith("drizzle/migrations/")) {
+    if (file.startsWith("apps/admin/migrations/")) {
       findings.push(...scanForDestructiveSql(file, content));
     }
   }

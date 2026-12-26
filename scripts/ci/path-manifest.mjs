@@ -141,7 +141,7 @@ export const PATH_RULES = Object.freeze(
     approval("approval.release-train", /^config\/release-train\.json$/),
     approval(
       "approval.migration-manifest",
-      /^drizzle\/migrations\/manifest\.json$/,
+      /^apps\/admin\/migrations\/content-publication\/manifest\.json$/,
     ),
     approval(
       "approval.release-scripts",
@@ -161,8 +161,8 @@ export const PATH_RULES = Object.freeze(
       "approval.credential-names",
       /(?:^|\/)(?:credentials?|secrets?)(?:\.|\/)/i,
     ),
-    // ingest, state and weekly-email are retired; the rule still classifies the
-    // deletion and any attempt to bring them back.
+    // Every worker here is retired; the rule still classifies the deletions and
+    // any attempt to bring one back.
     approval(
       "approval.workers",
       /^workers\/(?:ingest|newsletter|state|weekly-email)\//,
@@ -224,22 +224,21 @@ export const PATH_RULES = Object.freeze(
       "safe.root-tooling",
       /^(?:drizzle\.config\.ts|solo\.yml|tsconfig\.json)$/,
     ),
-    // Historical drizzle-kit journal; migrations/manifest.json is the authority.
+    // The retired anipotts-db migrations; these rows classify their deletion.
     safe("safe.drizzle-journal", /^drizzle\/meta\/_journal\.json$/),
 
-    // Deleting a migration file is never automatic.
+    // Deleting an applied migration is never automatic. 0003 was never applied
+    // and now waits in migrations/held.
     {
       id: "migration.removed",
       kind: "removed-migration",
       status: /^D/,
-      pattern: /^drizzle\/migrations\/\d{4}_.+\.sql$/,
+      pattern:
+        /^apps\/admin\/migrations\/content-publication\/(?!0003_recovery_fence\.sql$)\d{4}_.+\.sql$/,
     },
 
     // migration_preflight_required
-    preflight(
-      "preflight.content-publication",
-      /^apps\/admin\/migrations\/content-publication\//,
-    ),
+    preflight("preflight.content-migrations", /^apps\/admin\/migrations\//),
     preflight(
       "preflight.publication-contract",
       /^packages\/content\/src\/editorial\/(?:direct-publication|publication-contract)(?:\.test)?\.ts$/,
@@ -248,13 +247,10 @@ export const PATH_RULES = Object.freeze(
       "preflight.content-publication-scripts",
       /^scripts\/ci\/content-publication-/,
     ),
-    preflight("preflight.migrations", /^drizzle\/migrations\//),
-    preflight("preflight.drizzle-meta", /^drizzle\/meta\//),
-    preflight("preflight.drizzle-readme", /^drizzle\/README\.md$/),
     preflight("preflight.admin-wrangler", /^apps\/admin\/wrangler\.toml$/),
     preflight(
       "preflight.migration-scripts",
-      /^scripts\/ci\/(?:d1-|migration-|site-migrations)/,
+      /^scripts\/ci\/(?:d1-|migration-)/,
     ),
     // The historical drizzle model of anipotts-db describes the migrated
     // schema, so a change runs the migration preflight suites.
@@ -267,7 +263,7 @@ export const PATH_RULES = Object.freeze(
       "ci.guidance-docs",
       /^docs\/(?:platform-architecture\.md|design\/admin-workspace\/quiet-precision-delivery\.md)$/,
     ),
-    // test:workspace checks its retained workers against the workspace.
+    // test:workspace checks its account inventory.
     ciPolicy("ci.worker-inventory", /^docs\/worker-inventory\.md$/),
     ciPolicy("ci.ignore-files", /^\.(?:gitignore|prettierignore)$/),
     ciPolicy(
@@ -443,12 +439,6 @@ export const PATH_RULES = Object.freeze(
       { prefix: "packages/runtime-contract/" },
       "www",
       "admin",
-      "newsletter",
-    ),
-    target(
-      "target.newsletter",
-      { prefix: "workers/newsletter/" },
-      "newsletter",
     ),
 
     // Security Review scans these files. Markdown is never scanned.
@@ -477,7 +467,7 @@ export const PATH_RULES = Object.freeze(
     sensitive("sensitive.admin-lib", { prefix: "apps/admin/src/lib/" }),
     sensitive("sensitive.admin-data", { prefix: "apps/admin/src/data/" }),
     sensitive("sensitive.patches", { prefix: "patches/" }),
-    sensitive("sensitive.migrations", { prefix: "drizzle/migrations/" }),
+    sensitive("sensitive.migrations", { prefix: "apps/admin/migrations/" }),
     sensitive("sensitive.content-package", { prefix: "packages/content/" }),
     sensitive("sensitive.lib", { prefix: "packages/lib/" }),
     sensitive("sensitive.scripts", { prefix: "scripts/" }),

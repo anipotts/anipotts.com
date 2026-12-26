@@ -48,7 +48,7 @@ function fixture(exercise) {
     write("apps/www/src/pages/index.astro", "before\n");
     write("docs/example.md", "before\n");
     write(
-      "drizzle/migrations/manifest.json",
+      "apps/admin/migrations/content-publication/manifest.json",
       JSON.stringify({
         historical: [],
         migrations: [],
@@ -58,7 +58,7 @@ function fixture(exercise) {
         },
       }),
     );
-    git("add", ".gitignore", "apps", "docs", "drizzle");
+    git("add", ".gitignore", "apps", "docs");
     git("commit", "-m", "synthetic baseline");
     git("branch", "baseline");
     write(

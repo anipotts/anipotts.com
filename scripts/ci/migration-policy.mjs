@@ -4,8 +4,9 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-const MANIFEST_PATH = "drizzle/migrations/manifest.json";
-const MIGRATION_DIR = "drizzle/migrations";
+// The published-content database is the only D1 a release migrates.
+export const MIGRATION_DIR = "apps/admin/migrations/content-publication";
+const MANIFEST_PATH = `${MIGRATION_DIR}/manifest.json`;
 
 export function sha256(content) {
   return createHash("sha256").update(content).digest("hex");
@@ -146,7 +147,7 @@ function validateNewRecord(record, sql, file, bootstrap) {
 // under a verified ledger with automatic apply, which applies in the release
 // that adds it or stops that release. An approval record never auto-applies,
 // and it holds every record after it, so the version stays below it until a
-// reviewed manifest change moves it into historical, as 0043 was. The
+// reviewed manifest change moves it into historical. The
 // fingerprint is known only where one was captured: a record's pinned
 // after-fingerprint when that record is the highest applied file, and the
 // bootstrap's when its baseline is. A historical file past the baseline (an
@@ -191,7 +192,11 @@ function appliedSchema(manifest) {
 export function inspectMigrationChanges(paths, options = {}) {
   const manifest = verifyManifest(options);
   const migrationFiles = paths
-    .filter((path) => /^drizzle\/migrations\/\d{4}_.+\.sql$/.test(path))
+    .filter(
+      (path) =>
+        path.startsWith(`${MIGRATION_DIR}/`) &&
+        /^\d{4}_.+\.sql$/.test(basename(path)),
+    )
     .map((path) => basename(path));
   if (migrationFiles.length === 0) {
     const schema = appliedSchema(manifest);
