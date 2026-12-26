@@ -133,6 +133,40 @@ it("moves every private row on first use, and later saves stay private", async (
   expect((await instance.get(record))?.source).toBe("after the move");
 });
 
+it("moves the largest draft whose text is all quotes", async () => {
+  const store = crypto.randomUUID();
+  // D1 refuses a value over 2,000,000 bytes. The local database does not.
+  const limited = new Proxy(env.DRAFTS_DB, {
+    get(target, name) {
+      if (name === "prepare")
+        return (sql: string) => {
+          const statement = target.prepare(sql);
+          const bind = statement.bind.bind(statement);
+          statement.bind = (...values: unknown[]) => {
+            for (const value of values)
+              if (new Blob([String(value)]).size > 2_000_000)
+                throw new Error("SQLITE_TOOBIG");
+            return bind(...values);
+          };
+          return statement;
+        };
+      const value = Reflect.get(target, name);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  // JSON escapes each quote once in the snapshot, so it is near 1 MB.
+  const large = '"'.repeat(524_288);
+  await env.CONTENT_DB.prepare(
+    "INSERT INTO editorial_draft_history VALUES (?,?,?,?)",
+  )
+    .bind(store, key, 1, JSON.stringify({ key, source: large, revision: 1 }))
+    .run();
+  await moveDrafts(env.CONTENT_DB, limited, store);
+  expect(await dump(env.DRAFTS_DB, store)).toEqual(
+    await dump(env.CONTENT_DB, store),
+  );
+});
+
 it("stops when a rolled back release saved to the old store", async () => {
   const store = crypto.randomUUID();
   await seed(store, 2);

@@ -82,8 +82,6 @@ type Row = Record<string, string | number | null>;
 export type TableProof = { rows: number; sha256: string };
 
 const PAGE_ROWS = 25;
-/** D1 takes at most 2 MB in one bound value. */
-const INSERT_BYTES = 1_000_000;
 
 async function* pages(
   db: D1Database,
@@ -121,6 +119,8 @@ async function proof(
   return { rows, sha256: digest.digest("hex") };
 }
 
+/** Binds each value by itself: wrapping rows in JSON could pass D1's 2 MB
+ * limit on one value for a draft full of quotes. */
 async function insert(
   db: D1Database,
   store: string,
@@ -128,24 +128,13 @@ async function insert(
   rows: Row[],
 ) {
   const statement = db.prepare(
-    `INSERT ${"append" in table ? "OR IGNORE " : ""}INTO ${table.name} (store,${table.columns.join(",")}) SELECT ?1,${table.columns.map((name) => `json_extract(value,'$.${name}')`).join(",")} FROM json_each(?2) ORDER BY CAST(json_each.key AS INTEGER)`,
+    `INSERT ${"append" in table ? "OR IGNORE " : ""}INTO ${table.name} (store,${table.columns.join(",")}) VALUES (?${",?".repeat(table.columns.length)})`,
   );
-  const encoder = new TextEncoder();
-  let batch: string[] = [];
-  let bytes = 0;
-  const flush = async () => {
-    if (batch.length) await statement.bind(store, `[${batch.join(",")}]`).run();
-    batch = [];
-    bytes = 0;
-  };
-  for (const row of rows) {
-    const json = JSON.stringify(row);
-    const size = encoder.encode(json).byteLength + 1;
-    if (bytes + size > INSERT_BYTES) await flush();
-    batch.push(json);
-    bytes += size;
-  }
-  await flush();
+  await db.batch(
+    rows.map((row) =>
+      statement.bind(store, ...table.columns.map((name) => row[name])),
+    ),
+  );
 }
 
 const recorded = (db: D1Database, store: string, part: string) =>
