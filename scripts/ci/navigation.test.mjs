@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const nav = readFileSync("apps/www/src/components/Nav.astro", "utf8");
+const nav = readFileSync("packages/site/src/components/Nav.astro", "utf8");
 const script = nav.match(/<script is:inline>([\s\S]*?)<\/script>/)[1];
 const key = "ap-hover-continuity";
 const previous = { x: 30, y: 30, width: 1440, height: 950, time: Date.now() };
@@ -112,7 +112,7 @@ for (const saved of [
 }
 assert.equal(boot(previous, false).attrs.size, 0, "touch never restores hover");
 assert.doesNotThrow(() => boot(previous, true, true));
-const shell = readFileSync("apps/www/src/layouts/Shell.astro", "utf8");
+const shell = readFileSync("packages/site/src/layouts/Shell.astro", "utf8");
 const themeBoot = shell.match(/<script is:inline>([\s\S]*?)<\/script>/)[1];
 // Model the browser inputs used by the inline boot script. These assertions
 // verify page theme state and hints, not native Safari chrome repaint behavior.

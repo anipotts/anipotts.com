@@ -1,14 +1,14 @@
 ---
 import { Icon } from "astro-icon/components";
-import Shell from "../layouts/Shell.astro";
+import Shell from "@anipotts/site/layouts/Shell.astro";
 import {
   siteLinks,
   siteConfig,
   resolveSiteSettings,
 } from "@anipotts/content/public";
-import { isExternalDestination } from "../lib/link-destination";
-import { publicContentContext } from "../lib/content";
-import { publishedSiteSettings } from "../lib/site-settings";
+import { isExternalDestination } from "@anipotts/site/lib/link-destination";
+import { publicContentContext } from "@anipotts/site/lib/content";
+import { publishedSiteSettings } from "@anipotts/site/lib/site-settings";
 
 export const prerender = false;
 const siteSettings = await publishedSiteSettings(

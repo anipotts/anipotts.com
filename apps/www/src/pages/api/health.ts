@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { publicContentContext } from "../../lib/published-runtime";
+import { publicContentContext } from "@anipotts/site/lib/published-runtime";
 
 export const prerender = false;
 

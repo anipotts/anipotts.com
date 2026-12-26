@@ -4,7 +4,7 @@ The blue flowing geometry on anipotts.com comes from three separate pieces.
 The card currents and the page bands move, on one shared clock. The article
 header waves and social cards stay still.
 
-`apps/www/src/lib/shared-currents.ts` draws everything that moves. `Shell`
+`packages/site/src/lib/shared-currents.ts` draws everything that moves. `Shell`
 installs it on every page, so pages with page bands but no cards move too.
 
 ## card currents

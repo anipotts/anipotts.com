@@ -23,5 +23,8 @@ export default getViteConfig(
     configFile: false,
     integrations: [react(), icon({ include: previewIcons })],
     output: "server",
+    // Astro leaves the plain dependencies of a component package to Node.
+    // @anipotts/site imports font files, which only Vite can load.
+    vite: { ssr: { noExternal: ["@fontsource-variable/instrument-sans"] } },
   },
 );

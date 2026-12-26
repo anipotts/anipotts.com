@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { builtPages, startTags } from "./built-html.mjs";
-import { DETAIL_VIEWBOX, detailCurves } from "../src/lib/wave-geometry.ts";
+import { DETAIL_VIEWBOX, detailCurves } from "@anipotts/site/lib/wave-geometry";
 
 // Hooks the writing card choreography selects in the built pages. A markup
 // change that drops one silently turns the motion into a plain swap.
@@ -82,7 +82,10 @@ test("header waves are the seeded curves the idle warm-up flattens", () => {
 
 test("the transition scripts use getPointAtLength only as the arc fallback", () => {
   const read = (name) =>
-    readFileSync(new URL(`../src/scripts/${name}`, import.meta.url), "utf8");
+    readFileSync(
+      new URL(`../../../packages/site/src/scripts/${name}`, import.meta.url),
+      "utf8",
+    );
   assert.ok(!read("writing-transitions.ts").includes("getPointAtLength"));
   const ghost = read("writing-ghost.ts");
   const uses = ghost.match(/getPointAtLength/g) || [];
@@ -135,7 +138,10 @@ test("built styles acknowledge a pending card in both themes and drop the pointe
 
 test("the incoming page is inert from before the swap until the motion releases it", () => {
   const script = readFileSync(
-    new URL("../src/scripts/writing-transitions.ts", import.meta.url),
+    new URL(
+      "../../../packages/site/src/scripts/writing-transitions.ts",
+      import.meta.url,
+    ),
     "utf8",
   );
   const swap = script.slice(script.indexOf('"astro:before-swap"'));

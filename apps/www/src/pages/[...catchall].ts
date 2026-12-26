@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { runtimeEnv } from "../lib/runtime-env";
+import { runtimeEnv } from "@anipotts/site/lib/runtime-env";
 
 export const prerender = false;
 

@@ -69,14 +69,14 @@ assert.deepEqual(
 );
 
 const homepageSource = readFileSync(
-  "apps/www/src/components/HomePage.astro",
+  "packages/site/src/components/HomePage.astro",
   "utf8",
 );
 assert.ok(
   readFileSync("apps/www/src/pages/index.astro", "utf8").includes("<HomePage"),
 );
 const inlineMentionSource = readFileSync(
-  "apps/www/src/components/InlineMention.astro",
+  "packages/site/src/components/InlineMention.astro",
   "utf8",
 );
 const writingIndexSource = readFileSync(
@@ -132,11 +132,11 @@ assert.equal(
 );
 
 const projectDetailSource = readFileSync(
-  "apps/www/src/components/WorkDetail.astro",
+  "packages/site/src/components/WorkDetail.astro",
   "utf8",
 );
 const projectMediaSource = readFileSync(
-  "apps/www/src/components/ProjectMediaStage.astro",
+  "packages/site/src/components/ProjectMediaStage.astro",
   "utf8",
 );
 assert.match(
@@ -177,7 +177,7 @@ assert.match(
   "the shared viewer must preserve canonical image sources and alternative text",
 );
 const projectMediaClient = readFileSync(
-  "apps/www/src/scripts/preview-client.js",
+  "packages/site/src/scripts/preview-client.js",
   "utf8",
 );
 assert.match(
@@ -444,7 +444,7 @@ assert.equal(
   false,
 );
 const workflowComponent = readFileSync(
-  "apps/www/src/components/SystemMap.astro",
+  "packages/site/src/components/SystemMap.astro",
   "utf8",
 );
 assert.equal(
@@ -470,7 +470,7 @@ assert.equal(
   "no event heading or travelling marker",
 );
 const workflowAnimation = readFileSync(
-  "apps/www/src/scripts/workflow-animation.ts",
+  "packages/site/src/scripts/workflow-animation.ts",
   "utf8",
 );
 assert.equal(

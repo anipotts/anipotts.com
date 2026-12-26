@@ -1,10 +1,10 @@
-import { publicContentContext } from "../lib/content";
+import { publicContentContext } from "@anipotts/site/lib/content";
 import { inlinePlainText } from "@anipotts/content/public/inline";
 import rss from "@astrojs/rss";
 import type { APIRoute } from "astro";
 import { siteConfig, resolveSiteSettings } from "@anipotts/content/public/site";
-import { publishedSiteSettings } from "../lib/site-settings";
-import { publishedWriting, writingSlug } from "../lib/content";
+import { publishedSiteSettings } from "@anipotts/site/lib/site-settings";
+import { publishedWriting, writingSlug } from "@anipotts/site/lib/content";
 
 export const prerender = false;
 

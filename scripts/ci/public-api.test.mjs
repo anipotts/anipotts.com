@@ -39,7 +39,7 @@ function endpoint(file, imports) {
 }
 const version = { read: async () => 1 };
 const healthRoute = endpoint("apps/www/src/pages/api/health.ts", {
-  "../../lib/published-runtime": {
+  "@anipotts/site/lib/published-runtime": {
     publicContentContext: () => ({
       get version() {
         return version.read();

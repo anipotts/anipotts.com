@@ -1,4 +1,4 @@
-import client from "../../../www/src/scripts/preview-client.js?raw";
+import client from "@anipotts/site/scripts/preview-client?raw";
 import { fromHtml } from "hast-util-from-html";
 import { unified } from "unified";
 import rehypeStringify from "rehype-stringify";
@@ -88,7 +88,7 @@ function devFile(path: string) {
   const root = __PREVIEW_PUBLIC_SOURCE_ROOT__;
   const publicStyle =
     ["components/", "layouts/", "styles/"].some((dir) =>
-      file.startsWith(`${root}/apps/www/src/${dir}`),
+      file.startsWith(`${root}/packages/site/src/${dir}`),
     ) || file === `${root}/packages/brand/src/BrandMark.astro`;
   const style =
     publicStyle &&
@@ -160,7 +160,7 @@ function devPublicScript(path: string) {
       "components/ProjectMediaStage",
       "components/SystemMap",
       "layouts/Shell",
-    ].some((name) => file === `${root}/apps/www/src/${name}.astro`) ||
+    ].some((name) => file === `${root}/packages/site/src/${name}.astro`) ||
     (file.startsWith(`${root}/node_modules/`) &&
       /^(?:\.pnpm\/astro@[^/]+\/node_modules\/)?astro\/components\/ClientRouter\.astro$/.test(
         file.slice(`${root}/node_modules/`.length),

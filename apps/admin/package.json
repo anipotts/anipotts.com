@@ -27,6 +27,7 @@
     "@anipotts/brand": "workspace:*",
     "@anipotts/content": "workspace:*",
     "@anipotts/runtime-contract": "workspace:*",
+    "@anipotts/site": "workspace:*",
     "@astrojs/cloudflare": "14.4.9",
     "@astrojs/react": "7.1.4",
     "@astryxdesign/core": "0.7.1",

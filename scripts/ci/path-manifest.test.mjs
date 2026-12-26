@@ -302,11 +302,11 @@ const DEPLOY_TARGET_PATH_SETS = [
   ["patches/@astryxdesign__core@0.4.6.patch"],
   ["patches/@astryxdesign__core@0.7.1.patch"],
   [".gitignore", ".prettierignore"],
-  ["apps/www/src/components/shared.ts"],
-  ["apps/www/src/layouts/shared.ts"],
-  ["apps/www/src/styles/shared.ts"],
-  ["apps/www/src/lib/shared.ts"],
-  ["apps/www/src/scripts/shared.ts"],
+  ["packages/site/src/components/shared.ts"],
+  ["packages/site/src/layouts/shared.ts"],
+  ["packages/site/src/styles/shared.ts"],
+  ["packages/site/src/lib/shared.ts"],
+  ["packages/site/src/scripts/shared.ts"],
   ["apps/admin-solid/package.json"],
 ];
 

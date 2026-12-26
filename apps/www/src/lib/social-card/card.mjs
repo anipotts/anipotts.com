@@ -7,7 +7,7 @@
 
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { readFont } from "./truetype.mjs";
+import { readFont } from "@anipotts/site/lib/social-card/truetype";
 import { createCanvas, fillPolygons, encodePng } from "./raster.mjs";
 
 export const CARD_WIDTH = 1200;

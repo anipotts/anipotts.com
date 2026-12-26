@@ -176,7 +176,7 @@ assert.deepEqual(
 for (const directory of ["components", "layouts", "styles", "lib", "scripts"]) {
   expectTargets(
     `shared public ${directory} deploys both renderers`,
-    [`apps/www/src/${directory}/shared.ts`],
+    [`packages/site/src/${directory}/shared.ts`],
     { www: true, admin: true },
   );
 }

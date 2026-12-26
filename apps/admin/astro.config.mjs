@@ -9,7 +9,7 @@ import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { openaiScope } from "./src/styles/openai-scope.mjs";
 import { unified } from "@astrojs/markdown-remark";
-import { publishedHeadingIds } from "../www/src/lib/published-heading-ids.mjs";
+import { publishedHeadingIds } from "@anipotts/site/lib/published-heading-ids";
 import icon from "astro-icon";
 import { regularIcons } from "../../scripts/admin/icon-weights.mjs";
 import { previewIcons } from "./src/lib/preview-icons.mjs";

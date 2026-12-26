@@ -1,0 +1,52 @@
+{
+  "name": "@anipotts/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./components/HomePage.astro": "./src/components/HomePage.astro",
+    "./components/InlineMention.astro": "./src/components/InlineMention.astro",
+    "./components/InlineText.astro": "./src/components/InlineText.astro",
+    "./components/PageHero.astro": "./src/components/PageHero.astro",
+    "./components/SystemMap.astro": "./src/components/SystemMap.astro",
+    "./components/WorkCard.astro": "./src/components/WorkCard.astro",
+    "./components/WorkDetail.astro": "./src/components/WorkDetail.astro",
+    "./components/WritingDetail.astro": "./src/components/WritingDetail.astro",
+    "./components/WritingRow.astro": "./src/components/WritingRow.astro",
+    "./components/editorial/editorial-media.css": "./src/components/editorial/editorial-media.css",
+    "./layouts/Shell.astro": "./src/layouts/Shell.astro",
+    "./lib/content": "./src/lib/content.ts",
+    "./lib/link-destination": "./src/lib/link-destination.ts",
+    "./lib/public-markdown": "./src/lib/public-markdown.ts",
+    "./lib/published-heading-ids": {
+      "types": "./src/lib/published-heading-ids.d.mts",
+      "default": "./src/lib/published-heading-ids.mjs"
+    },
+    "./lib/published-runtime": "./src/lib/published-runtime.ts",
+    "./lib/runtime-env": "./src/lib/runtime-env.ts",
+    "./lib/site-settings": "./src/lib/site-settings.ts",
+    "./lib/social-card/truetype": "./src/lib/social-card/truetype.mjs",
+    "./lib/vite-dev-request": "./src/lib/vite-dev-request.ts",
+    "./lib/wave-geometry": "./src/lib/wave-geometry.ts",
+    "./scripts/preview-client": "./src/scripts/preview-client.js",
+    "./scripts/workflow-animation": "./src/scripts/workflow-animation.ts"
+  },
+  "scripts": {
+    "typecheck": "astro check",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@anipotts/brand": "workspace:*",
+    "@anipotts/content": "workspace:*",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.2.5",
+    "astro": "7.4.13",
+    "astro-icon": "^1.2.0",
+    "github-slugger": "^2.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261107.1",
+    "typescript": "^5.8.3"
+  }
+}

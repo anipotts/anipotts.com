@@ -73,9 +73,9 @@ test("preview package contains only preview-route CSS and its explicitly approve
           },
         ],
         entryModules: {
-          "/synthetic/apps/www/src/components/Nav.astro?astro&type=script":
+          "/synthetic/packages/site/src/components/Nav.astro?astro&type=script":
             "_astro/Nav.synthetic.js",
-          "/synthetic/apps/www/src/components/SystemMap.astro?astro&type=script":
+          "/synthetic/packages/site/src/components/SystemMap.astro?astro&type=script":
             "_astro/SystemMap.synthetic.js",
           "/synthetic/apps/admin/src/components/EditorialApp.tsx":
             "_astro/private.synthetic.js",

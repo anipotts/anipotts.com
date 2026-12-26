@@ -1,4 +1,4 @@
-import { publicContentContext } from "../lib/content";
+import { publicContentContext } from "@anipotts/site/lib/content";
 import type { APIRoute } from "astro";
 import { siteConfig } from "@anipotts/content/public";
 import {
@@ -6,7 +6,7 @@ import {
   publishedWriting,
   writingSlug,
   visibleProjects,
-} from "../lib/content";
+} from "@anipotts/site/lib/content";
 
 export const prerender = false;
 
