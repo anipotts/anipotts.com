@@ -1,4 +1,4 @@
-import { safeInlineUrl } from "@anipotts/content/public/inline";
+import { safeInlineUrl } from "@anipotts/content/public/urls";
 
 export const editorialMediaId = /^[a-f0-9]{64}\.(?:jpg|png|webp|gif)$/u;
 export const editorialMediaPrefix = "/images/editorial/";

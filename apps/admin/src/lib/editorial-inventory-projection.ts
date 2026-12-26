@@ -1,4 +1,4 @@
-import { projectRecordIdentity } from "./project-media";
+import { projectRecordIdentity } from "./project-identity";
 import { libraryPath } from "./content-library-state";
 import { editorialRecordSummary } from "./editorial-record-summary";
 import {

@@ -9,7 +9,7 @@ import { editorialRecordSummary } from "../lib/editorial-record-summary";
 import {
   projectRecordIdentity,
   type ProjectRecordIdentity,
-} from "../lib/project-media";
+} from "../lib/project-identity";
 import type { Draft } from "./draft-store";
 
 export type InventoryDraftMetadata = Pick<

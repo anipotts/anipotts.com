@@ -12,11 +12,11 @@ import { Text } from "@astryxdesign/core/Text";
 import { parseEditorialSource } from "@anipotts/content/editorial/source";
 import { ArticleImageUpload } from "./ArticleImageUpload";
 import {
-  projectMediaPreview,
   projectIconOptions,
   type ProjectMediaEdit,
   type ProjectBaseMediaEdit,
 } from "../../lib/project-media";
+import { projectMediaPreview } from "../../lib/project-media-preview";
 
 export function ProjectMedia({
   source,

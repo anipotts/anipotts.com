@@ -73,3 +73,8 @@ export function safeHomepageAssetUrl(value: string): boolean {
   // Keep the existing local-images-only contract, including encoded traversal.
   return !value.replace(/%2e/giu, ".").includes("..");
 }
+
+/** The links and images inline Markdown may carry. */
+export function safeInlineUrl(value: string, image = false): boolean {
+  return image ? safeAssetUrl(value) : safeContentLinkUrl(value);
+}

@@ -1,4 +1,4 @@
-import { siteConfig } from "@anipotts/content/public/site";
+import { siteConfig } from "@anipotts/content/public/site-config";
 
 /** The dev manager supplies this worktree's public preview origin to both islands and server code. */
 export const publicSiteUrl = import.meta.env.DEV

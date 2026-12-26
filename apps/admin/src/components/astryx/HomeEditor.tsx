@@ -1,7 +1,7 @@
 import { COMPACT_MAX_WIDTH } from "../../lib/admin-sidebar";
 import type { EncryptedBrowserRecovery } from "../../lib/encrypted-browser-recovery";
 import { recoverySession } from "../../lib/browser-recovery-session";
-import { projectRecordIdentity } from "../../lib/project-media";
+import { projectRecordIdentity } from "../../lib/project-identity";
 import { AuthReentry } from "./AuthReentry";
 import { editorialReturnPath } from "../../lib/editorial-return-path";
 import {
@@ -55,7 +55,7 @@ import {
   editProjectSections,
   type ProjectSectionEdit,
 } from "../../lib/project-sections";
-import { siteConfig } from "@anipotts/content/public/site";
+import { siteConfig } from "@anipotts/content/public/site-config";
 import { ProjectMedia } from "./ProjectMedia";
 import { editProjectMedia } from "../../lib/project-media";
 import { ProjectSettings } from "./ProjectSettings";
