@@ -1,7 +1,7 @@
 /** Seeded-D1 route smoke. Seeds a local D1 with the recovery seed
  * (scripts/content/seed-content-d1.mjs), serves the built Worker under local
  * workerd with CONTENT_RUNTIME=cms, and checks every public route on every
- * production hostname: status, the cms cache contract, and that each seeded
+ * production hostname and a preview one: status, the cms cache contract, and that each seeded
  * record is answered from the store. published-runtime.test.mjs proves in
  * process that a seeded store renders byte for byte like the bundled
  * defaults. Local only: no provider account or remote ID.
@@ -25,7 +25,11 @@ const cli = join(
   "bin/wrangler.js",
 );
 const env = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "true" };
-const hosts = ["anipotts.com", "staging.anipotts.com", "news.anipotts.com"];
+const hosts = [
+  "anipotts.com",
+  "pr-1-anipotts-www-preview.anipotts.workers.dev",
+  "news.anipotts.com",
+];
 const config = join(temporary, "wrangler.json");
 writeFileSync(
   config,
