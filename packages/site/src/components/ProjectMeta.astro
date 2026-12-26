@@ -10,8 +10,9 @@ interface Props {
 }
 const { status, year, role, inline = false, kind, catalogGroup } = Astro.props;
 const label = workStatusLabel({ kind, status, catalogGroup });
+// Live is the normal state, so only the others are named.
 const showStatus =
-  Boolean(label) && (!inline || kind === "experience" || status !== "live");
+  Boolean(label) && (kind === "experience" || status !== "live");
 const timeframe = year
   .trim()
   .replace(/\s*[-–—]\s*$/u, " – present")

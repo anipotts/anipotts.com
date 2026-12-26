@@ -48,6 +48,10 @@ documents and in the components, which win if they disagree with this page.
   ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list and
   close share its first line. Below 1160px the open item is the page; the
   editor's panel is a drawer there, and a bottom sheet on phones.
+- A row opens from anywhere on it. Buttons and links inside it keep their own
+  click.
+- A chip marks an exception. The normal state (OK, Published, live) is a quiet
+  dot, a plain word or nothing.
 - Facts are a label column and a value column at body size (`DefinitionList`).
   History rows share those columns and have no header (`HistoryList`). Section
   titles in a panel are body size and semibold (`FactSection`).

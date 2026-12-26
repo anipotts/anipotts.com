@@ -270,6 +270,37 @@ describe("global table interactions", () => {
       host.querySelectorAll('[data-loading-row] [data-column="added"]'),
     ).toHaveLength(6);
   });
+  it("opens a row from any cell and leaves its other controls alone", () => {
+    const opened = vi.fn((event: Event) => event.preventDefault());
+    draw({
+      columns: [
+        {
+          ...columns[0]!,
+          render: (row) => (
+            <a href={`/${row.id}`} data-row-link="">
+              {row.title}
+            </a>
+          ),
+        },
+        ...columns.slice(1),
+      ],
+    });
+    const row = host.querySelector<HTMLElement>('[data-record-id="b"]')!;
+    row.querySelector("a")!.addEventListener("click", opened);
+    const click = (target: Element, init: MouseEventInit = {}) =>
+      act(() => {
+        target.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true, ...init }),
+        );
+      });
+    click(row.querySelector('[data-column="status"]')!, { metaKey: true });
+    expect(opened).toHaveBeenCalledOnce();
+    expect((opened.mock.calls[0]![0] as MouseEvent).metaKey).toBe(true);
+    click(row.querySelector("button")!);
+    expect(opened).toHaveBeenCalledOnce();
+    click(row.querySelector("a")!);
+    expect(opened).toHaveBeenCalledTimes(2);
+  });
   it("omits redundant count footers in loading and loaded states", () => {
     draw({ rows: [], loading: true });
     expect(host.querySelector(".workspace-table-footer")).toBeNull();

@@ -781,8 +781,13 @@ html.editorial-detail[data-reading-canvas] body {
   margin-top: 0.75rem;
 }
 .editorial-detail .article-body blockquote {
-  border-left: 2px solid var(--interactive);
+  padding: var(--s-3) var(--s-4);
+  border-radius: 0.5rem;
+  background: var(--surface);
   font-style: normal;
+}
+.editorial-detail .article-body blockquote > :last-child {
+  margin-bottom: 0;
 }
 
 /* The DOM card surface owns navigation. Never paint the native snapshot

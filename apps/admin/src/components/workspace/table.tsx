@@ -71,7 +71,7 @@ export type DataTableProps<T extends Record<string, unknown>> = {
    * `secondary`), for a table whose columns give way there. */
   phoneDetails?: boolean;
   /** Rows open something: the whole row takes the hover and the tap.
-   * Read-only tables (Activity) keep rows still. */
+   * A row without a link stays still. */
   interactive?: boolean;
   /** One heading row per group key, in the order each group's first row
    * arrives, so one table (one header, one tab stop) holds every group. */

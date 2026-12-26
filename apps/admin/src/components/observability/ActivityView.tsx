@@ -732,7 +732,6 @@ export function ActivityView({ data }: { data: OpsData }) {
             rowKey="key"
             label="Activity, newest first"
             noun={["event", "events"]}
-            interactive={false}
             groupBy={(row) => row.day}
             groupLabel={(key) => <DayLabel day={key} now={data.fixedNow} />}
           />

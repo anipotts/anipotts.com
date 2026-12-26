@@ -18,7 +18,7 @@
  * | RowTitle        | the lead cell: `mark` tile, title, line 2              |
  * | StateCell       | a state column's cell: never empty                     |
  * | StateBadge      | `domain` and `state`; default states render no chip    |
- * | StateTransition | `from` and `to` badges, for a change of state          |
+ * | StateTransition | `from` as a word, `to` as a badge if it is a problem   |
  * | HistoryList | one record's changes, runs or revisions, newest first     |
  * | badgeFor        | the one state table: label, tone, isDefault, glyph     |
  * | DetailText      | a short detail that truncates, full text on hover      |

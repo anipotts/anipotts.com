@@ -340,8 +340,9 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   padding-inline-start: var(--spacing-6);
 }
 .article-composer .tiptap blockquote {
-  border-inline-start: var(--spacing-1) solid var(--color-border);
-  padding-inline-start: var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-container);
+  background: var(--color-background-muted);
 }
 .article-composer .tiptap img {
   display: block;

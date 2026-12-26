@@ -122,7 +122,8 @@
   position: relative;
   z-index: 2;
 }
-/* Embedded controls and whitespace never become the primary navigation link. */
+/* The row forwards its clicks to the link (openRow), so nothing covers the
+   cells' tooltips. */
 .admin-data-table .workspace-row-link::after {
   display: none;
 }
@@ -153,8 +154,13 @@
   padding: var(--spacing-5, 20px) var(--spacing-3, 12px);
   color: var(--color-text-secondary);
 }
+.admin-data-table[data-interactive="true"]
+  tr[data-record-id]:has([data-row-link]) {
+  cursor: pointer;
+}
 @media (hover: hover) {
-  .admin-data-table[data-interactive="true"] tr[data-record-id]:hover,
+  .admin-data-table[data-interactive="true"]
+    tr[data-record-id]:has([data-row-link]):hover,
   .admin-data-table button:hover {
     background: var(--color-overlay-hover);
   }

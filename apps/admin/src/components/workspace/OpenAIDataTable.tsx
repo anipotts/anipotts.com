@@ -40,6 +40,28 @@ export function tableCountText(
   return `${loaded} loaded${total !== undefined ? ` of ${total} total` : ""}`;
 }
 
+/** A plain click anywhere on a row opens it, as the row's own link would.
+ * Controls in the row keep their own click, and dragging over text selects
+ * it. Forwarding the click, rather than stretching the link over the row,
+ * keeps every cell's tooltip. */
+function openRow(event: React.MouseEvent<HTMLTableRowElement>) {
+  if (event.defaultPrevented || !(event.target instanceof Element)) return;
+  if (event.target.closest("a, button, input, label, select, summary")) return;
+  if (window.getSelection()?.isCollapsed === false) return;
+  event.currentTarget
+    .querySelector<HTMLElement>("[data-row-link]")
+    ?.dispatchEvent(
+      new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        shiftKey: event.shiftKey,
+        altKey: event.altKey,
+      }),
+    );
+}
+
 /** One admin-owned semantic renderer. No SDK reset or provider is installed here. */
 export function OpenAIDataTable<T extends Record<string, unknown>>({
   rows,
@@ -375,6 +397,7 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
                               role="row"
                               key={String(row[rowKey])}
                               data-record-id={String(row[rowKey])}
+                              onClick={interactive ? openRow : undefined}
                               data-selected={
                                 selectedKeys?.has(String(row[rowKey])) ||
                                 undefined

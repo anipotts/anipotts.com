@@ -214,8 +214,14 @@ export function StateCell({
   );
 }
 
-/** A change of state: the state it left, then the one it entered, both as
- * chips (OK included). A first sighting has no state to leave. */
+/** A state named in a transition without a chip. */
+function StateWord({ badge }: { badge: Badge }) {
+  return <span className="workspace-transition-word">{badge.label}</span>;
+}
+
+/** A change of state: the states it left as plain words, then the one it
+ * entered. Only an exception gets a chip, so a row that recovered is quiet and
+ * a row that broke stands out. A first sighting has no state to leave. */
 export function StateTransition({
   domain,
   from,
@@ -228,6 +234,7 @@ export function StateTransition({
   via?: string | null;
   to: string;
 }) {
+  const entered = badgeFor(domain, to);
   const step = (
     <>
       <ArrowRightIcon
@@ -242,7 +249,7 @@ export function StateTransition({
     <span className="workspace-transition">
       {from ? (
         <>
-          <Chip badge={badgeFor(domain, from)} />
+          <StateWord badge={badgeFor(domain, from)} />
           {step}
         </>
       ) : (
@@ -250,11 +257,15 @@ export function StateTransition({
       )}
       {via && (
         <>
-          <Chip badge={badgeFor(domain, via)} />
+          <StateWord badge={badgeFor(domain, via)} />
           {step}
         </>
       )}
-      <Chip badge={badgeFor(domain, to)} />
+      {entered.isDefault ? (
+        <StateWord badge={entered} />
+      ) : (
+        <Chip badge={entered} />
+      )}
     </span>
   );
 }
