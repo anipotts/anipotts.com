@@ -146,7 +146,7 @@ write tables; `pnpm test:public-boundary` enforces this separation.
 
 ## Verification and releases
 
-The four workflows are `ci.yml`, `security-review.yml`, `deploy.yml` and `smoke.yml`. No external paid model review workflow is allowed.
+The workflows are `ci.yml`, `dependabot-automerge.yml`, `security-review.yml`, `deploy.yml`, `preview.yml` and `smoke.yml`. No external paid model review workflow is allowed.
 
 - `check:changed` includes committed, staged, unstaged and untracked changes by default; ignored files stay excluded.
 - `check:changed --commits-only` checks the committed branch diff and omits uncommitted work. The shared CI file collector retains its committed-tree default.
