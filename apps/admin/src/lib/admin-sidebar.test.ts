@@ -56,7 +56,6 @@ describe("sidebar rail choice", () => {
   it("keeps the overview workspace-neutral", () => {
     expect(workspaceForPath("/")).toBeNull();
     expect(workspaceForPath("/content/writing")).toBe("content");
-    expect(workspaceForPath("/newsletter/issue")).toBe("content");
     expect(workspaceForPath("/data/records/rec-1")).toBe("data");
     expect(workspaceForPath("/observability/alerts")).toBe("observability");
     expect(workspaceForPath("/observability")).toBe("observability");
@@ -160,7 +159,7 @@ describe("sidebar rail choice", () => {
     // saved choice holds; retired Life URLs redirect before rendering.
     expect(run("/", closed)).toBe("content data");
     expect(run("/life/people", closed)).toBe("content data");
-    expect(run("/content/newsletter", "not json")).toBeUndefined();
+    expect(run("/content/writing", "not json")).toBeUndefined();
     for (const path of [
       "/content/pages",
       "/data/sources",

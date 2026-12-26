@@ -153,7 +153,6 @@ it("keeps every inline script permitted on built admin documents", async () => {
     "/content/pages",
     "/content/writing",
     "/content/projects",
-    "/content/newsletter",
     "/content/home/home",
   ]) {
     const response = await worker.fetch(

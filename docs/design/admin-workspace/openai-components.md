@@ -154,7 +154,7 @@ of the migration.
 ## Projects shared-kit source candidate, October 19, 2026
 
 Based on the aligned Core family candidate `8850a8fe`, Projects opts into the
-same scoped provider as Writing. Pages, Newsletter, Data, Observability and the
+same scoped provider as Writing. Pages, Data, Observability and the
 shared navigation keep their existing UI boundary. Project settings, roadmap
 and section actions, logo/preview/story-media fields and crop actions reuse the
 workspace controls. Record source transformations, private persistence, review,

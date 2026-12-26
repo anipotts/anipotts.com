@@ -14,16 +14,13 @@ it("keeps unchanged public content quiet and offers review only for actual edits
   });
 });
 it("says nothing beside a chip that already names the state", () => {
-  // Draft, Hidden and a newsletter's own status are the chip's words already.
+  // Draft and Hidden are the chip's words already.
   expect(
     contentDecision({ ...record, status: "draft" }).detail,
   ).toBeUndefined();
   expect(
     contentDecision({ ...record, status: "hidden" }).detail,
   ).toBeUndefined();
-  expect(
-    contentDecision({ ...record, href: "/newsletter/issue", status: "review" }),
-  ).toEqual({ priority: 3 });
 });
 it("distinguishes private drafts and visibility changes without implying readiness", () => {
   expect(
@@ -51,7 +48,7 @@ it("distinguishes private drafts and visibility changes without implying readine
     contentDecision({ ...record, intendedVisibility: "draft" }).action,
   ).toBeUndefined();
 });
-it("preserves restricted and newsletter capabilities", () => {
+it("preserves restricted and review-only capabilities", () => {
   expect(
     contentDecision({
       ...record,
@@ -62,8 +59,8 @@ it("preserves restricted and newsletter capabilities", () => {
   expect(
     contentDecision({
       ...record,
-      href: "/newsletter/issue",
       changesPending: true,
+      capabilities: { editable: false, previewable: false, reviewOnly: true },
     }).action,
   ).toBeUndefined();
 });
@@ -74,7 +71,7 @@ it("opens exact record review without publishing and retains library return filt
       "review",
     ),
   ).toBe("/content/writing/post?returnTo=%2Fcontent%3Fq%3Dpost&view=review");
-  expect(decisionHref("/newsletter/issue", "review")).toBe("/newsletter/issue");
+  expect(decisionHref("/data/records", "review")).toBe("/data/records");
 });
 
 it("does not call unchecked private state up to date during an inventory failure", () => {

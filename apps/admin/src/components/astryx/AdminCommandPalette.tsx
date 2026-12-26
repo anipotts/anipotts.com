@@ -19,7 +19,6 @@ import {
   ArrowUpIcon,
   BriefcaseIcon,
   BrowserIcon,
-  EnvelopeSimpleIcon,
   FileTextIcon,
   KeyReturnIcon,
   ArticleIcon,
@@ -65,7 +64,6 @@ const KIND_GLYPHS: Readonly<Record<string, Icon>> = {
   pages: BrowserIcon,
   writing: ArticleIcon,
   projects: BriefcaseIcon,
-  newsletter: EnvelopeSimpleIcon,
 };
 const GROUPS: Readonly<Record<string, string>> = {
   navigation: "Go to",

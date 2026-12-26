@@ -66,12 +66,7 @@ import {
   THEME_ICONS,
 } from "./ThemeControl";
 
-export function workspaceSelection(
-  area: "content" | "newsletter",
-  group?: string,
-  kind?: string,
-): string {
-  if (area === "newsletter") return "newsletter";
+export function workspaceSelection(group?: string, kind?: string): string {
   if (kind === "writing") return "writing";
   if (kind === "work") return "work";
   if (kind) return "website";
@@ -338,7 +333,6 @@ const NO_DRAWER = <></>;
 
 export function EditorialWorkspaceShell({
   children,
-  area,
   selectedGroup,
   recordKind,
   mode,
@@ -354,7 +348,6 @@ export function EditorialWorkspaceShell({
   siteUrl = "https://anipotts.com/",
 }: {
   children: ReactNode;
-  area: "content" | "newsletter";
   selectedGroup?: string;
   /** Record count per navigation id, shown at the end of the nav item. */
   groupCounts?: Readonly<Record<string, number>>;
@@ -436,15 +429,11 @@ export function EditorialWorkspaceShell({
     const current = readLibraryState(libraryUrl.search, currentGroup);
     // Sections and statuses describe one library's records. A different library
     // starts with its complete set, while keeping the useful query and ordering.
-    return libraryStateUrl(
-      id === "newsletter" ? "/content/newsletter" : "/content",
-      libraryUrl.search,
-      {
-        ...current,
-        ...(id !== currentGroup ? { status: "all", sections: undefined } : {}),
-        group: id,
-      },
-    );
+    return libraryStateUrl(libraryUrl.search, {
+      ...current,
+      ...(id !== currentGroup ? { status: "all", sections: undefined } : {}),
+      group: id,
+    });
   };
   useEffect(() => {
     // The saved choice and the width decide the rail in one commit, the same
@@ -537,7 +526,7 @@ export function EditorialWorkspaceShell({
   );
   const selected =
     currentRoute === undefined
-      ? workspaceSelection(area, selectedGroup, recordKind)
+      ? workspaceSelection(selectedGroup, recordKind)
       : selectedSidebarItem(currentRoute);
   const showLocalOwner = __LOCAL_OWNER_BUILD__ && localOwner;
   return (

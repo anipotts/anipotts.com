@@ -203,7 +203,6 @@ it("opens on every destination and the actions, each led by its glyph tile", asy
     "Pages",
     "Writing",
     "Projects",
-    "Newsletter",
     "Records",
     "Sources",
     "Health",

@@ -32,12 +32,6 @@ it("derives summaries from actual record-specific metadata", () => {
       { sections: { intro: { subheading: "Home" } } },
     ),
   ).toBe("Home");
-  expect(
-    editorialRecordSummary(
-      { kind: "page", id: "newsletter" },
-      { deck: "Newsletter" },
-    ),
-  ).toBe("Newsletter");
   for (const id of ["writing", "work", "systems"] as const)
     expect(
       editorialRecordSummary(

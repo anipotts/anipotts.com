@@ -103,7 +103,6 @@ export function AdminShell({
     <Theme theme={shellTheme} mode={mode}>
       <EditorialWorkspaceShell
         siteUrl={siteUrl}
-        area="content"
         workspace={workspace}
         mode={mode}
         changeTheme={changeTheme}

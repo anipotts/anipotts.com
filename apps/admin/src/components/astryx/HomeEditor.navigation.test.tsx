@@ -175,7 +175,6 @@ async function mount(
     root.render(
       withSidebar ? (
         <EditorialWorkspaceShell
-          area="content"
           mode="light"
           localPreview={localPreview}
           changeTheme={() => {}}
@@ -630,7 +629,6 @@ it("keeps one loading region through the lazy editor, record read, failed-read r
     root.render(
       <EditorialApp
         title="Writing"
-        area="content"
         localPreview
         siteUrl="http://127.0.0.1:4580/"
         editorRecord={{ kind: "writing", id: "test" }}
@@ -1069,7 +1067,6 @@ it("retains the loaded editor through shell expiry and clears it on explicit log
     root.render(
       <EditorialApp
         title="Writing"
-        area="content"
         localPreview
         siteUrl="https://anipotts.com/"
         editorRecord={{ kind: "writing", id: "test" }}

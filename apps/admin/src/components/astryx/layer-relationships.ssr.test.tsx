@@ -148,7 +148,6 @@ describe("server-rendered Astryx relationship attributes", () => {
     const html = serverMarkup(
       <EditorialApp
         title="Content"
-        area="content"
         localPreview
         siteUrl="https://anipotts.com/"
       />,

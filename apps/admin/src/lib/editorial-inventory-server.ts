@@ -1,4 +1,3 @@
-import { getCollection } from "astro:content";
 import { editorialInventory, recordUpdate } from "./editorial-content";
 import {
   getPublishedInventory,
@@ -9,7 +8,6 @@ import { productionEditor } from "./editorial-server";
 import {
   editorialInventoryGroups,
   editorialInventorySearch,
-  newsletterRecords,
   projectEditorialInventory,
   readInventoryDrafts,
   type EditorialInventoryStatus,
@@ -125,12 +123,9 @@ export async function loadEditorialInventory(
       unavailable: true,
     }),
   );
-  const [publicInventory, privateInventory, newsletter] = await Promise.all([
+  const [publicInventory, privateInventory] = await Promise.all([
     publishedResult,
     drafts,
-    getCollection("newsletterDrafts").then((items) =>
-      newsletterRecords(items, recordUpdate),
-    ),
   ]);
   const records = projectEditorialInventory(
     publicInventory.rows,
@@ -147,11 +142,8 @@ export async function loadEditorialInventory(
   };
   return {
     records,
-    groups: small ? [] : editorialInventoryGroups(records, newsletter),
-    searchEntries: editorialInventorySearch(
-      [...records, ...newsletter],
-      status,
-    ),
+    groups: small ? [] : editorialInventoryGroups(records),
+    searchEntries: editorialInventorySearch(records, status),
     status,
   };
 }

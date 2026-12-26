@@ -45,7 +45,6 @@ it("refreshes mounted library only from newer acknowledged metadata", () => {
     root.render(
       <EditorialApp
         title="Content"
-        area="content"
         selectedGroup="writing"
         localPreview
         siteUrl="https://anipotts.com"
@@ -151,7 +150,6 @@ it("follows a save and a create made in another open tab", async () => {
     root.render(
       <EditorialApp
         title="Content"
-        area="content"
         localPreview
         siteUrl="https://anipotts.com"
         selectedGroup="writing"
@@ -238,7 +236,6 @@ it("moves between libraries in place and back again with history", () => {
     root.render(
       <EditorialApp
         title="Pages"
-        area="content"
         localPreview
         siteUrl="https://anipotts.com"
         selectedGroup="website"
@@ -254,9 +251,9 @@ it("moves between libraries in place and back again with history", () => {
             records: [record("First post", "/content/writing/first-post")],
           },
           {
-            name: "newsletter",
-            href: "/content/newsletter",
-            records: [record("Issue one", "/newsletter/issue-one")],
+            name: "recent",
+            href: "/content/recent",
+            records: [record("Latest edit", "/content/writing/latest-edit")],
           },
         ]}
       />,
@@ -294,12 +291,12 @@ it("moves between libraries in place and back again with history", () => {
   );
 
   act(() => {
-    window.history.pushState(null, "", "/content/newsletter");
+    window.history.pushState(null, "", "/content/recent");
     window.dispatchEvent(new PopStateEvent("popstate"));
   });
-  expect(sidebarLink("/content/newsletter")).toBeUndefined();
-  expect(heading()).toContain("Newsletter");
-  expect(rows().join()).toContain("Issue one");
+  expect(sidebarLink("/content/recent")).toBeUndefined();
+  expect(heading()).toContain("Recent content");
+  expect(rows().join()).toContain("Latest edit");
   expect(host.querySelector('a[aria-label="New article"]')).toBeNull();
 
   act(() => {
@@ -326,7 +323,6 @@ it.each(["logout", "bfcache"])(
       root.render(
         <EditorialApp
           title="Writing"
-          area="content"
           localPreview
           siteUrl="https://anipotts.com"
           selectedGroup="writing"
@@ -417,7 +413,6 @@ it("keeps Writing's SDK boundary inside main, away from the shared navigation", 
   const html = renderToStaticMarkup(
     <EditorialApp
       title="Writing"
-      area="content"
       selectedGroup="writing"
       localPreview
       siteUrl="https://anipotts.com"
@@ -448,18 +443,16 @@ it("keeps Writing's SDK boundary inside main, away from the shared navigation", 
 });
 
 it.each([
-  { name: "Projects list", selectedGroup: "work", enabled: true },
-  { name: "Project creation", newProject: true, enabled: true },
+  { name: "Projects list", selectedGroup: "work" },
+  { name: "Project creation", newProject: true },
   {
     name: "Project editor",
     editorRecord: { kind: "work" as const, id: "synthetic-project" },
-    enabled: true,
   },
-  { name: "Pages", selectedGroup: "website", enabled: true },
-  { name: "Newsletter", area: "newsletter" as const, enabled: false },
+  { name: "Pages", selectedGroup: "website" },
 ])(
   "keeps the shared UI scoped to the authorized $name surface",
-  ({ name, enabled, ...props }) => {
+  ({ name, ...props }) => {
     const host = document.createElement("div");
     host.innerHTML = renderToStaticMarkup(
       <EditorialApp
@@ -467,16 +460,13 @@ it.each([
         localPreview
         siteUrl="https://example.com"
         {...props}
-        area={props.area ?? "content"}
       />,
     );
     const boundary = host.querySelector('[data-admin-ui="openai"]');
-    expect(Boolean(boundary)).toBe(enabled);
-    if (enabled) {
-      expect(
-        host.querySelector("#astryx-app-shell-main")?.contains(boundary),
-      ).toBe(true);
-      expect(boundary?.querySelector("nav")).toBeNull();
-    }
+    expect(boundary).not.toBeNull();
+    expect(
+      host.querySelector("#astryx-app-shell-main")?.contains(boundary),
+    ).toBe(true);
+    expect(boundary?.querySelector("nav")).toBeNull();
   },
 );

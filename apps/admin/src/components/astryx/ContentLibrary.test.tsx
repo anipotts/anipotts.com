@@ -221,15 +221,14 @@ describe("Quiet Precision library rows", () => {
   it("preserves review-only destinations and escapes unusual record text", () => {
     const html = renderToStaticMarkup(
       <ContentLibrary
-        area="newsletter"
         groups={[
           {
             name: "issues",
-            href: "/newsletter",
+            href: "/issues",
             records: [
               {
                 title: "雨 <script>unsafe</script>",
-                href: "/newsletter/example",
+                href: "/issues/example",
                 status: "review",
                 summary: "A long_".repeat(40),
                 capabilities: {
@@ -243,7 +242,7 @@ describe("Quiet Precision library rows", () => {
         ]}
       />,
     );
-    expect(html).toContain('href="/newsletter/example');
+    expect(html).toContain('href="/issues/example');
     expect(html).toContain("Open record: 雨");
     expect(html).not.toContain("<script>");
     expect(html).not.toContain("Continue draft");

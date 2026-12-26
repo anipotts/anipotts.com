@@ -14,7 +14,6 @@
     "./editorial/record": "./src/editorial/record.ts",
     "./editorial/snapshot": "./src/editorial/snapshot.ts",
     "./editorial/source": "./src/editorial/source.ts",
-    "./newsletter-draft": "./src/newsletter-draft.ts",
     "./editorial/identity": "./src/editorial/identity.ts",
     "./editorial/limits": "./src/editorial/limits.ts",
     "./public/urls": "./src/public/urls.ts",
