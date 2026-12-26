@@ -339,7 +339,7 @@
   width: var(--spacing-3);
   height: var(--spacing-3);
   color: var(--color-text-secondary);
-  transition: transform var(--duration-fast, 120ms) ease;
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 .workspace-group-toggle[aria-expanded="true"] .workspace-group-caret {
   transform: rotate(90deg);

@@ -18,6 +18,7 @@ import { recordCollection } from "../../lib/editorial-collections";
 import { dispatchEditorialRecordSaved } from "../../lib/editorial-inventory-events";
 import { RecordPanel } from "./RecordPanel";
 import { PANEL_MIN_WIDTH } from "./SplitView";
+import { fold } from "../../lib/fold";
 import { moveView, pageTop } from "../../lib/motion";
 import { PublishingReviewPanel } from "../workspace/Workspace";
 import {
@@ -2901,13 +2902,29 @@ function HomeEditorImpl({
                           className="editor-history-compare"
                           aria-label={`Compare revision ${revision.revision}`}
                           aria-expanded={comparedRevision === revision.revision}
-                          onClick={() =>
-                            setComparedRevision(
-                              comparedRevision === revision.revision
-                                ? null
-                                : revision.revision,
-                            )
-                          }
+                          onClick={({ currentTarget }) => {
+                            const item = currentTarget.closest("li");
+                            const open =
+                              currentTarget.getAttribute("aria-expanded") ===
+                              "true";
+                            fold(
+                              item,
+                              () =>
+                                setComparedRevision(
+                                  open ? null : revision.revision,
+                                ),
+                              {
+                                trigger: currentTarget,
+                                leaving: open
+                                  ? [
+                                      ...(item?.querySelectorAll<HTMLElement>(
+                                        ":scope > .workspace-history-expanded",
+                                      ) ?? []),
+                                    ]
+                                  : [],
+                              },
+                            );
+                          }}
                         >
                           Revision {revision.revision}
                         </button>
