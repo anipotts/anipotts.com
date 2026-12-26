@@ -20,17 +20,15 @@
     "@anipotts/runtime-contract": "workspace:*",
     "@astrojs/cloudflare": "14.4.9",
     "@astrojs/rss": "^4.0.20",
-    "@fontsource-variable/instrument-sans": "^5.3.0",
     "astro": "7.4.13",
     "astro-icon": "^1.2.0",
     "zod": "^4.6.7",
     "@astrojs/markdown-remark": "7.3.6",
-    "github-slugger": "^2.0.0"
+    "@anipotts/site": "workspace:*"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@cloudflare/workers-types": "^5.20261107.1",
-    "@fontsource-variable/jetbrains-mono": "^5.2.5",
     "@iconify-json/logos": "^1.2.19",
     "@iconify-json/ph": "^1.2.2",
     "@iconify-json/simple-icons": "^1.2.101",

@@ -14,7 +14,7 @@ import {
   planMorph,
   reframeContour,
   waveContour,
-} from "../src/lib/wave-geometry.ts";
+} from "@anipotts/site/lib/wave-geometry";
 
 // An independent reference: absolute M, L, H, V, C, Z only, sampled far more
 // densely than the module does, so a flattening mistake cannot hide.

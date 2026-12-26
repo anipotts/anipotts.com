@@ -73,7 +73,7 @@ function loadMiddleware({ dev = false } = {}) {
       "./lib/runtime-contract": contract,
       // Bindings come from `cloudflare:workers` through this helper. Each
       // test request supplies its own env and counts the reads.
-      "./lib/runtime-env": {
+      "@anipotts/site/lib/runtime-env": {
         runtimeEnv: (locals) => requestEnvs.get(locals)(),
         executionContext: () => undefined,
       },
@@ -85,7 +85,7 @@ function loadMiddleware({ dev = false } = {}) {
       ),
       // CMS behavior is exercised against the actual built Worker in
       // published-runtime.test.mjs. This stub only lets content routes pass.
-      "./lib/published-runtime": {
+      "@anipotts/site/lib/published-runtime": {
         publicContentContext: () => ({
           inventory: Promise.resolve({ version: 0, publications: [] }),
           version: Promise.resolve(0),

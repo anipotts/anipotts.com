@@ -24,7 +24,7 @@ const surfaces = [
     "apps/www/src/pages/links.astro",
     "apps/www/src/pages/business.astro",
     "apps/www/src/pages/404.astro",
-    "apps/www/src/components/Footer.astro",
+    "packages/site/src/components/Footer.astro",
   ].map((source) => ({
     id: source,
     text: readFileSync(source, "utf8"),

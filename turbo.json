@@ -19,6 +19,7 @@
     "@anipotts/www#build": {
       "dependsOn": ["^build"],
       "inputs": [
+        "$TURBO_ROOT$/packages/site/src/**",
         "$TURBO_ROOT$/content/public/**",
         "src/**",
         "public/**",
@@ -33,7 +34,7 @@
     "@anipotts/admin#build": {
       "dependsOn": ["^build"],
       "inputs": [
-        "$TURBO_ROOT$/apps/www/src/**",
+        "$TURBO_ROOT$/packages/site/src/**",
         "$TURBO_ROOT$/scripts/admin/**",
         "$TURBO_ROOT$/content/public/**",
         "$TURBO_ROOT$/content/editorial/**",
@@ -64,6 +65,11 @@
     "test": {
       "dependsOn": ["^build"],
       "inputs": ["src/**", "vitest.config.*", "package.json"],
+      "outputs": []
+    },
+    "@anipotts/site#test": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "test/**", "package.json"],
       "outputs": []
     },
     "@anipotts/www#test": {
@@ -100,7 +106,7 @@
     "@anipotts/admin#test": {
       "dependsOn": ["build"],
       "inputs": [
-        "$TURBO_ROOT$/apps/www/src/**",
+        "$TURBO_ROOT$/packages/site/src/**",
         "$TURBO_ROOT$/scripts/admin/**",
         "src/**",
         "test/**",
@@ -112,7 +118,7 @@
     "@anipotts/admin#typecheck": {
       "dependsOn": ["^build"],
       "inputs": [
-        "$TURBO_ROOT$/apps/www/src/**",
+        "$TURBO_ROOT$/packages/site/src/**",
         "$TURBO_ROOT$/scripts/admin/**",
         "src/**",
         "test/**",

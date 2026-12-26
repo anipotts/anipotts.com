@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import {
   marqueeDuration,
   motionPaused,
-} from "../../apps/www/src/scripts/workflow-motion.ts";
+} from "../../packages/site/src/scripts/workflow-motion.ts";
 assert.equal(marqueeDuration(540), 27, "constant 20px per second");
 assert.equal(
   marqueeDuration(20),
@@ -14,7 +14,7 @@ assert.equal(marqueeDuration(0), 0, "empty strips do not produce NaN");
 
 // The drift belongs to the compositor: no frame loop may write the transform.
 const animation = readFileSync(
-  "apps/www/src/scripts/workflow-animation.ts",
+  "packages/site/src/scripts/workflow-animation.ts",
   "utf8",
 );
 assert.equal(
@@ -35,7 +35,7 @@ assert.ok(
   "the script supplies the keyframe distance and duration",
 );
 const workflow = readFileSync(
-  "apps/www/src/components/SystemMap.astro",
+  "packages/site/src/components/SystemMap.astro",
   "utf8",
 );
 assert.match(

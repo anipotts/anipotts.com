@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   installOwnedPreviewMedia,
   installPreviewClient,
-} from "../../../www/src/scripts/preview-client.js";
+} from "@anipotts/site/scripts/preview-client";
 const id = "a".repeat(64) + ".png";
 afterEach(() => {
   document.body.innerHTML = "";
@@ -115,7 +115,7 @@ it.each([
   "the actual Shell inline theme honors %s with opaque cookie/storage failures and OS dark=%s",
   (theme, osDark, expected) => {
     const source = readFileSync(
-      resolve(process.cwd(), "../www/src/layouts/Shell.astro"),
+      resolve(process.cwd(), "../../packages/site/src/layouts/Shell.astro"),
       "utf8",
     );
     const script = /<script is:inline>([\s\S]*?)<\/script>/.exec(source)![1];

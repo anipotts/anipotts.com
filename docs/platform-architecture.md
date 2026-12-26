@@ -30,12 +30,13 @@ Public pages serve published records from the `anipotts-content` D1 store. `CONT
 
 ## Shared code
 
-| Package                     | Responsibility                                                        |
-| --------------------------- | --------------------------------------------------------------------- |
-| `packages/content`          | Public contracts/settings, editorial source and publication contracts |
-| `packages/types`            | Shared app and operational contracts                                  |
-| `packages/brand`            | Marks, fonts, shared tokens and typography                            |
-| `packages/runtime-contract` | Shared runtime binding contract evaluator for www, admin and Workers  |
+| Package                     | Responsibility                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| `packages/content`          | Public contracts/settings, editorial source and publication contracts                            |
+| `packages/site`             | Public page components, styles and published-content readers that www renders and admin previews |
+| `packages/types`            | Shared app and operational contracts                                                             |
+| `packages/brand`            | Marks, fonts, shared tokens and typography                                                       |
+| `packages/runtime-contract` | Shared runtime binding contract evaluator for www, admin and Workers                             |
 
 The old database-first public readers, fallback datasets, Solid-only services and unused package exports are removed. Astro admin reads its own contracts. Migrations are hand-written SQL in `apps/admin/migrations/content-publication`.
 

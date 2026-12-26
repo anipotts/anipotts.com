@@ -10,7 +10,7 @@ import {
   withConditionalStatus,
   withStaticCacheControl,
 } from "./lib/static-assets";
-import { isViteDevRequest } from "./lib/vite-dev-request";
+import { isViteDevRequest } from "@anipotts/site/lib/vite-dev-request";
 
 /** Cloudflare Worker entry, named by `main` in wrangler.toml. The adapter answers
  * prerendered pages and manifest assets from env.ASSETS before middleware

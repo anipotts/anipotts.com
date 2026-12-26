@@ -44,13 +44,13 @@ function middleware(dev) {
       },
       "./lib/content-paths": compile("../src/lib/content-paths.ts", {}),
       "./lib/runtime-contract": { reportRuntimeContract() {} },
-      "./lib/runtime-env": {
+      "@anipotts/site/lib/runtime-env": {
         runtimeEnv: (locals) => locals.env,
         executionContext: () => undefined,
       },
       "./lib/security-headers": compile("../src/lib/security-headers.ts", {}),
       "./lib/static-assets": {},
-      "./lib/published-runtime": {
+      "@anipotts/site/lib/published-runtime": {
         publicContentContext() {
           assert.fail("the public entry must not read CMS or private data");
         },

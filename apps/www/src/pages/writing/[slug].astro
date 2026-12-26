@@ -1,11 +1,11 @@
 ---
-import WritingDetail from "../../components/WritingDetail.astro";
+import WritingDetail from "@anipotts/site/components/WritingDetail.astro";
 import {
   publishedWriting,
   writingSlug,
   publicContentContext,
   renderPublishedEntry,
-} from "../../lib/content";
+} from "@anipotts/site/lib/content";
 export const prerender = false;
 const context = publicContentContext(Astro.locals);
 const entries = await publishedWriting(context);

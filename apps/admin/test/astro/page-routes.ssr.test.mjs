@@ -70,8 +70,10 @@ const previewAssets = {
         "layouts/Shell",
       ].map(
         (file) =>
-          new URL(`../../../www/src/${file}.astro`, import.meta.url).pathname +
-          "?astro&type=script&index=0&lang.ts",
+          new URL(
+            `../../../../packages/site/src/${file}.astro`,
+            import.meta.url,
+          ).pathname + "?astro&type=script&index=0&lang.ts",
       ),
     });
   },

@@ -1,11 +1,11 @@
 ---
-import HomePage from "../components/HomePage.astro";
+import HomePage from "@anipotts/site/components/HomePage.astro";
 import {
   publishedWriting,
   visibleProjects,
   publicPage,
   publicContentContext,
-} from "../lib/content";
+} from "@anipotts/site/lib/content";
 export const prerender = false;
 const context = publicContentContext(Astro.locals);
 const home = await publicPage("home", context);

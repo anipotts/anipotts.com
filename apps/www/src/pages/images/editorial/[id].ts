@@ -7,8 +7,8 @@ import {
   publicContentContext,
   publicVersionHeaders,
   contentUnavailable,
-} from "../../../lib/published-runtime";
-import { runtimeEnv } from "../../../lib/runtime-env";
+} from "@anipotts/site/lib/published-runtime";
+import { runtimeEnv } from "@anipotts/site/lib/runtime-env";
 export const prerender = false;
 export const GET: APIRoute = async ({ params, locals, request }) => {
   const context = publicContentContext(locals);

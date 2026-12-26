@@ -77,7 +77,7 @@ it.each(["style", "script", "font", "import", "count", "size"])(
   },
 );
 it("resolves bounded actual DEV CSS direct requests without browser metadata, and admits no foreign/private stylesheet", async () => {
-  const style = `/@fs${root}/apps/www/src/components/WorkDetail.astro?astro&type=style&index=0&lang.css`;
+  const style = `/@fs${root}/packages/site/src/components/WorkDetail.astro?astro&type=style&index=0&lang.css`;
   const fontPath = `/@fs${root}/packages/brand/ap-structural-v0.2.0-candidate.1/fonts/APStructuralDisplayBlack-v0.2.0-candidate.1.woff2`;
   const calls: Request[] = [];
   const assets: PreviewAssetReader = {
@@ -168,7 +168,7 @@ it("replaces only the known Systems motion script while retaining its static com
   ).toBe(true);
   expect(result).not.toContain("data-animated");
   expect(result).not.toContain('<script src="/_astro/SystemMap');
-  const devPath = `/@fs${root}/apps/www/src/components/SystemMap.astro?astro&type=script&index=0&lang.ts`;
+  const devPath = `/@fs${root}/packages/site/src/components/SystemMap.astro?astro&type=script&index=0&lang.ts`;
   const assets = {
     fetch: vi.fn(async () => {
       throw new Error("No assets needed");
@@ -201,7 +201,7 @@ it("replaces only the known Systems motion script while retaining its static com
 function actualDevStyleForm(path: string, css: string) {
   return `<style data-vite-dev-id="${path.replaceAll("&", "&amp;")}">${css}</style><script type="module" src="/@fs${path.replaceAll("&", "&amp;")}"></script>`;
 }
-const publicInlinePath = `${root}/apps/www/src/styles/global.css`;
+const publicInlinePath = `${root}/packages/site/src/styles/global.css`;
 const inlineFont = `/@fs${root}/packages/brand/ap-structural-v0.2.0-candidate.1/fonts/APStructuralDisplayBlack-v0.2.0-candidate.1.woff2`;
 it("materializes Astro 7.4's real inline CSS plus paired HMR module form without fetching CSS or leaving Vite requests", async () => {
   const requests: Request[] = [];
@@ -365,7 +365,7 @@ it.each(["</script", "</SCRIPT >", "</sCrIpT\t>"])(
   "rejects fixed client closing prefixes before raw-text insertion: %s",
   async (end) => {
     vi.resetModules();
-    vi.doMock("../../../www/src/scripts/preview-client.js?raw", () => ({
+    vi.doMock("@anipotts/site/scripts/preview-client?raw", () => ({
       default: `/* ${end} */`,
     }));
     try {
@@ -374,14 +374,14 @@ it.each(["</script", "</SCRIPT >", "</sCrIpT\t>"])(
         isolated.materializePreviewAssets(html, origin, reader(pack()), false),
       ).rejects.toThrow("Invalid preview client terminator");
     } finally {
-      vi.doUnmock("../../../www/src/scripts/preview-client.js?raw");
+      vi.doUnmock("@anipotts/site/scripts/preview-client?raw");
       vi.resetModules();
     }
   },
 );
 it("does not mistake an external origin's source-path lookalike for a trusted DEV script", async () => {
   const input =
-    '<html><head></head><body><script src="https://foreign.example/apps/www/src/components/Nav.astro?astro&type=script"></script></body></html>';
+    '<html><head></head><body><script src="https://foreign.example/packages/site/src/components/Nav.astro?astro&type=script"></script></body></html>';
   const assets = {
     fetch: vi.fn(async () => {
       throw new Error("No asset reads expected");

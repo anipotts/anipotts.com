@@ -1,8 +1,34 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 
 const root = process.cwd();
+
+// Admin renders the public page components from @anipotts/site, whose exports
+// are its contract, and never reaches into the public app. Two tests borrow the
+// public app's content database stand-in.
+const WWW_IMPORT_EXCEPTIONS = [
+  "apps/admin/test/astro/editorial-layout.test.mjs",
+  "apps/admin/test/astro/page-routes.ssr.test.mjs",
+];
+const WWW_IMPORT =
+  /(?:\bfrom\s*|\bimport\s*\(?\s*|\bimport\.meta\.glob\(\s*|@import\s+)["'](?:\.\.?\/)[^"']*\bwww\//;
+assert.match('import x from "../www/src/x"', WWW_IMPORT);
+assert.deepEqual(
+  execFileSync(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard", "apps/admin"],
+    { encoding: "utf8" },
+  )
+    .split("\n")
+    .filter((file) => /\.(?:astro|css|[cm]?[jt]sx?)$/.test(file))
+    .filter((file) => existsSync(file))
+    .filter((file) => WWW_IMPORT.test(readFileSync(file, "utf8")))
+    .sort(),
+  WWW_IMPORT_EXCEPTIONS,
+  "admin must import public page components from @anipotts/site, not apps/www",
+);
 const adminSource = join(root, "apps/admin/src");
 const productionFiles = collect(adminSource).filter(
   (file) =>

@@ -8,6 +8,9 @@ import { join, relative } from "node:path";
 const WWW_ROOT = "apps/www";
 const WWW_SRC = join(WWW_ROOT, "src");
 const WWW_PAGES = join(WWW_SRC, "pages");
+// The page components www renders. They ship with the public site, so the same
+// source rules apply.
+const SITE_SRC = "packages/site/src";
 
 const ALLOWED_API_ROUTES = ["content-version", "health", "icon"];
 
@@ -130,7 +133,7 @@ assert.equal(
   "the /ingest reverse proxy is removed and must not come back",
 );
 
-const sourceFiles = files.filter((file) =>
+const sourceFiles = [...files, ...listFiles(SITE_SRC)].filter((file) =>
   /\.(astro|[cm]?[jt]sx?)$/.test(file),
 );
 for (const file of sourceFiles) {
@@ -146,7 +149,7 @@ for (const component of [
   "CodingAgentTipsCard.astro",
   "ExperienceFeatureCard.astro",
 ]) {
-  const source = readFileSync(join(WWW_SRC, "components", component), "utf8");
+  const source = readFileSync(join(SITE_SRC, "components", component), "utf8");
   assert.doesNotMatch(
     source,
     /:hover[^{}]*\{[^{}]*transform\s*:[^;}]*translate3d/s,
@@ -155,7 +158,7 @@ for (const component of [
 }
 
 const ambientFlow = readFileSync(
-  join(WWW_SRC, "components", "AmbientFlow.astro"),
+  join(SITE_SRC, "components", "AmbientFlow.astro"),
   "utf8",
 );
 assert.match(

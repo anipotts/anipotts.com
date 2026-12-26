@@ -37,27 +37,29 @@ test("filesystem component scripts redirect to the application's Vite URL", () =
     "type=script&astro=&index=0&lang.ts",
   ]) {
     const { result, headers, passed } = request(
-      `/checkout/apps/www/src/layouts/Shell.astro?${query}`,
+      `/checkout/apps/www/src/components/admin-entry/AdminEntry.astro?${query}`,
     );
     assert.equal(result.statusCode, 302);
     assert.equal(result.ended, true);
-    assert.equal(headers.Location, `/src/layouts/Shell.astro?${query}`);
+    assert.equal(
+      headers.Location,
+      `/src/components/admin-entry/AdminEntry.astro?${query}`,
+    );
     assert.equal(headers["Cache-Control"], "no-store");
     assert.equal(passed, false);
   }
 });
 
-test("admin homepage preview routes cross-app scripts through the filesystem", () => {
-  const path = "/checkout/apps/www/src/layouts/Shell.astro";
+test("shared page scripts use the filesystem URL in both apps", () => {
+  const path = "/checkout/packages/site/src/layouts/Shell.astro";
   const query = "astro&type=script&index=0&lang.ts";
-  const { result, headers, passed } = request(
-    `${path}?${query}`,
-    "/checkout/apps/admin",
-  );
-  assert.equal(result.statusCode, 302);
-  assert.equal(headers.Location, `/@fs${path}?${query}`);
-  assert.equal(passed, false);
-  assert.equal(request(headers.Location, "/checkout/apps/admin").passed, true);
+  for (const app of ["/checkout/apps/www", "/checkout/apps/admin"]) {
+    const { result, headers, passed } = request(`${path}?${query}`, app);
+    assert.equal(result.statusCode, 302);
+    assert.equal(headers.Location, `/@fs${path}?${query}`);
+    assert.equal(passed, false);
+    assert.equal(request(headers.Location, app).passed, true);
+  }
 });
 
 test("installed Astro router uses Vite's filesystem allow-list", () => {
@@ -72,7 +74,7 @@ test("installed Astro router uses Vite's filesystem allow-list", () => {
 test("ordinary URLs and unrelated disk paths are not rewritten", () => {
   for (const url of [
     "/src/layouts/Shell.astro?astro&type=script",
-    "/checkout/apps/www/src/layouts/Shell.astro?astro&type=style",
+    "/checkout/packages/site/src/layouts/Shell.astro?astro&type=style",
     "/elsewhere/Private.astro?astro&type=script",
     "/checkout/apps/admin/src/pages/auth.astro?astro&type=script",
     "/checkout/node_modules/.pnpm/other/Private.astro?astro&type=script",

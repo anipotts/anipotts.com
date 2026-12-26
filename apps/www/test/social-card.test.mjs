@@ -24,7 +24,7 @@ test("opposite corners have equal optical padding", () => {
 });
 test("the shared shell always selects the canonical card", () => {
   const shell = readFileSync(
-    new URL("../src/layouts/Shell.astro", import.meta.url),
+    new URL("../../../packages/site/src/layouts/Shell.astro", import.meta.url),
     "utf8",
   );
   assert.ok(shell.includes("${SITE_CARD_PATH}"));

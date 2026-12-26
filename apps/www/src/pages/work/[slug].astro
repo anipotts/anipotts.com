@@ -1,11 +1,11 @@
 ---
-import WorkDetail from "../../components/WorkDetail.astro";
+import WorkDetail from "@anipotts/site/components/WorkDetail.astro";
 import {
   visibleProjects,
   projectSlug,
   publicContentContext,
   renderPublishedEntry,
-} from "../../lib/content";
+} from "@anipotts/site/lib/content";
 export const prerender = false;
 const context = publicContentContext(Astro.locals);
 const entries = await visibleProjects(context);
