@@ -68,10 +68,11 @@ const text = (value: unknown): string | null =>
     : typeof value === "number"
       ? String(value)
       : null;
-const count = (value: unknown): number =>
+/** A count, or null when it is missing or malformed: never a made-up 0. */
+const count = (value: unknown): number | null =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0
     ? value
-    : 0;
+    : null;
 const object = (value: unknown): Item | null =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Item)
@@ -240,10 +241,11 @@ export function recordMark(record: DataRecord, now?: number): RecordMark {
   };
 }
 
-/** The tiers TierMark draws a lock for: what "Hide private" covers. */
-const PRIVATE_TIERS = new Set(["private", "intimate", "closed"]);
+/** What "Hide private" leaves showing. A tier it does not know, or none, is
+ * covered: a new one must never show on a shared screen by default. */
+const SHOWN_TIERS = new Set(["open", "public", "restricted", "internal"]);
 export const isPrivateRecord = ({ tier }: DataRecord) =>
-  tier !== null && PRIVATE_TIERS.has(tier.toLowerCase());
+  tier === null || !SHOWN_TIERS.has(tier.toLowerCase());
 
 /** A private record as it stands while "Hide private" is on: its kind,
  * source and time, and none of its own words. */
@@ -279,8 +281,8 @@ export type SourceTransport = (typeof SOURCE_TRANSPORTS)[number];
 
 export type DataSourceRow = {
   id: string;
-  records: number;
-  revisions: number;
+  records: number | null;
+  revisions: number | null;
   firstObservedAt: string | null;
   lastObservedAt: string | null;
   /** System's catalog fields (store.py SOURCE_METADATA_VIEW), each null

@@ -1,9 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { escapeClosesPanel } from "../../lib/escape";
 import type { DataNavigate } from "./DataNotices";
-
-/** Keys an element listens to that Escape belongs to instead. */
-const OWNS_ESCAPE =
-  "input, textarea, select, [contenteditable], [role='dialog'], [role='menu'], [role='listbox']";
 
 /**
  * The open item of a Data list, which its URL names. Opening from the list
@@ -58,9 +55,7 @@ export function useRoutedPanel({
   useEffect(() => {
     if (!id) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if ((event.target as Element | null)?.closest?.(OWNS_ESCAPE)) return;
-      close();
+      if (escapeClosesPanel(event)) close();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

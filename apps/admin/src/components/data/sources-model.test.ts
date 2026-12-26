@@ -1015,3 +1015,9 @@ describe("the catalogs this view renders", () => {
     for (const item of listed) expect(item.name.trim()).not.toBe("");
   });
 });
+
+it("says a malformed count is unknown, never zero", () => {
+  const broken = row("ani-browsing", { record_count: "many" });
+  expect(broken.records).toBeNull();
+  expect(sourceRows([broken], null)[0]!.records).toBeNull();
+});

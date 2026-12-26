@@ -155,6 +155,13 @@ function legacyGroup(source: DataSourceRow): SourceGroup {
   return "connected";
 }
 
+/** A family's count, unknown when any account's is. */
+const total = (counts: readonly (number | null)[]): number | null =>
+  counts.reduce<number | null>(
+    (sum, value) => (sum === null || value === null ? null : sum + value),
+    0,
+  );
+
 /** States that put a served source under Needs attention. */
 const ATTENTION: readonly SourceState[] = [
   "stopped",
@@ -487,8 +494,9 @@ export type SourceRow = {
   newest: string | null;
   /** The reader's own row, for the panel; null for a family. */
   source: DataSourceRow | null;
-  records: number;
-  revisions: number;
+  /** Null when System's count could not be read. */
+  records: number | null;
+  revisions: number | null;
   /** Items System found but has not recorded. */
   discovered: number | null;
   /** The reader source id a row opens Records for; families open none, and
@@ -648,8 +656,8 @@ export function sourceRows(
       oldest: oldest(accounts.map((row) => row.oldest)),
       newest: newest(accounts.map((row) => row.newest)),
       source: null,
-      records: accounts.reduce((sum, row) => sum + row.records, 0),
-      revisions: accounts.reduce((sum, row) => sum + row.revisions, 0),
+      records: total(accounts.map((row) => row.records)),
+      revisions: total(accounts.map((row) => row.revisions)),
       discovered: discovered.some((value) => value !== null)
         ? discovered.reduce<number>((sum, value) => sum + (value ?? 0), 0)
         : null,

@@ -152,11 +152,11 @@ export function SourcePanel({
                 "Records",
                 row.group === "discovered"
                   ? null
-                  : row.records.toLocaleString("en-US"),
+                  : (row.records?.toLocaleString("en-US") ?? "Unknown"),
               ],
               [
                 "Revisions",
-                row.revisions > row.records
+                row.revisions !== null && row.revisions > (row.records ?? 0)
                   ? row.revisions.toLocaleString("en-US")
                   : null,
               ],
@@ -184,7 +184,7 @@ export function SourcePanel({
               ],
             ]}
           />
-          {row.sourceId && row.records > 0 && (
+          {row.sourceId && row.records !== 0 && (
             <HStack>
               <Button
                 label="Show its records"

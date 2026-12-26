@@ -462,8 +462,11 @@ export function RecordPanel({
   panelRef,
   id,
   reader,
+  stale = false,
 }: {
   record: DataRecord | null;
+  /** Another record is being read and replaces this one when it arrives. */
+  stale?: boolean;
   busy: boolean;
   failure: Failure | null;
   /** The next part of the body could not be read. */
@@ -491,6 +494,7 @@ export function RecordPanel({
       ref={panelRef}
       tabIndex={-1}
       aria-label={`${title} details`}
+      aria-busy={stale || undefined}
       className="data-record"
       data-split={split ? "true" : "false"}
       onClose={onClose}

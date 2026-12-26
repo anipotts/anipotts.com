@@ -433,7 +433,11 @@ export function SourcesExplorer({
             width: CELL_WIDTHS.figure,
             numeric: true,
             render: (row) => (
-              <Figure compact value={showsCounts(row) ? row.records : null} />
+              <Figure
+                compact
+                value={showsCounts(row) ? row.records : null}
+                empty={showsCounts(row) ? "Unknown" : undefined}
+              />
             ),
           },
         ] satisfies Column<TableRow>[])),

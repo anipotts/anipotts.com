@@ -42,6 +42,7 @@ import { useLiveText } from "../../lib/live-clock";
 import { recordLine } from "../../lib/record-line";
 import { countText, hourText } from "../workspace/format";
 import { BrandTile } from "../BrandTile";
+import { pageTop } from "../../lib/motion";
 import { SplitView, useSplitView } from "../astryx/SplitView";
 import {
   badgeFor,
@@ -729,7 +730,8 @@ export function RecordsExplorer({
   }
 
   async function open(recordId: string) {
-    setRecord(null);
+    // The record already open stays, marked busy, until the next one is read.
+    const swapping = record !== null && record.id !== recordId;
     setFailure(null);
     setMoreFailed(false);
     setDetailBusy(true);
@@ -739,10 +741,16 @@ export function RecordsExplorer({
     });
     if (!next) return;
     setDetailBusy(false);
-    if (next.state !== "ready") return setFailure(next);
-    const parsed = parseRecord(next.data);
-    if (parsed) setRecord(parsed);
-    else setFailure({ state: "invalid", message: "" });
+    const parsed = next.state === "ready" ? parseRecord(next.data) : null;
+    setRecord(parsed);
+    if (!parsed)
+      setFailure(
+        next.state === "ready" ? { state: "invalid", message: "" } : next,
+      );
+    if (!swapping) return;
+    // The next record is read from its start, in the panel or as the page.
+    if (panel.current) panel.current.scrollTop = 0;
+    if (!split) pageTop();
   }
 
   async function more() {
@@ -941,6 +949,7 @@ export function RecordsExplorer({
               id={detailId}
               panelRef={panel}
               record={record}
+              stale={record !== null && record.id !== id}
               busy={detailBusy}
               failure={failure}
               moreFailed={moreFailed}
