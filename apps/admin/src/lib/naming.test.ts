@@ -356,6 +356,18 @@ describe("names", () => {
     expect(hostDevice("cloudflare")).toBeNull();
   });
 
+  it("reads a machine's own check as words, wearing its machine's mark", () => {
+    const naming = opsNaming({
+      id: "host.mini-ci",
+      name: "mini ci capacity",
+      kind: "host",
+      host: "ap-mini",
+    });
+    expect(naming.name).toBe("Mini CI capacity");
+    expect(naming.tile.id).toBe("ap-mini");
+    expect(naming.device).toBeNull();
+  });
+
   it("gives a job on an unknown host (OpsHost other) no device tile", () => {
     const naming = opsNaming({
       id: "lab.job",

@@ -348,17 +348,13 @@ describe("event log in memory", () => {
       { length: OPS_EVENTS_KEEP.recent + 10 },
       (_, index) => access(index + 1),
     );
-    const log = appendOpsEvents(
-      EMPTY_EVENT_LOG,
-      parseOpsEvents(envelope(many.slice(0, 500)), 0).items,
-    );
-    const next = appendOpsEvents(
-      appendOpsEvents(
-        log,
-        parseOpsEvents(envelope(many.slice(500, 1000)), 500).items,
-      ),
-      parseOpsEvents(envelope(many.slice(1000)), 1000).items,
-    );
+    // System answers at most 500 at a time.
+    let next = EMPTY_EVENT_LOG;
+    for (let at = 0; at < many.length; at += 500)
+      next = appendOpsEvents(
+        next,
+        parseOpsEvents(envelope(many.slice(at, at + 500)), at).items,
+      );
     expect(next.recent).toHaveLength(OPS_EVENTS_KEEP.recent);
     expect(next.recent[0]?.seq).toBe(11);
     expect(next.cursor).toBe(OPS_EVENTS_KEEP.recent + 10);
