@@ -9,8 +9,7 @@ This repo owns:
 
 - `anipotts.com`: public Astro site in `apps/www`
 - `admin.anipotts.com`: target Astro admin app in `apps/admin`
-- archived labs reference material in `docs/archive/labs` and retained
-  `workers/*`
+- archived labs reference material in `docs/archive/labs`
 - shared code in `packages/*`
 
 Agents should move this repo forward. Do the work, verify it, commit it, push

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "owner": {
+    "binding": "CONTENT_DB",
+    "database_name": "anipotts-content",
+    "wrangler_config": "apps/admin/wrangler.toml",
+    "migrations_dir": "apps/admin/migrations/content-publication"
+  },
+  "bootstrap": {
+    "status": "pending_production_readback",
+    "baseline_through": "0004_private_drafts.sql",
+    "automatic_remote_apply": false,
+    "schema_fingerprint": "sha256:41239304c0d066ed3983a13d80041e5aa29e24ba2757a168ae8f27d44b47a3b4",
+    "note": "The fingerprint comes from replaying these files locally. Before the first automatic migration, compare it with production and set status to verified and automatic_remote_apply to true."
+  },
+  "historical": [
+    [
+      "0001_published_snapshots.sql",
+      "564cf948009acd41e8256b6c3dc6194057a20d040d64de2ec161a09dc8d44817"
+    ],
+    [
+      "0002_content_schema_version.sql",
+      "f7c96992894a7d45c9308ab7b3f04d67621f3d013c45687ddd1da8bc26d611be"
+    ],
+    [
+      "0004_private_drafts.sql",
+      "65bd11830b689d5af4ff3c3d0ec11a8c1dd46b154e85cba7f6529656d217bd9e"
+    ]
+  ],
+  "migrations": []
+}

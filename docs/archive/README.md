@@ -2,7 +2,7 @@
 
 Historical notes for surfaces that no longer define the active platform live
 here. This directory is reference material only. Active source truth lives in
-`apps/www`, `apps/admin`, `packages/*`, `workers/*`, current migrations, and
+`apps/www`, `apps/admin`, `packages/*`, current migrations, and
 the root project guide.
 
 ## current archive docs

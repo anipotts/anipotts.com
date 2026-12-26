@@ -44,19 +44,13 @@ class_name = "EditorialDraftStore"
 tag = "editorial-v1"
 new_sqlite_classes = ["EditorialDraftStore"]
 
-# D1 database binding
-[[d1_databases]]
-binding = "DB"
-database_name = "anipotts-db"
-database_id = "a8aadf73-bbf4-447c-97db-cb3e50b4e26f"
-migrations_dir = "../../drizzle/migrations"
-
 # Dedicated published-content store and media. The public reader serves from
 # it (CONTENT_RUNTIME = "cms"); the direct publisher writes to it.
 [[d1_databases]]
 binding = "CONTENT_DB"
 database_name = "anipotts-content"
 database_id = "2679fc97-e251-46b7-ad01-db8b9fe04e8d"
+migrations_dir = "migrations/content-publication"
 
 [[r2_buckets]]
 binding = "CONTENT_MEDIA"

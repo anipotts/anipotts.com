@@ -10,7 +10,7 @@ suite adds browser evidence for user journeys that those tests cannot see.
 | ------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | public content and routes | content schemas, built output, endpoint tests, local CMS workerd/D1 smokes | navigation, published article/project discovery, narrow menu                             | no public search control or newsletter form exists in this app                |
 | admin                     | component, Astro render, editorial workerd and access tests                | local owner library, record and synthetic reader states; local interrupted-edit recovery | CI cannot activate the owner flag; real Access and provider data are separate |
-| retained workers and CI   | Bun/Node contract, release and security tests                              | none                                                                                     | browser goals are not a useful substitute for these exact contracts           |
+| release tooling and CI    | Bun/Node contract, release and security tests                              | none                                                                                     | browser goals are not a useful substitute for these exact contracts           |
 
 the two public workerd smokes and the deterministic public browser suite run
 after affected builds in the existing ready-PR CI job. agent goals are local

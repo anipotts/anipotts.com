@@ -7,15 +7,14 @@ import "./admin-build-cache.test.mjs";
 import "./check-changed-scope.test.mjs";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { classifiedWorkers } from "./workspace-inventory-parser.test.mjs";
 
 const EXPECTED_APPS = ["admin", "www"];
 const EXPECTED_PACKAGES = ["brand", "content", "runtime-contract", "types"];
-const EXPECTED_WORKERS = ["newsletter"];
-const EXPECTED_WORKSPACE_GLOBS = ['"apps/*"', '"packages/*"', '"workers/*"'];
+const EXPECTED_WORKSPACE_GLOBS = ['"apps/*"', '"packages/*"'];
 const FORBIDDEN_PATHS = [
   ["apps/labs", "apps/labs must stay archived"],
   ["services", "services workspace must stay removed"],
+  ["workers", "the standalone workers are retired; apps/ holds every Worker"],
   [
     "archives",
     "root archives directory must stay consolidated under docs/archive",
@@ -50,11 +49,6 @@ assert.deepEqual(
   EXPECTED_PACKAGES,
   "packages inventory drifted from the target platform",
 );
-assert.deepEqual(
-  packageDirs("workers"),
-  EXPECTED_WORKERS,
-  "workers inventory drifted from retained production workers",
-);
 for (const [path, message] of FORBIDDEN_PATHS) {
   assert.equal(existsSync(path), false, message);
 }
@@ -70,11 +64,6 @@ assert.equal(
 );
 
 const workerInventory = readFileSync("docs/worker-inventory.md", "utf8");
-assert.deepEqual(
-  classifiedWorkers(workerInventory),
-  EXPECTED_WORKERS.map((worker) => `workers/${worker}`),
-  "docs/worker-inventory.md retained workers must match workspace workers",
-);
 
 // A-36: the account inventory lists every worker the read-only pass found on
 // 2026-09-23, and every row carries one of the four statuses. A worker added

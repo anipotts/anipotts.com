@@ -30,7 +30,6 @@ const previewAssetRelease = classifyRelease(
 assert.deepEqual(previewAssetRelease.deploy_targets, {
   www: false,
   admin: true,
-  newsletter: false,
 });
 assert.equal(previewAssetRelease.local_dev_changed, true);
 assert.equal(previewAssetRelease.migration_preflight_required, false);
@@ -134,7 +133,7 @@ assert.equal(
 assert.equal(classifyRelease(["mystery/file.bin"], base).risk, "unknown");
 for (const protectedPath of [
   "config/release-train.json",
-  "drizzle/migrations/manifest.json",
+  "apps/admin/migrations/content-publication/manifest.json",
   "scripts/ci/release-policy.mjs",
 ]) {
   assert.equal(
@@ -168,12 +167,15 @@ const safeManifest = {
     },
   ],
 };
-const safeMigration = classifyRelease([`A\tdrizzle/migrations/${safeFile}`], {
-  ...base,
-  manifest: safeManifest,
-  files: [safeFile],
-  readFile: () => safeSql,
-});
+const safeMigration = classifyRelease(
+  [`A\tapps/admin/migrations/content-publication/${safeFile}`],
+  {
+    ...base,
+    manifest: safeManifest,
+    files: [safeFile],
+    readFile: () => safeSql,
+  },
+);
 assert.equal(safeMigration.migration_risk, "automatic");
 assert.equal(safeMigration.remote_migration_allowed, false);
 assert.equal(safeMigration.deploy_targets.admin, true);
@@ -272,7 +274,7 @@ assert.equal(
 );
 assert.equal(behindHeld.migration_schema_after, `sha256:${"2".repeat(64)}`);
 const heldChainRelease = classifyRelease(
-  [`A\tdrizzle/migrations/${behindHeldFile}`],
+  [`A\tapps/admin/migrations/content-publication/${behindHeldFile}`],
   {
     ...base,
     manifest: heldChain,
@@ -283,7 +285,7 @@ const heldChainRelease = classifyRelease(
 assert.equal(heldChainRelease.remote_migration_allowed, false);
 
 // A-23: after the approval file is applied under approval and a reviewed
-// manifest change records it as history, as 0043 was, the version advances.
+// manifest change records it as history, the version advances.
 const approvalRecorded = classifyRelease(cssOnly, {
   ...base,
   manifest: {
@@ -347,13 +349,12 @@ assert.equal(
 );
 
 // A-23: the repository manifest reports the newest file on disk below its
-// first held record. On 2026-09-22 that is 0044, production's d1_migrations
-// head.
+// first held record.
 const repositoryManifest = loadManifest();
 const firstHeldRecord = [...repositoryManifest.migrations]
   .sort((a, b) => a.file.localeCompare(b.file))
   .find((record) => record.risk !== "automatic");
-const appliedOnDisk = readdirSync("drizzle/migrations")
+const appliedOnDisk = readdirSync("apps/admin/migrations/content-publication")
   .filter((file) => /^\d{4}_.+\.sql$/.test(file))
   .filter((file) => !firstHeldRecord || file < firstHeldRecord.file)
   .sort()
@@ -386,12 +387,15 @@ const mixedPendingManifest = {
     safeManifest.migrations[0],
   ],
 };
-const heldThenSafe = classifyRelease([`A\tdrizzle/migrations/${safeFile}`], {
-  ...base,
-  manifest: mixedPendingManifest,
-  files: [heldFile, safeFile],
-  readFile: (path) => (path.endsWith(heldFile) ? heldSql : safeSql),
-});
+const heldThenSafe = classifyRelease(
+  [`A\tapps/admin/migrations/content-publication/${safeFile}`],
+  {
+    ...base,
+    manifest: mixedPendingManifest,
+    files: [heldFile, safeFile],
+    readFile: (path) => (path.endsWith(heldFile) ? heldSql : safeSql),
+  },
+);
 assert.equal(heldThenSafe.migration_risk, "approval");
 assert.equal(heldThenSafe.remote_migration_allowed, false);
 assert.match(
@@ -400,7 +404,9 @@ assert.match(
 );
 
 const removedMigration = classifyRelease(
-  ["D\tdrizzle/migrations/0044_public_identity_systems.sql"],
+  [
+    "D\tapps/admin/migrations/content-publication/0044_public_identity_systems.sql",
+  ],
   base,
 );
 assert.equal(removedMigration.risk, "approval");
@@ -413,39 +419,45 @@ assert.deepEqual(removedMigration.reasons, [
 
 assert.throws(
   () =>
-    classifyRelease([`A\tdrizzle/migrations/${safeFile}`], {
-      ...base,
-      manifest: {
-        ...safeManifest,
-        migrations: [
-          {
-            ...safeManifest.migrations[0],
-            checksum: `sha256:${"0".repeat(64)}`,
-          },
-        ],
+    classifyRelease(
+      [`A\tapps/admin/migrations/content-publication/${safeFile}`],
+      {
+        ...base,
+        manifest: {
+          ...safeManifest,
+          migrations: [
+            {
+              ...safeManifest.migrations[0],
+              checksum: `sha256:${"0".repeat(64)}`,
+            },
+          ],
+        },
+        files: [safeFile],
+        readFile: () => safeSql,
       },
-      files: [safeFile],
-      readFile: () => safeSql,
-    }),
+    ),
   /checksum does not match/,
 );
 
 assert.throws(
   () =>
-    classifyRelease([`A\tdrizzle/migrations/${safeFile}`], {
-      ...base,
-      manifest: {
-        ...safeManifest,
-        migrations: [
-          {
-            ...safeManifest.migrations[0],
-            schema_fingerprint_after: "not-a-fingerprint",
-          },
-        ],
+    classifyRelease(
+      [`A\tapps/admin/migrations/content-publication/${safeFile}`],
+      {
+        ...base,
+        manifest: {
+          ...safeManifest,
+          migrations: [
+            {
+              ...safeManifest.migrations[0],
+              schema_fingerprint_after: "not-a-fingerprint",
+            },
+          ],
+        },
+        files: [safeFile],
+        readFile: () => safeSql,
       },
-      files: [safeFile],
-      readFile: () => safeSql,
-    }),
+    ),
   /invalid schema_fingerprint_after/,
 );
 
@@ -460,27 +472,33 @@ const pendingFingerprintManifest = {
   ],
 };
 assert.doesNotThrow(() =>
-  classifyRelease([`A\tdrizzle/migrations/${safeFile}`], {
-    ...base,
-    manifest: pendingFingerprintManifest,
-    files: [safeFile],
-    readFile: () => safeSql,
-  }),
+  classifyRelease(
+    [`A\tapps/admin/migrations/content-publication/${safeFile}`],
+    {
+      ...base,
+      manifest: pendingFingerprintManifest,
+      files: [safeFile],
+      readFile: () => safeSql,
+    },
+  ),
 );
 assert.throws(
   () =>
-    classifyRelease([`A\tdrizzle/migrations/${safeFile}`], {
-      ...base,
-      manifest: {
-        ...pendingFingerprintManifest,
-        bootstrap: {
-          ...pendingFingerprintManifest.bootstrap,
-          status: "verified",
+    classifyRelease(
+      [`A\tapps/admin/migrations/content-publication/${safeFile}`],
+      {
+        ...base,
+        manifest: {
+          ...pendingFingerprintManifest,
+          bootstrap: {
+            ...pendingFingerprintManifest.bootstrap,
+            status: "verified",
+          },
         },
+        files: [safeFile],
+        readFile: () => safeSql,
       },
-      files: [safeFile],
-      readFile: () => safeSql,
-    }),
+    ),
   /must pin schema fingerprints after bootstrap verification/,
 );
 
@@ -523,7 +541,7 @@ assert.equal(protection.allow_deletions, false);
 assert.equal(
   selectedConditions(
     safeManifest,
-    [`A\tdrizzle/migrations/${safeFile}`],
+    [`A\tapps/admin/migrations/content-publication/${safeFile}`],
     "postconditions",
   ).length,
   1,
@@ -590,19 +608,17 @@ for (const path of ["e2e.www.config.ts", "e2e.admin.config.ts"]) {
 for (const path of [
   "scripts/ci/public-e2e-server.mjs",
   "apps/www/test/e2e/public-journeys.e2e.ts",
-  "apps/admin/migrations/content-publication/0002_content_schema_version.sql",
   "scripts/content/seed-content-d1.mjs",
   "package.json",
   "pnpm-lock.yaml",
 ]) {
   const release = classifyRelease([`M\t${path}`], base);
   assert.equal(release.public_browser_changed, true, path);
-  if (!path.startsWith("apps/admin/migrations/"))
-    assert.equal(
-      release.deploy_targets.www,
-      /^(?:apps\/www|scripts\/content)\//.test(path),
-      path,
-    );
+  assert.equal(
+    release.deploy_targets.www,
+    /^(?:apps\/www|scripts\/content)\//.test(path),
+    path,
+  );
 }
 assert.equal(
   classifyRelease(["A\te2e.production.config.ts"], base).risk,
@@ -638,7 +654,6 @@ assert.equal(astryxPatch.ci_policy_changed, true);
 assert.deepEqual(astryxPatch.deploy_targets, {
   www: false,
   admin: true,
-  newsletter: false,
 });
 // Shared Astro build integrations change both app bundles.
 for (const path of [
@@ -655,7 +670,6 @@ for (const path of [
     {
       www: true,
       admin: true,
-      newsletter: false,
     },
     path,
   );
@@ -680,9 +694,8 @@ for (const path of [
   assert.equal(classifyRelease([`A\t${path}`], base).risk, "unknown");
 }
 
-// Disabled public-store contracts require local replay, never a shared-DB apply.
+// Publication contracts need a local replay but apply nothing by themselves.
 for (const path of [
-  "apps/admin/migrations/content-publication/0002_content_schema_version.sql",
   "packages/content/src/editorial/direct-publication.ts",
   "packages/content/src/editorial/publication-contract.ts",
   "scripts/ci/content-publication-migration-proof.mjs",
@@ -745,7 +758,7 @@ assert.equal(movedPublicRoute.risk, "approval");
 assert.equal(movedPublicRoute.docs_only, false);
 const movedMigration = classifyRelease(
   [
-    "R100\tdrizzle/migrations/0044_public_identity_systems.sql\tdocs/old-migration.sql",
+    "R100\tapps/admin/migrations/content-publication/0044_public_identity_systems.sql\tdocs/old-migration.sql",
   ],
   base,
 );
@@ -793,8 +806,9 @@ for (const status of ["M", "A", "D"]) {
         unclassifiedTracked.push(`${status} ${path}`);
     } catch (error) {
       const historicalMigration =
-        /^drizzle\/migrations\/\d{4}_.+\.sql$/.test(path) &&
-        /^historical migration cannot be changed: /.test(error.message);
+        /^apps\/admin\/migrations\/content-publication\/\d{4}_.+\.sql$/.test(
+          path,
+        ) && /^historical migration cannot be changed: /.test(error.message);
       if (!historicalMigration) throw error;
     }
   }
@@ -818,7 +832,7 @@ const formerlyUnknown = {
   ".vscode/settings.json": {},
   ".worktreeinclude": { risk: "approval" },
   "drizzle.config.ts": {},
-  "drizzle/meta/_journal.json": { preflight: true },
+  "drizzle/meta/_journal.json": {},
   "solo.yml": {},
   "tsconfig.json": { ciPolicy: true },
 };
@@ -917,11 +931,6 @@ for (const path of [
     assert.deepEqual(unclassifiedPaths([`${status}\t${path}`]), [path]);
   }
 }
-assert.equal(
-  classifyRelease(["A\tdrizzle/meta/0001_snapshot.json"], base)
-    .migration_preflight_required,
-  true,
-);
 
 // An unclassified path stays unknown whatever sorts before or after it.
 const a1Diff = [
@@ -988,17 +997,16 @@ function expectRelease(lines, expected) {
   return release;
 }
 
-const workers = ["newsletter"];
 const bothApps = ["www", "admin"];
 const coverage = {
   // The shared runtime contract deploys every app and worker that depends on it.
   "packages/runtime-contract/package.json": {
     risk: "approval",
-    targets: [...bothApps, ...workers],
+    targets: bothApps,
   },
   "packages/runtime-contract/src/index.ts": {
     risk: "approval",
-    targets: [...bothApps, ...workers],
+    targets: bothApps,
   },
   "packages/runtime-contract/README.md": { risk: "none", docsOnly: true },
   // www reads the editorial contracts and the content dist build.
@@ -1130,15 +1138,23 @@ expectRelease(
   ["R100\tpackages/lib/src/db/schema.ts\tpackages/lib/src/schema.ts"],
   { targets: ["admin"], preflight: true },
 );
-// b4's schema docs diff deploys nothing and runs migration preflight.
-expectRelease(
-  [
-    "M\tdrizzle/README.md",
-    "M\tpackage.json",
-    "A\tscripts/ci/d1-schema-docs.test.mjs",
-    "M\tpackages/lib/src/db/schema.ts",
-  ],
-  { preflight: true, ciPolicy: true, publicBrowser: true },
+// The retired anipotts-db migrations and newsletter worker may leave without
+// holding a release or selecting a deploy.
+for (const path of [
+  "drizzle/migrations/0001_service_registry.sql",
+  "drizzle/migrations/manifest.json",
+])
+  expectRelease([`D\t${path}`], {});
+expectRelease(["D\tworkers/newsletter/src/index.ts"], { risk: "approval" });
+// 0003 was never applied, so moving it out of the ledger is no removal.
+assert.equal(
+  classifyRelease(
+    [
+      "R100\tapps/admin/migrations/content-publication/0003_recovery_fence.sql\tapps/admin/migrations/held/0003_recovery_fence.sql",
+    ],
+    base,
+  ).d1_changed,
+  false,
 );
 
 console.log("release policy coverage tests passed");

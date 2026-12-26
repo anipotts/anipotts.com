@@ -30,9 +30,6 @@ export const RUNTIME_CONTRACT = {
   ASSETS: { source: "assets", check: "fetch" },
   ACCESS_TEAM_DOMAIN: { source: "vars", check: "text" },
   ACCESS_POLICY_AUD: { source: "vars", check: "text" },
-  /** anipotts-db, bound so deploy applies its migrations. No admin page
-   * reads it, so no feature needs it. */
-  DB: { source: "d1", check: "prepare" },
   CONTENT_DB: { source: "d1", check: "prepare" },
   CONTENT_MEDIA: { source: "r2", check: "getPut" },
   EDITORIAL: { source: "durable_objects", check: "getByName" },
@@ -72,8 +69,7 @@ export const RUNTIME_REQUIRED = [
  * (privateReaderModeEnabled): its own flag on while that one is off is a
  * flag backed by nothing, so it reads unavailable, naming the missing flag,
  * never disabled. The canary also needs its Access audience and client id,
- * without which it answers 503. DB is bound for migrations only and backs no
- * feature: reporting it available would claim a read that no page makes.
+ * without which it answers 503.
  */
 export const RUNTIME_FEATURES = {
   editorial: {

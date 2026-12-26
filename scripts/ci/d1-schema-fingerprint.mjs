@@ -5,18 +5,22 @@ import { readFileSync } from "node:fs";
 import { loadManifest } from "./migration-policy.mjs";
 
 export function canonicalSchema(rows) {
-  return rows
-    .map((row) => ({
-      type: row.type,
-      name: row.name,
-      tbl_name: row.tbl_name,
-      sql: String(row.sql || "")
-        .replace(/\s+/g, " ")
-        .trim(),
-    }))
-    .sort((a, b) =>
-      `${a.type}\0${a.name}`.localeCompare(`${b.type}\0${b.name}`),
-    );
+  return (
+    rows
+      // Cloudflare keeps its own tables beside ours and may change them.
+      .filter((row) => !row.name.startsWith("_cf_"))
+      .map((row) => ({
+        type: row.type,
+        name: row.name,
+        tbl_name: row.tbl_name,
+        sql: String(row.sql || "")
+          .replace(/\s+/g, " ")
+          .trim(),
+      }))
+      .sort((a, b) =>
+        `${a.type}\0${a.name}`.localeCompare(`${b.type}\0${b.name}`),
+      )
+  );
 }
 
 export function schemaFingerprint(rows) {

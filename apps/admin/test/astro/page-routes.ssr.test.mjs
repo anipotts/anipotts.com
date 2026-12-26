@@ -198,7 +198,6 @@ const READERS_ON = {
   PRIVATE_READER_OPS_ENABLED: "true",
   EDITORIAL_ENABLED: "true",
   EDITORIAL_PUBLISH_ENABLED: "true",
-  DB: emptyDatabase,
   CONTENT_DB: publishedDatabase,
   EDITORIAL: { getByName: () => draftStorage },
 };

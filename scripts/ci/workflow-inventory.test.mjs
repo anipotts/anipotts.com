@@ -153,9 +153,8 @@ assert.ok(
 );
 for (const protectedPath of [
   "apps/admin/src/{middleware.ts,lib/access-identity.ts,pages/auth/**}",
-  "drizzle/{migrations/**,meta/**}",
+  "apps/admin/migrations/**",
   ".github/workflows/**",
-  "workers/**",
 ]) {
   assert.ok(
     codeRabbit.includes(protectedPath),
@@ -420,13 +419,11 @@ for (const target of ["www", "admin"]) {
     "Verify the exact www build",
     "Verify the exact admin build",
     "Verify the admin bundle excludes the local owner",
-    "Prepare newsletter secrets",
     "Capture the live versions",
     "Reject production schema drift",
     "Capture D1 Time Travel bookmark",
     "Apply eligible D1 migrations",
     "Verify migrated schema fingerprint",
-    "Deploy newsletter",
     "Deploy www",
     "Smoke exact www release",
     "Deploy admin",
@@ -454,7 +451,7 @@ for (const target of ["www", "admin"]) {
       `${step.name || step.uses} must not run after a failure`,
     );
   }
-  for (const target of ["newsletter", "www", "admin"]) {
+  for (const target of ["www", "admin"]) {
     const deploy = shipStep(`Deploy ${target}`);
     assert.equal(deploy.id, `deploy_${target}`);
     assert.equal(deploy.if, `needs.release.outputs.${target} == 'true'`);
