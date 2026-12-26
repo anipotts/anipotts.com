@@ -10,6 +10,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { type ComponentProps } from "react";
 import { fieldKey, type DraftFieldValues } from "../../lib/draft-fields";
 import type { DraftSession } from "../../lib/draft-session";
+import type { EditorialImages } from "../../lib/editorial-images";
 import { ArticleBody } from "./ArticleBody";
 import { AutoSizeTextArea } from "./AutoSizeTextArea";
 import { DocumentTitle } from "./DocumentTitle";
@@ -37,6 +38,7 @@ export function DraftFields({
   homepageWritingOptions,
   onEdit,
   onTyped,
+  images,
   onField,
   onVisit,
   onDraftTitle,
@@ -64,6 +66,8 @@ export function DraftFields({
   onEdit: (change: (source: string) => string) => void;
   /** A long text field holds typing it has not reported through onEdit. */
   onTyped: () => void;
+  /** Saves and reopens images for the article body and project media. */
+  images: EditorialImages;
   onField: (key: string, element: HTMLElement | null) => void;
   onVisit: (key: string) => void;
   onDraftTitle: (title: string) => void;
@@ -275,6 +279,7 @@ export function DraftFields({
           parseable &&
           [undefined, ...draft.storyMediaIndexes].map((storyIndex) => (
             <ProjectMedia
+              images={images}
               key={storyIndex === undefined ? "project" : `story-${storyIndex}`}
               storyIndex={storyIndex}
               source={source}
@@ -292,6 +297,7 @@ export function DraftFields({
           ))}
         {record.kind === "writing" && parseable && (
           <ArticleBody
+            images={images}
             resetGeneration={replacement}
             flushRef={buffers.body}
             onDirty={onTyped}

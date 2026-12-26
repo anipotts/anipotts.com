@@ -4,6 +4,7 @@ import {
   ProjectFieldControls,
   ProjectSections,
 } from "../astryx/ProjectSections";
+import { editorialImages } from "../../lib/editorial-images";
 import { ProjectMedia } from "../astryx/ProjectMedia";
 import { newProjectSource } from "../../lib/project-draft";
 import { editProjectSections } from "../../lib/project-sections";
@@ -115,6 +116,7 @@ export function DevProjectWorkspace() {
         </div>
       </div>
       <ProjectMedia
+        images={editorialImages}
         source={source}
         errors={new Map()}
         disabled

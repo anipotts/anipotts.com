@@ -6,6 +6,7 @@ import { AdminUIProvider } from "../workspace/AdminUI";
 import { ProjectSettings } from "./ProjectSettings";
 import { ProjectSections, ProjectFieldControls } from "./ProjectSections";
 import { ProjectMedia } from "./ProjectMedia";
+import { editorialImages } from "../../lib/editorial-images";
 import { newProjectSource } from "../../lib/project-draft";
 import { editProjectSections } from "../../lib/project-sections";
 import { editProjectMedia } from "../../lib/project-media";
@@ -79,6 +80,7 @@ function Fixture({ enabled = true, disabled = false }) {
         onEdit={(edit) => change(editProjectSections(current, edit))}
       />
       <ProjectMedia
+        images={editorialImages}
         source={current}
         errors={new Map()}
         siteUrl="https://example.com"
@@ -89,6 +91,7 @@ function Fixture({ enabled = true, disabled = false }) {
       {Array.isArray(data.story) &&
         data.story.map((_, index) => (
           <ProjectMedia
+            images={editorialImages}
             key={index}
             storyIndex={index}
             source={current}

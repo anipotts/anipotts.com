@@ -1,86 +1,16 @@
-import { protectedAdminJson } from "../../lib/protected-admin-json";
 import React, { useEffect, useRef, useState } from "react";
 import { FileInput } from "@astryxdesign/core/FileInput";
 import { Button } from "./WritingControls";
 import { VStack } from "@astryxdesign/core/VStack";
+import { editorialMediaPrefix } from "../../lib/editorial-media";
 import {
-  editorialMediaId,
-  editorialMediaPrefix,
-  editorialImagePreview,
-} from "../../lib/editorial-media";
-import { readEditorialCsrf } from "../../lib/editorial-client";
+  ImageInputError,
+  type EditorialImages,
+} from "../../lib/editorial-images";
 import { ArticleImageCrop } from "./ArticleImageCrop";
 
-class ImageInputError extends Error {}
-
-function fileBase64(file: Blob, signal: AbortSignal): Promise<string> {
-  signal.throwIfAborted();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    const cleanup = () => signal.removeEventListener("abort", abort);
-    const abort = () => {
-      reader.abort();
-      cleanup();
-      reject(signal.reason);
-    };
-    reader.onload = () => {
-      cleanup();
-      resolve(String(reader.result).split(",")[1] ?? "");
-    };
-    reader.onerror = () => {
-      cleanup();
-      reject(new ImageInputError("Couldn’t read this image."));
-    };
-    signal.addEventListener("abort", abort, { once: true });
-    reader.readAsDataURL(file);
-  });
-}
-
-export async function uploadEditorialImage(
-  file: Blob,
-  signal: AbortSignal = new AbortController().signal,
-): Promise<string> {
-  signal.throwIfAborted();
-  if (file.size > 10 * 1024 * 1024)
-    throw new ImageInputError(
-      "This image exceeds 10 MB. Choose a smaller crop or image.",
-    );
-  const csrf = await readEditorialCsrf(
-    AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-  ).catch(() => {
-    signal.throwIfAborted();
-    throw new ImageInputError(
-      "Your session needs refreshing. Your selected image is retained.",
-    );
-  });
-  signal.throwIfAborted();
-  const base64 = await fileBase64(file, signal);
-  signal.throwIfAborted();
-  const response = await protectedAdminJson("/api/editorial/media", {
-    method: "POST",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
-    headers: { "Content-Type": "application/json", "X-Editorial-CSRF": csrf },
-    body: JSON.stringify({ base64 }),
-  });
-  const result = await response.json();
-  signal.throwIfAborted();
-  if (!response.ok) {
-    if (result.error === "image_too_large")
-      throw new ImageInputError(
-        "This image exceeds the upload size or pixel limit. Choose a smaller crop or image.",
-      );
-    if (result.error === "unsupported_image")
-      throw new ImageInputError(
-        "This image could not be read. Choose a valid JPEG, PNG, WebP or GIF image.",
-      );
-    throw new ImageInputError("Couldn’t save the image. Try again.");
-  }
-  if (!result.ok || !editorialMediaId.test(result.media?.id))
-    throw new ImageInputError("Couldn’t save the image. Try again.");
-  return editorialMediaPrefix + result.media.id;
-}
-
 export function ArticleImageUpload({
+  images,
   disabled,
   onUploaded,
   onPendingChange,
@@ -88,6 +18,7 @@ export function ArticleImageUpload({
   existingSrc,
   startCropping = false,
 }: {
+  images: EditorialImages;
   disabled?: boolean;
   onUploaded: (src: string) => void;
   onPendingChange: (pending: boolean) => void;
@@ -122,17 +53,9 @@ export function ArticleImageUpload({
     const controller = new AbortController();
     let loading = true;
     setBusy(true);
-    fetch(editorialImagePreview(existingSrc), {
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
-    })
-      .then(async (response) => {
-        if (!response.ok)
-          throw new ImageInputError(
-            "Couldn’t load this image. Choose its original file to crop it.",
-          );
-        const blob = await response.blob();
-        if (blob.size > 10 * 1024 * 1024)
-          throw new ImageInputError("Choose an image smaller than 10 MB.");
+    images
+      .load(existingSrc, controller.signal)
+      .then((blob) => {
         if (controller.signal.aborted) return;
         setFile(new File([blob], "original-image", { type: blob.type }));
         setOriginal(existingSrc);
@@ -157,7 +80,7 @@ export function ArticleImageUpload({
       // Once the load settles, busy may belong to an upload in progress.
       if (loading) setBusy(false);
     };
-  }, [existingSrc, initialFile, disabled, startCropping]);
+  }, [images, existingSrc, initialFile, disabled, startCropping]);
   useEffect(() => {
     if (initialFile && !disabled) {
       setFile(initialFile);
@@ -179,7 +102,7 @@ export function ArticleImageUpload({
       const decoded = await createImageBitmap(selected);
       decoded.close();
       controller.signal.throwIfAborted();
-      const src = await uploadEditorialImage(selected, controller.signal);
+      const src = await images.upload(selected, controller.signal);
       if (!mounted.current || controller.signal.aborted) return;
       setOriginal(src);
       onUploaded(src);
@@ -239,7 +162,7 @@ export function ArticleImageUpload({
             uploadController.current = controller;
             setBusy(true);
             try {
-              const src = await uploadEditorialImage(blob, controller.signal);
+              const src = await images.upload(blob, controller.signal);
               if (!mounted.current || controller.signal.aborted) return;
               onUploaded(src);
               setCropping(false);

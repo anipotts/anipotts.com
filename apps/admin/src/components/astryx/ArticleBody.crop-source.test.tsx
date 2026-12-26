@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import type { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ArticleBody } from "./ArticleBody";
+import { editorialImages } from "../../lib/editorial-images";
 import {
   editorialImagePreview,
   editorialMediaPrefix,
@@ -128,6 +129,7 @@ async function openCropOnImageA() {
   await act(async () =>
     root.render(
       <ArticleBody
+        images={editorialImages}
         value={`![Image A](${imageA})\n\nText between images\n\n![Image B](${imageB})`}
         onChange={() => {}}
       />,
