@@ -1,9 +1,3 @@
-import {
-  unlockRecoveryFixture,
-  settleRecoveryFixture,
-  readRecoveryFixture,
-  openRecoveryExportFixture,
-} from "../../../test/recovery-key-fixture";
 import { jsonResponse } from "../../lib/test-json-response";
 // @vitest-environment jsdom
 import React, { act } from "react";
@@ -21,11 +15,6 @@ function WorkspaceMemory() {
   useWorkspaceMemory("content");
   return null;
 }
-import { recoveryKey, draftRecovery } from "../../lib/draft-recovery";
-import {
-  versionedRecoveryKey,
-  recoveryLogoutGenerationKey,
-} from "../../lib/browser-recovery";
 
 vi.mock("@astryxdesign/core/Toast", () => ({ useToast: () => () => {} }));
 const projectMedia = vi.hoisted(() => ({ props: null as any }));
@@ -178,7 +167,6 @@ async function mount(
       <>
         {withIdentity && <WorkspaceMemory />}
         <HomeEditor
-          legacyRecovery
           record={{ kind: "writing", id: "test" }}
           localPreview={localPreview}
         />
@@ -292,7 +280,6 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await unlockRecoveryFixture();
   viewCreated = true;
 });
 afterEach(async () => {
@@ -642,7 +629,6 @@ it("keeps one loading region through the lazy editor, record read, failed-read r
   act(() =>
     root.render(
       <EditorialApp
-        recoveryScope="synthetic-component-fixture"
         title="Writing"
         area="content"
         localPreview
@@ -728,7 +714,6 @@ it.each(["loading", "failed"])(
     await act(async () => {
       root.render(
         <HomeEditor
-          legacyRecovery
           record={{ kind: "writing", id: "test" }}
           localPreview={true}
         />,
@@ -761,7 +746,6 @@ it.each(["loading", "failed"])(
     await act(async () => {
       root.render(
         <HomeEditor
-          legacyRecovery
           record={{ kind: "writing", id: "test" }}
           localPreview={true}
         />,
@@ -792,35 +776,6 @@ it("keeps the document mounted and hidden inside its Astryx surface during previ
   expect(body.closest("[hidden]")).toBeNull();
 });
 
-it("does not clear recovery when sign-out navigation is canceled", async () => {
-  const key = recoveryKey("test-owner", { kind: "writing", id: "test" });
-  localStorage.setItem(key, "recoverable private edit");
-  await act(async () => {
-    root.render(
-      <EditorialApp
-        recoveryScope="synthetic-component-fixture"
-        title="Content"
-        area="content"
-        localPreview={false}
-        siteUrl="https://anipotts.com/"
-      />,
-    );
-  });
-  // The sidebar returns to www. Exercise the native sign-out boundary directly
-  // so canceled navigation still cannot discard private recovery state.
-  const link = document.createElement("a");
-  link.href = "/auth/logout";
-  host.append(link);
-  const cancel = (event: Event) => event.preventDefault();
-  document.addEventListener("click", cancel);
-  try {
-    await act(async () => link.click());
-    expect(localStorage.getItem(key)).toBe("recoverable private edit");
-  } finally {
-    document.removeEventListener("click", cancel);
-  }
-});
-
 it("remembers pushed editor views and panels for the Content workspace", async () => {
   await mount("?theme=dark", true, true);
   await click("Preview");
@@ -841,170 +796,6 @@ it("remembers pushed editor views and panels for the Content workspace", async (
   expect(sessionStorage.getItem("admin:navigation:content")).toContain(
     "view=preview",
   );
-});
-
-it.each(
-  ["", "?view=review", "?view=preview", "?panel=history"].flatMap((search) => [
-    { search, sameSource: true },
-    { search, sameSource: false },
-  ]),
-)(
-  "reopens $search with recovered source (server matches: $sameSource) without autosaving and preserves its pending request",
-  async ({ search, sameSource }) => {
-    Object.defineProperty(navigator, "locks", {
-      configurable: true,
-      value: {
-        request: async (_key: string, _options: unknown, task: () => unknown) =>
-          task(),
-      },
-    });
-    const key = recoveryKey("recovery-owner", { kind: "writing", id: "test" });
-    const exact = source.replaceAll("\n", "\r\n") + "\r\n雨 e\u0301";
-    const pending = {
-      source: exact,
-      expectedRevision: 1,
-      requestId: "11111111-1111-4111-8111-111111111111",
-    };
-    const savedRecovery = {
-      source: exact,
-      saved: "prior baseline\r\n",
-      revision: 1,
-      pending,
-    };
-    localStorage.setItem(key, JSON.stringify(savedRecovery));
-    const writes: { url: string; body: unknown }[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string, options?: RequestInit) => {
-        if (url.includes("/csrf")) return response({ csrf: "synthetic" });
-        if (options?.method === "POST") {
-          writes.push({ url, body: JSON.parse(options.body as string) });
-          return response({
-            ok: true,
-            draft: { ...draft, source: exact, revision: 2 },
-          });
-        }
-        return response({
-          ...snapshot,
-          recoveryScope: "recovery-owner",
-          draft: { ...draft, source: sameSource ? exact : source },
-        });
-      }),
-    );
-    await mount(search);
-    expect(host.textContent).toContain("Recovered edits are ready to review");
-    await act(async () => {
-      await new Promise((done) => setTimeout(done, 700));
-    });
-    expect(writes).toEqual([]);
-    expect(localStorage.getItem(key)).toBe(JSON.stringify(savedRecovery));
-    await click("Save recovered edits");
-    expect(writes).toHaveLength(1);
-    expect(writes[0].url).toContain("/save?");
-    expect(writes[0].body).toEqual(pending);
-    expect(await readRecoveryFixture(key)).toBeNull();
-  },
-);
-it("preserves opaque recovery and renders a bounded explanation instead of replacing it with server text", async () => {
-  const key = recoveryKey("recovery-owner", { kind: "writing", id: "test" });
-  const raw = JSON.stringify({ version: 99, source: "private future copy" });
-  localStorage.setItem(versionedRecoveryKey(key), raw);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () =>
-      response({ ...snapshot, recoveryScope: "recovery-owner" }),
-    ),
-  );
-  await mount();
-  expect(host.textContent).toContain("This browser copy needs a newer editor");
-  expect(host.textContent).toContain("Download encrypted recovery copies");
-  expect(host.textContent).not.toContain("private future copy");
-  expect(localStorage.getItem(versionedRecoveryKey(key))).toBe(raw);
-});
-it("offers divergent old-tab recovery explicitly and does not save the selection", async () => {
-  Object.defineProperty(navigator, "locks", {
-    configurable: true,
-    value: {
-      request: async (_key: string, _options: unknown, task: () => unknown) =>
-        task(),
-    },
-  });
-  const key = recoveryKey("recovery-owner", { kind: "writing", id: "test" });
-  const initial = { source, saved: source, revision: 1, pending: null };
-  localStorage.setItem(key, JSON.stringify(initial));
-  const channel = draftRecovery(localStorage, key);
-  channel.read();
-  await channel.write(initial);
-  const olderTab = {
-    ...initial,
-    source: source + "\r\nRecovered from old tab 雨",
-  };
-  localStorage.setItem(key, JSON.stringify(olderTab));
-  const fetcher = vi.fn(async () =>
-    response({ ...snapshot, recoveryScope: "recovery-owner" }),
-  );
-  vi.stubGlobal("fetch", fetcher);
-  await mount();
-  expect(host.textContent).toContain(
-    "Browser recovery contains competing copies",
-  );
-  await click("Recover older tab copy");
-  await act(async () => {
-    await settleRecoveryFixture();
-  });
-  expect(
-    host.querySelector<HTMLTextAreaElement>(
-      'textarea[aria-label="Test article body"]',
-    )!.value,
-  ).toContain("Recovered from old tab 雨");
-  expect(host.textContent).toContain("Recovered edits are ready to review");
-  expect(fetcher).toHaveBeenCalledTimes(1);
-  expect(localStorage.getItem(key)).toBe(JSON.stringify(olderTab));
-});
-
-it("does not replay recovery from before an old-tab logout when no event was received", async () => {
-  Object.defineProperty(navigator, "locks", {
-    configurable: true,
-    value: {
-      request: async (_key: string, _options: unknown, task: () => unknown) =>
-        task(),
-    },
-  });
-  const key = recoveryKey("recovery-owner", { kind: "writing", id: "test" });
-  const previous = draftRecovery(localStorage, key);
-  previous.read();
-  await previous.write({
-    source: source + "\nText from before logout",
-    saved: source,
-    revision: 1,
-    pending: null,
-  });
-  previous.close();
-  localStorage.setItem(
-    recoveryLogoutGenerationKey,
-    "logged-out-in-old-browser-tab",
-  );
-  // This mount represents a fresh owner document after the other tab signed out.
-  // The stored envelope still carries the previous generation and must be refused.
-  discardDocumentListeners?.();
-  await loadDocumentModules();
-  const raw = localStorage.getItem(versionedRecoveryKey(key));
-  const fetcher = vi.fn(async () =>
-    response({ ...snapshot, recoveryScope: "recovery-owner" }),
-  );
-  vi.stubGlobal("fetch", fetcher);
-  await mount();
-  expect(host.textContent).toContain(
-    "This stored copy belongs to a session that was signed out",
-  );
-  expect(host.textContent).not.toContain("Recovered edits are ready to review");
-  expect(
-    host.querySelector<HTMLTextAreaElement>(
-      'textarea[aria-label="Test article body"]',
-    )!.value,
-  ).not.toContain("Text from before logout");
-  expect(fetcher).toHaveBeenCalledTimes(1);
-  expect(localStorage.getItem(versionedRecoveryKey(key))).toBe(raw);
 });
 
 it("opening note is multiline and survives saving before breadcrumb navigation", async () => {
@@ -1071,11 +862,7 @@ it("holds project navigation and unload while media is pending", async () => {
   window.history.replaceState(null, "", "/content/projects/example");
   await act(async () =>
     root.render(
-      <HomeEditor
-        legacyRecovery
-        record={{ kind: "work", id: "example" }}
-        localPreview
-      />,
+      <HomeEditor record={{ kind: "work", id: "example" }} localPreview />,
     ),
   );
   expect(host.querySelector('[data-testid="project-media"]')).not.toBeNull();
@@ -1238,11 +1025,7 @@ it.each(["record", "history"] as const)(
     if (action === "record") {
       await act(async () =>
         root.render(
-          <HomeEditor
-            legacyRecovery
-            record={{ kind: "writing", id: "test" }}
-            localPreview
-          />,
+          <HomeEditor record={{ kind: "writing", id: "test" }} localPreview />,
         ),
       );
       await act(async () => {

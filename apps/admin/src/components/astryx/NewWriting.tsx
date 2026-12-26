@@ -1,5 +1,3 @@
-import type { EncryptedBrowserRecovery } from "../../lib/encrypted-browser-recovery";
-import { recoverySession } from "../../lib/browser-recovery-session";
 import { AuthReentry } from "./AuthReentry";
 import {
   adminNavigationEvent,
@@ -25,23 +23,8 @@ import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { AutoSizeTextArea } from "./AutoSizeTextArea";
 import { EditorActionBar } from "./EditorActionBar";
 import { writingId, validWritingId } from "../../lib/writing-draft";
-import {
-  newWritingRecoveryKey,
-  newProjectRecoveryKey,
-  encryptedWritingRecovery,
-  type NewWritingRecovery,
-  recoveryLogoutKey,
-} from "../../lib/draft-recovery";
-import {
-  type RecoveryProblem,
-  type RecoveryRead,
-} from "../../lib/browser-recovery";
-import {
-  BrowserRecoveryNotice,
-  downloadBrowserRecovery,
-} from "./BrowserRecoveryNotice";
+import { logoutGenerationKey } from "../../lib/editorial-logout";
 import { readEditorialCsrf } from "../../lib/editorial-client";
-import { RecoveryEncryptionError } from "../../lib/browser-recovery-encryption";
 
 class DraftCreationError extends Error {}
 /** The address is taken: the field names it and links to the record. */
@@ -77,22 +60,14 @@ function addressHints(input: HTMLInputElement | null) {
 }
 
 type NewWritingProps = {
-  legacyRecovery?: boolean;
-  recoveryScope?: string;
   recordKind?: "writing" | "work";
   back?: { href: string; label: string };
   /** Open the created draft in place. Without it the page navigates. */
   onCreated?: (record: { kind: "writing" | "work"; id: string }) => void;
 };
 export function NewWriting(props: NewWritingProps) {
-  const { recordKind = "writing", recoveryScope } = props;
-  return (
-    <NewWritingForm
-      key={`${recordKind}:${recoveryScope ?? "unavailable"}`}
-      {...props}
-      recordKind={recordKind}
-    />
-  );
+  const { recordKind = "writing" } = props;
+  return <NewWritingForm key={recordKind} {...props} recordKind={recordKind} />;
 }
 /**
  * Create is the editor itself: a large title and, under it, the address it
@@ -101,8 +76,6 @@ export function NewWriting(props: NewWritingProps) {
  * this tab and navigation warns before abandoning it.
  */
 function NewWritingForm({
-  recoveryScope,
-  legacyRecovery = false,
   recordKind = "writing",
   back,
   onCreated,
@@ -130,42 +103,17 @@ function NewWritingForm({
 
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
-  const [restored, setRestored] = useState(false);
-  const [recoveryFailed, setRecoveryFailed] = useState(false);
-  const [recoveryProblem, setRecoveryProblem] =
-    useState<RecoveryProblem | null>(null);
-  const [recoveryRead, setRecoveryRead] = useState<
-    RecoveryRead<NewWritingRecovery>
-  >({ status: "missing" });
-  const recoveryChannel =
-    useRef<EncryptedBrowserRecovery<NewWritingRecovery> | null>(null);
-  const recoveryKey = recoveryScope
-    ? project
-      ? newProjectRecoveryKey(recoveryScope)
-      : newWritingRecoveryKey(recoveryScope)
-    : null;
+  /** Fields open once the page runs, so nothing typed earlier is dropped. */
+  const [ready, setReady] = useState(false);
   const request = useRef<{ key: string; id: string } | null>(null);
-  const recoveryWriteSequence = useRef(0);
-  const editGeneration = useRef(0);
-  const recoveryUnsafe = useRef(false);
-  const leavePending = useRef(false);
-  const leaveIntent = useRef<string | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  /** Typed input the server has not confirmed. Set as the input happens,
+   * before React renders, so an immediate click or unload still warns. */
+  const unsaved = useRef(false);
   const [leaveError, setLeaveError] = useState("");
-  const latestRecovery = useRef<NewWritingRecovery | null>(null);
-  latestRecovery.current = {
-    title,
-    slug,
-    customSlug,
-    request: request.current,
-  };
-  const changedRecovery = (value: NewWritingRecovery) => {
-    // The DOM can receive another click or unload before React's write effect.
-    // Mark the exact input unsafe synchronously, before any async encryption.
-    latestRecovery.current = value;
-    editGeneration.current++;
-    recoveryWriteSequence.current++;
-    recoveryUnsafe.current = true;
+  const typed = useRef({ title, slug });
+  typed.current = { title, slug };
+  const changed = () => {
+    unsaved.current = true;
     setLeaveError("");
   };
   const active = useRef(true);
@@ -173,7 +121,7 @@ function NewWritingForm({
   const createAbort = useRef<AbortController | null>(null);
   const [loggedOut, setLoggedOut] = useState(false);
   useEffect(() => {
-    if (!restored || loggedOut) return;
+    if (!ready || loggedOut) return;
     const field = titleHost.current?.querySelector("textarea");
     if (!field) return;
     field.setAttribute("enterkeyhint", "go");
@@ -181,47 +129,21 @@ function NewWritingForm({
     // A hardware keyboard starts typing at once; a phone waits for a tap, so
     // the keyboard never covers the page before it is wanted.
     if (window.matchMedia?.("(pointer: fine)").matches) field.focus();
-  }, [restored, loggedOut]);
-  useEffect(
-    () =>
-      legacyRecovery
-        ? recoverySession().capture(() => {
-            const channel = recoveryChannel.current;
-            return channel && latestRecovery.current
-              ? channel.sealFinal(latestRecovery.current)
-              : Promise.resolve();
-          })
-        : undefined,
-    [legacyRecovery],
-  );
+  }, [ready, loggedOut]);
   useEffect(() => {
     active.current = true;
+    if (!protectedSessionIsLocked()) setReady(true);
     const logout = (event: Event) => {
-      if (event instanceof StorageEvent && event.key !== recoveryLogoutKey)
+      if (event instanceof StorageEvent && event.key !== logoutGenerationKey)
         return;
       const preserveInput =
         event instanceof CustomEvent && event.detail !== "logout";
       heldUnsaved.current =
-        preserveInput &&
-        Boolean(latestRecovery.current?.title || latestRecovery.current?.slug);
+        preserveInput && Boolean(typed.current.title || typed.current.slug);
       active.current = false;
-      const channel = recoveryChannel.current;
-      if (
-        event instanceof CustomEvent &&
-        event.detail !== "logout" &&
-        channel &&
-        latestRecovery.current
-      )
-        void channel
-          .write(latestRecovery.current)
-          .finally(() => channel.close());
-      else channel?.close();
-      recoveryChannel.current = null;
-      latestRecovery.current = null;
       createAbort.current?.abort();
       request.current = null;
       setLoggedOut(true);
-      setRecoveryRead({ status: "missing" });
       if (!preserveInput) {
         setTitle("");
         setSlug("");
@@ -232,146 +154,29 @@ function NewWritingForm({
       logout(new CustomEvent("session-lock", { detail: reason })),
     );
     window.addEventListener("storage", logout);
-    window.addEventListener(recoveryLogoutKey, logout);
-    void (async () => {
-      try {
-        if (!active.current) {
-          /* A locked document must never restore recovery into memory. */
-        } else if (!legacyRecovery) {
-          // Server saves are authoritative. Existing browser copies stay untouched.
-        } else if (!recoveryKey) setRecoveryFailed(true);
-        else {
-          const channel = encryptedWritingRecovery(localStorage, recoveryKey);
-          recoveryChannel.current = channel;
-          const result = await channel.read();
-          if (!active.current || recoveryChannel.current !== channel) return;
-          setRecoveryRead(result);
-          setRecoveryProblem(
-            result.status === "ready" || result.status === "missing"
-              ? null
-              : result.status,
-          );
-          if (result.status === "ready") {
-            const saved = result.value;
-            setTitle(saved.title);
-            setSlug(saved.slug);
-            setCustomSlug(saved.customSlug);
-            request.current = saved.request;
-          }
-        }
-      } catch {
-        setRecoveryFailed(true);
-      }
-      if (active.current) setRestored(true);
-    })();
+    window.addEventListener(logoutGenerationKey, logout);
     return () => {
       stopWatching();
       active.current = false;
-      recoveryChannel.current?.close();
       createAbort.current?.abort();
       window.removeEventListener("storage", logout);
-      window.removeEventListener(recoveryLogoutKey, logout);
+      window.removeEventListener(logoutGenerationKey, logout);
     };
-  }, [recoveryKey, legacyRecovery]);
-  useEffect(() => {
-    if (!restored || !recoveryKey || !active.current) return;
-    const channel = recoveryChannel.current;
-    if (!channel) return;
-    const sequence = ++recoveryWriteSequence.current;
-    void channel
-      .write({ title, slug, customSlug, request: request.current })
-      .then((problem) => {
-        if (
-          !active.current ||
-          recoveryChannel.current !== channel ||
-          sequence !== recoveryWriteSequence.current ||
-          problem === "superseded"
-        )
-          return;
-        setRecoveryProblem(problem);
-        setRecoveryFailed(Boolean(problem));
-        if (problem === "changed") setRecoveryRead(channel.current());
-        if (problem) {
-          const value = latestRecovery.current;
-          if (editGeneration.current > 0 || value?.title || value?.slug)
-            recoveryUnsafe.current = true;
-        } else {
-          recoveryUnsafe.current = false;
-          setLeaveError("");
-        }
-      });
-  }, [title, slug, customSlug, restored, recoveryKey]);
-  const leaveDocument = async (href: string) => {
+  }, []);
+  const leaveDocument = (href: string) => {
     if (!active.current || protectedSessionIsLocked()) return;
-    leaveIntent.current = href;
     if (pending.current) {
       setLeaveError("Wait for draft creation before leaving.");
       return;
     }
-    if (leavePending.current) return;
-    if (!legacyRecovery) {
-      if (
-        recoveryUnsafe.current &&
-        !window.confirm(
-          "Leave without creating this draft? Your title has not been saved.",
-        )
+    if (
+      unsaved.current &&
+      !window.confirm(
+        "Leave without creating this draft? Your title has not been saved.",
       )
-        return;
-      commitAdminNavigation(href);
+    )
       return;
-    }
-    if (!recoveryUnsafe.current) {
-      commitAdminNavigation(href);
-      return;
-    }
-    const channel = recoveryChannel.current;
-    const snapshot = latestRecovery.current;
-    if (!channel || !snapshot) {
-      setRecoveryFailed(true);
-      setLeaveError("Resolve browser recovery before leaving this title.");
-      return;
-    }
-    const generation = editGeneration.current;
-    // An older ordinary acknowledgment cannot settle this newer barrier.
-    recoveryWriteSequence.current++;
-    leavePending.current = true;
-    setLeaving(true);
-    setLeaveError("");
-    try {
-      // This is a local recovery barrier, never draft creation or a server save.
-      const problem = await channel.writeDurable(snapshot);
-      if (
-        !active.current ||
-        protectedSessionIsLocked() ||
-        recoveryChannel.current !== channel
-      )
-        return;
-      if (generation !== editGeneration.current) {
-        setLeaveError(
-          "Your title changed. Try leaving again when you’re ready.",
-        );
-        return;
-      }
-      setRecoveryProblem(problem);
-      setRecoveryFailed(Boolean(problem));
-      if (problem === "changed") setRecoveryRead(channel.current());
-      if (problem) {
-        recoveryUnsafe.current = true;
-        setLeaveError("Resolve browser recovery before leaving this title.");
-        return;
-      }
-      recoveryUnsafe.current = false;
-      commitAdminNavigation(leaveIntent.current ?? href);
-    } catch {
-      if (active.current && recoveryChannel.current === channel) {
-        recoveryUnsafe.current = true;
-        setRecoveryFailed(true);
-        setLeaveError("Resolve browser recovery before leaving this title.");
-      }
-    } finally {
-      leavePending.current = false;
-      if (active.current) setLeaving(false);
-    }
+    commitAdminNavigation(href);
   };
   const leaveDocumentRef = useRef(leaveDocument);
   leaveDocumentRef.current = leaveDocument;
@@ -384,7 +189,7 @@ function NewWritingForm({
       )
         return;
       event.preventDefault();
-      void leaveDocumentRef.current(event.detail);
+      leaveDocumentRef.current(event.detail);
     };
     const linked = (event: MouseEvent) => {
       if (
@@ -415,12 +220,12 @@ function NewWritingForm({
       )
         return;
       event.preventDefault();
-      void leaveDocumentRef.current(anchor.href);
+      leaveDocumentRef.current(anchor.href);
     };
     const preventLoss = (event: BeforeUnloadEvent) => {
       if (
         heldUnsaved.current ||
-        (active.current && (pending.current || recoveryUnsafe.current))
+        (active.current && (pending.current || unsaved.current))
       ) {
         event.preventDefault();
         event.returnValue = "";
@@ -437,7 +242,7 @@ function NewWritingForm({
     };
   }, []);
   const valid =
-    restored &&
+    ready &&
     !loggedOut &&
     Boolean(title.trim()) &&
     title.length <= 300 &&
@@ -452,21 +257,8 @@ function NewWritingForm({
     const key = JSON.stringify([title.trim(), slug]);
     if (request.current?.key !== key)
       request.current = { key, id: crypto.randomUUID() };
-    changedRecovery({ title, slug, customSlug, request: request.current });
+    changed();
     try {
-      const channel = recoveryChannel.current;
-      if (channel) {
-        const problem = await channel.writeDurable({
-          title,
-          slug,
-          customSlug,
-          request: request.current,
-        });
-        if (!active.current || abort.signal.aborted) return;
-        setRecoveryProblem(problem);
-        setRecoveryFailed(Boolean(problem));
-        if (!problem) recoveryUnsafe.current = false;
-      }
       const csrf = await readEditorialCsrf(
         AbortSignal.any([abort.signal, AbortSignal.timeout(15000)]),
       ).catch(() => {
@@ -511,11 +303,9 @@ function NewWritingForm({
           revision: result.draft.revision,
           updatedAt: new Date(result.draft.updatedAt).toISOString(),
         });
-      if (channel) await channel.write(null);
-      if (!active.current || abort.signal.aborted) return;
       // The server confirmed the created record, so leaving no longer risks
-      // losing this form even if local recovery cleanup was unavailable.
-      recoveryUnsafe.current = false;
+      // losing this form.
+      unsaved.current = false;
       pending.current = false;
       if (onCreated) onCreated({ kind: recordKind, id: slug });
       else window.location.assign(`/content/${collection}/${slug}`);
@@ -613,7 +403,7 @@ function NewWritingForm({
             isLabelHidden
             placeholder="Title"
             value={title}
-            isDisabled={!restored || busy || loggedOut}
+            isDisabled={!ready || busy || loggedOut}
             status={
               title.length > 300
                 ? { type: "error", message: "Up to 300 characters" }
@@ -622,12 +412,7 @@ function NewWritingForm({
             onChange={(input) => {
               const value = input.replace(/[\r\n]+/gu, " ");
               const nextSlug = customSlug ? slug : writingId(value);
-              changedRecovery({
-                title: value,
-                slug: nextSlug,
-                customSlug,
-                request: request.current,
-              });
+              changed();
               setTitle(value);
               setTaken(false);
               if (!customSlug) setSlug(nextSlug);
@@ -639,19 +424,14 @@ function NewWritingForm({
             label={addressLabel}
             value={slug}
             ref={addressField}
-            isDisabled={!restored || busy || loggedOut}
+            isDisabled={!ready || busy || loggedOut}
             status={
               slugError ? { type: "error", message: slugError } : undefined
             }
             onEnter={() => form.current?.requestSubmit()}
             onChange={(value) => {
               const next = typedAddress(value);
-              changedRecovery({
-                title,
-                slug: next,
-                customSlug: next.length > 0,
-                request: request.current,
-              });
+              changed();
               setCustomSlug(next.length > 0);
               setTaken(false);
               setSlug(next);
@@ -670,7 +450,7 @@ function NewWritingForm({
               variant="ghost"
               size="sm"
               icon={<PencilSimpleIcon weight="regular" aria-hidden="true" />}
-              isDisabled={!restored || busy || loggedOut}
+              isDisabled={!ready || busy || loggedOut}
               onClick={() => {
                 focusAddress.current = true;
                 setEditingSlug(true);
@@ -696,66 +476,6 @@ function NewWritingForm({
         {loggedOut && (
           <Banner role="alert" status="warning" title="Session ended" />
         )}
-        {(recoveryProblem || recoveryFailed) && !loggedOut && (
-          <BrowserRecoveryNotice
-            problem={recoveryProblem ?? "unavailable"}
-            onDownload={async () => {
-              try {
-                if (protectedSessionIsLocked() || !active.current) return;
-                const channel = recoveryChannel.current;
-                if (!channel) throw new Error("Recovery channel unavailable");
-                const contents = await channel.export({
-                  title,
-                  slug,
-                  customSlug,
-                  request: request.current,
-                });
-                if (protectedSessionIsLocked() || !active.current) return;
-                downloadBrowserRecovery(contents);
-              } catch (cause) {
-                setRecoveryProblem(
-                  cause instanceof RecoveryEncryptionError &&
-                    cause.problem === "key-usage-limit"
-                    ? "key-usage-limit"
-                    : "unavailable",
-                );
-              }
-            }}
-            candidates={
-              recoveryRead.status === "changed"
-                ? recoveryRead.candidates?.map(({ label, value }) => ({
-                    label,
-                    source: `${value.title}\n${value.slug}`,
-                    onChoose: async () => {
-                      const channel = recoveryChannel.current;
-                      if (!channel) return;
-                      const generation = editGeneration.current;
-                      const problem = await channel.choose(value);
-                      if (
-                        !active.current ||
-                        recoveryChannel.current !== channel ||
-                        generation !== editGeneration.current
-                      )
-                        return;
-                      setRecoveryProblem(problem);
-                      if (!problem) {
-                        editGeneration.current++;
-                        recoveryWriteSequence.current++;
-                        recoveryUnsafe.current = false;
-                        setRecoveryFailed(false);
-                        setLeaveError("");
-                        request.current = value.request;
-                        setTitle(value.title);
-                        setSlug(value.slug);
-                        setCustomSlug(value.customSlug);
-                      }
-                    },
-                  }))
-                : []
-            }
-          />
-        )}
-        {leaving && <Text role="status">Keeping title before leaving</Text>}
         {leaveError && (
           <Banner role="alert" status="warning" title={leaveError} />
         )}

@@ -23,11 +23,9 @@ Admin. Published snapshots and their active pointers are unchanged by this migra
 
 The open tab holds unsaved text during connection failure. Session expiry stops
 writes and offers a Markdown download before reentry. A crash before a successful
-save may lose the latest input. Existing encrypted browser copies and key files
-are retained, never automatically deleted or imported. If an older unsaved copy
-is needed, deliberately open that record with `?legacyRecovery=1` and its original
-key, compare it, and explicitly save the recovered version to D1. This is a legacy
-rescue tool, not a requirement for new writing.
+save may lose the latest input. Browsers no longer
+keep a second copy of drafts. Copies left by releases before 2026-12-26 are never
+read, and signing out of admin removes them.
 
 Rollback after new D1 saves must keep the D1 reader enabled; use a forward fix or
 a compatible prior build. Do not deploy a legacy-only draft writer over newer D1

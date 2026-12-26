@@ -4,7 +4,6 @@ import { runtimeEnv } from "../lib/runtime-env";
 import AdminDocument from "./AdminDocument.astro";
 import { initialAdminTheme } from "../lib/admin-theme";
 import { publicSiteUrl } from "../lib/editorial-content";
-import { EDITORIAL_OWNER_EMAIL } from "../lib/editorial-owner";
 import { loadEditorialInventory } from "../lib/editorial-inventory-server";
 import { measureServerTiming } from "../lib/server-timing";
 import {
@@ -18,8 +17,6 @@ type Props = Omit<
   | "localOwner"
   | "siteUrl"
   | "initialMode"
-  | "recoveryScope"
-  | "legacyRecovery"
   | "inventoryStatus"
 > & {
   inventoryProjection?: Awaited<ReturnType<typeof loadEditorialInventory>>;
@@ -75,8 +72,6 @@ const appProps = {
   localOwner:
     __LOCAL_OWNER_BUILD__ &&
     Astro.locals.adminPrincipal?.authMethod === "local_owner",
-  recoveryScope: EDITORIAL_OWNER_EMAIL,
-  legacyRecovery: Astro.url.searchParams.get("legacyRecovery") === "1",
   librarySearch: Astro.url.search,
 } satisfies EditorialAppProps;
 ---

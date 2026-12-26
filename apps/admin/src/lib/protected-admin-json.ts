@@ -1,8 +1,5 @@
 import { documentSession } from "./admin-document-session";
-import {
-  recoveryLogoutGenerationKey,
-  recoveryLogoutIntentKey,
-} from "./browser-recovery";
+import { logoutGenerationKey, logoutIntentKey } from "./editorial-logout";
 
 export const protectedSessionLockEvent = "admin:session-lock";
 export type AdminRequestFailure =
@@ -27,14 +24,14 @@ export function protectedSessionIsLocked() {
 }
 function persistedGeneration() {
   try {
-    return window.localStorage.getItem(recoveryLogoutGenerationKey);
+    return window.localStorage.getItem(logoutGenerationKey);
   } catch {
     return undefined;
   }
 }
 function persistedIntent() {
   try {
-    return window.localStorage.getItem(recoveryLogoutIntentKey);
+    return window.localStorage.getItem(logoutIntentKey);
   } catch {
     return undefined;
   }
@@ -71,16 +68,16 @@ function installLifecycle() {
   const current = persistedGeneration();
   initialGeneration = bootstrap ? bootstrap.generation : (current ?? null);
   reconcileDocument();
-  window.addEventListener(recoveryLogoutGenerationKey, () =>
+  window.addEventListener(logoutGenerationKey, () =>
     lockProtectedSession("logout"),
   );
-  window.addEventListener(recoveryLogoutIntentKey, () =>
+  window.addEventListener(logoutIntentKey, () =>
     lockProtectedSession("logout"),
   );
   window.addEventListener("storage", (event) => {
     if (
-      event.key === recoveryLogoutGenerationKey ||
-      event.key === recoveryLogoutIntentKey ||
+      event.key === logoutGenerationKey ||
+      event.key === logoutIntentKey ||
       event.key === null
     )
       lockProtectedSession("logout");

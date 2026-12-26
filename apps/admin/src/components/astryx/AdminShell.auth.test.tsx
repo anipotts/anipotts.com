@@ -101,10 +101,10 @@ it.each(["logout", "bfcache", "expired"])(
     const remove = vi.spyOn(window, "removeEventListener");
     await act(async () => {
       if (reason === "logout") {
-        const { recoveryLogoutGenerationKey } =
-          await import("../../lib/browser-recovery");
+        const { logoutGenerationKey } =
+          await import("../../lib/editorial-logout");
         window.dispatchEvent(
-          new StorageEvent("storage", { key: recoveryLogoutGenerationKey }),
+          new StorageEvent("storage", { key: logoutGenerationKey }),
         );
       } else if (reason === "bfcache")
         window.dispatchEvent(
