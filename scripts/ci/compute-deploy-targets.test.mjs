@@ -9,7 +9,6 @@ import "./changed-files.test.mjs";
 const empty = {
   www: false,
   admin: false,
-  newsletter: false,
 };
 
 function expectTargets(name, files, expected) {
@@ -80,19 +79,9 @@ expectTargets(
 );
 
 expectTargets(
-  "worker source deploys exact worker",
-  ["workers/newsletter/src/index.ts"],
-  {
-    newsletter: true,
-  },
-);
-
-expectTargets(
-  "worker readme with worker source deploys exact worker",
+  "retiring the newsletter worker does not deploy anything",
   ["workers/newsletter/README.md", "workers/newsletter/src/index.ts"],
-  {
-    newsletter: true,
-  },
+  {},
 );
 
 expectTargets(
@@ -126,9 +115,9 @@ expectTargets(
 );
 
 expectTargets(
-  "mixed app and worker changes preserve exact targets",
+  "a retired worker beside an app change deploys only the app",
   ["apps/admin/src/pages/proof.astro", "workers/newsletter/src/index.ts"],
-  { admin: true, newsletter: true },
+  { admin: true },
 );
 
 const deployWorkflow = readFileSync(".github/workflows/deploy.yml", "utf8");
@@ -163,12 +152,7 @@ expectTargets(
 // The exact patch mapping must be revisited if another workspace adopts core.
 const coreConsumers = execFileSync(
   "git",
-  [
-    "ls-files",
-    "apps/*/package.json",
-    "packages/*/package.json",
-    "workers/*/package.json",
-  ],
+  ["ls-files", "apps/*/package.json", "packages/*/package.json"],
   { encoding: "utf8" },
 )
   .trim()

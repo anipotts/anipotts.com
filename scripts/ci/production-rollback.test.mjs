@@ -7,7 +7,7 @@ import {
 
 const release = { sha: "a".repeat(40), schema: "0044" };
 
-/** Three live Workers. `live` maps a config directory to its version. */
+/** Two live Workers. `live` maps a config directory to its version. */
 function fakeProvider(live, overrides = {}) {
   const calls = [];
   const name = (config) => config.split("/")[1];
@@ -29,9 +29,9 @@ function fakeProvider(live, overrides = {}) {
     ...overrides,
   };
 }
-const before = () => ({ newsletter: "n1", www: "w1", admin: "a1" });
-const all = ["www", "admin", "newsletter"];
-const shipped = { newsletter: "success", www: "success", admin: "success" };
+const before = () => ({ www: "w1", admin: "a1" });
+const all = ["www", "admin"];
+const shipped = { www: "success", admin: "success" };
 
 async function released(options = {}) {
   const io = fakeProvider(before(), options.overrides);
@@ -39,7 +39,7 @@ async function released(options = {}) {
     editorial: options.editorial ?? true,
     io,
   });
-  Object.assign(io.live, { newsletter: "n2", www: "w2", admin: "a2" });
+  Object.assign(io.live, { www: "w2", admin: "a2" });
   return { io, captured };
 }
 
@@ -54,14 +54,12 @@ test("a failed admin check restores every Worker, last deployed first", async ()
     "boundary admin",
     "rollback www w1",
     "smoke www a 0044",
-    "rollback newsletter n1",
   ]);
   assert.deepEqual(
     results.map(({ target, state }) => [target, state]),
     [
       ["admin", "restored"],
       ["www", "restored"],
-      ["newsletter", "restored"],
     ],
   );
   assert.deepEqual(io.live, before());
@@ -72,7 +70,7 @@ test("a failed www check leaves the admin that never deployed alone", async () =
   io.live.admin = "a1";
   await restoreProduction(
     captured,
-    { newsletter: "skipped", www: "success", admin: "skipped" },
+    { www: "success", admin: "skipped" },
     { editorial: true, io },
   );
   assert.deepEqual(io.calls, ["rollback www w1", "smoke www a 0044"]);
@@ -134,7 +132,7 @@ test("one failed restore is reported and the others still run", async () => {
   });
   assert.deepEqual(
     results.map(({ state }) => state),
-    ["failed", "restored", "restored"],
+    ["failed", "restored"],
   );
 });
 

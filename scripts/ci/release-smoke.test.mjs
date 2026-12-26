@@ -576,6 +576,6 @@ for (const unhealthy of [
       fetchImpl: async () =>
         response(200, { ...unhealthy, release_sha: expectedSha }),
     }),
-    /newsletter database unavailable/,
+    /content database unavailable/,
   );
 }

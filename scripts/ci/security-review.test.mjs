@@ -50,7 +50,10 @@ expectSensitive("apps/admin/src/pages/auth/passkey.astro", true);
 expectSensitive("workers/state/src/index.ts", true);
 expectSensitive("packages/content/src/public/defaults.ts", true);
 expectSensitive("packages/lib/src/cms/homepage.ts", true);
-expectSensitive("drizzle/migrations/0016_seed_homepage_rich_summary.sql", true);
+expectSensitive(
+  "apps/admin/migrations/content-publication/0001_published_snapshots.sql",
+  true,
+);
 expectSensitive("scripts/ci/security-review.mjs", true);
 expectSensitive("package.json", true);
 expectSensitive("docs/platform-architecture.md", false);
@@ -178,7 +181,7 @@ const fakeFiles = new Map([
     `const token = "${"sk-proj-" + "abcdefghijklmnopqrstuvwxyz"}";\n`,
   ],
   [
-    "drizzle/migrations/0099_drop.sql",
+    "apps/admin/migrations/content-publication/0099_drop.sql",
     "-- rollback comment can say DELETE FROM safely\nDROP TABLE sessions;\n",
   ],
   [
@@ -193,7 +196,10 @@ const fakeFiles = new Map([
 };
 `,
   ],
-  ["drizzle/migrations/0100_public_metadata.sql", publicSqlMetadataAssignment],
+  [
+    "apps/admin/migrations/content-publication/0100_public_metadata.sql",
+    publicSqlMetadataAssignment,
+  ],
   [
     "packages/content/src/admin/runtime.ts",
     "  secret_" + "values_included: value.secret_values_included,\n",
@@ -228,7 +234,7 @@ const findings = reviewFiles(
   [
     ".github/workflows/review.yml",
     "scripts/example.ts",
-    "drizzle/migrations/0099_drop.sql",
+    "apps/admin/migrations/content-publication/0099_drop.sql",
     ".github/workflows/deploy.yml",
     "packages/content/src/admin/operations.ts",
     "packages/content/src/admin/runtime.ts",
@@ -237,7 +243,7 @@ const findings = reviewFiles(
     "packages/lib/src/admin-control/unsafe.ts",
     "apps/admin/src/pages/auth/invite-safe.astro",
     "workers/state/src/control-plane-safe.ts",
-    "drizzle/migrations/0100_public_metadata.sql",
+    "apps/admin/migrations/content-publication/0100_public_metadata.sql",
     "docs/archive/old.md",
   ],
   readFake,

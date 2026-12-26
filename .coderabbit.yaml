@@ -13,13 +13,12 @@ reviews:
     - "!packages/brand/public/fonts/**"
     - "!packages/brand/public/marks/**"
     - "!**/*.{png,jpg,jpeg,gif,webp,avif,woff,woff2,ttf}"
-    - "!drizzle/seeds/public-content.json"
   path_instructions:
     - path: "apps/admin/src/{middleware.ts,lib/access-identity.ts,pages/auth/**}"
       instructions: |
         Review authentication boundaries, Access assertion verification, the
         exact-owner check, cookie scope, and production fail-closed behavior.
-    - path: "drizzle/{migrations/**,meta/**}"
+    - path: "apps/admin/migrations/**"
       instructions: |
         Review immutable migration ordering, destructive SQL, preconditions,
         postconditions, consumer compatibility, and rollback safety.
@@ -27,7 +26,3 @@ reviews:
       instructions: |
         Review permissions, untrusted interpolation, exact-SHA binding,
         deployment targeting, secret handling, and duplicate release effects.
-    - path: "workers/**"
-      instructions: |
-        Review outbound effects, bindings, authentication, data exposure,
-        runtime compatibility, and rollback behavior.

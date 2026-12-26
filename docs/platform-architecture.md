@@ -4,17 +4,14 @@ Updated: 2026-09-28. Release completion evidence lives in [the site release revi
 
 ## Active surfaces
 
-| Surface            | Source               | Role                                                                     |
-| ------------------ | -------------------- | ------------------------------------------------------------------------ |
-| anipotts.com       | `apps/www`           | Public Astro pages served from the `anipotts-content` D1 store           |
-| admin.anipotts.com | `apps/admin`         | Astro admin behind Cloudflare Access, editor, previews, operations state |
-| Newsletter         | `workers/newsletter` | Subscription and issue queue consumer                                    |
+| Surface            | Source       | Role                                                                     |
+| ------------------ | ------------ | ------------------------------------------------------------------------ |
+| anipotts.com       | `apps/www`   | Public Astro pages served from the `anipotts-content` D1 store           |
+| admin.anipotts.com | `apps/admin` | Astro admin behind Cloudflare Access, editor, previews, operations state |
 
-The state worker behind `api.anipotts.com`, the brand email ingest worker and the weekly email worker left this repo on 2026-12-25 because nothing used them. All three still run on Cloudflare until Ani approves deleting them; see [worker inventory](worker-inventory.md). Their source is at `e26528c4`.
+The state worker behind `api.anipotts.com`, the brand email ingest worker, the weekly email worker and the newsletter worker left this repo on 2026-12-25 because nothing used them. All four still run on Cloudflare until Ani approves deleting them; see [worker inventory](worker-inventory.md). The newsletter never sent an issue. The source of the first three is at `e26528c4`, and the newsletter's is at `bd483d1d`.
 
 The legacy Solid app's source and deploy target are removed from this repo. Historical source is recoverable through Git at the parent of `26a6b98c`. Its production worker is gone too: the `legacy-admin-solid.anipotts.com` domain was removed on 2026-09-23 and the `anipotts-admin-solid` worker was deleted on 2026-09-24 (ledger A-36.7). `anipotts-db` was shared and is untouched. Active Astro route and authentication tests remain independent of retirement.
-
-The retained newsletter worker keeps its queue binding and has no cron schedule; see [worker inventory](worker-inventory.md). It is operational functionality, not a public-page rendering dependency. Its outbound and data-mutation boundaries are unchanged.
 
 ## Public content ownership
 
@@ -41,9 +38,9 @@ Public pages serve published records from the `anipotts-content` D1 store. `CONT
 | `packages/brand`            | Marks, fonts, shared tokens and typography                            |
 | `packages/runtime-contract` | Shared runtime binding contract evaluator for www, admin and Workers  |
 
-The old database-first public readers, fallback datasets, Solid-only services and unused package exports are removed. Astro admin reads its own contracts. Migrations are hand-written SQL in `drizzle/migrations`. Worker implementations remain in their own active packages.
+The old database-first public readers, fallback datasets, Solid-only services and unused package exports are removed. Astro admin reads its own contracts. Migrations are hand-written SQL in `apps/admin/migrations/content-publication`.
 
-Admin still binds `anipotts-db` as `DB` so the deploy applies its migrations, but no admin page reads it, and the runtime contract reports no feature for it. The `admin_knowledge_cards` table and migration 0041 stay in place, quarantined rather than dropped.
+No app here binds `anipotts-db` any more. Its migrations left this repo with the newsletter worker; their last source is at `bd483d1d`. The database stays on Cloudflare until Ani approves deleting it.
 
 Records, Sources and Wiki use the private reader. Wiki at `/wiki` uses the existing `data:read` session when `PRIVATE_READER_KNOWLEDGE_ENABLED` is on. It reads encyclopedia articles that System compiles on mini, and `ent-` pages from Personal Context records. The browser holds the articles in memory only. Signing in is what protects private content, so private articles, sections and events simply show. They arrive with a tier label, and "Hide private" leaves them out while the screen is shared. It covers private records in Records and the overview the same way. That switch (`src/lib/hide-private.ts`) sits in the sidebar footer and the command palette, is off by default, belongs to the whole admin, and keeps only its own on or off state in the browser. While the reader serves no articles, `/wiki` shows the record page directory. Sources, Observability and the overview also use the ops snapshot behind `PRIVATE_READER_OPS_ENABLED`. Health daily views stay behind `PRIVATE_READER_HEALTH_ENABLED`, which is unset in the source configuration. Enabling Health and issuing a `health:read` credential requires Ani's approval. Source configuration is not proof of current provider settings or real-source acceptance.
 

@@ -122,10 +122,6 @@ jobs:
         if: github.event.pull_request.draft == false
         run: pnpm format:check && pnpm test:path-hygiene
 
-      - name: Validate D1 schema documentation
-        if: github.event.pull_request.draft == false
-        run: node scripts/ci/d1-schema-docs.test.mjs
-
       - name: Validate CI and release policy
         if: github.event.pull_request.draft == false && needs.classify.outputs.ci_policy_changed == 'true'
         run: pnpm test:workspace && pnpm test:deploy-targets && pnpm test:workflows && pnpm test:security-review && pnpm test:release-policy && pnpm test:release-smoke
@@ -175,7 +171,7 @@ jobs:
 
       - name: Validate migration inventory and replay
         if: github.event.pull_request.draft == false && needs.classify.outputs.migration_preflight_required == 'true'
-        run: pnpm test:d1-schema-docs && pnpm test:migration-local && pnpm test:site-migrations && pnpm test:content-publication-migration
+        run: pnpm test:migration-local && pnpm test:content-publication-migration
 
       - name: Verify validation preserved the reviewed source
         if: github.event.pull_request.draft == false

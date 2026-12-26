@@ -1,8 +1,6 @@
 # Required GitHub Secrets:
 #   CLOUDFLARE_API_TOKEN    - Cloudflare API token with Workers deploy permissions
 #   CLOUDFLARE_ACCOUNT_ID   - 0f856093bdcd34a7da1bde5ee4385163
-#   RESEND_API_KEY          - Resend API key for newsletter worker deployments
-#   NEWSLETTER_MAILING_ADDRESS - Physical mailing address for newsletter issue footers
 #   TYPEFULLY_API_KEY       - Typefully API key
 #   TYPEFULLY_SOCIAL_SET_ID - Typefully social set ID
 #
@@ -53,12 +51,6 @@ on:
         default: "false"
         type: choice
         options: ["false", "true"]
-      newsletter:
-        description: "deploy newsletter worker"
-        required: true
-        default: "false"
-        type: choice
-        options: ["false", "true"]
 
 concurrency:
   group: production-release
@@ -79,7 +71,6 @@ jobs:
       ship: ${{ steps.targets.outputs.ship || 'false' }}
       www: ${{ steps.targets.outputs.www || 'false' }}
       admin: ${{ steps.targets.outputs.admin || 'false' }}
-      newsletter: ${{ steps.targets.outputs.newsletter || 'false' }}
       held: ${{ steps.targets.outputs.held }}
       baseline_sha: ${{ steps.baseline.outputs.baseline_sha }}
       d1_changed: ${{ steps.release.outputs.d1_changed || 'false' }}
@@ -179,29 +170,27 @@ jobs:
           D1_CHANGED: ${{ steps.release.outputs.d1_changed }}
           AUTO_WWW: ${{ steps.release.outputs.www }}
           AUTO_ADMIN: ${{ steps.release.outputs.admin }}
-          AUTO_NEWSLETTER: ${{ steps.release.outputs.newsletter }}
           MANUAL_WWW: ${{ inputs.www }}
           MANUAL_ADMIN: ${{ inputs.admin }}
-          MANUAL_NEWSLETTER: ${{ inputs.newsletter }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            www="$MANUAL_WWW" admin="$MANUAL_ADMIN" newsletter="$MANUAL_NEWSLETTER"
+            www="$MANUAL_WWW" admin="$MANUAL_ADMIN"
           else
-            www="$AUTO_WWW" admin="$AUTO_ADMIN" newsletter="$AUTO_NEWSLETTER"
+            www="$AUTO_WWW" admin="$AUTO_ADMIN"
           fi
           held=""
           if [ "$admin" = true ] && [ "$ADMIN_ENABLED" != true ]; then
             admin=false held=admin
           fi
           ship=false
-          for selected in "$www" "$admin" "$newsletter" "$D1_CHANGED"; do
+          for selected in "$www" "$admin" "$D1_CHANGED"; do
             if [ "$selected" = true ]; then ship=true; fi
           done
           if [ "$ship" = true ] && [ "$PRODUCTION" != true ]; then
-            ship=false www=false admin=false newsletter=false held=production
+            ship=false www=false admin=false held=production
           fi
-          for output in ship www admin newsletter held; do
+          for output in ship www admin held; do
             echo "$output=${!output}" >> "$GITHUB_OUTPUT"
           done
 
@@ -211,7 +200,6 @@ jobs:
           SHIP: ${{ steps.targets.outputs.ship }}
           WWW: ${{ steps.targets.outputs.www }}
           ADMIN: ${{ steps.targets.outputs.admin }}
-          NEWSLETTER: ${{ steps.targets.outputs.newsletter }}
           D1_CHANGED: ${{ steps.release.outputs.d1_changed }}
         run: |
           {
@@ -220,7 +208,6 @@ jobs:
             echo "- needs approval: $SHIP"
             echo "- public site: $WWW"
             echo "- admin: $ADMIN"
-            echo "- newsletter: $NEWSLETTER"
             echo "- database migration: $D1_CHANGED"
             if [ -n "$BASELINE_SHA" ]; then
               echo
@@ -314,7 +301,6 @@ jobs:
       contents: read
       actions: read
     outputs:
-      newsletter: ${{ steps.deploy_newsletter.outcome }}
       www: ${{ steps.deploy_www.outcome }}
       admin: ${{ steps.deploy_admin.outcome }}
       rollback: ${{ steps.rollback.outcome }}
@@ -390,34 +376,6 @@ jobs:
         if: needs.release.outputs.admin == 'true'
         run: node scripts/ci/admin-local-owner-leak.mjs --expect absent apps/admin/dist
 
-      - name: Typecheck newsletter worker
-        if: needs.release.outputs.newsletter == 'true'
-        run: pnpm --filter @anipotts/newsletter-worker typecheck
-
-      - name: Prepare newsletter secrets
-        if: needs.release.outputs.newsletter == 'true'
-        run: |
-          node <<'NODE'
-          const fs = require("fs");
-          const path = process.env.NEWSLETTER_SECRETS_FILE;
-          const secrets = {};
-          if (!process.env.RESEND_API_KEY) {
-            console.error("::error::RESEND_API_KEY GitHub secret is missing");
-            process.exit(1);
-          }
-          secrets.RESEND_API_KEY = process.env.RESEND_API_KEY;
-          if (process.env.NEWSLETTER_MAILING_ADDRESS) {
-            secrets.NEWSLETTER_MAILING_ADDRESS = process.env.NEWSLETTER_MAILING_ADDRESS;
-          } else {
-            console.warn("::warning::NEWSLETTER_MAILING_ADDRESS is missing; issue sends will fail until it is set");
-          }
-          fs.writeFileSync(path, JSON.stringify(secrets));
-          NODE
-        env:
-          NEWSLETTER_SECRETS_FILE: ${{ runner.temp }}/newsletter-secrets.json
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          NEWSLETTER_MAILING_ADDRESS: ${{ secrets.NEWSLETTER_MAILING_ADDRESS }}
-
       - name: Verify read-only production smoke identity
         if: needs.release.outputs.admin == 'true' && needs.release.outputs.editorial_admin != 'true'
         run: |
@@ -434,7 +392,6 @@ jobs:
         run: node scripts/ci/production-rollback.mjs capture "$RUNNER_TEMP/live-versions.json"
         env:
           EDITORIAL_ADMIN: ${{ needs.release.outputs.editorial_admin }}
-          NEWSLETTER: ${{ needs.release.outputs.newsletter }}
           WWW: ${{ needs.release.outputs.www }}
           ADMIN: ${{ needs.release.outputs.admin }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -449,7 +406,7 @@ jobs:
         id: migrations
         run: |
           result="$RUNNER_TEMP/migration-ledger.json"
-          pnpm exec wrangler d1 execute anipotts-db --remote --config apps/admin/wrangler.toml --json --command "SELECT name FROM d1_migrations ORDER BY name" > "$result"
+          pnpm exec wrangler d1 execute anipotts-content --remote --config apps/admin/wrangler.toml --json --command "SELECT name FROM d1_migrations ORDER BY name" > "$result"
           node scripts/ci/d1-migration-state.mjs "$result" >> "$GITHUB_OUTPUT"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -459,7 +416,7 @@ jobs:
         if: needs.release.outputs.d1_changed == 'true'
         run: |
           result="$RUNNER_TEMP/production-schema.json"
-          pnpm exec wrangler d1 execute anipotts-db --remote --config apps/admin/wrangler.toml --json --command "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name" > "$result"
+          pnpm exec wrangler d1 execute anipotts-content --remote --config apps/admin/wrangler.toml --json --command "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name" > "$result"
           node scripts/ci/d1-schema-fingerprint.mjs "$result" "${{ steps.migrations.outputs.schema }}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -467,7 +424,7 @@ jobs:
 
       - name: Capture D1 Time Travel bookmark
         if: steps.migrations.outputs.pending == 'true'
-        run: pnpm exec wrangler d1 time-travel info anipotts-db --config apps/admin/wrangler.toml --json | tee "$RUNNER_TEMP/d1-bookmark.json"
+        run: pnpm exec wrangler d1 time-travel info anipotts-content --config apps/admin/wrangler.toml --json | tee "$RUNNER_TEMP/d1-bookmark.json"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -481,7 +438,7 @@ jobs:
 
       - name: Apply eligible D1 migrations
         if: steps.migrations.outputs.pending == 'true'
-        run: pnpm exec wrangler d1 migrations apply anipotts-db --remote --config apps/admin/wrangler.toml
+        run: pnpm exec wrangler d1 migrations apply anipotts-content --remote --config apps/admin/wrangler.toml
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -497,20 +454,11 @@ jobs:
         if: steps.migrations.outputs.pending == 'true'
         run: |
           result="$RUNNER_TEMP/migrated-production-schema.json"
-          pnpm exec wrangler d1 execute anipotts-db --remote --config apps/admin/wrangler.toml --json --command "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name" > "$result"
+          pnpm exec wrangler d1 execute anipotts-content --remote --config apps/admin/wrangler.toml --json --command "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name" > "$result"
           node scripts/ci/d1-schema-fingerprint.mjs "$result" "${{ needs.release.outputs.migration_schema_after }}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Deploy newsletter
-        if: needs.release.outputs.newsletter == 'true'
-        id: deploy_newsletter
-        run: pnpm exec wrangler --cwd workers/newsletter deploy --keep-vars --secrets-file "$NEWSLETTER_SECRETS_FILE"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          NEWSLETTER_SECRETS_FILE: ${{ runner.temp }}/newsletter-secrets.json
 
       # apps/www is Astro (@astrojs/cloudflare). `astro build` emits the Worker
       # to dist/server and its assets to dist/client, and wrangler deploy finds
@@ -573,7 +521,6 @@ jobs:
         run: node scripts/ci/production-rollback.mjs restore "$RUNNER_TEMP/live-versions.json"
         env:
           EDITORIAL_ADMIN: ${{ needs.release.outputs.editorial_admin }}
-          NEWSLETTER: ${{ steps.deploy_newsletter.outcome }}
           WWW: ${{ steps.deploy_www.outcome }}
           ADMIN: ${{ steps.deploy_admin.outcome }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -611,7 +558,6 @@ jobs:
             echo "- www build digest: \`${{ needs.release.outputs.www_artifact_digest }}\`"
             echo "- admin deploy: \`${{ needs.production.outputs.admin || 'skipped' }}\`"
             echo "- admin build digest: \`${{ needs.release.outputs.admin_artifact_digest }}\`"
-            echo "- newsletter deploy: \`${{ needs.production.outputs.newsletter || 'skipped' }}\`"
             echo
             echo "automatic D1 restore is disabled. migration failures stop the train."
           } >> "$GITHUB_STEP_SUMMARY"

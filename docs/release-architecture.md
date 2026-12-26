@@ -35,29 +35,25 @@ safety, and native approval owns consequential effects.
 
 ## D1 boundary
 
-`apps/admin` is the only migration owner. Its D1 binding points at the governed
-repository migration directory. The production Wrangler ledger was bootstrapped
-and verified on August 24, 2026 without replaying historical files.
+`apps/admin` is the only migration owner. Its `CONTENT_DB` binding points at
+`apps/admin/migrations/content-publication`, and a release migrates only that
+database, `anipotts-content`.
 
-The manifest records immutable hashes for the 41 applied files and the current
-read-only production schema fingerprint. The verified baseline contains 64
-tables, 87 indexes, and 6 triggers. The fingerprint uses normalized
-`sqlite_master` metadata because the database contains FTS5 virtual tables.
+The manifest there records the hash of each applied file and the schema they
+produce. `pnpm test:migration-local` replays the files into an empty local
+database and compares the result with that schema.
 
-The approved bootstrap completed with this proof:
+Automatic migrations are held until the recorded schema is compared with
+production. Before the first one, read production's schema and ledger, then set
+`status` to `verified` and `automatic_remote_apply` to `true` in the manifest.
+Until then a release that adds a migration stops before it deploys.
 
-1. verify the live schema fingerprint and every historical postcondition
-2. repair any mismatch without replaying history
-3. capture a Time Travel bookmark
-4. create Wrangler's ledger with the pinned Wrangler schema
-5. record historical files only after their postconditions pass
-6. verify the Admin binding still owns the exact migration directory
-7. store the receipt before enabling additive migration promotion
+`apps/admin/migrations/held` keeps SQL that must not be applied. Wrangler never
+reads it.
 
 Every future migration needs a checksum, risk, consumers, preconditions,
 postconditions, and rollback strategy. Recorded migration edits fail CI. The
-local proof applies an additive migration twice and requires the second run to
-be a no-op.
+local replay also requires a second run to be a no-op.
 
 ## production sequence
 
@@ -66,8 +62,7 @@ One approval ships a whole release. `deploy.yml` has two working jobs:
 1. `release` holds no secrets. It verifies the exact `main` SHA, classifies the
    targets, builds them and lists what the release ships in its run summary.
 2. `production` waits for approval, then verifies the builds, records the live
-   Worker versions, applies eligible migrations and deploys the newsletter, www
-   and admin in that order. Admin deploys only after www passes its live check.
+   Worker versions, applies eligible migrations and deploys www, then admin. Admin deploys only after www passes its live check.
 
 GitHub asks for approval once per job that names the `Production` environment.
 Keep exactly one such job, and keep every production secret inside it.

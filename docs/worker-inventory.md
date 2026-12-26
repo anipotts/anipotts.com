@@ -53,27 +53,26 @@ Read-only checks used for this pass:
   A retired schedule therefore stays as an explicit `crons = []`, which
   removes the trigger on the next deploy.
 
-## retained workers
+## retired from this repo, still deployed
 
-| Worker               | Cloudflare name              | Trigger or route                                             | Data boundary                                                                                                                                                                                                             | Current classification    | Next cleanup action                                                        |
-| -------------------- | ---------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------- |
-| `workers/newsletter` | `anipotts-newsletter-worker` | queue consumer for `newsletter-send`, workers.dev GET status | sends confirmation and issue email through Resend when configured; records newsletter events in D1; GET reports subscriber counts, the last send and send error, `dormant` while nobody is confirmed and nothing was sent | keep, outbound-send gated | keep while newsletter subscription and issue delivery remain worker-backed |
-
-### retired from this repo, still deployed
-
-`anipotts-state` (`api.anipotts.com`), `anipotts-weekly-email` and
-`anipotts-ingest` left this repo on 2026-12-25. Nothing found in the account
-traffic, this repo or either Mac used the first two. Their last source is at
-`e26528c4`. The deployed workers keep running until Ani approves deleting each
-one.
+`anipotts-state` (`api.anipotts.com`), `anipotts-weekly-email`,
+`anipotts-ingest` and `anipotts-newsletter-worker` left this repo on 2026-12-25.
+Nothing found in the account traffic, this repo or either Mac used the first
+two. The last source of the first three is at `e26528c4`, and the newsletter's is
+at `bd483d1d`. The deployed workers keep running until Ani approves deleting
+each one.
 
 - Deleting `anipotts-state` also deletes its Durable Object data for good, so
   export the saved links first.
 - `anipotts-ingest` last stored a brand email on 2026-06-24. Whether the Gmail
   Apps Script still sends to it is unchecked; if it does, its sends fail once
   the worker is gone.
-- `brands_emails` in `anipotts-db` stays. System's brand-deals-triage job reads
-  it, and no backup job covers that database.
+- `anipotts-newsletter-worker` consumes the `newsletter-send` queue, which
+  nothing writes to any more. Every newsletter table was empty on 2026-12-25, so
+  it never sent anything. The queue and its dead-letter queue go with it.
+- `anipotts-db` has no reader or writer left in this repo. System's
+  brand-deals-triage job still reads `brands_emails` until its move to a saved
+  export lands, so the database is the last thing to delete.
 
 Secrets that no code reads any more may still be set in Cloudflare:
 `GITHUB_TOKEN` and `CF_API_TOKEN` on `anipotts-ingest`; the Resend, Mercury
@@ -158,9 +157,9 @@ passkey rows in D1 stay untouched, and deleting the worker is a later call.
 | ---------------------------- | ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `anipotts-admin`             | this repo, `apps/admin`                     | 2026-09-22  | `admin.anipotts.com` behind Access; `legacy-admin.anipotts.com` without it; workers.dev off                                                             | D1 `DB` and `CONTENT_DB`, R2 `CONTENT_MEDIA`, Durable Object `EDITORIAL`, one signing secret                        | live                     | needs Ani: the legacy-admin domain (A-36.6); `/api/health` reports schema 0043 while prod has applied 0044 (A-36.17, #441) |
 | `anipotts-www-astro`         | this repo, `apps/www`                       | 2026-09-22  | `anipotts.com`; `www` 308s to the apex; `staging.anipotts.com`; `news.anipotts.com` (newsletter links, 404 at `/`); workers.dev on; version previews on | D1 `DB` and `CONTENT_DB`, R2 `CONTENT_MEDIA`, queue producer `NEWSLETTER_QUEUE`, two unread secrets                 | live                     | needs Ani: `staging` is the production worker on production data (A-36.9); the unread secrets (A-36.16)                    |
-| `anipotts-newsletter-worker` | this repo, `workers/newsletter`             | 2026-09-14  | workers.dev on, still the constant `newsletter worker ok` until this PR deploys                                                                         | D1 `DB`, consumer of `newsletter-send`, two send secrets                                                            | live                     | see retained workers                                                                                                       |
-| `anipotts-state`             | retired, was `workers/state`                | 2026-09-14  | `api.anipotts.com`; workers.dev on                                                                                                                      | Durable Objects `LINK_VAULT`, `CODE_STATS` and `COMMAND_RELAY`, one publish secret                                  | live                     | see retained workers                                                                                                       |
-| `anipotts-ingest`            | retired, was `workers/ingest`               | 2026-09-16  | workers.dev on; its every-minute cron runs until this PR deploys                                                                                        | D1 `DB`, four secrets, two of them unread                                                                           | live                     | see retained workers                                                                                                       |
+| `anipotts-newsletter-worker` | this repo, `workers/newsletter`             | 2026-09-14  | workers.dev on, still the constant `newsletter worker ok` until this PR deploys                                                                         | D1 `DB`, consumer of `newsletter-send`, two send secrets                                                            | live                     | see retired from this repo                                                                                                 |
+| `anipotts-state`             | retired, was `workers/state`                | 2026-09-14  | `api.anipotts.com`; workers.dev on                                                                                                                      | Durable Objects `LINK_VAULT`, `CODE_STATS` and `COMMAND_RELAY`, one publish secret                                  | live                     | see retired from this repo                                                                                                 |
+| `anipotts-ingest`            | retired, was `workers/ingest`               | 2026-09-16  | workers.dev on; its every-minute cron runs until this PR deploys                                                                                        | D1 `DB`, four secrets, two of them unread                                                                           | live                     | see retired from this repo                                                                                                 |
 | `anipotts-weekly-email`      | retired, was `workers/weekly-email`         | 2026-09-14  | workers.dev on; its Sunday 13:00 cron runs until this PR deploys                                                                                        | D1 `DB`, five secrets that no code reads once this PR lands, the Mercury token among them                           | live, retired by this PR | needs Ani: remove the unread secrets, the Mercury token first (A-36.16)                                                    |
 | `anipotts-admin-solid`       | this repo's retired Solid app               | 2026-06-27  | `legacy-admin-solid.anipotts.com` without Access; workers.dev off; version previews on                                                                  | D1 `DB` (`anipotts-db`), `ASSETS`, `PUBLIC_STATE_API`                                                               | deleted 2026-09-24       | none: domain removed 2026-09-23, worker deleted 2026-09-24 (A-36.7)                                                        |
 | `anipotts-www`               | this repo's old Next.js app                 | 2026-05-14  | workers.dev on, 200                                                                                                                                     | D1 `DB` (`anipotts-db`), `ASSETS`, four secrets                                                                     | ghost                    | needs Ani: turn off workers.dev, then delete it and rotate its secrets (A-20)                                              |
@@ -267,17 +266,8 @@ drop waits for Ani (ledger A-21).
 | backups (A-37.4)                           | System's nightly `content.d1-export` on ap-mini exports only `anipotts-content`. `anipotts-db`, the `EDITORIAL` drafts and R2 `anipotts-content-media` have no export; only Cloudflare's own point-in-time recovery covers `anipotts-db` and the Durable Object, and R2 has none. The export also ends `state=healthy` when its Lexar mirror copy fails (`lexar_mirror=no`); its comment says the internal-disk copy rides the offsite path, which this pass didn't trace. | live, uncovered | needs Ani: he decides which stores need exports; System makes a missing mirror degrade the job and adds any export he approves                                                     |
 | R2 `anipotts-content-media` (A-37.5)       | Empty: 0 objects and 0 bytes, `r2.dev` off, no custom domain. The publish path is its only writer and has never stored media in prod.                                                                                                                                                                                                                                                                                                                                      | live, clean     | none; any admin count should read "No media published" for this state                                                                                                              |
 
-Secrets on live workers that no code reads are listed under retained workers
+Secrets on live workers that no code reads are listed under retired workers
 above (A-36.16).
-
-## deploy target mapping
-
-| Worker               | Deploy input      | Auto path               | Local check                                           |
-| -------------------- | ----------------- | ----------------------- | ----------------------------------------------------- |
-| `workers/newsletter` | `newsletter=true` | `workers/newsletter/**` | `pnpm --filter @anipotts/newsletter-worker typecheck` |
-
-`scripts/ci/compute-deploy-targets.mjs` keeps worker deploys exact. Worker README
-changes and docs-only changes do not deploy.
 
 ## deletion criteria
 
@@ -295,9 +285,6 @@ worker only after current evidence proves all of these are true:
 
 ## current conclusion
 
-`workers/newsletter` keeps its queue consumer unchanged, and its GET
-status replaces the constant `newsletter worker ok` with counts, the last send
-and send error, the send secrets' presence and `dormant`. It can't see the
-`newsletter-send` queue or its dead-letter depth, and says so. Deleting a
-deployed worker, removing its unread secrets or turning off a workers.dev URL
-waits for Ani.
+This repo deploys two Workers, `apps/www` and `apps/admin`. Deleting a retired
+Worker, its queue or `anipotts-db`, removing unread secrets or turning off a
+workers.dev URL waits for Ani.

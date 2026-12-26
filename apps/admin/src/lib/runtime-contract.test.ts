@@ -15,7 +15,6 @@ function completeEnv(): Record<string, unknown> {
     ACCESS_TEAM_DOMAIN: "https://owner.cloudflareaccess.com",
     // Synthetic and short so the literal-secret scan keeps working here.
     ACCESS_POLICY_AUD: "synthetic-aud-7c1",
-    DB: { prepare: () => null },
     EDITORIAL: { getByName: () => null },
     EDITORIAL_ENABLED: "true",
     EDITORIAL_PUBLISH_ENABLED: "true",
@@ -73,7 +72,6 @@ describe("admin runtime contract evaluation", () => {
         ASSETS: {},
         ACCESS_TEAM_DOMAIN: " ",
         ACCESS_POLICY_AUD: 42,
-        DB: { prepare: "not a function" },
         EDITORIAL: null,
       },
       release,
@@ -348,7 +346,7 @@ describe("admin runtime contract evaluation", () => {
     },
   );
 
-  it("does not accept an unrelated DB as the CMS database", () => {
+  it("rejects a CMS database binding of the wrong shape", () => {
     const report = evaluateRuntimeContract(
       { ...completeEnv(), CONTENT_DB: { prepare: false } },
       release,
@@ -441,7 +439,7 @@ describe("admin runtime contract logging", () => {
     const { reportRuntimeContract } = await freshModule();
     const log = sink();
     let reads = 0;
-    const env = new Proxy(without("ACCESS_POLICY_AUD", "DB"), {
+    const env = new Proxy(without("ACCESS_POLICY_AUD"), {
       get(target, key) {
         reads += 1;
         return Reflect.get(target, key);
@@ -501,10 +499,10 @@ describe("admin runtime contract logging", () => {
     expect(JSON.parse(log.warn.mock.calls[0][0]).ok).toBe(true);
   });
 
-  it("A-13: claims no feature for the migrations-only DB binding", async () => {
+  it("A-13: reports exactly the features admin has", async () => {
     const { reportRuntimeContract } = await freshModule();
     const log = sink();
-    reportRuntimeContract(without("DB"), "fetch", release, log);
+    reportRuntimeContract(completeEnv(), "fetch", release, log);
     expect(log.warn).not.toHaveBeenCalled();
     const line = JSON.parse(log.info.mock.calls[0][0]);
     expect(Object.keys(line.features)).toEqual([
@@ -517,7 +515,6 @@ describe("admin runtime contract logging", () => {
       "private_reader_knowledge",
       "private_reader_canary",
     ]);
-    expect(JSON.stringify(line)).not.toContain('"DB"');
   });
 
   it("bounds the release label to a commit identity or dev", async () => {
