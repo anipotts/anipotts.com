@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "d5a0cecc9b9070551779b08a0fefa6392b729eb5",
+  "source": "1523cd79408b5ab3590422fc2d18183ff8f2c1e2",
   "options": {
     "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "eventName": "pull_request"
@@ -4508,6 +4508,9 @@
     ],
     "apps/admin/src/components/observability/cells.tsx": [10, 10, 10],
     "apps/admin/src/components/observability/frame.tsx": [10, 10, 10],
+    "apps/admin/src/components/observability/selection.motion.test.tsx": [
+      10, 10, 10
+    ],
     "apps/admin/src/components/observability/selection.ts": [10, 10, 10],
     "apps/admin/src/components/overview/AdminOverview.live.test.tsx": [
       10, 10, 10
@@ -4763,6 +4766,8 @@
     "apps/admin/src/lib/live-clock.ts": [19, 19, 19],
     "apps/admin/src/lib/marks.test.ts": [19, 19, 19],
     "apps/admin/src/lib/marks.ts": [19, 19, 19],
+    "apps/admin/src/lib/motion.test.tsx": [19, 19, 19],
+    "apps/admin/src/lib/motion.ts": [19, 19, 19],
     "apps/admin/src/lib/naming.test.ts": [19, 19, 19],
     "apps/admin/src/lib/naming.ts": [19, 19, 19],
     "apps/admin/src/lib/openai-theme.ts": [19, 19, 19],
@@ -4915,6 +4920,7 @@
     "apps/admin/src/styles/fonts.css": [10, 10, 10],
     "apps/admin/src/styles/fonts.test.ts": [10, 10, 10],
     "apps/admin/src/styles/layers.css": [10, 10, 10],
+    "apps/admin/src/styles/motion.css": [10, 10, 10],
     "apps/admin/src/styles/no-dividers.test.ts": [10, 10, 10],
     "apps/admin/src/styles/openai-scope.mjs": [10, 10, 10],
     "apps/admin/src/styles/openai.css": [10, 10, 10],
