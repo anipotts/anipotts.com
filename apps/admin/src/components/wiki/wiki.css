@@ -244,7 +244,7 @@
   padding: var(--spacing-2) var(--spacing-3);
 }
 .wiki-covered-map {
-  block-size: min(70dvh, 40rem);
+  block-size: min(70dvh, calc(var(--spacing-12) * 13));
   border-radius: var(--radius-container);
   background: var(--color-background-muted);
 }
