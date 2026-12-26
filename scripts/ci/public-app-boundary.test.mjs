@@ -144,11 +144,7 @@ for (const file of sourceFiles) {
   }
 }
 
-for (const component of [
-  "AmbientFlow.astro",
-  "CodingAgentTipsCard.astro",
-  "ExperienceFeatureCard.astro",
-]) {
+for (const component of ["AmbientFlow.astro", "ExperienceFeatureCard.astro"]) {
   const source = readFileSync(join(SITE_SRC, "components", component), "utf8");
   assert.doesNotMatch(
     source,

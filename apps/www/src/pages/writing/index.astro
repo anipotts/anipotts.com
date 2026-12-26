@@ -1,6 +1,6 @@
 ---
 import Shell from "@anipotts/site/layouts/Shell.astro";
-import WritingRow from "@anipotts/site/components/WritingRow.astro";
+import WritingList from "@anipotts/site/components/WritingList.astro";
 import PageHero from "@anipotts/site/components/PageHero.astro";
 import { publishedWriting } from "@anipotts/site/lib/content";
 import { publicPage, publicContentContext } from "@anipotts/site/lib/content";
@@ -21,25 +21,7 @@ const copy = page;
     summaryCompact={copy.hero_summary_compact}
   />
 
-  <section data-rise class="stack">
-    <div class="list">
-      {writingEntries.map((item, index) => (
-        <WritingRow item={item} flowVariant={index} />
-      ))}
-    </div>
+  <section data-rise>
+    <WritingList items={writingEntries} />
   </section>
 </Shell>
-
-<style>
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-  }
-
-  .list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-  }
-</style>

@@ -25,6 +25,7 @@ import {
 } from "../../lib/ops-events";
 import {
   opsActivityRows,
+  opsPlainDetail,
   opsPlumbingCount,
   type OpsActivityRow,
 } from "../../lib/ops-view";
@@ -201,7 +202,9 @@ function Change({ row, catalog }: { row: Row; catalog: OpsCatalog }) {
           : row.count > 1 && (
               <Burst count={row.count} noun={["change", "changes"]} />
             )}
-        {latest.detail && <DetailText lines={1}>{latest.detail}</DetailText>}
+        {latest.detail && (
+          <DetailText lines={1}>{opsPlainDetail(latest.detail)}</DetailText>
+        )}
       </span>
     );
   if (latest.kind === "run")
@@ -224,7 +227,7 @@ function Change({ row, catalog }: { row: Row; catalog: OpsCatalog }) {
       </span>
     );
   return latest.detail ? (
-    <DetailText lines={1}>{latest.detail}</DetailText>
+    <DetailText lines={1}>{opsPlainDetail(latest.detail)}</DetailText>
   ) : null;
 }
 
@@ -577,7 +580,9 @@ export function ActivityView({ data }: { data: OpsData }) {
             event.subject,
             entryOf(event, catalog)?.name,
             eventOutcome(event),
-            "detail" in event ? event.detail : null,
+            "detail" in event && event.detail
+              ? opsPlainDetail(event.detail)
+              : null,
           ].some((value) => value?.toLowerCase().includes(term))
         );
       }),
@@ -732,7 +737,6 @@ export function ActivityView({ data }: { data: OpsData }) {
             rowKey="key"
             label="Activity, newest first"
             noun={["event", "events"]}
-            interactive={false}
             groupBy={(row) => row.day}
             groupLabel={(key) => <DayLabel day={key} now={data.fixedNow} />}
           />

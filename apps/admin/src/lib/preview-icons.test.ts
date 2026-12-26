@@ -27,7 +27,7 @@ describe("public icons", () => {
         /["'`]ph:([a-z-]+)["'`]/g,
       ))
         named.add(name!);
-    // CardAction draws this for a project with neither a logo nor an icon.
+    // CardMark draws this for a project with neither a logo nor an icon.
     named.add("globe");
     expect([...named].filter((name) => !publicIcons.includes(name))).toEqual(
       [],

@@ -150,7 +150,10 @@ function motion(event: TransitionBeforeSwapEvent, out: Outgoing) {
     const destStyle = destination && getComputedStyle(destination);
     const [paperColor, radius] = opening
       ? out.paper!
-      : [destStyle?.backgroundColor, destStyle?.borderTopLeftRadius];
+      : [
+          destination && capture.paperOf(destination),
+          destStyle?.borderTopLeftRadius,
+        ];
     const nav = document.querySelector<HTMLElement>("header.nav");
     // The persisted nav was scrolled out of view on the outgoing page; it
     // arrives with the incoming page instead of over the old copy.
