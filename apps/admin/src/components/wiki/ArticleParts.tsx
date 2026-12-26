@@ -2,12 +2,7 @@ import React, { memo, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { LinkSimpleIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { dataRecordHref } from "../../lib/data-routes";
-import {
-  WIKI_KINDS,
-  type WikiPage,
-  type WikiReference,
-  type WikiSummary,
-} from "../../lib/private-reader-wiki";
+import type { WikiPage, WikiReference } from "../../lib/private-reader-wiki";
 import {
   wikiDate,
   type WikiBlock,
@@ -19,12 +14,11 @@ import {
 import { counted } from "./article-format";
 import { useArticlePopover } from "./ArticlePopover";
 import { useWiki } from "./context";
-import { WIKI_KIND_ICONS } from "./kinds";
-import { WikiLine, WikiLink, WikiNodes } from "./WikiText";
+import { DefinitionList, HistoryList } from "../workspace/Workspace";
+import { WikiLine, WikiNodes } from "./WikiText";
 
 /** Anchors the page itself adds. A heading's slug never has an underscore, so
  * neither can take the other's place. */
-export const TITLE_ID = "_title";
 export const TIMELINE_ID = "_timeline";
 export const SEE_ALSO_ID = "_see-also";
 export const REFERENCES_ID = "_references";
@@ -332,11 +326,7 @@ export function SectionHeading({
 }) {
   const Tag = `h${Math.min(level, 6)}` as "h2";
   return (
-    <Tag
-      id={id}
-      tabIndex={-1}
-      className={`wiki-article-heading${level === 2 ? " wiki-heading" : ""}`}
-    >
+    <Tag id={id} tabIndex={-1} className="wiki-article-heading">
       <span>{children}</span>
       {locked && (
         <LockSimpleIcon
@@ -397,29 +387,20 @@ export const Sections = memo(function Sections({
 });
 
 export function Infobox({ page }: { page: WikiPage }) {
-  const Glyph = WIKI_KIND_ICONS[page.kind];
   return (
     <aside className="wiki-article-infobox" aria-label="Quick facts">
-      <div className="wiki-article-infobox-head">
-        <span className="wiki-article-infobox-glyph">
-          <Glyph weight="regular" aria-hidden="true" />
-        </span>
-        <p className="wiki-article-infobox-title">{page.title}</p>
-        <p className="wiki-article-infobox-kind">{WIKI_KINDS[page.kind].one}</p>
-      </div>
       {page.infobox.map((group, index) => (
-        <div key={index} className="wiki-article-infobox-group">
-          {group.heading && <h2>{group.heading}</h2>}
-          <dl>
-            {group.rows.map((row, at) => (
-              <div key={at}>
-                <dt>{row.label}</dt>
-                <dd>
-                  <WikiLine text={row.value} />
-                </dd>
-              </div>
-            ))}
-          </dl>
+        <div key={index} className="workspace-fact-section">
+          {group.heading && (
+            <h2 className="wiki-subheading">{group.heading}</h2>
+          )}
+          <DefinitionList
+            label={group.heading ?? "Quick facts"}
+            items={group.rows.map((row) => [
+              row.label,
+              <WikiLine key={row.label} text={row.value} />,
+            ])}
+          />
         </div>
       ))}
     </aside>
@@ -445,21 +426,23 @@ export function ArticleTimeline({ events }: { events: WikiPage["timeline"] }) {
       <ol className="wiki-article-timeline">
         {[...years].map(([year, list]) => (
           <li key={year}>
-            <p className="wiki-article-year">{year}</p>
-            <ul>
-              {list.map((event, index) => (
-                <li key={index}>
-                  {event.at.length > 4 && (
-                    <time dateTime={event.at}>
-                      {wikiDate(event.at).replace(/,? \d{4}$/, "")}
-                    </time>
-                  )}
-                  <span>
+            <h3 className="wiki-subheading">{year}</h3>
+            <HistoryList
+              label={`Events in ${year}`}
+              items={list.map((event, index) => ({
+                key: index,
+                at: event.at.length > 4 && (
+                  <time dateTime={event.at}>
+                    {wikiDate(event.at).replace(/,? \d{4}$/, "")}
+                  </time>
+                ),
+                value: (
+                  <span className="wiki-line">
                     <WikiLine text={event.text} />
                   </span>
-                </li>
-              ))}
-            </ul>
+                ),
+              }))}
+            />
           </li>
         ))}
       </ol>
@@ -532,32 +515,5 @@ export function References({
         })}
       </ol>
     </section>
-  );
-}
-
-/** Articles as cards. The title is the link and covers its card. */
-export function ArticleCards({
-  articles,
-}: {
-  articles: readonly WikiSummary[];
-}) {
-  return (
-    <ul className="wiki-article-cards">
-      {articles.map((article) => {
-        const Glyph = WIKI_KIND_ICONS[article.kind];
-        return (
-          <li key={article.slug}>
-            <span className="wiki-article-kind">
-              <Glyph weight="regular" aria-hidden="true" />
-              {WIKI_KINDS[article.kind].one}
-            </span>
-            <WikiLink slug={article.slug} preview={false}>
-              {article.title}
-            </WikiLink>
-            <p>{article.description}</p>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

@@ -1,20 +1,7 @@
 .wiki-map {
   display: grid;
-  gap: var(--spacing-4);
+  gap: var(--spacing-5);
   min-width: 0;
-}
-
-.wiki-map-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--spacing-4);
-}
-
-.wiki-map-sum {
-  margin: var(--spacing-1) 0 0;
-  color: var(--color-text-secondary);
 }
 
 .wiki-map-tools {
@@ -25,7 +12,7 @@
 }
 
 .wiki-map-tools .wiki-search-box {
-  width: 17rem;
+  width: 14rem;
   max-width: 100%;
 }
 
@@ -140,10 +127,7 @@
 .wiki-map-name {
   margin: 0;
   color: var(--color-text-primary);
-  font-family: var(--wiki-serif);
-  font-size: var(--font-size-xl);
-  font-weight: 500;
-  line-height: 1.25;
+  font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -179,40 +163,6 @@
   margin-block-start: var(--spacing-3);
 }
 
-.wiki-map-connected {
-  display: grid;
-  gap: var(--spacing-3);
-  margin-block-start: var(--spacing-6);
-}
-
-.wiki-map-connected ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: var(--spacing-1) var(--spacing-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wiki-map-connected li {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-  min-height: var(--spacing-12);
-}
-
-.wiki-map-row {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.wiki-map-row > span:last-child {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-}
-
 @container wiki (max-width: 640px) {
   .wiki-map-tools,
   .wiki-map-tools .wiki-search-box {
@@ -245,8 +195,7 @@
   }
 
   .wiki-map-zoom button,
-  .wiki-map-close,
-  .wiki-map-connected button {
+  .wiki-map-close {
     width: var(--spacing-11);
     height: var(--spacing-11);
   }

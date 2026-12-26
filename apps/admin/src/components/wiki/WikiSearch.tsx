@@ -26,7 +26,7 @@ import {
 } from "../../lib/wiki-search";
 import { wikiSlug } from "../../lib/wiki-text";
 import { StateNotice } from "../workspace/Workspace";
-import { useWiki } from "./context";
+import { useWiki, useWikiHead } from "./context";
 import { WIKI_KIND_ICONS } from "./kinds";
 import { WikiCombobox, WikiMarks } from "./WikiCombobox";
 import { WikiKindChips } from "./WikiKindChips";
@@ -243,22 +243,17 @@ export function WikiSearch() {
       onClick={() => setAttempt((n) => n + 1)}
     />
   );
+  const answered = Boolean(query) && !busy;
+  useWikiHead({
+    title: "Search",
+    count: answered ? shown.length : undefined,
+    meta: query ? `Results for ${query}` : undefined,
+  });
   return (
     <div className="wiki-search-page">
-      <header>
-        <h1 className="wiki-title">
-          {query ? (
-            <>
-              Results for <em>{query}</em>
-            </>
-          ) : (
-            "Search"
-          )}
-        </h1>
-        <p className="wiki-search-count" role="status">
-          {query ? (busy ? "Searching" : plural(shown.length, "article")) : ""}
-        </p>
-      </header>
+      <p className="sr-only" role="status">
+        {query ? (busy ? "Searching" : plural(shown.length, "article")) : ""}
+      </p>
       {!query && (
         <StateNotice
           kind="empty"
