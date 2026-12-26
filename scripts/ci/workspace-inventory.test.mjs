@@ -78,6 +78,7 @@ const ACCOUNT_WORKERS = [
   "anipotts-weekly-email",
   "anipotts-www",
   "anipotts-www-astro",
+  "anipotts-www-preview",
   "chained-chat",
   "claude-transcripts",
   "claudemon",

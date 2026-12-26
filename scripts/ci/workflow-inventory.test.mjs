@@ -10,6 +10,7 @@ const ALLOWED_WORKFLOWS = [
   "ci.yml",
   "dependabot-automerge.yml",
   "deploy.yml",
+  "preview.yml",
   "security-review.yml",
   "smoke.yml",
 ];

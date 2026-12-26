@@ -33,12 +33,15 @@ Primary workflows are intentionally limited to:
 - `dependabot-automerge.yml`
 - `security-review.yml`
 - `deploy.yml`
+- `preview.yml`
 - `smoke.yml`
 
 `dependabot-automerge.yml` is the one approved merge automation: it arms
 native auto-merge only for routine (patch, minor or security) Dependabot updates
 after the same strict PR checks, and holds majors for Ani. Do not add external
-review, production promotion, or broad deploy workflows. Dependency updates pass
+review, production promotion, or broad deploy workflows. `preview.yml` gives each
+pull request a public link to the site with test content. It uses its own Worker,
+test database and token, and cannot deploy production or show admin. Dependency updates pass
 through the same PR checks and scoped deploy logic as other changes.
 `apps/labs` is archived and is not a deploy target.
 
