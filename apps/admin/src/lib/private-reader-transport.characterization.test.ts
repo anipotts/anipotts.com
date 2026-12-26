@@ -7,7 +7,7 @@ import {
 } from "./private-reader-client";
 import {
   PRIVATE_READER_AUDIENCE,
-  PRIVATE_READER_HEALTH_PATH,
+  PRIVATE_READER_PANEL_PATH,
   PRIVATE_READER_ISSUER,
   PRIVATE_READER_MODES,
   PRIVATE_READER_OPS_PATH,
@@ -23,10 +23,10 @@ import {
   readerFetch,
 } from "./private-reader-fetch";
 import {
-  HEALTH_CREDENTIAL_ENDPOINT,
-  HEALTH_SCOPE,
-  readHealthDaily,
-} from "./private-reader-health";
+  PANEL_CREDENTIAL_ENDPOINT,
+  PANEL_SCOPE,
+  readPanel,
+} from "./private-reader-panel";
 import { createPrivateKnowledgeReader } from "./private-reader-knowledge";
 import {
   OPS_CREDENTIAL_ENDPOINT,
@@ -49,7 +49,7 @@ import { OPS_V1_BOUNDS } from "./ops-v1";
  * literal, so a client mirror that drifts from the server fails here.
  */
 
-type Mode = "data" | "ops" | "health" | "career";
+type Mode = "data" | "ops" | "panel" | "career";
 type Grant = readonly string[] | "fail";
 type Reply = (session: PrivateReaderSession) => Response | Promise<Response>;
 
@@ -57,12 +57,12 @@ const SCOPES: Record<Mode, readonly string[]> = {
   data: ["data:read", "activity:read"],
   ops: ["ops:read"],
   career: ["career:read"],
-  health: ["health:read"],
+  panel: ["panel:read"],
 };
 const ISSUANCE = new Map<string, Mode>([
   [PRIVATE_READER_PATH, "data"],
   [PRIVATE_READER_OPS_PATH, "ops"],
-  [PRIVATE_READER_HEALTH_PATH, "health"],
+  [PRIVATE_READER_PANEL_PATH, "panel"],
   [PRIVATE_READER_MODES.career.path, "career"],
 ]);
 
@@ -95,7 +95,7 @@ function harness(mode: Mode, grants: Grant[] = [SCOPES[mode]]) {
     csrf: async () => "csrf-token",
     // Data passes no endpoint, as the Data session does: the default is live.
     ...(mode === "ops" ? { endpoint: OPS_CREDENTIAL_ENDPOINT } : {}),
-    ...(mode === "health" ? { endpoint: HEALTH_CREDENTIAL_ENDPOINT } : {}),
+    ...(mode === "panel" ? { endpoint: PANEL_CREDENTIAL_ENDPOINT } : {}),
     ...(mode === "career"
       ? { endpoint: PRIVATE_READER_MODES.career.path }
       : {}),
@@ -253,7 +253,15 @@ const ACTIVITY = {
   response_observed_at: observed,
   data: { items: [], next_cursor: 7 },
 };
-const HEALTH = envelope({ days: 7, items: [], latest: {} });
+const PANEL = {
+  version: "panel_v1",
+  service: "health",
+  observed_at: observed,
+  today: "2026-09-22",
+  days: 7,
+  updated: { at: null, stale: false },
+  metrics: [],
+};
 const ENTITY = envelope({
   id: "ent-sample",
   kind: "person",
@@ -283,13 +291,13 @@ const READS: Record<string, Read & { run: (h: Harness) => Promise<unknown> }> =
           fetch: h.fetch,
         }),
     },
-    health: {
-      mode: "health",
-      path: "/v1/health/daily?days=7",
-      ok: json(HEALTH),
+    panel: {
+      mode: "panel",
+      path: "/v1/panels/health",
+      ok: json(PANEL),
       signal: true,
       run: (h) =>
-        readHealthDaily(h.session, 7, {
+        readPanel(h.session, "health", {
           fetch: h.fetch,
           signal: new AbortController().signal,
         }),
@@ -389,26 +397,26 @@ describe("reader wire table", () => {
     }
   });
 
-  it("health: one days= read under its own issuance", async () => {
+  it("panel: one named read under its own issuance", async () => {
     for (const signal of [false, true]) {
-      const h = harness("health");
+      const h = harness("panel");
       await h.session.start();
-      h.replies.push(json(HEALTH));
+      h.replies.push(json(PANEL));
       expect(
         await trace(
           h,
           () =>
-            readHealthDaily(h.session, 7, {
+            readPanel(h.session, "health", {
               fetch: h.fetch,
               ...(signal ? { signal: new AbortController().signal } : {}),
             }),
-          (read) => read.days,
+          (read) => read.service,
         ),
       ).toEqual({
-        result: { ok: 7 },
+        result: { ok: "health" },
         session: "ready",
-        issuance: ["health"],
-        requests: [wire("/v1/health/daily?days=7", { signal })],
+        issuance: ["panel"],
+        requests: [wire("/v1/panels/health", { signal })],
       });
     }
   });
@@ -786,9 +794,9 @@ describe("renewal and session rules, per mode", () => {
 });
 
 describe("scope gates", () => {
-  it("health and ops refuse any credential but their exact scope, before sending", async () => {
+  it("panels and ops refuse any credential but their exact scope, before sending", async () => {
     for (const [name, mode] of [
-      ["health", "health"],
+      ["panel", "panel"],
       ["snapshot", "ops"],
       ["events", "ops"],
     ] as const) {
@@ -816,9 +824,9 @@ describe("scope gates", () => {
     }
   });
 
-  it("health and ops check the scope again before the renewed send", async () => {
+  it("panels and ops check the scope again before the renewed send", async () => {
     for (const [name, mode] of [
-      ["health", "health"],
+      ["panel", "panel"],
       ["snapshot", "ops"],
       ["events", "ops"],
     ] as const) {
@@ -960,19 +968,19 @@ describe("constants shared by the server and the clients", () => {
   it("each client mirror equals the server value", () => {
     expect(PRIVATE_READER_MODES.data.path).toBe(PRIVATE_READER_PATH);
     expect(PRIVATE_READER_MODES.ops.path).toBe(PRIVATE_READER_OPS_PATH);
-    expect(PRIVATE_READER_MODES.health.path).toBe(PRIVATE_READER_HEALTH_PATH);
+    expect(PRIVATE_READER_MODES.panel.path).toBe(PRIVATE_READER_PANEL_PATH);
     expect(OPS_CREDENTIAL_ENDPOINT).toBe(PRIVATE_READER_OPS_PATH);
-    expect(HEALTH_CREDENTIAL_ENDPOINT).toBe(PRIVATE_READER_HEALTH_PATH);
+    expect(PANEL_CREDENTIAL_ENDPOINT).toBe(PRIVATE_READER_PANEL_PATH);
     expect(PRIVATE_READER_ORIGIN).toBe(PRIVATE_READER_AUDIENCE);
     expect([OPS_SCOPE]).toEqual([...PRIVATE_READER_MODES.ops.scope]);
-    expect([HEALTH_SCOPE]).toEqual([...PRIVATE_READER_MODES.health.scope]);
+    expect([PANEL_SCOPE]).toEqual([...PRIVATE_READER_MODES.panel.scope]);
     expect(OPS_SNAPSHOT_PATH).toBe("/v1/ops/snapshot");
     expect(OPS_EVENTS_PATH).toBe("/v1/ops/events");
   });
 
   it("issued paths, scopes, flags, audience and issuer are byte-identical", () => {
     const canonical = JSON.stringify({
-      modes: (["data", "ops", "health"] as const).map((mode) => {
+      modes: (["data", "ops", "panel"] as const).map((mode) => {
         const selected = PRIVATE_READER_MODES[mode];
         return [
           mode,
@@ -986,7 +994,7 @@ describe("constants shared by the server and the clients", () => {
       origin: PRIVATE_READER_ORIGIN,
     });
     expect(createHash("sha256").update(canonical).digest("hex")).toBe(
-      "be743677f371cdc6882cac8d6e181c9798abd33896b40cfd946fea8f128d7fba",
+      "51b5913e0da98c5ec1ad44bbe89262af527d94249c87fb8cea5364f0ba2a62fc",
     );
   });
 });

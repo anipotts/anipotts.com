@@ -1,5 +1,5 @@
 /**
- * Strict readers for private replies (Health, Knowledge, the wiki). A missing
+ * Strict readers for private replies (panels, Knowledge, the wiki). A missing
  * required field, a wrong type or a bad value refuses the whole reply. Each
  * contract passes its own failure, so a refusal never carries the reply's text.
  *
