@@ -1820,6 +1820,21 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       expect(page.querySelector('[role="alert"]')).toBeNull();
     }
     expect(view("alerts").textContent).not.toContain("unreadable");
+    // The unread event may be the failure, so no strip claims healthy days.
+    const status = (eventsFixture: unknown) => {
+      const page = document.createElement("div");
+      page.innerHTML = renderToStaticMarkup(
+        <ObservabilityWorkspace
+          enabled={false}
+          fixture={sample}
+          eventsFixture={eventsFixture}
+          now={NOW}
+        />,
+      );
+      return page.querySelectorAll(".ops-strip-day[data-state]").length;
+    };
+    expect(status(events)).toBeGreaterThan(0);
+    expect(status(broken)).toBe(0);
   });
 
   // A-31: System keeps no alert rules and sends no notification.

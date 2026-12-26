@@ -443,14 +443,14 @@ function carried(id: string): React.ReactNode {
   const apps = syncedApps(id);
   if (!apps?.length) return null;
   return (
-    <span className="ops-carried">
+    <HStack as="span" wrap="wrap" gap={2}>
       {apps.map((app) => (
-        <span key={app} className="ops-inline">
+        <HStack as="span" key={app} gap={2} align="center">
           <BrandTile id={app} size={20} />
           {brandMark(app)?.label ?? sentenceCase(app)}
-        </span>
+        </HStack>
       ))}
-    </span>
+    </HStack>
   );
 }
 

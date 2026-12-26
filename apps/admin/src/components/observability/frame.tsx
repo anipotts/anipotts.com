@@ -196,7 +196,10 @@ export function useOpsData(props: OpsViewProps, withEvents: boolean) {
 
 export type OpsData = ReturnType<typeof useOpsData>;
 
-/** Every entry's daily strip, or null while the events are being read. */
+/** Every entry's daily strip, or null while the events are being read or when
+ * one could not be: the unread one may be the failure. A feed that is only
+ * behind keeps its strips, since each day it holds is whole and today also
+ * takes the snapshot's state. */
 export function useOpsHistories(
   data: OpsData,
   count?: number,
@@ -204,7 +207,7 @@ export function useOpsHistories(
   const { snapshot, events, fixedNow, serverNow, state } = data;
   const reading = !data.fixtureMode && state.eventsInitial !== "ready";
   return useMemo(() => {
-    if (!snapshot || !events || reading) return null;
+    if (!snapshot || !events || reading || events.skipped > 0) return null;
     return opsHistories(
       opsServices(snapshot),
       events.transitions,

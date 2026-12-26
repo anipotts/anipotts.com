@@ -141,6 +141,21 @@ describe("a daily strip", () => {
     expect(none.healthy).toBeNull();
   });
 
+  it("keeps the last hour of the day the clocks go back", () => {
+    const { days } = opsHistory(
+      service("failing"),
+      [change(1, "2026-11-02T04:15:00Z", "ok", "failing")],
+      "2026-10-01T04:00:00Z",
+      Date.parse("2026-11-02T04:30:00Z"),
+      2,
+    );
+    expect(days.at(-1)).toMatchObject({
+      day: "2026-11-01",
+      state: "failing",
+      problemMs: HOUR / 4,
+    });
+  });
+
   it("reads the same for every entry at once", () => {
     const events = [change(1, "2026-09-19T14:00:00Z", "ok", "stale")];
     const services = [

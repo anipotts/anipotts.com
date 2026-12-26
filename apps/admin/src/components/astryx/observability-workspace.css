@@ -559,11 +559,6 @@ html[data-astryx-theme] .ops-check:focus-visible {
 .ops-past-text {
   margin: 0;
 }
-.ops-carried {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-1) var(--spacing-3);
-}
 
 /* Problems per day: one bar a day on a shared baseline, its count above it
    and its date below. The whole column is the target. */

@@ -15,8 +15,6 @@ import {
 import { opsIsHost, type OpsServiceView, type OpsState } from "./ops-v1";
 import { opsRunCount, opsUnverified, type OpsActivityRow } from "./ops-view";
 
-const DAY_MS = 86_400_000;
-
 /** Days a health strip covers. */
 export const OPS_STRIP_DAYS = 14;
 
@@ -102,10 +100,8 @@ export function opsHistory(
   let problem = 0;
   const days = keys.map((day, index): OpsDay => {
     const start = dayStart(day);
-    const end = Math.min(
-      now,
-      index + 1 < keys.length ? dayStart(keys[index + 1]!) : start + DAY_MS,
-    );
+    // Today runs to now: a day is 23 or 25 hours when the clocks change.
+    const end = index + 1 < keys.length ? dayStart(keys[index + 1]!) : now;
     let state: OpsState | null = null;
     let problemMs = 0;
     for (const span of spans) {
