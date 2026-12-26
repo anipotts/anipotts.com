@@ -198,7 +198,9 @@ export const PATH_RULES = Object.freeze(
     safe("safe.coderabbit", /^\.coderabbit\.yaml$/),
     safe("safe.e2e-configs", /^e2e\.(?:admin|www)\.config\.ts$/),
     safe("safe.knip", /^knip\.jsonc$/),
-    safe("safe.admin-app", /^apps\/admin\//),
+    // Two rows, because no rule may cover half of the repository.
+    safe("safe.admin-components", /^apps\/admin\/src\/components\//),
+    safe("safe.admin-app", /^apps\/admin\/(?!src\/components\/)/),
     safe("safe.www-app", /^apps\/www\//),
     safe("safe.packages", /^packages\//),
     safe("safe.public-content", /^content\/public\//),
@@ -372,7 +374,16 @@ export const PATH_RULES = Object.freeze(
       },
       "admin",
     ),
-    target("target.admin-app", { prefix: "apps/admin/" }, "admin"),
+    target(
+      "target.admin-components",
+      { prefix: "apps/admin/src/components/" },
+      "admin",
+    ),
+    target(
+      "target.admin-app",
+      { pattern: /^apps\/admin\/(?!src\/components\/)/ },
+      "admin",
+    ),
     target("target.content-package", { prefix: "packages/content/" }, "admin"),
     // Content scripts run inside both builds: the content package prebuild
     // generates the public projections, and the www build seeds its fixture

@@ -138,14 +138,15 @@ const draft = {
   revision: 1,
   updatedAt: Date.now(),
   discardedAt: null,
-  baseCommit: "a".repeat(40),
-  baseFileHash: null,
+  basePublicationId: null,
+  baseSourceSha256: "a".repeat(64),
 };
 const snapshot = {
   base: {
     source: newWritingSource("Original title"),
-    commit: "a".repeat(40),
-    fileHash: null,
+    publicationId: null,
+    sourceSha256: "a".repeat(64),
+    inventoryVersion: 0,
   },
   draft,
   history: [draft],
@@ -312,14 +313,19 @@ it("deep-linked preview loads the saved revision and keeps the same document thr
 it.each(["", "?view=preview"])(
   "previews an untouched baseline without creating a private revision from %s",
   async (search) => {
-    const baselineHash = "b".repeat(40);
+    const baselineHash = "b".repeat(64);
     const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
       if (options?.method === "POST")
         throw new Error("A read-only preview must never write");
       if (url.includes("/csrf")) return response({ csrf: "test-only" });
       return response({
         ...snapshot,
-        base: { ...snapshot.base, source, baseFileHash: baselineHash },
+        base: {
+          ...snapshot.base,
+          source,
+          publicationId: "published-receipt",
+          sourceSha256: baselineHash,
+        },
         draft: null,
         history: [],
       });

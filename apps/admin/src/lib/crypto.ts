@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
-/** Git's blob object id for a source: the legacy base identity of a record. */
+/** Git's blob object id for a source. Drafts saved before migration 0005 name
+ * their base with it, and nothing writes it anymore. */
 export function gitBlobSha1(source: string): string {
   const bytes = Buffer.from(source);
   return createHash("sha1")
@@ -13,6 +14,11 @@ function bytesToHex(bytes: ArrayBuffer | Uint8Array): string {
   return Array.from(new Uint8Array(bytes), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
+}
+
+/** The same digest as sha256Hex, for callers that cannot wait. */
+export function sha256HexSync(text: string): string {
+  return createHash("sha256").update(text).digest("hex");
 }
 
 /** SHA-256 of the UTF-8 text, as lowercase hex. */

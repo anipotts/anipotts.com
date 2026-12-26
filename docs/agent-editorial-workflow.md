@@ -19,8 +19,15 @@ the code that read them was removed. They are still in the object. Deleting them
 needs its own approved batch in anipotts/system.
 
 `GET /api/editorial/storage` returns the owner-only record of that import. The
-draft schema is `migrations/content-publication/0004_private_drafts.sql` under
-`apps/admin`.
+draft schema is `migrations/content-publication/0004_private_drafts.sql` and
+`0005_draft_publication_base.sql` under `apps/admin`.
+
+A draft names the published version it started from by publication id and by the
+SHA-256 of that text. A draft saved before 0005 gets both on its next save, if
+its old Git hash still matches the site. Nothing writes `baseCommit` or
+`baseFileHash` anymore. `baseFileHash` is read for drafts that have no new base,
+and both are read from history to recognize a retry of an old save. History
+entries keep them, so the columns can go later but the history reader stays.
 
 The open tab holds unsaved text during connection failure. Session expiry stops
 writes and offers a Markdown download before reentry. A crash before a successful

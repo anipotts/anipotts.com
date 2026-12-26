@@ -20,8 +20,8 @@ describe("verified public comparison", () => {
     const base = {
       source,
       publicationId: "receipt",
-      baseCommit: "",
-      baseFileHash: null,
+      sourceSha256: job.sourceSha256!,
+      inventoryVersion: 1,
     };
     expect(await reconcilePublishedBaseline(job, base)).toBe(base);
     await expect(

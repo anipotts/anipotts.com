@@ -4,7 +4,7 @@ import {
   parseEditorialSource,
   type EditorialRecord,
 } from "@anipotts/content/editorial/source";
-import { gitBlobSha1 } from "../lib/crypto";
+import { gitBlobSha1, sha256HexSync } from "../lib/crypto";
 import { editorialRecordSummary } from "../lib/editorial-record-summary";
 import {
   projectRecordIdentity,
@@ -44,6 +44,17 @@ function draftRecord(key: string): EditorialRecord | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** Whether a draft differs from the published version it started from. A draft
+ * of an unpublished record always does. */
+function differsFromBase(draft: Draft): boolean {
+  if (draft.baseSourceSha256 === null)
+    return gitBlobSha1(draft.source) !== draft.legacyBaseFileHash;
+  return (
+    draft.basePublicationId === null ||
+    sha256HexSync(draft.source) !== draft.baseSourceSha256
+  );
+}
+
 /** Calculate the exact current-source comparison inside the private store.
  * Only table and palette fields leave that store for the overview. */
 export function inventoryDraftMetadata(draft: Draft): InventoryDraftMetadata {
@@ -59,6 +70,6 @@ export function inventoryDraftMetadata(draft: Draft): InventoryDraftMetadata {
     visibility: text(record?.kind === "work" ? data.public_state : data.status),
     projectIdentity:
       record?.kind === "work" ? projectRecordIdentity(data) : undefined,
-    changesPending: gitBlobSha1(draft.source) !== draft.baseFileHash,
+    changesPending: differsFromBase(draft),
   };
 }

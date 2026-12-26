@@ -16,8 +16,8 @@ beforeEach(async () => {
 const draft = (source: string, revision = 1) => ({
   key: "content/public/writing/synthetic.md",
   source,
-  baseCommit: "a".repeat(40),
-  baseFileHash: null,
+  basePublicationId: null,
+  baseSourceSha256: "a".repeat(64),
   revision,
   updatedAt: 1,
   discardedAt: null,
@@ -28,7 +28,14 @@ it.each(["draft", "save", "rebase", "discard", "restore", "baseline"])(
     const source = "\u0000".repeat(MAX_SOURCE_BYTES);
     const body =
       action === "baseline"
-        ? { base: { source, baseCommit: "a".repeat(40), baseFileHash: null } }
+        ? {
+            base: {
+              source,
+              publicationId: null,
+              sourceSha256: "a".repeat(64),
+              inventoryVersion: 0,
+            },
+          }
         : { ok: true, draft: draft(source) };
     const fetcher = vi.fn<typeof fetch>(async () => Response.json(body));
     const serialized = JSON.stringify(body);
@@ -52,7 +59,12 @@ it("accepts composed record history, base and draft under their separate server 
       .byteLength,
   ).toBeLessThan(MAX_HISTORY_PAGE_BYTES);
   const body = {
-    base: { source, baseCommit: "a".repeat(40), baseFileHash: null },
+    base: {
+      source,
+      publicationId: null,
+      sourceSha256: "a".repeat(64),
+      inventoryVersion: 0,
+    },
     draft: draft(source, 3),
     history,
     nextBeforeRevision: null,
