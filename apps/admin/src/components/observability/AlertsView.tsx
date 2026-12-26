@@ -27,6 +27,11 @@ import {
   type OpsServiceView,
   type OpsSnapshot,
 } from "../../lib/ops-v1";
+import {
+  OPS_STRIP_DAYS,
+  opsPaused,
+  type OpsHistory,
+} from "../../lib/ops-insights";
 import { SplitView } from "../astryx/SplitView";
 import {
   CELL_WIDTHS,
@@ -57,13 +62,19 @@ import {
   EntryTile,
   OPS_WIDTHS,
   PastState,
-  RunbookButton,
   entryKeep,
   entryKind,
   entryNaming,
 } from "./cells";
 import { EntryPanel, OPS_PANEL_ID } from "./EntryPanel";
-import { OpsPage, catalogOf, opsEventsGap, type OpsData } from "./frame";
+import {
+  OpsPage,
+  catalogOf,
+  opsEventsGap,
+  useOpsHistories,
+  type OpsData,
+} from "./frame";
+import { HealthStrip } from "./HealthStrip";
 import {
   opsSelectionHref,
   opsSelectionParam,
@@ -114,6 +125,7 @@ function unopenedAlerts(
     .filter(
       (service) =>
         !service.missingStatus &&
+        !opsPaused(service) &&
         OPS_PROBLEM_STATES.includes(service.status.state) &&
         !firing.has(service.id),
     )
@@ -193,6 +205,9 @@ export function opsAlertRows(
       // raw id: no later ok can ever arrive for it.
       if (alert.status === "firing" && snapshot && !catalog.has(alert.subject))
         return [];
+      // Off on purpose is not a fault: Status lists it as paused.
+      const service = services.get(alert.subject);
+      if (alert.status === "firing" && service && opsPaused(service)) return [];
       const read = current(
         alert,
         services,
@@ -301,9 +316,6 @@ const SEEN_WIDTH = Math.ceil(
   28 + Math.max(figureWidth("Seen just now"), figureWidth("Seen 999d ago")),
 );
 
-/** The runbook column: its header, wider than the 36px glyph button. */
-const RUNBOOK_WIDTH = 88;
-
 export function AlertsTable({
   rows,
   loading = false,
@@ -317,8 +329,11 @@ export function AlertsTable({
   names,
   startWidth,
   stateColumnWidth,
+  histories = null,
 }: {
   rows: AlertRow[];
+  /** Each entry's daily strip, for the incident columns. */
+  histories?: ReadonlyMap<string, OpsHistory> | null;
   loading?: boolean;
   loadingRows?: number;
   /** The State column's width (alertStateWidth), shared by the page's
@@ -522,12 +537,24 @@ export function AlertsTable({
     {
       key: "incidents",
       priority: 1,
-      header: "Incidents",
-      width: OPS_WIDTHS.figure + 16,
+      // How often this entry broke in the events held: 1 is an accident, 34
+      // is a check to fix.
+      header: "Times",
+      width: OPS_WIDTHS.figure,
       numeric: true,
-      hideBelow: "wide",
+      hideBelow: "large",
       render: (row) => (
         <Figure value={row.since || row.startedBefore ? row.incidents : null} />
+      ),
+    },
+    {
+      key: "days",
+      priority: 3,
+      header: `Last ${OPS_STRIP_DAYS} days`,
+      width: OPS_WIDTHS.strip,
+      hideBelow: "wide",
+      render: (row) => (
+        <HealthStrip history={histories?.get(row.subject) ?? null} />
       ),
     },
     {
@@ -542,17 +569,6 @@ export function AlertsTable({
       hideBelow: "large",
       render: (row) =>
         row.detail ? <DetailText lines={2}>{row.detail}</DetailText> : null,
-    },
-    {
-      key: "runbook",
-      priority: 2,
-      header: "Runbook",
-      hideBelow: "large",
-      width: RUNBOOK_WIDTH,
-      render: (row) =>
-        row.runbook ? (
-          <RunbookButton path={row.runbook} name={row.name} iconOnly />
-        ) : null,
     },
   ]);
 
@@ -593,6 +609,7 @@ export function AlertsView({
     () => opsAlertRows(history, data.snapshot),
     [history, data.snapshot],
   );
+  const histories = useOpsHistories(data);
   const { selected, open, close, panel } = useOpsSelection(initial, {
     path: ALERTS_PATH,
     param: "alert",
@@ -749,6 +766,7 @@ export function AlertsView({
                     startWidth={startWidth}
                     stateColumnWidth={stateColumnWidth}
                     incidents
+                    histories={histories}
                     now={data.fixedNow}
                     serverNow={data.serverNow}
                     selected={shownSelection}
@@ -766,7 +784,7 @@ export function AlertsView({
               </WorkspaceSection>
               {resolved.length > 0 && (
                 <WorkspaceSection
-                  title="Recently resolved checks"
+                  title="Recently resolved"
                   meta={String(resolved.length)}
                 >
                   <AlertsTable
@@ -776,6 +794,7 @@ export function AlertsView({
                     stateColumnWidth={stateColumnWidth}
                     resolved
                     incidents
+                    histories={histories}
                     now={data.fixedNow}
                     serverNow={data.serverNow}
                     selected={shownSelection}

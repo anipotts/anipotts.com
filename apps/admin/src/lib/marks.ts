@@ -120,11 +120,20 @@ const OPS_KIND_GLYPHS = {
   web: "web",
 } as const satisfies Record<string, GlyphKind>;
 
-export function opsMark(entry: { id: string; kind?: string | null }): TileRef {
+export function opsMark(entry: {
+  id: string;
+  kind?: string | null;
+  host?: string | null;
+}): TileRef {
   const kind = lookup(OPS_KIND_GLYPHS, entry.kind ?? "");
   const fallback: GlyphKind = isGlyphKind(kind) ? kind : "unknown";
   if (entry.id.startsWith("host.")) {
-    return tile(lookup(DEVICE_MARKS, entry.id.slice(5)), "host");
+    // A machine's own check (host.sampling, host.ci) wears its machine's mark.
+    return tile(
+      lookup(DEVICE_MARKS, entry.id.slice(5)) ??
+        lookup(DEVICE_MARKS, entry.host ?? ""),
+      "host",
+    );
   }
   return tile(lookup(OPS_MARKS, entry.id), fallback);
 }

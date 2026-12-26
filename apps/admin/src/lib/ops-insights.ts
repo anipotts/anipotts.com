@@ -1,0 +1,319 @@
+/**
+ * What Observability concludes from the snapshot and the events, beyond
+ * listing them: a daily health strip per entry, how much of that time was
+ * healthy, which checks belong to which machine, what is off on purpose, and
+ * which events are routine. Pure, and it never fills a gap: a day with no
+ * evidence is null, never ok.
+ */
+import { dayKey } from "../components/workspace/format";
+import {
+  OPS_PROBLEM_STATES,
+  worse,
+  type OpsEvent,
+  type OpsTransitionEvent,
+} from "./ops-events";
+import { opsIsHost, type OpsServiceView, type OpsState } from "./ops-v1";
+import { opsUnverified, type OpsActivityRow } from "./ops-view";
+
+const DAY_MS = 86_400_000;
+
+/** Days a health strip covers. */
+export const OPS_STRIP_DAYS = 14;
+
+/** Worst first: what a day reads as when it held several states. */
+const WORST: readonly OpsState[] = [
+  "failing",
+  "degraded",
+  "stale",
+  "unknown",
+  "asleep",
+  "ok",
+];
+const worst = (a: OpsState | null, b: OpsState): OpsState =>
+  a === null || WORST.indexOf(b) < WORST.indexOf(a) ? b : a;
+
+/** The last `count` Eastern calendar days, oldest first, today last. */
+export function opsDayKeys(now: number, count = OPS_STRIP_DAYS): string[] {
+  const [year, month, day] = dayKey(now).split("-").map(Number);
+  return Array.from({ length: count }, (_, index) =>
+    new Date(Date.UTC(year!, month! - 1, day! - (count - 1 - index)))
+      .toISOString()
+      .slice(0, 10),
+  );
+}
+
+export type OpsDay = {
+  day: string;
+  /** The worst state seen that day, or null when nothing was recorded. */
+  state: OpsState | null;
+  /** Milliseconds of that day in a problem state. */
+  problemMs: number;
+};
+
+export type OpsHistory = {
+  days: OpsDay[];
+  /** Share of the recorded time (0 to 1) not in a problem state, or null
+   * when nothing was recorded. */
+  healthy: number | null;
+};
+
+/** Midnight in Eastern Time at the start of a day key. */
+function dayStart(day: string): number {
+  const utc = Date.parse(`${day}T00:00:00Z`);
+  // Eastern Time is four or five hours behind UTC.
+  return dayKey(utc + 4 * 3_600_000) === day
+    ? utc + 4 * 3_600_000
+    : utc + 5 * 3_600_000;
+}
+
+/**
+ * One entry's last days. Its state is known from its first change held, back
+ * through that change's `from`, to now; an entry that never changed has held
+ * its current state since the events begin (`from`). Time before either is
+ * not recorded.
+ */
+export function opsHistory(
+  service: Pick<OpsServiceView, "id" | "status" | "missingStatus">,
+  transitions: readonly OpsTransitionEvent[],
+  from: string | null,
+  now: number,
+  count = OPS_STRIP_DAYS,
+): OpsHistory {
+  const keys = opsDayKeys(now, count);
+  const changes = transitions
+    .filter((event) => event.subject === service.id)
+    .sort((a, b) => a.seq - b.seq);
+  const spans: { start: number; end: number; state: OpsState }[] = [];
+  const begins = from ? Date.parse(from) : null;
+  const first = changes[0];
+  if (first?.from && begins !== null && begins < Date.parse(first.at))
+    spans.push({ start: begins, end: Date.parse(first.at), state: first.from });
+  changes.forEach((event, index) => {
+    const next = changes[index + 1];
+    spans.push({
+      start: Date.parse(event.at),
+      end: next ? Date.parse(next.at) : now,
+      state: event.to,
+    });
+  });
+  if (!changes.length && begins !== null && !service.missingStatus)
+    spans.push({ start: begins, end: now, state: service.status.state });
+  let recorded = 0;
+  let problem = 0;
+  const days = keys.map((day, index): OpsDay => {
+    const start = dayStart(day);
+    const end = Math.min(
+      now,
+      index + 1 < keys.length ? dayStart(keys[index + 1]!) : start + DAY_MS,
+    );
+    let state: OpsState | null = null;
+    let problemMs = 0;
+    for (const span of spans) {
+      const held = Math.min(end, span.end) - Math.max(start, span.start);
+      if (held <= 0) continue;
+      state = worst(state, span.state);
+      recorded += held;
+      if (OPS_PROBLEM_STATES.includes(span.state)) problemMs += held;
+    }
+    problem += problemMs;
+    return { day, state, problemMs };
+  });
+  // The snapshot is newer than the last change read.
+  const today = days.at(-1);
+  if (today && !service.missingStatus)
+    today.state = worst(today.state, service.status.state);
+  return { days, healthy: recorded > 0 ? 1 - problem / recorded : null };
+}
+
+/** A share as a percentage that never rounds a fault up to 100. */
+export function opsHealthyText(share: number): string {
+  const percent = share * 100;
+  if (percent >= 100) return "100%";
+  if (percent >= 99.9) return "99.9%";
+  return percent >= 99
+    ? `${(Math.floor(percent * 10) / 10).toFixed(1)}%`
+    : `${Math.floor(percent)}%`;
+}
+
+/** Off because the owner's configuration says so: System's own fixed text
+ * for a paused stage. It is not healthy, and it is not a fault to chase. */
+export function opsPaused(service: {
+  status: Pick<OpsServiceView["status"], "state" | "detail">;
+}): boolean {
+  return (
+    service.status.state === "degraded" &&
+    service.status.detail.endsWith("paused by configuration")
+  );
+}
+
+export type OpsMachine = {
+  /** The device id its rows carry, such as "ap-mini". */
+  host: string;
+  /** The machine's own row, when System sends one. */
+  machine: OpsServiceView | null;
+  /** The checks that run on it: its drive, its network, its CI. */
+  checks: OpsServiceView[];
+};
+
+/** Host rows grouped by the machine they describe, in catalog order. */
+export function opsMachines(services: readonly OpsServiceView[]): OpsMachine[] {
+  const machines = new Map<string, OpsMachine>();
+  for (const service of services) {
+    if (!opsIsHost(service)) continue;
+    // A machine System added before admin knew it has its own card.
+    const host =
+      service.host === "other"
+        ? service.id.replace(/^host\./, "")
+        : service.host;
+    const entry = machines.get(host) ?? { host, machine: null, checks: [] };
+    if (service.id === `host.${host}`) entry.machine = service;
+    else entry.checks.push(service);
+    machines.set(host, entry);
+  }
+  return [...machines.values()];
+}
+
+/** What an entry needs from the owner, which is how Status groups it. */
+export type OpsNeed = "attention" | "unproven" | "none" | "paused";
+
+export function opsNeed(
+  service: Pick<OpsServiceView, "status" | "missingStatus">,
+): OpsNeed {
+  if (opsPaused(service)) return "paused";
+  if (opsUnverified(service) || service.status.state === "unknown")
+    return "unproven";
+  return OPS_PROBLEM_STATES.includes(service.status.state)
+    ? "attention"
+    : "none";
+}
+
+/** Every entry's strip at once, reading the changes a single time. */
+export function opsHistories(
+  services: readonly OpsServiceView[],
+  transitions: readonly OpsTransitionEvent[],
+  from: string | null,
+  now: number,
+  count = OPS_STRIP_DAYS,
+): ReadonlyMap<string, OpsHistory> {
+  const changes = new Map<string, OpsTransitionEvent[]>();
+  for (const event of transitions) {
+    const list = changes.get(event.subject);
+    if (list) list.push(event);
+    else changes.set(event.subject, [event]);
+  }
+  return new Map(
+    services.map((service) => [
+      service.id,
+      opsHistory(service, changes.get(service.id) ?? [], from, now, count),
+    ]),
+  );
+}
+
+export type OpsDayCount = {
+  day: string;
+  /** Changes into a problem, and runs that failed. */
+  problems: number;
+  changes: number;
+  runs: number;
+};
+
+/** What happened on each of the last days, for Activity's chart. */
+export function opsDayCounts(
+  events: readonly OpsEvent[],
+  now: number,
+  count = OPS_STRIP_DAYS,
+): OpsDayCount[] {
+  const days = new Map(
+    opsDayKeys(now, count).map((day): [string, OpsDayCount] => [
+      day,
+      { day, problems: 0, changes: 0, runs: 0 },
+    ]),
+  );
+  for (const event of events) {
+    if (event.kind !== "transition" && event.kind !== "run") continue;
+    const day = days.get(dayKey(event.at));
+    if (!day) continue;
+    if (event.kind === "run") {
+      day.runs += 1;
+      if (event.exit) day.problems += 1;
+    } else {
+      day.changes += 1;
+      // A problem that only changed its name is still the same problem.
+      if (
+        OPS_PROBLEM_STATES.includes(event.to) &&
+        !(event.from && OPS_PROBLEM_STATES.includes(event.from))
+      )
+        day.problems += 1;
+    }
+  }
+  return [...days.values()];
+}
+
+/** Whether one event is routine: a run that worked, a read that worked or
+ * only renewed its credential (401), and a check that lost sight of an entry
+ * and found it again without a problem on either side. A machine's own
+ * changes are news. */
+export function opsRoutine(event: OpsEvent): boolean {
+  if (event.kind === "run") return !event.exit;
+  if (event.kind === "access")
+    return event.status < 400 || event.status === 401;
+  if (event.kind === "transition")
+    return (
+      !event.subject.startsWith("host.ap-") &&
+      !OPS_PROBLEM_STATES.includes(event.to) &&
+      !(event.from && OPS_PROBLEM_STATES.includes(event.from))
+    );
+  return false;
+}
+
+/** An entry that changed this often in a day is one story, not a list. */
+const DIGEST_MIN = 3;
+
+/**
+ * Activity's rows with each entry's changes, and its runs, on one day told
+ * once: "OK to Degraded to OK, 34 changes" or "Exit 3, 6 runs", at the time
+ * of the last one, with every event still inside the row. Fewer than three
+ * stay as they are.
+ */
+export function opsDigest(rows: readonly OpsActivityRow[]): OpsActivityRow[] {
+  const keyOf = (row: OpsActivityRow) =>
+    row.latest.kind === "transition" || row.latest.kind === "run"
+      ? `${row.day}:${row.latest.kind}:${row.latest.subject}`
+      : null;
+  const groups = new Map<string, OpsActivityRow[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (!key) continue;
+    const list = groups.get(key);
+    if (list) list.push(row);
+    else groups.set(key, [row]);
+  }
+  return rows.flatMap((row): OpsActivityRow[] => {
+    const key = keyOf(row);
+    const group = key ? groups.get(key)! : [row];
+    if (group.length < DIGEST_MIN) return [row];
+    if (group[0] !== row) return [];
+    const events = group.flatMap((item) => item.events);
+    const latest = events[0]!;
+    const earliest = events.at(-1)!;
+    const merged = { ...row, events, earliest, count: events.length };
+    if (latest.kind === "run")
+      return [
+        { ...merged, runs: group.reduce((sum, item) => sum + item.runs, 0) },
+      ];
+    if (latest.kind !== "transition" || earliest.kind !== "transition")
+      return [row];
+    const peak = events.reduce(
+      (state, event) =>
+        event.kind === "transition" ? worse(state, event.to) : state,
+      latest.to,
+    );
+    return [
+      {
+        ...merged,
+        via: peak === latest.to || peak === earliest.from ? null : peak,
+        flaps: 0,
+      },
+    ];
+  });
+}

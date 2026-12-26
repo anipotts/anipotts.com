@@ -8,6 +8,7 @@ import {
 } from "./private-reader-fetch";
 import { PRIVATE_READER_OPS_PATH } from "./private-reader-credential";
 import { OPS_V1_BOUNDS, OpsSnapshotError } from "./ops-v1";
+import { OPS_EVENTS_PAGES_PER_READ } from "./ops-events";
 import {
   OPS_CREDENTIAL_ENDPOINT,
   OPS_EVENTS_POLL_MS,
@@ -692,23 +693,76 @@ describe("ops events polling", () => {
 
   it("exposes a bounded initial backlog as incomplete and resumes at its cursor", async () => {
     const pages: Record<number, () => Response> = {};
-    for (let n = 0; n < 10; n++) pages[n] = () => page([item(n + 1)], n + 1);
-    pages[10] = () => page([item(11)], null);
+    const last = OPS_EVENTS_PAGES_PER_READ;
+    for (let n = 0; n < last; n++) pages[n] = () => page([item(n + 1)], n + 1);
+    pages[last] = () => page([item(last + 1)], null);
     const { controller, afters } = eventsHarness(pages);
     controller.start();
-    await flush();
+    for (let round = 0; round < 12; round++) await flush();
     expect(controller.getState()).toMatchObject({
       eventsInitial: "incomplete",
       eventsStale: true,
     });
-    expect(controller.getState().events?.cursor).toBe(10);
+    expect(controller.getState().events?.cursor).toBe(last);
     await vi.advanceTimersByTimeAsync(OPS_EVENTS_POLL_MS);
     await flush();
-    expect(afters.at(-1)).toBe(10);
+    expect(afters.at(-1)).toBe(last);
     expect(controller.getState()).toMatchObject({
       eventsInitial: "ready",
       eventsStale: false,
     });
+    controller.dispose();
+  });
+
+  it("reads a long backlog side by side and keeps every event once", async () => {
+    // Seqs with gaps, as System's are: every seventh is missing.
+    const seqs = Array.from({ length: 4_200 }, (_, n) => n + 30_001).filter(
+      (seq) => seq % 7 !== 0,
+    );
+    const answer = (after: number) => () => {
+      const rest = seqs.filter((seq) => seq > after);
+      const items = rest.slice(0, 500);
+      return page(items.map(item), rest.length > 500 ? items.at(-1)! : null);
+    };
+    const pages = new Proxy({} as Record<number, () => Response>, {
+      get: (_, after) => answer(Number(after)),
+    });
+    const { controller, afters } = eventsHarness(pages);
+    controller.start();
+    for (let round = 0; round < 6; round++) await flush();
+    expect(controller.getState()).toMatchObject({
+      eventsInitial: "ready",
+      eventsStale: false,
+    });
+    expect(
+      controller.getState().events?.recent.map((event) => event.seq),
+    ).toEqual(seqs);
+    // The page after the first six went out together, not one by one.
+    const first = afters[1]!;
+    expect(afters.slice(1, 7)).toEqual(
+      Array.from({ length: 6 }, (_, n) => first + n * 500),
+    );
+    controller.dispose();
+  });
+
+  it("gives each answer its own deadline, so a slow backlog still finishes", async () => {
+    const slow = (reply: Response) => () =>
+      new Promise<Response>((resolve) =>
+        setTimeout(() => resolve(reply), OPS_READ_TIMEOUT_MS - 1_000),
+      );
+    const { controller } = eventsHarness({
+      0: slow(page([item(1)], 1)),
+      1: slow(page([item(2)], 2)),
+      2: slow(page([item(3)], null)),
+    });
+    controller.start();
+    await flush();
+    for (let n = 0; n < 3; n++) {
+      await vi.advanceTimersByTimeAsync(OPS_READ_TIMEOUT_MS - 1_000);
+      await flush();
+    }
+    expect(controller.getState()).toMatchObject({ eventsInitial: "ready" });
+    expect(controller.getState().events?.cursor).toBe(3);
     controller.dispose();
   });
 

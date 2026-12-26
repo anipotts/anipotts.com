@@ -22,8 +22,12 @@ import {
   opsRecordsRuns,
   opsRunHistory,
 } from "../../lib/ops-view";
-import { deviceName } from "../../lib/naming";
+import { opsHealthyText, opsHistory } from "../../lib/ops-insights";
+import { opsTransitionsFrom } from "../../lib/ops-events";
+import { brandMark } from "@anipotts/brand/marks";
+import { deviceName, syncedApps } from "../../lib/naming";
 import { sentenceCase } from "../../lib/sentence-case";
+import { BrandTile } from "../BrandTile";
 import { SplitPanel, useSplitView } from "../astryx/SplitView";
 import {
   DefinitionList,
@@ -59,10 +63,13 @@ import {
   entryNaming,
 } from "./cells";
 import { opsEventsGap, type OpsData } from "./frame";
+import { HealthStrip, shortDay } from "./HealthStrip";
 import { opsSelectionHref } from "./selection";
 
 /** Changes and runs a panel lists, newest first. */
 const PANEL_ROWS = 12;
+/** Days a panel's strip covers: System keeps 35. */
+const PANEL_DAYS = 30;
 
 export const OPS_PANEL_ID = "ops-entry-detail";
 
@@ -154,6 +161,9 @@ export function EntryPanel({
         ) : (
           service && <EntryFacts service={service} now={now} />
         )}
+        {service && !gap && (
+          <PastDays service={service} data={data} incidents={incidents} />
+        )}
         <HStack gap={2} wrap="wrap" className="ops-panel-actions">
           {runbook && <RunbookButton path={runbook} />}
           {alert ? (
@@ -228,6 +238,61 @@ export function EntryPanel({
         />
       </VStack>
     </SplitPanel>
+  );
+}
+
+/** The entry's last 30 days: a tick a day, how much of it was healthy, and
+ * how often it broke. */
+function PastDays({
+  service,
+  data,
+  incidents,
+}: {
+  service: OpsServiceView;
+  data: OpsData;
+  incidents: readonly OpsAlert[];
+}) {
+  const { events, fixedNow, serverNow } = data;
+  // The day decides the strip, not the ticking clock of a fixture.
+  const now = useMemo(
+    () => fixedNow ?? Math.max(serverNow, Date.now()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [events, service],
+  );
+  const history = useMemo(
+    () =>
+      opsHistory(
+        service,
+        events?.transitions ?? [],
+        events ? opsTransitionsFrom(events) : null,
+        now,
+        PANEL_DAYS,
+      ),
+    [service, events, now],
+  );
+  if (history.healthy === null) return null;
+  const first = history.days[0]!.day;
+  const count = incidents.filter(
+    (incident) =>
+      (incident.resolvedAt ?? new Date(now).toISOString()) >= `${first}T05`,
+  ).length;
+  return (
+    <FactSection title={`Last ${PANEL_DAYS} days`}>
+      <div className="ops-past-days">
+        <HealthStrip history={history} wide />
+        <p className="ops-past-scale" aria-hidden="true">
+          <span>{shortDay(first)}</span>
+          <span>Today</span>
+        </p>
+        <p className="ops-past-text">
+          Healthy <strong>{opsHealthyText(history.healthy)}</strong> of the time
+          {", "}
+          {count === 0
+            ? "no incidents"
+            : `${count} ${count === 1 ? "incident" : "incidents"}`}
+        </p>
+      </div>
+    </FactSection>
   );
 }
 
@@ -342,6 +407,7 @@ function EntryFacts({
             ] as const)),
       ]}
       details={[
+        ["Carries", carried(service.id)],
         ["Schedule", service.schedule],
         [
           "Trigger",
@@ -369,6 +435,22 @@ function EntryFacts({
         ["Group", sentenceCase(service.group)],
       ]}
     />
+  );
+}
+
+/** The apps a sync brings in, as their tiles and names. */
+function carried(id: string): React.ReactNode {
+  const apps = syncedApps(id);
+  if (!apps?.length) return null;
+  return (
+    <span className="ops-carried">
+      {apps.map((app) => (
+        <span key={app} className="ops-inline">
+          <BrandTile id={app} size={20} />
+          {brandMark(app)?.label ?? sentenceCase(app)}
+        </span>
+      ))}
+    </span>
   );
 }
 

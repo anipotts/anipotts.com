@@ -101,8 +101,8 @@ const meta = (host: HTMLElement) =>
 describe("Status view from System's fixture", () => {
   const host = render(sample);
 
-  it("puts hosts in cards and every other entry in one table, a heading row per group", () => {
-    const strip = host.querySelector('ul[aria-label="Hosts"]')!;
+  it("puts machines in cards and every other entry in one table, what needs attention first", () => {
+    const strip = host.querySelector('ul[aria-label="Machines"]')!;
     expect(strip.querySelectorAll("li")).toHaveLength(1);
     expect(strip.textContent).toContain("ap-mini");
     // Disk from the detail, as a figure and a meter; the detail itself is
@@ -119,13 +119,17 @@ describe("Status view from System's fixture", () => {
     expect(rowFor(host, "host.ap-mini")).toBeNull();
     const table = host.querySelector('table[aria-label="Status entries"]');
     expect(table).not.toBeNull();
-    expect(groupTitles(host)).toEqual([
-      "Personal context",
-      "Backups",
-      "Health ingest",
-      "Agent sessions",
-      "Services",
+    // Worst first, then what cannot be judged, then System's own groups.
+    expect(groupTitles(host).slice(0, 2)).toEqual([
+      "Needs attention",
+      "Nothing to judge yet",
     ]);
+    expect(
+      ["pc.inference", "keepalive.onepassword-connect", "pc.snapshot"].map(
+        (id) => bodyRows(host).indexOf(rowFor(host, id)!),
+      ),
+    ).toEqual([0, 1, 2]);
+    expect(bodyRows(host).indexOf(rowFor(host, "health.ingest")!)).toBe(3);
     const rows = [...table!.querySelectorAll("tbody tr:not([data-group-row])")];
     expect(rows).toHaveLength(sample.catalog.length - 1);
     expect(rows.at(-1)?.querySelector('[id="entry-imessage.agent"]')).not.toBe(
@@ -189,13 +193,12 @@ describe("Status view from System's fixture", () => {
             ?.getAttribute("aria-hidden"),
         ).toBe("true");
     }
-    // The state column carries only states; details have their own.
+    // The state column carries only states. An ok row says nothing more: its
+    // dot already did, and its detail is in the panel.
     expect(cell(host, "pc.writer", "State").textContent).not.toContain(
       "last pass completed",
     );
-    expect(cell(host, "pc.writer", "Detail").textContent).toBe(
-      "last pass completed",
-    );
+    expect(cell(host, "pc.writer", "Detail").textContent).toBe("");
   });
 
   it("sums only the exceptions, most severe first, as count chips", () => {
@@ -338,18 +341,6 @@ describe("Status view from System's fixture", () => {
     const success = cell(view, "health.ingest", "Last success");
     expect(success.textContent).toBe("3h ago");
     expect(success.querySelector(".ops-over")).toBeNull();
-    expect(cell(view, "health.ingest", "Last run").textContent).toBe("3h ago");
-    expect(cell(view, "health.ingest", "Detail").textContent).toBe(
-      "last push parsed at least one metric",
-    );
-    // Sync rows preserve the same last-success time and budget judgment.
-    const sync = view
-      .querySelector('table[aria-label="Syncs"] a[href*="health.ingest"]')!
-      .closest("tr")!;
-    expect(sync.querySelector("time")?.textContent).toBe("3h ago");
-    expect(
-      sync.querySelector('[data-column="state"]')?.textContent,
-    ).not.toMatch(/No budget|Not judged/);
     // Over the budget, the time is judged stale.
     row.last_success_at = "2026-09-20T12:00:00Z";
     const late = cell(render(value), "health.ingest", "Last success");
@@ -359,21 +350,16 @@ describe("Status view from System's fixture", () => {
     );
   });
 
-  it("A-5: shows last run, duration, the next run, runs and the trigger, and no Owner", () => {
+  it("A-5: shows two weeks of health and the next run, and leaves run facts to the panel", () => {
     expect(headers(host)).toEqual([
       "Service",
       "Device",
       "State",
       "Detail",
+      "Last 14 days",
       "Last success",
-      "Last run",
-      "Took",
       "Next run",
-      "Runs",
-      "Trigger",
     ]);
-    expect(cell(host, "pc.writer", "Last run").textContent).toBe("15m ago");
-    expect(cell(host, "pc.writer", "Took").textContent).toBe("5.2s");
     // An interval job's next run is the last run plus the interval, so it
     // is marked approximate.
     const next = cell(host, "pc.writer", "Next run");
@@ -388,23 +374,6 @@ describe("Status view from System's fixture", () => {
     expect(cell(host, "health.api", "Next run").textContent).toBe(
       "Not scheduled",
     );
-    expect(cell(host, "agents.sync", "Runs").textContent).toBe("712");
-    expect(
-      cell(host, "pc.writer", "Trigger")
-        .querySelector(".ops-trigger")
-        ?.getAttribute("aria-label"),
-    ).toBe("Interval, checks every 1h");
-    expect(
-      cell(host, "health.api", "Trigger")
-        .querySelector(".ops-trigger")
-        ?.getAttribute("aria-label"),
-    ).toBe("Keepalive, always running");
-    // Numbers line up: figures are right-aligned in tabular numerals.
-    expect(
-      cell(host, "agents.sync", "Runs")
-        .closest("td")!
-        .hasAttribute("data-numeric"),
-    ).toBe(true);
   });
 
   it("opens each entry in admin, never its runbook, and draws no external squares", () => {
@@ -416,118 +385,6 @@ describe("Status view from System's fixture", () => {
     );
     expect(link.getAttribute("target")).toBeNull();
     expect(host.innerHTML).not.toMatch(/ArrowSquareOut|workspace-row-reveal/);
-  });
-
-  it("draws one tile per entry: a sync card keeps the mark its Status row draws", () => {
-    const value = fresh();
-    value.catalog.push({
-      ...value.catalog.find((entry: Json) => entry.id === "agents.sync"),
-      id: "transcripts.upload",
-      name: "session transcripts to R2",
-      group: "backups",
-    });
-    value.status.push({
-      ...value.status.find((row: Json) => row.id === "agents.sync"),
-      id: "transcripts.upload",
-      last_success_at: "2026-09-21T17:30:00Z",
-    });
-    const page = render(value);
-    const tableMark = rowFor(page, "transcripts.upload")!
-      .querySelector(".workspace-row-mark .brand-tile")!
-      .getAttribute("data-mark");
-    expect(tableMark).toBe("cloudflare");
-    const card = [
-      ...page.querySelectorAll(
-        'table[aria-label="Syncs"] tbody tr[data-record-id]',
-      ),
-    ].find((item) => item.textContent?.includes("Session transcripts to R2"))!;
-    expect(card.querySelector(".brand-tile")?.getAttribute("data-mark")).toBe(
-      tableMark,
-    );
-    // The app it carries stays in the tooltip.
-    expect(card.innerHTML).toContain("Claude via Session transcripts to R2");
-  });
-
-  it("lists every synced app with its tile and its row's own state (A-10)", () => {
-    const syncs = host.querySelector('table[aria-label="Syncs"]')!;
-    // The sample carries one sync: Apple Health, with no budget, on a row
-    // System reports unknown ("file missing"): the card says Unknown, never
-    // a freshness it cannot have.
-    expect(syncs.querySelectorAll("tbody tr[data-record-id]")).toHaveLength(1);
-    expect(syncs.querySelector(".brand-tile")?.getAttribute("data-mark")).toBe(
-      "applehealth",
-    );
-    expect(syncs.textContent).toContain("Apple Health");
-    expect(syncs.textContent).toContain("Unknown");
-    expect(syncs.textContent).not.toMatch(/Fresh|Stale|No budget/);
-    expect(syncs.querySelector("a")?.getAttribute("href")).toBe(
-      "/observability/status?entry=health.ingest",
-    );
-  });
-
-  // A-38: health.ingest's last_success_at is a real phone arrival, so the
-  // card shows it, and the row's own state still leads when it is not ok.
-  it("A-38: shows Apple Health's last arrival, as the live row sends it", () => {
-    const value = fresh();
-    value.catalog.find(
-      (item: Json) => item.id === "health.ingest",
-    ).freshness_budget_s = 93_600;
-    const row = value.status.find((item: Json) => item.id === "health.ingest");
-    Object.assign(row, {
-      state: "ok",
-      detail: "last push parsed at least one metric",
-      last_success_at: "2026-09-21T17:50:00Z",
-      last_run_at: "2026-09-21T17:50:00Z",
-    });
-    for (const failing of [false, true]) {
-      if (failing) Object.assign(row, { state: "failing" });
-      const syncs = render(value).querySelector('table[aria-label="Syncs"]')!;
-      const card = [...syncs.querySelectorAll("tbody tr[data-record-id]")].find(
-        (item) =>
-          item.querySelector(".brand-tile")?.getAttribute("data-mark") ===
-          "applehealth",
-      )!;
-      expect(card.textContent).toContain("Apple Health");
-      expect(card.querySelector("time")?.getAttribute("datetime")).toBe(
-        "2026-09-21T17:50:00.000Z",
-      );
-      expect(card.textContent).toContain("10m ago");
-      expect(card.textContent).not.toContain("Not recorded");
-      if (failing) expect(card.textContent).toContain("Failing");
-    }
-  });
-
-  it("shows a multi-app pass as its own job, with no app mark borrowing its freshness", () => {
-    const value = fresh();
-    value.catalog.push({
-      ...value.catalog[1],
-      id: "pro.pc-send",
-      name: "pro intake and offsite upload",
-      group: "personal context",
-      kind: "job",
-      host: "ap-pro",
-      freshness_budget_s: 1800,
-      schedule: "every 15 min while awake",
-    });
-    value.status.push({
-      id: "pro.pc-send",
-      state: "ok",
-      detail: "last pass completed",
-      last_success_at: "2026-09-21T17:53:00Z",
-      last_run_at: "2026-09-21T17:53:00Z",
-      last_exit: 0,
-    });
-    const syncs = render(value).querySelector('table[aria-label="Syncs"]')!;
-    const cards = [...syncs.querySelectorAll("tbody tr[data-record-id]")];
-    expect(cards).toHaveLength(2);
-    const job = cards.at(-1)!;
-    expect(job.textContent).toContain("Intake and offsite upload");
-    expect(job.querySelector("time")?.textContent).toBe("7m ago");
-    const marks = [...syncs.querySelectorAll(".brand-tile")].map((tile) =>
-      tile.getAttribute("data-mark"),
-    );
-    for (const app of ["messages", "contacts", "voicememos"])
-      expect(marks).not.toContain(app);
   });
 
   it("labels the source as the fixture, never as live, and announces no age", () => {
@@ -617,7 +474,8 @@ describe("Status layout with the longest live reason and name", () => {
     const reason = row.querySelector(".ops-reason")!;
     expect(reason.textContent).toContain(REASON);
     expect(reason.closest('[data-compact-only="true"]')).toBeNull();
-    expect(row.querySelectorAll(".ops-reason")).toHaveLength(1);
+    // Once as the row's second line, once for a phone; CSS draws one.
+    expect(row.querySelectorAll(".ops-reason")).toHaveLength(2);
   });
 
   it("renders the reason on two lines, whole words, its full text on hover", () => {
@@ -713,7 +571,7 @@ describe("Status view edge cases", () => {
       },
     );
     const host = render(value);
-    const strip = host.querySelector('ul[aria-label="Hosts"]')!;
+    const strip = host.querySelector('ul[aria-label="Machines"]')!;
     expect(strip.textContent).toContain("Asleep");
     expect(
       [...strip.querySelectorAll(".brand-tile")].map((tile) =>
@@ -728,7 +586,7 @@ describe("Status view edge cases", () => {
     expect(groupTitles(host).at(-1)).toBe("A brand new group");
   });
 
-  it("keeps a long host detail whole: wrapped text, full tooltip", () => {
+  it("lists a machine's checks on its card, each with its whole detail in the tooltip", () => {
     const value = fresh();
     const details = {
       "host.ap-mini.sampling":
@@ -770,14 +628,28 @@ describe("Status view edge cases", () => {
         last_exit: null,
       });
     const host = render(value);
-    const strip = host.querySelector('ul[aria-label="Hosts"]')!;
-    for (const [id, detail] of Object.entries(details)) {
-      const card = strip.querySelector(`li#${CSS.escape(opsEntryAnchor(id))}`)!;
-      expect(card.querySelector(".ops-card-detail")?.textContent).toBe(detail);
-      expect(card.querySelector("a")?.getAttribute("title")).toBe(
-        `${detail}\n${id}`,
-      );
-    }
+    const strip = host.querySelector('ul[aria-label="Machines"]')!;
+    const checks = strip.querySelector('ul[aria-label="ap-mini checks"]')!;
+    const check = checks.querySelector(
+      `li#${CSS.escape(opsEntryAnchor("host.ap-mini.sampling"))}`,
+    )!;
+    // The card already says which machine, so the check does not.
+    expect(check.querySelector(".ops-check-name")?.textContent).toBe(
+      "Sampling continuity",
+    );
+    expect(check.querySelector(".ops-check-detail")?.textContent).toBe(
+      details["host.ap-mini.sampling"],
+    );
+    expect(check.querySelector("a")?.getAttribute("title")).toBe(
+      `${details["host.ap-mini.sampling"]}\nhost.ap-mini.sampling`,
+    );
+    // A check whose machine sends no row of its own stands as a card.
+    const card = strip.querySelector(
+      `li#${CSS.escape(opsEntryAnchor("host.ap-pro.tailnet"))}`,
+    )!;
+    expect(card.querySelector(".ops-card-detail")?.textContent).toBe(
+      details["host.ap-pro.tailnet"],
+    );
   });
 
   it("names System fields it does not read yet in one quiet chip", () => {
@@ -824,12 +696,15 @@ describe("Status view edge cases", () => {
       ...host.querySelectorAll('ul[aria-label="Not ok"] li'),
     ].map((item) => item.textContent);
     expect(summary).toContain("1 Unverified");
-    // Recovery sits right after backups.
-    expect(groupTitles(host).slice(0, 3)).toEqual([
-      "Personal context",
-      "Backups",
-      "Recovery",
+    // It is neither a fault nor healthy, so it sits with what cannot be
+    // judged yet, and says why in words.
+    expect(groupTitles(host).slice(0, 2)).toEqual([
+      "Needs attention",
+      "Nothing to judge yet",
     ]);
+    expect(cell(host, "backup.restore-drill", "Detail").textContent).toBe(
+      "Never run",
+    );
   });
 
   it("puts entries in the hosts group in the strip, not the table", () => {
@@ -837,10 +712,31 @@ describe("Status view edge cases", () => {
     value.catalog.find((item: Json) => item.id === "health.api").group =
       "hosts";
     const host = render(value);
-    expect(host.querySelector('ul[aria-label="Hosts"]')?.textContent).toContain(
-      "Health API",
-    );
+    expect(
+      host.querySelector('ul[aria-label="Machines"]')?.textContent,
+    ).toContain("Health API");
     expect(rowFor(host, "health.api")).toBeNull();
+  });
+
+  it("reads an entry paused by configuration as Paused, last, and never as an alert", () => {
+    const value = fresh();
+    const row = value.status.find((item: Json) => item.id === "pc.inference");
+    Object.assign(row, {
+      state: "degraded",
+      detail: "inference paused by configuration",
+    });
+    const host = render(value);
+    expect(cell(host, "pc.inference", "State").textContent).toBe("Paused");
+    expect(groupTitles(host).at(-1)).toBe("Paused on purpose");
+    expect(bodyRows(host).at(-1)).toBe(rowFor(host, "pc.inference"));
+    expect(
+      host.querySelector('ul[aria-label="Not ok"]')?.textContent,
+    ).toContain("1 Paused");
+    expect(
+      opsAlertRows(EMPTY_EVENT_LOG, parseOpsSnapshot(value)).map(
+        (alert) => alert.subject,
+      ),
+    ).not.toContain("pc.inference");
   });
 
   it("renders asleep calmly, apart from failing and from unknown", () => {
@@ -894,7 +790,7 @@ describe("Status view edge cases", () => {
       "Last known failing: inference not ok",
     );
     expect(
-      host.querySelector('ul[aria-label="Hosts"] a')?.getAttribute("title"),
+      host.querySelector('ul[aria-label="Machines"] a')?.getAttribute("title"),
     ).toContain("Last known ok: disk 70% used");
   });
 
@@ -1462,15 +1358,41 @@ const shown = (element: Element) => {
 };
 
 describe("Activity and Alerts from the synthetic events fixture", () => {
+  const press = (host: HTMLElement, label: string) =>
+    act(() =>
+      [...host.querySelectorAll("button")]
+        .find((button) => button.getAttribute("aria-label") === label)!
+        .click(),
+    );
+  /** Activity opens on Highlights; "activity" here is Everything. */
   const view = (
-    name: "activity" | "alerts",
+    name: "activity" | "alerts" | "highlights",
     alert: string | null = null,
     eventsFixture: unknown = events,
   ) => {
     const host = document.createElement("div");
+    if (name === "activity") {
+      const root = createRoot(host);
+      act(() =>
+        root.render(
+          <ObservabilityWorkspace
+            view="activity"
+            enabled={false}
+            fixture={sample}
+            eventsFixture={eventsFixture}
+            now={NOW}
+          />,
+        ),
+      );
+      press(host, "Everything");
+      const still = document.createElement("div");
+      still.innerHTML = host.innerHTML;
+      act(() => root.unmount());
+      return still;
+    }
     host.innerHTML = renderToStaticMarkup(
       <ObservabilityWorkspace
-        view={name}
+        view={name === "highlights" ? "activity" : name}
         alert={alert}
         enabled={false}
         fixture={sample}
@@ -1559,6 +1481,44 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     );
     // Access rows never carry query text or record ids.
     expect(host.textContent).not.toMatch(/rec-[0-9a-f]{32}|\?q=/);
+  });
+
+  it("opens on Highlights: changes and failures only, then Problems and a day narrow it", async () => {
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () =>
+      root.render(
+        <ObservabilityWorkspace
+          view="activity"
+          enabled={false}
+          fixture={sample}
+          eventsFixture={events}
+          now={NOW}
+        />,
+      ),
+    );
+    const highlights = bodyRows(host).length;
+    // No read that worked, and no run that worked.
+    expect(host.querySelector("tbody")?.textContent).not.toMatch(/200/);
+    expect(host.querySelector('tbody [title="Exit 0"]')).toBeNull();
+    press(host, "Everything");
+    expect(bodyRows(host).length).toBeGreaterThan(highlights);
+    press(host, "Problems");
+    expect(bodyRows(host).length).toBeLessThan(highlights);
+    press(host, "Highlights");
+    // Fourteen days, today last, each naming its own numbers.
+    const days = [...host.querySelectorAll<HTMLButtonElement>(".ops-day")];
+    expect(days).toHaveLength(14);
+    expect(days.at(-1)!.textContent).toContain("Today");
+    expect(days.at(-1)!.getAttribute("aria-label")).toMatch(
+      /^Sep 21: \d+ problems?, \d+ changes?, \d+ runs?$/,
+    );
+    await act(async () => days.at(-1)!.click());
+    expect(days.at(-1)!.getAttribute("aria-pressed")).toBe("true");
+    expect(groupTitles(host)).toEqual(["Today"]);
+    await act(async () => days.at(-1)!.click());
+    expect(bodyRows(host)).toHaveLength(highlights);
+    await act(async () => root.unmount());
   });
 
   it("writes every time in Eastern Time, whatever zone renders it (a UTC Worker, any browser)", () => {
@@ -1802,6 +1762,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
         />,
       ),
     );
+    press(host, "Everything");
     expect(bodyRows(host)).toHaveLength(100);
     expect(host.querySelector("h1")?.nextElementSibling?.textContent).toBe(
       "150 events",
@@ -1832,6 +1793,9 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
         />,
       ),
     );
+    // Highlights leaves plumbing out altogether, so it has no chip.
+    expect(host.querySelector(".ops-chip-toggle")).toBeNull();
+    press(host, "Everything");
     const before = bodyRows(host).length;
     const chip = host.querySelector<HTMLButtonElement>(".ops-chip-toggle")!;
     await act(async () => chip.click());
@@ -1870,7 +1834,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(host.querySelector("h1")?.textContent).toBe("Alerts");
     expect(
       [...host.querySelectorAll("section h2")].map((h) => h.textContent),
-    ).toEqual(["Firing", "Recently resolved checks"]);
+    ).toEqual(["Firing", "Recently resolved"]);
     const firingTable = host.querySelector(
       'table[aria-label="Firing alerts"]',
     )!;
@@ -1886,9 +1850,9 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       "State",
       time,
       "Duration",
-      "Incidents",
+      "Times",
+      "Last 14 days",
       "Detail",
-      "Runbook",
     ];
     expect(heads(firingTable)).toEqual(incidentColumns("Started"));
     expect(heads(resolvedTable)).toEqual(incidentColumns("Resolved"));
@@ -1934,16 +1898,8 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       );
       expect(link.getAttribute("target")).toBeNull();
     }
-    // Each row's one action is its runbook, on GitHub; nothing to
-    // acknowledge.
-    const runbooks = [
-      ...host.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]'),
-    ];
-    expect(runbooks).toHaveLength(5);
-    for (const link of runbooks)
-      expect(link.getAttribute("href")).toMatch(
-        /^https:\/\/github\.com\/anipotts\/system\/blob\/main\//,
-      );
+    // Its runbook is in its panel; nothing to acknowledge here.
+    expect(host.querySelectorAll('a[target="_blank"]')).toHaveLength(0);
     expect(host.querySelectorAll("table button")).toHaveLength(0);
     const variants = [...firingTable.querySelectorAll("[data-variant]")].map(
       (element) => element.getAttribute("data-variant"),
@@ -1978,15 +1934,15 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
         ".admin-table-value, .admin-table-primary",
       )!;
     expect(at("State").textContent).toBe("Failing");
-    // It began before the oldest event held: that bound, never a start,
-    // and no duration, not even a lower bound.
+    // It began before the oldest event held: that bound, never a start, and
+    // a duration that says it is only a lower bound.
     expect(at("Started").textContent).toMatch(
       /^Before Sep \d{1,2}, \d{2}:\d{2}$/,
     );
     expect(at("Started").querySelector("time")?.getAttribute("title")).toMatch(
       /^Before 2026-09-\d{2} \d{2}:\d{2} UTC, the oldest event held: its start was not observed$/,
     );
-    expect(at("Duration").textContent).toBe("Unknown");
+    expect(at("Duration").textContent).toBe("At least 1d 9h+");
     // With nothing held at all, the start is unknown and no duration shows.
     const empty = view("alerts", null, { ...events, items: [] });
     expect(empty.textContent).not.toContain("No alerts");
@@ -2031,7 +1987,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(at("Started").querySelector("time")?.getAttribute("title")).toBe(
       "First seen 2026-09-20 09:00 UTC, already in this state: its start was not observed",
     );
-    expect(at("Duration").textContent).toBe("Unknown");
+    expect(at("Duration").textContent).toBe("At least 1d 9h+");
     // The detail is the entry's current one, not the frozen sighting's.
     expect(at("Detail").textContent).toBe("inference not ok");
     const panel = view("alerts", "pc.inference", firstSight).querySelector(
@@ -2045,10 +2001,9 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     );
     expect(facts).toMatchObject({
       Started: "Before Sep 20, 05:00first seen",
-      For: "Unknown",
+      For: "At least 1d 9h+",
       Detail: "inference not ok",
     });
-    expect(panel.textContent).not.toMatch(/\d+[hd] \d+m/);
     // The sighting's own detail stays in the entry's Changes.
     expect(
       panel.querySelector('[aria-label$="changes"]')?.textContent,
@@ -2078,14 +2033,11 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     const table = host.querySelector('table[aria-label="Firing alerts"]')!;
     // Narrow rows reflow every secondary value beneath the primary label.
     // The shared table core verifies measured container behavior; this adapter
-    // retains its name, state, bounded start and directly operable runbook.
+    // retains its name, state and bounded start.
     expect(
       table.closest("[data-table-id]")?.getAttribute("data-table-id"),
     ).toBe("ops-alerts-firing");
     const heads = [...table.querySelectorAll("thead th")] as HTMLElement[];
-    expect(
-      heads.find((th) => th.dataset.column === "runbook")?.style.width,
-    ).toBe("88px");
     const name = "Declared credential expiries";
     expect(table.textContent).toContain(name);
     expect(heads.map((head) => head.textContent)).toContain("State");
@@ -2386,7 +2338,7 @@ describe("the open alert in the browser", () => {
     expect(link.getAttribute("aria-current")).toBe("true");
     // A host card opens its own panel in place of the open one.
     const card = host.querySelector<HTMLAnchorElement>(
-      'ul[aria-label="Hosts"] a',
+      'ul[aria-label="Machines"] a',
     )!;
     await act(async () =>
       card.dispatchEvent(
