@@ -293,7 +293,7 @@ test("every host gets the header set once on pages and static assets", async () 
   const unsecured = [];
   for (const host of [
     "anipotts.com",
-    "staging.anipotts.com",
+    "pr-1-anipotts-www-preview.anipotts.workers.dev",
     "news.anipotts.com",
   ]) {
     for (const path of [
@@ -351,7 +351,10 @@ test("top-level pages revalidate to a bodyless secured 304", async () => {
   // All shared-shell pages use the inventory validator. A prefetched page
   // must not download again on the click.
   const failed = [];
-  for (const host of ["anipotts.com", "staging.anipotts.com"]) {
+  for (const host of [
+    "anipotts.com",
+    "pr-1-anipotts-www-preview.anipotts.workers.dev",
+  ]) {
     for (const path of [
       "/",
       "/work",
@@ -427,7 +430,7 @@ test("static files revalidate to a bodyless secured 304 on every host", async ()
   const failed = [];
   for (const host of [
     "anipotts.com",
-    "staging.anipotts.com",
+    "pr-1-anipotts-www-preview.anipotts.workers.dev",
     "news.anipotts.com",
   ]) {
     for (const path of STATIC_PATHS) {
