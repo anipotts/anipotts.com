@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { moveView } from "../../lib/motion";
+import { moveView, settleView } from "../../lib/motion";
 import { OPS_V1_BOUNDS } from "../../lib/ops-v1";
 
 /**
@@ -32,12 +32,15 @@ export function useOpsSelection(
   { path, param }: { path: string; param: OpsSelectionParam },
 ) {
   const [selected, setSelected] = useState(initial);
+  // What is open or about to be: a change can wait a frame for its motion.
+  const current = useRef(initial);
   const trigger = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLElement | null>(null);
   const pushed = useRef(false);
   useEffect(() => {
     const read = (event: PopStateEvent) => {
       const next = opsSelectionParam(window.location.search, param);
+      current.current = next;
       moveView(() => setSelected(next), { event });
       if (!next) trigger.current?.focus({ preventScroll: true });
     };
@@ -65,11 +68,14 @@ export function useOpsSelection(
   }, [selected]);
   const open = (id: string, from: HTMLElement) => {
     trigger.current = from;
-    if (id === selected) return;
+    if (id === current.current) return;
+    const beside = current.current !== null;
+    current.current = id;
     const href = opsSelectionHref(path, param, id);
     // Another row beside an open one swaps in place; the first one opens.
-    if (selected) {
+    if (beside) {
       window.history.replaceState({ ops: id }, "", href);
+      settleView();
       setSelected(id);
       return;
     }
@@ -84,6 +90,7 @@ export function useOpsSelection(
       return;
     }
     window.history.replaceState(null, "", path);
+    current.current = null;
     moveView(() => setSelected(null));
     trigger.current?.focus({ preventScroll: true });
   }

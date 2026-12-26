@@ -12,7 +12,7 @@ import {
   watchProtectedSession,
 } from "../../lib/protected-admin-json";
 import { workspaceReturnPath } from "../../lib/workspace-navigation";
-import { moveView, pageTop } from "../../lib/motion";
+import { moveView, pageTop, settleView } from "../../lib/motion";
 import { AdminOverview } from "../overview/AdminOverview";
 import { useOverviewInventory } from "../../lib/use-overview-inventory";
 import { DataWorkspace, type DataNavigate } from "./DataWorkspace";
@@ -175,6 +175,7 @@ export function PrivateShell({
       const next = resolve(url);
       if (!next) return window.location.replace(url.href);
       window.history.replaceState(null, "", url.pathname + url.search);
+      settleView();
       setRoute(next);
     },
     [resolve],
