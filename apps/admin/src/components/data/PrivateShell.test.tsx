@@ -452,16 +452,73 @@ describe("Health and Knowledge", () => {
     history.replaceState(null, "", "/");
   });
 
-  it("leaves readings out while Hide private is on", async () => {
+  it("keeps the layout without a reading while Hide private is on", async () => {
     setHidePrivate(true);
     try {
       await openPanel([steps(["2026-09-21", 8412])]);
-      expect(host.textContent).toContain("Health is hidden");
-      expect(host.textContent).not.toContain("8,412");
-      expect(host.querySelector("table")).toBeNull();
+      expect(host.innerHTML).not.toContain("8,412");
+      expect(host.querySelector(".panel-tile-name")!.textContent).toBe("Steps");
+      expect(
+        host.querySelector(".panel-tile-value .workspace-withheld"),
+      ).not.toBeNull();
+      // One height for every day, and none missing, so no shape shows.
+      const bars = [
+        ...host.querySelectorAll<HTMLElement>(".panel-chart .panel-bar"),
+      ];
+      expect(bars).toHaveLength(30);
+      expect(new Set(bars.map((bar) => bar.style.blockSize)).size).toBe(1);
+      expect(
+        host.querySelector('[role="slider"]')!.getAttribute("aria-valuetext"),
+      ).toMatch(/, hidden$/);
+      expect(
+        dayTable().querySelectorAll("tbody .workspace-withheld").length,
+      ).toBeGreaterThan(28);
     } finally {
       setHidePrivate(false);
     }
+  });
+
+  it("reads and names nothing of the wiki while Hide private is on", async () => {
+    setHidePrivate(true);
+    try {
+      const fetcher = network();
+      vi.stubGlobal("fetch", fetcher);
+      for (const path of ["/wiki", "/wiki/robin-example", "/wiki/ent-1"]) {
+        await render(path, { dataEnabled: true, knowledgeEnabled: true });
+        expect(host.querySelector(".workspace-withheld")).not.toBeNull();
+        expect(host.querySelector('nav[aria-label="Wiki"]')).not.toBeNull();
+        expect(host.innerHTML.toLowerCase()).not.toContain("robin");
+      }
+      expect(
+        fetcher.mock.calls.filter(([input]) => String(input).includes("wiki")),
+      ).toEqual([]);
+    } finally {
+      setHidePrivate(false);
+    }
+  });
+
+  it("names a feed that is down and keeps the page's shape", async () => {
+    const working = panelNetwork(panelReply([]));
+    const fetcher = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) =>
+        String(input).includes(PANEL_ROUTE)
+          ? json({ error: "reader_unavailable" }, 503)
+          : working(input, init),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    await render("/data/health", {
+      panelsEnabled: true,
+      panelSession: panelSessionFor(
+        fetcher as unknown as Parameters<typeof panelSessionFor>[0],
+      ),
+    });
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain(
+      "Health feed unavailable",
+    );
+    expect(host.textContent).toContain("Try again");
+    expect(
+      host.querySelectorAll(".workspace-still .panel-tile-still").length,
+    ).toBeGreaterThan(0);
   });
 
   it("refuses a panel credential that carries any other scope", async () => {

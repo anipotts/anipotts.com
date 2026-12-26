@@ -34,6 +34,7 @@ import {
 import type { DataNavigate } from "../data/DataNotices";
 import {
   LoadingSkeleton,
+  PartDown,
   StateNotice,
   WorkspacePage,
 } from "../workspace/Workspace";
@@ -92,6 +93,26 @@ const NAV: { href: string; label: string; icon: Icon; page: string }[] = [
     page: "random",
   },
 ];
+
+/** The wiki's own pages. */
+export function WikiNav({ page: current }: { page: WikiPlace["page"] }) {
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => showCurrent(nav.current), [current]);
+  return (
+    <nav ref={nav} aria-label="Wiki" className="wiki-nav">
+      {NAV.map(({ href, label, icon: Glyph, page }) => (
+        <a
+          key={href}
+          href={href}
+          aria-current={current === page ? "page" : undefined}
+        >
+          <Glyph weight="regular" aria-hidden="true" />
+          <span>{label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 function Random({ wiki }: { wiki: Wiki }) {
   const { articles, navigate } = wiki;
@@ -204,11 +225,6 @@ export function WikiView({
     };
   }, [index, reader, navigate, revealed, shows]);
   const place = wikiPlace(route);
-  const nav = useRef<HTMLElement>(null);
-  const ready = wiki !== null;
-  useEffect(() => {
-    showCurrent(nav.current);
-  }, [place.page, ready]);
   const replaced = error && fallback?.(error.cause);
   if (replaced) return replaced;
   let body: ReactNode;
@@ -218,18 +234,7 @@ export function WikiView({
         <WikiHeadContext.Provider value={setHead}>
           <div className="wiki-bar">
             <WikiSearchBox />
-            <nav ref={nav} aria-label="Wiki" className="wiki-nav">
-              {NAV.map(({ href, label, icon: Glyph, page }) => (
-                <a
-                  key={href}
-                  href={href}
-                  aria-current={place.page === page ? "page" : undefined}
-                >
-                  <Glyph weight="regular" aria-hidden="true" />
-                  <span>{label}</span>
-                </a>
-              ))}
-            </nav>
+            <WikiNav page={place.page} />
           </div>
           <Place place={place} wiki={wiki} />
         </WikiHeadContext.Provider>
@@ -237,8 +242,7 @@ export function WikiView({
     );
   else if (error)
     body = (
-      <StateNotice
-        kind="error"
+      <PartDown
         title={failureTitle(error.cause)}
         action={
           <Button
@@ -249,7 +253,9 @@ export function WikiView({
             onClick={() => setAttempt((n) => n + 1)}
           />
         }
-      />
+      >
+        <LoadingSkeleton label="wiki" columns={3} />
+      </PartDown>
     );
   else body = <LoadingSkeleton label="wiki" columns={3} />;
   return (

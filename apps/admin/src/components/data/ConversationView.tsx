@@ -4,7 +4,6 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { DataReadSession, type DataReader } from "../../lib/data-read-session";
-import { useHidePrivate } from "../../lib/hide-private";
 import {
   conversationName,
   messageText,
@@ -12,7 +11,7 @@ import {
 } from "../../lib/record-line";
 import { clockText, dayKey, hourText } from "../workspace/format";
 import { DayLabel, InlineNotice } from "../workspace/Workspace";
-import { isPrivateRecord, type DataRecord } from "./data-model";
+import { type DataRecord } from "./data-model";
 
 type Message = {
   id: string;
@@ -96,7 +95,6 @@ export function ConversationView({
   const [busy, setBusy] = useState<"earlier" | "later" | null>(null);
   const [failed, setFailed] = useState(false);
   const session = useRef(new DataReadSession());
-  const hidePrivate = useHidePrivate();
 
   async function read(id: string): Promise<Thread | null> {
     const result = await session.current.run(reader, {
@@ -166,13 +164,10 @@ export function ConversationView({
 
   const own = alone(record);
   // The open message was read in full, or as far as "Read more" has gone; the
-  // conversation carries only its start. Each message keeps its own privacy.
-  const messages = (thread?.messages ?? (own ? [own] : [])).map((message) => {
-    const shown = own && message.id === own.id ? own : message;
-    return hidePrivate && isPrivateRecord(shown)
-      ? { ...shown, text: "Private message, hidden", silent: true, cut: false }
-      : shown;
-  });
+  // conversation carries only its start.
+  const messages = (thread?.messages ?? (own ? [own] : [])).map((message) =>
+    own && message.id === own.id ? own : message,
+  );
   const name = conversationName(conversation);
   const step = (side: "earlier" | "later", label: string) => (
     <HStack hAlign="center">

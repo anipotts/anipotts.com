@@ -357,7 +357,9 @@ export function SourcesExplorer({
     return busy ? (
       <StateNotice kind="empty" title="Retrying sources…" />
     ) : (
-      <ReadNotice result={failure} onRetry={() => void read()} />
+      <ReadNotice result={failure} onRetry={() => void read()}>
+        <LoadingSkeleton label="sources" columns={4} />
+      </ReadNotice>
     );
   if (sources && !rows.length)
     return <StateNotice kind="empty" title="No sources yet" />;

@@ -34,12 +34,13 @@ import {
   TechnicalSection,
   TierMark,
   ValueChips,
+  Withheld,
+  WithheldText,
 } from "../workspace/Workspace";
 import { RecordHeader } from "../workspace/Workspace";
 import {
   effectiveDate,
   coverRecord,
-  isPrivateRecord,
   recordMark,
   type DataRecord,
   type RecordMark,
@@ -353,6 +354,47 @@ function History({ record }: { record: DataRecord }) {
   );
 }
 
+/** Which kind of thing a record is, with its glyph. */
+const kindFact = (mark: RecordMark) =>
+  [
+    "Kind",
+    <HStack
+      as="span"
+      key="kind"
+      gap={2}
+      vAlign="center"
+      className="data-inline"
+    >
+      <mark.glyph weight="regular" aria-hidden="true" />
+      <span className="data-inline-text">{mark.kindName}</span>
+    </HStack>,
+  ] as const;
+
+/** The record's layout while Hide private is on: where it came from and when,
+ * and the same few still lines for what it says, however much that is. */
+function CoveredBody({
+  record,
+  mark,
+}: {
+  record: DataRecord;
+  mark: RecordMark;
+}) {
+  const origin = useOriginFacts(record, mark);
+  return (
+    <VStack gap={5}>
+      <WithheldText lines={4} />
+      <RecordDetails
+        summary={[
+          ...origin,
+          kindFact(mark),
+          ["Observed", <Observed key="observed" value={record.observedAt} />],
+        ]}
+        details={[]}
+      />
+    </VStack>
+  );
+}
+
 function Body({
   record,
   mark,
@@ -435,19 +477,7 @@ function Body({
         key={record.id}
         summary={[
           ...origin,
-          [
-            "Kind",
-            <HStack
-              as="span"
-              key="kind"
-              gap={2}
-              vAlign="center"
-              className="data-inline"
-            >
-              <mark.glyph weight="regular" aria-hidden="true" />
-              <span className="data-inline-text">{mark.kindName}</span>
-            </HStack>,
-          ],
+          kindFact(mark),
           ["Observed", <Observed key="observed" value={record.observedAt} />],
           ...details
             .filter(isReadingContext)
@@ -512,7 +542,7 @@ export function RecordPanel({
 }) {
   const split = useSplitView();
   const hidePrivate = useHidePrivate();
-  const covered = hidePrivate && read !== null && isPrivateRecord(read);
+  const covered = hidePrivate && read !== null;
   const record = useMemo(
     () => (covered ? coverRecord(read) : read),
     [covered, read],
@@ -537,7 +567,9 @@ export function RecordPanel({
       header={
         <RecordHeader
           title={title}
-          titleContent={title}
+          titleContent={
+            covered ? <Withheld size="title" label={title} /> : title
+          }
           level={split ? 2 : 1}
           leading={mark && <PanelTile record={record!} mark={mark} />}
           titleClassName="data-record-heading"
@@ -550,14 +582,14 @@ export function RecordPanel({
     >
       {!record || !mark ? (
         failure ? (
-          <ReadNotice result={failure} onRetry={onRetry} />
+          <ReadNotice result={failure} onRetry={onRetry}>
+            <LoadingSkeleton label="record" rows={3} columns={2} />
+          </ReadNotice>
         ) : (
           busy && <LoadingSkeleton label="record" rows={3} columns={2} />
         )
       ) : covered ? (
-        <Text color="secondary">
-          Turn off Hide private in the sidebar to read it.
-        </Text>
+        <CoveredBody record={record} mark={mark} />
       ) : (
         <Body
           record={record}

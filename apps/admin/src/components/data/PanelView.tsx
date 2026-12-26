@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, type ReactNode } from "react";
+import { VStack } from "@astryxdesign/core/VStack";
 import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -10,7 +11,6 @@ import {
   ChartLineIcon,
   ClockIcon,
   DropIcon,
-  EyeSlashIcon,
   FireIcon,
   GaugeIcon,
   HeartbeatIcon,
@@ -50,6 +50,7 @@ import {
   type PanelLevel,
 } from "../../lib/panel-summary";
 
+import { coverPanel } from "../../lib/cover-panel";
 import { useHidePrivate } from "../../lib/hide-private";
 import { moveView } from "../../lib/motion";
 import { useLiveText } from "../../lib/live-clock";
@@ -71,8 +72,13 @@ import {
   RowTitle,
   SampleBadge,
   StateNotice,
+  Withheld,
   WorkspacePage,
   WorkspaceSection,
+  CoverProvider,
+  HiddenBadge,
+  PartDown,
+  Private,
   type Column,
 } from "../workspace/Workspace";
 import { dayKey, dayLabel } from "../workspace/format";
@@ -129,7 +135,7 @@ type Read =
 
 const REFUSED = "Access refused";
 
-function failureTitle(error: unknown): string {
+function failureTitle(error: unknown, name: string): string {
   if (error instanceof PanelError) return "Unreadable response";
   if (error instanceof PrivateReaderError) {
     if (error.failure === "forbidden" || error.failure === "unauthorized")
@@ -138,7 +144,8 @@ function failureTitle(error: unknown): string {
   }
   // Which hop failed (A-26): only a request that got no reply names ap-mini.
   if (error instanceof ReaderNoReplyError) return READER_HOP_TITLES[error.hop];
-  return READER_HOP_TITLES.reader;
+  // The reader answered, and what it could not get was this feed.
+  return `${name} feed unavailable`;
 }
 
 /** The ranges the view offers, in days. */
@@ -182,9 +189,9 @@ function PanelMeta({ data, days }: { data: Panel; days: string[] }) {
         title={`${shortDate(days.at(-1)!)} to ${shortDate(days[0]!)}`}
       >
         <CalendarDotsIcon weight="regular" aria-hidden="true" />
-        <span>
+        <Private size="note">
           {covered} of {days.length} days
-        </span>
+        </Private>
       </span>
     </span>
   );
@@ -231,10 +238,12 @@ function MetricTile({
         {metric.label}
       </span>
       <span className="panel-tile-value">
-        {panelFigure(metric, value)}
+        <Private>{panelFigure(metric, value)}</Private>
         {unit && <span>{unit}</span>}
       </span>
-      <span className="panel-tile-note">{note}</span>
+      <span className="panel-tile-note">
+        <Private size="note">{note}</Private>
+      </span>
       <PanelSpark days={days} metric={metric} />
     </button>
   );
@@ -267,8 +276,10 @@ function LevelFacts({ level, days }: { level: PanelLevel; days: string[] }) {
         <div key={label}>
           <dt>{label}</dt>
           <dd>
-            {value}
-            <span>{note}</span>
+            <Private>{value}</Private>
+            <span>
+              <Private size="date">{note}</Private>
+            </span>
           </dd>
         </div>
       ))}
@@ -357,7 +368,7 @@ function DayTable({
         if (value !== undefined)
           return (
             <span className="workspace-figure">
-              {panelValue(metric, value)}
+              <Private>{panelValue(metric, value)}</Private>
             </span>
           );
         if (!row.arrived && index === 0)
@@ -413,10 +424,14 @@ function DayPanel({
       [
         metric.label,
         <span className="panel-day-value">
-          {panelValue(metric, value)}
-          {usual && (
-            <span title={`Beside the ${USUAL_DAYS} days before`}>{usual}</span>
-          )}
+          <Private>
+            {panelValue(metric, value)}
+            {usual && (
+              <span title={`Beside the ${USUAL_DAYS} days before`}>
+                {usual}
+              </span>
+            )}
+          </Private>
         </span>,
       ] as const,
     ];
@@ -508,7 +523,13 @@ function PanelBody({
           </div>
           <WorkspaceSection
             title={level.metric.label}
-            meta={changeText(level.change, days.length)}
+            meta={
+              level.change !== null && (
+                <Private size="note">
+                  {changeText(level.change, days.length)}
+                </Private>
+              )
+            }
           >
             <PanelChart
               // Another reading or range starts with nothing pointed at.
@@ -551,15 +572,34 @@ function PanelBody({
   );
 }
 
-/** Private content leaves the page while Hide private is on. */
-function HiddenPanel({ title }: { title: string }) {
+/** Something is down: the name of what failed, above the page's own shape.
+ * Only the reply names readings, so here the tiles and rows have no labels. */
+function PanelDown({ title, action }: { title: string; action?: ReactNode }) {
   return (
-    <StateNotice
-      kind="empty"
-      icon={EyeSlashIcon}
-      title={`${title} is hidden`}
-      description="Turn off Hide private in the sidebar to see it."
-    />
+    <PartDown title={title} action={action}>
+      <VStack className="panel-body">
+        <VStack className="panel-tiles">
+          {Array.from({ length: 8 }, (_, tile) => (
+            <VStack key={tile} className="panel-tile panel-tile-still">
+              <Withheld size="date" />
+              <Withheld />
+              <Withheld size="date" />
+            </VStack>
+          ))}
+        </VStack>
+        <VStack className="panel-chart-still" />
+        <LoadingSkeleton label="days" columns={4} />
+      </VStack>
+    </PartDown>
+  );
+}
+
+/** What was read, or its shape alone while Hide private is on. */
+function useShown(data: Panel | null) {
+  const hidden = useHidePrivate();
+  return useMemo(
+    () => (data && hidden ? coverPanel(data) : data),
+    [data, hidden],
   );
 }
 
@@ -623,16 +663,23 @@ function Page({
   children: React.ReactNode;
 }) {
   return (
-    <div className="data-workspace panel-view" data-view={place.service}>
-      <WorkspacePage
-        title={place.title}
-        badge={badge}
-        actions={actions}
-        meta={meta}
-      >
-        {children}
-      </WorkspacePage>
-    </div>
+    <CoverProvider value={useHidePrivate()}>
+      <div className="data-workspace panel-view" data-view={place.service}>
+        <WorkspacePage
+          title={place.title}
+          badge={
+            <>
+              {badge}
+              <HiddenBadge />
+            </>
+          }
+          actions={actions}
+          meta={meta}
+        >
+          {children}
+        </WorkspacePage>
+      </div>
+    </CoverProvider>
   );
 }
 
@@ -645,31 +692,26 @@ function FixturePanel({
   place: PanelPlace;
   fixture: unknown;
 }) {
-  const hidden = useHidePrivate();
   const read = useMemo((): Read => {
     try {
       return { status: "ready", data: parsePanel(fixture, place.service) };
     } catch (error) {
-      return { status: "failed", title: failureTitle(error) };
+      return { status: "failed", title: failureTitle(error, place.title) };
     }
-  }, [fixture, place.service]);
-  const data = read.status === "ready" ? read.data : null;
+  }, [fixture, place.service, place.title]);
+  const data = useShown(read.status === "ready" ? read.data : null);
   const { days, menu } = useRange(data);
   return (
     <Page
       place={place}
       badge={<SampleBadge from={[]} />}
-      meta={
-        days && data && !hidden ? <PanelMeta data={data} days={days} /> : null
-      }
+      meta={days && data && <PanelMeta data={data} days={days} />}
       actions={menu}
     >
-      {hidden ? (
-        <HiddenPanel title={place.title} />
-      ) : data && days ? (
+      {data && days ? (
         <PanelBody place={place} data={data} days={days} />
       ) : (
-        <StateNotice kind="error" title="Unreadable response" />
+        <PanelDown title="Unreadable response" />
       )}
     </Page>
   );
@@ -695,7 +737,6 @@ function LivePanel({
     session: reader ?? undefined,
     fetch: fetcher,
   });
-  const hidden = useHidePrivate();
   const [read, setRead] = useState<Read>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const ready = session.status === "ready" && reader !== null;
@@ -712,24 +753,22 @@ function LivePanel({
       },
       (error: unknown) => {
         if (!controller.signal.aborted)
-          setRead({ status: "failed", title: failureTitle(error) });
+          setRead({ status: "failed", title: failureTitle(error, title) });
       },
     );
     return () => controller.abort();
-  }, [ready, reader, service, fetcher, session.generation, attempt]);
+  }, [ready, reader, service, title, fetcher, session.generation, attempt]);
   // Readings never outlive the session that read them.
-  const shown = ready && read.status === "ready" ? read.data : null;
+  const shown = useShown(ready && read.status === "ready" ? read.data : null);
   const { days, menu } = useRange(shown);
   let body: React.ReactNode;
   if (!ready)
     body = <SessionNotice session={session} label={title.toLowerCase()} />;
-  else if (hidden) body = <HiddenPanel title={place.title} />;
   else if (read.status === "loading")
     body = <LoadingSkeleton label={title.toLowerCase()} columns={4} />;
   else if (read.status === "failed")
     body = (
-      <StateNotice
-        kind="error"
+      <PanelDown
         title={read.title}
         action={
           // Another try cannot change a refusal.
@@ -745,13 +784,14 @@ function LivePanel({
         }
       />
     );
-  else body = days && <PanelBody place={place} data={read.data} days={days} />;
+  else
+    body = days && shown && (
+      <PanelBody place={place} data={shown} days={days} />
+    );
   return (
     <Page
       place={place}
-      meta={
-        days && shown && !hidden ? <PanelMeta data={shown} days={days} /> : null
-      }
+      meta={days && shown && <PanelMeta data={shown} days={days} />}
       actions={
         <>
           {ready && menu}

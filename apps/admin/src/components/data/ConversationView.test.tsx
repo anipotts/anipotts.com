@@ -123,22 +123,6 @@ describe("a message in its conversation", () => {
     expect(host.textContent).not.toContain("unreadable");
   });
 
-  it("covers each private neighbor of an open message while Hide private is on", async () => {
-    setHidePrivate(true);
-    const items = [
-      message(4),
-      message(5, { tier: "open" }),
-      message(6, { tier: "new" }),
-    ];
-    await show(async () => ready(items), 5, { tier: "open" });
-    expect(bubbles().map((bubble) => bubble.text)).toEqual([
-      "Private message, hidden",
-      "Synthetic text 5",
-      "Private message, hidden",
-    ]);
-    expect(host.innerHTML).not.toMatch(/Synthetic text [46]/);
-  });
-
   it("keeps the whole open message, not the conversation's cut copy", async () => {
     const cut = message(5, { body: "Synth", body_truncated: true });
     await show(async () => ready([message(4), cut]));
