@@ -8,9 +8,9 @@ import { expect, it } from "vitest";
 // highlighter on every page. When a limit fails, look for a new import first;
 // raise it only for something the page really uses.
 const pages = [
-  ["Status, Activity, Alerts", ["AdminShell", "ObservabilityWorkspace"], 380],
+  ["Status, Activity, Alerts", ["AdminShell", "ObservabilityShell"], 380],
   ["Overview, Records, Wiki", ["AdminShell", "PrivateShell"], 470],
-  ["Career", ["AdminShell", "CareerWorkspace"], 350],
+  ["Career", ["AdminShell", "CareerShell"], 350],
   ["Content library", ["EditorialApp"], 380],
   ["Sign out", ["Logout"], 155],
 ];

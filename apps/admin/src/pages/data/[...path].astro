@@ -1,5 +1,5 @@
 ---
-import PrivateDataLayout from "../../layouts/PrivateDataLayout.astro";
+import AppLayout from "../../layouts/AppLayout.astro";
 import {
   dataRoute,
   knowledgeEntityHref,
@@ -17,4 +17,4 @@ if (route.view === "knowledge")
   );
 ---
 
-<PrivateDataLayout route={route} />
+<AppLayout route={route} />
