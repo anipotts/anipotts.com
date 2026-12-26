@@ -73,8 +73,9 @@ const effects = {
   })),
   readBase: vi.fn(async () => ({
     source: "synthetic",
-    baseCommit: "fixture",
-    baseFileHash: null,
+    publicationId: null,
+    sourceSha256: "a".repeat(64),
+    inventoryVersion: 0,
   })),
 };
 const storage = {

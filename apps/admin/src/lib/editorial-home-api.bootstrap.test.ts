@@ -15,9 +15,9 @@ it.each(["home", "record"])(
       storage,
       async () => ({
         source: "synthetic seed",
-        baseCommit: "seed",
-        baseFileHash: "seed-hash",
         publicationId: null,
+        sourceSha256: "a".repeat(64),
+        inventoryVersion: 0,
       }),
     );
     expect(response.status).toBe(200);

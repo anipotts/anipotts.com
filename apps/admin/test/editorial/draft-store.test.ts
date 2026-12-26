@@ -6,6 +6,7 @@ import type {
   EditorialDraftStore,
   SaveDraft,
 } from "../../src/editorial/draft-store";
+import { sha256HexSync } from "../../src/lib/crypto";
 
 const record = { kind: "page", id: "home" } as const;
 function request(source = "unfinished: ["): SaveDraft {
@@ -13,8 +14,8 @@ function request(source = "unfinished: ["): SaveDraft {
     record,
     source,
     expectedRevision: 0,
-    baseCommit: "a".repeat(40),
-    baseFileHash: "b".repeat(40),
+    basePublicationId: "publication-1",
+    baseSourceSha256: "b".repeat(64),
     requestId: crypto.randomUUID(),
   };
 }
@@ -31,10 +32,53 @@ const d1 = (instance: Store, sql: string, ...values: unknown[]) =>
 const advanceBase = (instance: Store) =>
   d1(
     instance,
-    "UPDATE editorial_drafts SET baseCommit = ?2, baseFileHash = ?3 WHERE store = ?1",
-    "c".repeat(40),
-    "d".repeat(40),
+    "UPDATE editorial_drafts SET basePublicationId = ?2, baseSourceSha256 = ?3 WHERE store = ?1",
+    "publication-2",
+    "d".repeat(64),
   );
+const unknownBase = { basePublicationId: null, baseSourceSha256: null };
+/** Writes a first save the way releases before migration 0005 and clientHash
+ * did, and returns the draft as it should read now. */
+async function savedBeforeChange(instance: Store, input: SaveDraft) {
+  const key = "content/public/pages/home.md";
+  const old = { baseCommit: "a".repeat(40), baseFileHash: "e".repeat(40) };
+  const saved = {
+    key,
+    source: input.source,
+    revision: 1,
+    updatedAt: 1,
+    discardedAt: null,
+  };
+  await d1(
+    instance,
+    "INSERT INTO editorial_drafts (store,key,source,baseCommit,baseFileHash,revision,updatedAt) VALUES (?1,?2,?3,?4,?5,1,1)",
+    key,
+    input.source,
+    old.baseCommit,
+    old.baseFileHash,
+  );
+  await d1(
+    instance,
+    "INSERT INTO editorial_draft_history VALUES (?1,?2,1,?3)",
+    key,
+    JSON.stringify({ ...saved, ...old }),
+  );
+  await d1(
+    instance,
+    "INSERT INTO editorial_draft_identities VALUES (?1,?2,?3,?4,NULL,'saved',1,NULL)",
+    input.requestId,
+    key,
+    sha256HexSync(
+      JSON.stringify({
+        key,
+        source: input.source,
+        expectedRevision: input.expectedRevision,
+        ...old,
+      }),
+    ),
+  );
+  return { ...saved, ...unknownBase };
+}
 const receipts = async (instance: Store, id: string) =>
   (
     await d1(
@@ -111,7 +155,7 @@ describe("private D1 drafts", () => {
       "device two",
     ]);
   });
-  it("cannot silently change the Git base during autosave", async () => {
+  it("cannot silently change the published base during autosave", async () => {
     const instance = store();
     const input = request();
     await instance.save(input);
@@ -120,7 +164,7 @@ describe("private D1 drafts", () => {
         ...input,
         requestId: crypto.randomUUID(),
         expectedRevision: 1,
-        baseCommit: "c".repeat(40),
+        basePublicationId: "publication-2",
       }),
     ).toEqual({ ok: false, code: "draft_base_changed" });
     expect((await instance.get(record))?.revision).toBe(1);
@@ -215,12 +259,12 @@ describe("private D1 drafts", () => {
         code: "idempotency_key_reused",
       });
     }
-    // baseCommit/baseFileHash are read from the stored draft rather than sent
+    // the published base are read from the stored draft rather than sent
     // by the caller, and a publication acknowledgment rewrites them in place. An otherwise
     // unchanged retry that carries the advanced base is the same request and
     // replays its original outcome.
     expect(
-      await instance.save({ ...losing, baseCommit: "c".repeat(40) }),
+      await instance.save({ ...losing, basePublicationId: "publication-2" }),
     ).toEqual(conflict);
     expect(await instance.rebase(losing)).toEqual({
       ok: false,
@@ -241,8 +285,8 @@ describe("private D1 drafts", () => {
       await instance.save({
         ...request(`later ${revision}`),
         expectedRevision: revision,
-        baseCommit: "c".repeat(40),
-        baseFileHash: "d".repeat(40),
+        basePublicationId: "publication-2",
+        baseSourceSha256: "d".repeat(64),
       });
     }
     await evictDurableObject(instance);
@@ -254,7 +298,7 @@ describe("private D1 drafts", () => {
     expect((await instance.get(record))?.revision).toBe(101);
   });
   it("replays a retry that resends the publication-advanced base", async () => {
-    // homeEditorApi derives baseCommit/baseFileHash from the stored draft, not
+    // homeEditorApi derives the published base from the stored draft, not
     // from the caller, so a genuine retry after a publication carries the new
     // base even though the caller's own request is unchanged.
     const instance = store();
@@ -265,8 +309,8 @@ describe("private D1 drafts", () => {
     await evictDurableObject(instance);
     const retry = {
       ...original,
-      baseCommit: "c".repeat(40),
-      baseFileHash: "d".repeat(40),
+      basePublicationId: "publication-2",
+      baseSourceSha256: "d".repeat(64),
     };
     expect(await instance.save(retry)).toEqual(saved);
     // A genuinely different caller request under the same id is still refused.
@@ -287,8 +331,8 @@ describe("private D1 drafts", () => {
     await evictDurableObject(instance);
     const retry = {
       ...original,
-      baseCommit: "c".repeat(40),
-      baseFileHash: "d".repeat(40),
+      basePublicationId: "publication-2",
+      baseSourceSha256: "d".repeat(64),
     };
     expect(await instance.save(retry)).toEqual(saved);
     for (const changed of [
@@ -317,8 +361,8 @@ describe("private D1 drafts", () => {
     await evictDurableObject(instance);
     const retry = {
       ...losing,
-      baseCommit: "c".repeat(40),
-      baseFileHash: "d".repeat(40),
+      basePublicationId: "publication-2",
+      baseSourceSha256: "d".repeat(64),
     };
     expect(await instance.save(retry)).toEqual(conflict);
     expect(await instance.save({ ...retry, source: "different" })).toEqual({
@@ -335,38 +379,100 @@ describe("private D1 drafts", () => {
     });
     expect((await instance.get(record))?.revision).toBe(1);
   });
-  it("keeps payloadHash-only matching for identities written before clientHash", async () => {
+  it("replays a save made before clientHash and the new base fields", async () => {
     const instance = store();
-    const original = request("legacy identity source");
-    const saved = await instance.save(original);
-    await d1(instance, "DELETE FROM editorial_draft_requests WHERE store = ?1");
+    const original = request("saved before the change");
+    const draft = await savedBeforeChange(instance, original);
+    // The retry carries whatever base the server derives today.
+    for (const retry of [original, { ...original, ...unknownBase }])
+      expect(await instance.save(retry)).toEqual({ ok: true, draft });
+    for (const changed of [{ source: "different" }, { expectedRevision: 1 }])
+      expect(await instance.save({ ...original, ...changed })).toEqual({
+        ok: false,
+        code: "idempotency_key_reused",
+      });
+    expect(await instance.rebase(original)).toEqual({
+      ok: false,
+      code: "idempotency_key_reused",
+    });
+    expect((await instance.get(record))?.revision).toBe(1);
+  });
+  it("replays a conflict made before clientHash by the text it kept", async () => {
+    const instance = store();
+    await instance.save(request("winning source"));
+    const losing = request("losing before the change");
+    const conflict = await instance.save(losing);
     await d1(
       instance,
-      "UPDATE editorial_draft_identities SET clientHash = NULL WHERE store = ?1",
+      "UPDATE editorial_draft_identities SET clientHash = NULL, payloadHash = 'old' WHERE store = ?1 AND id = ?2",
+      losing.requestId,
     );
-    await evictDurableObject(instance);
-    expect(await instance.save(original)).toEqual(saved);
-    expect(await instance.save({ ...original, source: "different" })).toEqual({
+    expect(await instance.save(losing)).toEqual(conflict);
+    expect(await instance.save({ ...losing, source: "different" })).toEqual({
       ok: false,
       code: "idempotency_key_reused",
     });
   });
-  it("keeps payloadHash-only matching for hot receipts whose identity predates clientHash", async () => {
+  it("opens history from before the new base fields without rewriting it", async () => {
     const instance = store();
-    const original = request("legacy hot receipt source");
-    const saved = await instance.save(original);
-    await d1(
-      instance,
-      "UPDATE editorial_draft_identities SET clientHash = NULL WHERE store = ?1",
-    );
-    await evictDurableObject(instance);
-    expect(await instance.save(original)).toEqual(saved);
-    expect(
-      await instance.save({ ...original, baseCommit: "c".repeat(40) }),
-    ).toEqual({
-      ok: false,
-      code: "idempotency_key_reused",
+    const draft = await savedBeforeChange(instance, request("old entry"));
+    const entries = () =>
+      d1(
+        instance,
+        "SELECT snapshot FROM editorial_draft_history WHERE store = ?1 AND revision = 1",
+      );
+    const before = (await entries()).results;
+    await instance.save({ ...request("new entry"), expectedRevision: 1 });
+    const history = await instance.history(record);
+    expect(history.map((entry) => entry.source)).toEqual([
+      "new entry",
+      "old entry",
+    ]);
+    expect(history[1]).toEqual(draft);
+    expect((await entries()).results).toEqual(before);
+  });
+  it("gives an older draft its base on the next save, then holds it", async () => {
+    const instance = store();
+    await savedBeforeChange(instance, request("old draft"));
+    expect(await instance.get(record)).toMatchObject({
+      ...unknownBase,
+      legacyBaseFileHash: "e".repeat(40),
     });
+    // A base that is still unknown is kept that way and never blocks a save.
+    await instance.save({
+      ...request("still unknown"),
+      ...unknownBase,
+      expectedRevision: 1,
+    });
+    expect((await instance.get(record))?.legacyBaseFileHash).toBe(
+      "e".repeat(40),
+    );
+    await instance.save({ ...request("known"), expectedRevision: 2 });
+    const known = await instance.get(record);
+    expect(known).toMatchObject({
+      basePublicationId: "publication-1",
+      baseSourceSha256: "b".repeat(64),
+    });
+    expect(known).not.toHaveProperty("legacyBaseFileHash");
+    expect(
+      await instance.save({
+        ...request("changed base"),
+        ...unknownBase,
+        expectedRevision: 3,
+      }),
+    ).toEqual({ ok: false, code: "draft_base_changed" });
+  });
+  it("rejects a malformed base", async () => {
+    const instance = store();
+    for (const base of [
+      { baseSourceSha256: "b".repeat(40) },
+      { baseSourceSha256: null },
+      { basePublicationId: "" },
+    ])
+      expect(await instance.save({ ...request(), ...base })).toEqual({
+        ok: false,
+        code: "invalid_draft_request",
+      });
   });
   it("replays exact conflict metadata after publication advances the active base", async () => {
     const instance = store();
@@ -377,16 +483,16 @@ describe("private D1 drafts", () => {
     expect(conflict).toMatchObject({
       current: {
         revision: 1,
-        baseCommit: "c".repeat(40),
-        baseFileHash: "d".repeat(40),
+        basePublicationId: "publication-2",
+        baseSourceSha256: "d".repeat(64),
       },
     });
     for (let revision = 1; revision <= 101; revision++) {
       const result = await instance.save({
         ...request(`later ${revision}`),
         expectedRevision: revision,
-        baseCommit: "c".repeat(40),
-        baseFileHash: "d".repeat(40),
+        basePublicationId: "publication-2",
+        baseSourceSha256: "d".repeat(64),
       });
       expect(result.ok).toBe(true);
     }
@@ -395,7 +501,7 @@ describe("private D1 drafts", () => {
     expect(await instance.save(losing)).toEqual(conflict);
     // The advanced base is server-derived, so this is the same request.
     expect(
-      await instance.save({ ...losing, baseCommit: "c".repeat(40) }),
+      await instance.save({ ...losing, basePublicationId: "publication-2" }),
     ).toEqual(conflict);
     expect(await instance.conflict(record, losing.requestId)).toEqual({
       source: losing.source,

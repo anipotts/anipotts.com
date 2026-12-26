@@ -7,11 +7,11 @@
     "migrations_dir": "apps/admin/migrations/content-publication"
   },
   "bootstrap": {
-    "status": "pending_production_readback",
+    "status": "verified",
     "baseline_through": "0004_private_drafts.sql",
-    "automatic_remote_apply": false,
+    "automatic_remote_apply": true,
     "schema_fingerprint": "sha256:41239304c0d066ed3983a13d80041e5aa29e24ba2757a168ae8f27d44b47a3b4",
-    "note": "The fingerprint comes from replaying these files locally. Before the first automatic migration, compare it with production and set status to verified and automatic_remote_apply to true."
+    "note": "The fingerprint comes from replaying these files locally. It matched production's schema and ledger in a read-only comparison on 2026-12-26."
   },
   "historical": [
     [
@@ -27,5 +27,31 @@
       "65bd11830b689d5af4ff3c3d0ec11a8c1dd46b154e85cba7f6529656d217bd9e"
     ]
   ],
-  "migrations": []
+  "migrations": [
+    {
+      "file": "0005_draft_publication_base.sql",
+      "checksum": "sha256:9d9d061106a9e676c640fe1b7ab0bcebe376e3add71aadd3c49e4b52c2fd3c23",
+      "risk": "automatic",
+      "consumers": ["admin"],
+      "preconditions": [
+        {
+          "sql": "SELECT count(*) AS columns FROM pragma_table_info('editorial_drafts') WHERE name IN ('basePublicationId','baseSourceSha256')",
+          "expected": {
+            "columns": 0
+          }
+        }
+      ],
+      "postconditions": [
+        {
+          "sql": "SELECT count(*) AS columns FROM pragma_table_info('editorial_drafts') WHERE name IN ('basePublicationId','baseSourceSha256')",
+          "expected": {
+            "columns": 2
+          }
+        }
+      ],
+      "rollback": "Keep both columns and roll the admin Worker back. The previous release names its columns, so it ignores these and still reads and saves every draft.",
+      "schema_fingerprint_before": "sha256:41239304c0d066ed3983a13d80041e5aa29e24ba2757a168ae8f27d44b47a3b4",
+      "schema_fingerprint_after": "sha256:f62ddeaa53b1f4ddb4269b4269341db67868e40d8cf7567647d9e0a22067992d"
+    }
+  ]
 }

@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { Draft } from "../editorial/draft-store";
+import { gitBlobSha1, sha256HexSync } from "./crypto";
 import {
   inventoryChangedFields,
   inventoryDraftMetadata,
@@ -34,8 +34,8 @@ function draft(overrides: Partial<Draft> = {}): Draft {
     key: "content/public/writing/post.md",
     source:
       "---\ntitle: Private title\nsummary: Private summary\nstatus: draft\n---\nBody",
-    baseCommit: "a".repeat(40),
-    baseFileHash: "b".repeat(40),
+    basePublicationId: "published-receipt",
+    baseSourceSha256: "b".repeat(64),
     revision: 2,
     updatedAt: 1_000,
     discardedAt: null,
@@ -61,7 +61,7 @@ describe("editorial inventory projection", () => {
       label: "Private title",
       href: records[0]!.href,
     });
-    expect(JSON.stringify(records)).not.toContain("baseCommit");
+    expect(JSON.stringify(records)).not.toContain("baseSourceSha256");
     expect(JSON.stringify(records)).not.toContain("---");
   });
   // A seed activation is a real CMS publication with exact source provenance.
@@ -152,16 +152,28 @@ describe("editorial inventory projection", () => {
       publishedUpdated: { at: "2026-09-21T15:00:00.000Z", source: "cms" },
     });
   });
-  it("does not call a retained draft pending when source equals its published Git blob", () => {
-    const d = draft();
-    const bytes = Buffer.from(d.source);
-    d.baseFileHash = createHash("sha1")
-      .update(`blob ${bytes.length}\0`)
-      .update(bytes)
-      .digest("hex");
-    expect(projectEditorialInventory(entries, [d])[0]!.changesPending).toBe(
-      false,
-    );
+  it("does not call a retained draft pending when its source equals the published version", () => {
+    const { source } = draft();
+    const pending = (base: Partial<Draft>) =>
+      projectEditorialInventory(entries, [draft(base)])[0]!.changesPending;
+    const baseSourceSha256 = sha256HexSync(source);
+    expect(pending({ baseSourceSha256 })).toBe(false);
+    // The same text with no publication behind it has never gone out.
+    expect(pending({ baseSourceSha256, basePublicationId: null })).toBe(true);
+  });
+  it("still compares a draft from before migration 0005 by its old Git hash", () => {
+    const { source } = draft();
+    const pending = (legacyBaseFileHash: string | null) =>
+      projectEditorialInventory(entries, [
+        draft({
+          basePublicationId: null,
+          baseSourceSha256: null,
+          legacyBaseFileHash,
+        }),
+      ])[0]!.changesPending;
+    expect(pending(gitBlobSha1(source))).toBe(false);
+    expect(pending("b".repeat(40))).toBe(true);
+    expect(pending(null)).toBe(true);
   });
   it("keeps malformed and empty-title drafts discoverable using published metadata", () => {
     expect(
@@ -181,7 +193,10 @@ describe("editorial inventory projection", () => {
   });
   it("adds valid private-only writing and rejects discarded or invalid identities", () => {
     const result = projectEditorialInventory(entries, [
-      draft({ key: "content/public/writing/new-post.md", baseFileHash: null }),
+      draft({
+        key: "content/public/writing/new-post.md",
+        basePublicationId: null,
+      }),
       draft({ key: "content/public/writing/deleted.md", discardedAt: 2 }),
       draft({ key: "content/public/writing/../evil.md" }),
     ]);
@@ -467,12 +482,9 @@ it("uses the same validated editor identities for every editable page family", (
 it("keeps exact pending-work metadata without exposing a draft body or base hash", () => {
   const source =
     "---\ntitle: Private title\nsummary: Private summary\n---\nExact body marker";
-  const digest = createHash("sha1")
-    .update(`blob ${Buffer.byteLength(source)}\0`)
-    .update(source)
-    .digest("hex");
+  const digest = sha256HexSync(source);
   const privateMetadata = inventoryDraftMetadata(
-    draft({ source, baseFileHash: digest }),
+    draft({ source, baseSourceSha256: digest }),
   );
   expect(privateMetadata).toMatchObject({
     title: "Private title",
@@ -485,7 +497,7 @@ it("keeps exact pending-work metadata without exposing a draft body or base hash
     inventoryDraftMetadata(
       draft({
         source: source.replace("Exact body marker", "Changed body"),
-        baseFileHash: digest,
+        baseSourceSha256: digest,
       }),
     ).changesPending,
   ).toBe(true);
@@ -500,7 +512,7 @@ it("keeps exact pending-work metadata without exposing a draft body or base hash
 it("lists private-only projects and routes them back to the project editor", async () => {
   const project = draft({
     key: "content/public/projects/new-project.md",
-    baseFileHash: null,
+    basePublicationId: null,
     source:
       "---\ntitle: Private project\ndescription: Test only\npublic_state: hidden\n---\n",
   });

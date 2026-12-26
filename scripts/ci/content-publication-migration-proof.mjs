@@ -24,6 +24,13 @@ const privateDraftMigration = readFileSync(
   ),
   "utf8",
 );
+const draftBaseMigration = readFileSync(
+  new URL(
+    "../../apps/admin/migrations/content-publication/0005_draft_publication_base.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
 const privateDraftRepository = readFileSync(
   new URL("../../apps/admin/src/editorial/d1-drafts.ts", import.meta.url),
   "utf8",
@@ -63,24 +70,48 @@ assert.equal(
   ),
   "additive migration must match repository contract schema",
 );
-const privateSchemaBlock = privateDraftRepository
-  .split("export const D1_DRAFT_SCHEMA = [")[1]
-  .split("] as const;")[0];
-assert.equal(
-  normalize(privateDraftMigration),
-  normalize(
-    [...privateSchemaBlock.matchAll(/`([^`]+)`/g)]
-      .map((match) => match[1])
-      .join(";\n") + ";",
-  ),
-  "private draft migration must match the repository schema",
-);
+for (const [name, sql] of [
+  ["D1_DRAFT_SCHEMA", privateDraftMigration],
+  ["D1_DRAFT_BASE_SCHEMA", draftBaseMigration],
+]) {
+  const block = privateDraftRepository
+    .split(`export const ${name} = [`)[1]
+    .split("] as const;")[0];
+  assert.equal(
+    normalize(sql),
+    normalize(
+      [...block.matchAll(/`([^`]+)`/g)].map((match) => match[1]).join(";\n") +
+        ";",
+    ),
+    `the draft migration must match ${name}`,
+  );
+}
 const empty = new DatabaseSync(":memory:");
 try {
   empty.exec(migration);
   empty.exec(contractMigration);
   empty.exec(privateDraftMigration);
   empty.exec(privateDraftMigration);
+  // A draft saved before 0005 keeps its row and reads as having no known base.
+  empty.exec(
+    "INSERT INTO editorial_drafts VALUES ('store','key','source','commit','hash',1,0,NULL)",
+  );
+  empty.exec(draftBaseMigration);
+  assert.deepEqual(
+    { ...empty.prepare("SELECT * FROM editorial_drafts").get() },
+    {
+      store: "store",
+      key: "key",
+      source: "source",
+      baseCommit: "commit",
+      baseFileHash: "hash",
+      revision: 1,
+      updatedAt: 0,
+      discardedAt: null,
+      basePublicationId: null,
+      baseSourceSha256: null,
+    },
+  );
   assert.equal(
     empty.prepare("SELECT count(*) n FROM editorial_draft_history").get().n,
     0,
