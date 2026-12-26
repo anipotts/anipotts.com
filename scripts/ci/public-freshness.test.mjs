@@ -56,7 +56,7 @@ async function exercise(file, fail = false) {
     projectReads = 0,
     settingsReads = 0;
   const imports = {
-    "../lib/content": {
+    "@anipotts/site/lib/content": {
       publicContentContext(input) {
         assert.equal(input, locals, `${file} uses request locals`);
         contexts++;
@@ -92,7 +92,7 @@ async function exercise(file, fail = false) {
       },
     },
     "@anipotts/content/public/site": sharedSite,
-    "../lib/site-settings": {
+    "@anipotts/site/lib/site-settings": {
       async publishedSiteSettings(context) {
         assert.equal(
           context,
