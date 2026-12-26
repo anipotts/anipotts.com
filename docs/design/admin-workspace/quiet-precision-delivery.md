@@ -79,7 +79,8 @@ The eight pre-existing checkouts and eight missing temporary registrations remai
 untouched. Four new task-owned branches isolate release guards, draft recovery,
 URL safety and review fixtures. The shared `anipotts-db`, newsletter queues,
 ingest/send Workers, state relay and their resources are not test targets.
-`staging.anipotts.com` currently shares the public Worker; it is not isolated.
+`staging.anipotts.com` shared the public Worker and was retired in favor of a
+preview link per pull request.
 
 At the September 13 kickoff, the existing `admin-integration-progress` heartbeat
 was updated for Ani's PR review and preview preservation; Operations/Life
