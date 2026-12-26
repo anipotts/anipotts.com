@@ -29,6 +29,15 @@ documents and in the components, which win if they disagree with this page.
 - No divider lines, decorative borders or emoji.
 - Phosphor is the only generic icon set. Icon-only controls need a tooltip, an
   accessible label and a target of at least 36px on desktop or 44px on mobile.
+- One page frame. Every page starts at the same gutter, and its header and lists
+  run the full width. A column of prose or fields is capped at
+  `--admin-measure` from that same edge. Nothing is centred.
+- One motion system (`lib/motion.ts`, `styles/motion.css`). Wrap a change that
+  moves or resizes the screen in `moveView`: a page drawn in place, a panel, the
+  sidebar, the theme. The sheet and the panel travel together on
+  `--duration-medium` with `--ease-standard`. A control's own state uses
+  `--duration-fast`. Stepping between rows beside an open panel is instant, and a
+  panel never moves the list's scroll.
 - The page is one inset sheet beside the sidebar. Whatever a row opens sits in
   one right panel that mirrors the sidebar: full height, 24rem, on the sidebar's
   ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list and

@@ -49,3 +49,19 @@ bucket_name = "anipotts-content-media"
 
 [observability]
 enabled = true
+
+# Preview links for pull requests (.github/workflows/preview.yml). They run
+# under the separate Worker anipotts-www-preview and inherit none of the
+# bindings above. CONTENT_DB is a test store seeded from the repository's
+# public content, so a preview can never read private drafts. There is no media
+# bucket. scripts/ci/preview-config.mjs refuses any other binding.
+[previews.vars]
+CONTENT_RUNTIME = "cms"
+
+[[previews.d1_databases]]
+binding = "CONTENT_DB"
+database_name = "anipotts-content-preview"
+database_id = "9dfd6999-80a7-4f36-ac71-b10671ef7b29"
+
+[previews.observability]
+enabled = true

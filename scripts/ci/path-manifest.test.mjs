@@ -21,6 +21,7 @@ import {
   matchingRules,
   rulesOfKind,
 } from "./path-manifest.mjs";
+import { MIGRATION_DIR } from "./migration-policy.mjs";
 import {
   DEPLOY_TARGETS,
   classifyRelease,
@@ -380,8 +381,8 @@ const RENAME_PATHS = [
   "package.json",
   "turbo.json",
   ".github/workflows/ci.yml",
-  "drizzle/migrations/0001_service_registry.sql",
-  "drizzle/migrations/0044_copy_agents_project_page_content.sql",
+  "apps/admin/migrations/content-publication/0001_published_snapshots.sql",
+  "apps/admin/migrations/content-publication/0004_private_drafts.sql",
   "drizzle/meta/_journal.json",
   "workers/state/src/index.ts",
   ".env.example",
@@ -395,7 +396,7 @@ const NOVEL_PATHS = [
   "newroot.txt",
   ".github/actions/x/action.yml",
   ".env.something",
-  "drizzle/migrations/0099_new_table.sql",
+  "apps/admin/migrations/content-publication/0099_new_table.sql",
   "apps/newapp/src/index.ts",
   "workers/newworker/src/index.ts",
   "drizzle/meta/0002_snapshot.json",
@@ -560,9 +561,9 @@ async function writeCorpus() {
     options: { sourceSha: "a".repeat(40), eventName: "pull_request" },
     migrationContext: {
       manifest: JSON.parse(
-        readFileSync(join(ROOT, "drizzle/migrations/manifest.json"), "utf8"),
+        readFileSync(join(ROOT, MIGRATION_DIR, "manifest.json"), "utf8"),
       ),
-      files: readdirSync(join(ROOT, "drizzle/migrations"))
+      files: readdirSync(join(ROOT, MIGRATION_DIR))
         .filter((file) => /^\d{4}_.+\.sql$/.test(file))
         .sort(),
     },
@@ -689,7 +690,7 @@ function replayCorpus() {
 // records it, and deleting one needs approval.
 function assertNovelPathsFailClosed(options) {
   for (const path of NOVEL_PATHS) {
-    const migration = /^drizzle\/migrations\/\d{4}_.+\.sql$/.test(path);
+    const migration = path.startsWith(`${MIGRATION_DIR}/`);
     for (const status of STATUSES) {
       const label = `${status} ${path}`;
       let release;
@@ -1026,9 +1027,8 @@ function assertManifest(options) {
     reviewGlobs,
     [
       "apps/admin/src/{middleware.ts,lib/access-identity.ts,pages/auth/**}",
-      "drizzle/{migrations/**,meta/**}",
+      "apps/admin/migrations/**",
       ".github/workflows/**",
-      "workers/**",
     ],
     "update these review-path checks with .coderabbit.yaml",
   );
@@ -1038,7 +1038,7 @@ function assertManifest(options) {
     assert.ok(paths.length > 0, `${glob} matches tracked paths`);
     return paths;
   };
-  for (const glob of [reviewGlobs[0], reviewGlobs[2], reviewGlobs[3]]) {
+  for (const glob of [reviewGlobs[0], reviewGlobs[2]]) {
     for (const path of under(glob)) {
       assert.ok(
         isProtectedSurface(path),
@@ -1064,7 +1064,7 @@ function assertManifest(options) {
       `${path} requires migration preflight`,
     );
   }
-  assert.ok(isProtectedSurface("drizzle/migrations/manifest.json"));
+  assert.ok(isProtectedSurface(`${MIGRATION_DIR}/manifest.json`));
   assertCoverage(tracked);
 }
 
@@ -1078,7 +1078,6 @@ const DEPENDENCY_KEYS = [
 const WORKSPACE_TARGETS = {
   "apps/www": "www",
   "apps/admin": "admin",
-  "workers/newsletter": "newsletter",
 };
 const CODE_FILE = /\.(?:astro|[cm]?[jt]sx?)$/;
 const TEST_FILE = /(?:^|\/)(?:test|e2e)\/|\.test\.[cm]?[jt]sx?$/;
@@ -1090,9 +1089,7 @@ const readRoot = (path) => readFileSync(join(ROOT, path), "utf8");
 
 function workspaceManifests(tracked) {
   return tracked
-    .filter((path) =>
-      /^(?:apps|packages|workers)\/[^/]+\/package\.json$/.test(path),
-    )
+    .filter((path) => /^(?:apps|packages)\/[^/]+\/package\.json$/.test(path))
     .map((path) => ({
       dir: posix.dirname(path),
       manifest: JSON.parse(readRoot(path)),

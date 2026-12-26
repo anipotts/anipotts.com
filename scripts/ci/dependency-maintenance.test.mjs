@@ -227,16 +227,6 @@ for (const name of ["astro", "@astrojs/cloudflare"]) {
 }
 const rootManifest = JSON.parse(readFileSync("package.json", "utf8"));
 assert.match(rootManifest.devDependencies.wrangler, /^\d+\.\d+\.\d+$/);
-for (const name of ["newsletter"]) {
-  const manifest = JSON.parse(
-    readFileSync(`workers/${name}/package.json`, "utf8"),
-  );
-  assert.equal(
-    manifest.devDependencies.wrangler,
-    rootManifest.devDependencies.wrangler,
-    `the ${name} worker must use the reviewed Wrangler version`,
-  );
-}
 
 // Neutral publishes an exact Core peer. Treat this family as a single
 // qualified migration instead of silently mixing its component/theme APIs.

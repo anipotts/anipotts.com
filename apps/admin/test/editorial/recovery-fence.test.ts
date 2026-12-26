@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { withRecoveryWriter } from "@anipotts/content/editorial/recovery-fence";
 
-// The control tables from migrations/content-publication/0003_recovery_fence.sql.
+// The control tables from migrations/held/0003_recovery_fence.sql.
 beforeEach(async () => {
   await env.CONTENT_DB.batch(
     [

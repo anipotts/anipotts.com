@@ -9,7 +9,6 @@ import { activeVersion, previousRelease } from "./worker-version.mjs";
 
 /** Deploy order. A failed release restores in the reverse order. */
 export const PRODUCTION_WORKERS = [
-  { target: "newsletter", config: "workers/newsletter/wrangler.toml" },
   {
     target: "www",
     config: "apps/www/wrangler.toml",
@@ -138,7 +137,6 @@ export async function restoreProduction(
 async function main([command, file], env) {
   const editorial = env.EDITORIAL_ADMIN === "true";
   const byTarget = {
-    newsletter: env.NEWSLETTER,
     www: env.WWW,
     admin: env.ADMIN,
   };

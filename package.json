@@ -54,21 +54,19 @@
     "test:public-routes": "node scripts/ci/public-route-inventory.test.mjs && node scripts/ci/public-route-parity.test.mjs",
     "test:path-hygiene": "node scripts/ci/path-hygiene.test.mjs",
     "test:workspace": "node scripts/ci/workspace-inventory.test.mjs",
-    "test:workflows": "node --test scripts/ci/public-e2e-migrations.test.mjs && node scripts/ci/workflow-inventory.test.mjs && node scripts/ci/dependency-maintenance.test.mjs && node --test scripts/ci/check-build-drift.test.mjs scripts/ci/app-release-artifact.test.mjs config/astro/advisory-guard.test.mjs scripts/ci/admin-local-owner.test.mjs",
+    "test:workflows": "node --test scripts/ci/public-e2e-migrations.test.mjs && node scripts/ci/workflow-inventory.test.mjs && node scripts/ci/dependency-maintenance.test.mjs && node --test scripts/ci/preview-config.test.mjs scripts/ci/check-build-drift.test.mjs scripts/ci/app-release-artifact.test.mjs config/astro/advisory-guard.test.mjs scripts/ci/admin-local-owner.test.mjs",
     "maintenance:dependencies": "node scripts/ci/dependency-maintenance.mjs",
     "test:security-review": "node scripts/ci/security-review.test.mjs",
     "test:public-copy": "pnpm turbo build --filter=@anipotts/content... && node scripts/ci/public-copy-lint.test.mjs && node scripts/ci/public-copy-lint.mjs",
     "test:public-copy:policy": "node scripts/ci/public-copy-lint.test.mjs && node scripts/ci/public-copy-lint.mjs",
     "test:release-policy": "node scripts/ci/release-policy.test.mjs && node scripts/ci/migration-policy.mjs && node --test scripts/ci/content-release-isolation.test.mjs",
-    "test:d1-schema-docs": "node scripts/ci/d1-schema-docs.test.mjs",
     "test:migration-local": "node scripts/ci/migration-local-proof.mjs",
-    "test:site-migrations": "node scripts/ci/site-migrations-local-proof.mjs",
     "test:release-smoke": "node scripts/ci/release-smoke.test.mjs && node --test scripts/ci/editorial-release-smoke.test.mjs scripts/ci/production-rollback.test.mjs scripts/ci/release-baseline.test.mjs scripts/ci/d1-migration-state.test.mjs",
     "editorial": "node scripts/editorial/editorial.mjs",
     "test:editorial-cli": "node --test scripts/editorial/client.test.mjs",
     "check:changed": "node scripts/ci/check-changed-scope.mjs",
     "release:protection:plan": "node scripts/ci/branch-protection.mjs",
-    "test:ci-invariants": "pnpm test:workspace && pnpm test:deploy-targets && pnpm test:deployment-plan && pnpm test:admin-preview && pnpm test:dev-servers && pnpm test:brand && pnpm test:admin-solid-retirement && pnpm test:admin-routes && pnpm test:admin-fixture-boundary && pnpm test:public-boundary && pnpm test:public-routes && pnpm test:path-hygiene && pnpm test:content-platform && pnpm test:public-copy:policy && pnpm test:workflows && pnpm test:security-review && pnpm test:release-policy && pnpm test:d1-schema-docs && pnpm test:migration-local && pnpm test:site-migrations && pnpm test:release-smoke && pnpm test:content-publication-migration && pnpm test:content-d1-seed && pnpm test:editorial-cli",
+    "test:ci-invariants": "pnpm test:workspace && pnpm test:deploy-targets && pnpm test:deployment-plan && pnpm test:admin-preview && pnpm test:dev-servers && pnpm test:brand && pnpm test:admin-solid-retirement && pnpm test:admin-routes && pnpm test:admin-fixture-boundary && pnpm test:public-boundary && pnpm test:public-routes && pnpm test:path-hygiene && pnpm test:content-platform && pnpm test:public-copy:policy && pnpm test:workflows && pnpm test:security-review && pnpm test:release-policy && pnpm test:migration-local && pnpm test:release-smoke && pnpm test:content-publication-migration && pnpm test:content-d1-seed && pnpm test:editorial-cli",
     "test:unit": "turbo test",
     "test:e2e:www": "node scripts/dev/heavy-slot.mjs 'pnpm content:generate && pnpm turbo build --filter=@anipotts/www... && pnpm test:e2e:www:ci'",
     "test:e2e:www:ci": "node scripts/dev/heavy-slot.mjs 'e2e run --config e2e.www.config.ts apps/www/test/e2e/public-journeys.e2e.ts'",
@@ -91,9 +89,6 @@
       "prettier --write"
     ],
     "apps/admin/**/*.{astro,ts,tsx}": [
-      "prettier --write"
-    ],
-    "workers/**/*.ts": [
       "prettier --write"
     ],
     "packages/**/*.{ts,tsx}": [

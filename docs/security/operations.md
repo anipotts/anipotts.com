@@ -1,6 +1,6 @@
 # security operations
 
-This runbook covers the public site, Astro admin, and retained workers listed in
+This runbook covers the public site and Astro admin described in
 [platform architecture](../platform-architecture.md). It describes checks and
 response steps. An alert is operational only after its provider state, recipient,
 and delivery have been verified. A backup is recoverable only after an isolated
