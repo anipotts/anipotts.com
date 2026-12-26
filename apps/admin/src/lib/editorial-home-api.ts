@@ -1,6 +1,5 @@
 import { adminMutationOrigin } from "./admin-request-origin";
 import { z } from "astro/zod";
-import { EDITORIAL_OWNER_EMAIL } from "./editorial-owner";
 import {
   MAX_SOURCE_BYTES,
   editorialRecordSchema,
@@ -153,7 +152,6 @@ export async function homeEditorApi(
         ? await direct.latestDirectPublication(record)
         : null;
       return json({
-        recoveryScope: EDITORIAL_OWNER_EMAIL,
         base,
         draft,
         history: [],

@@ -143,8 +143,8 @@ an existing protected external-copy destination require explicit setup approval.
 
 Before activation, an isolated restore drill reopens exact source/media/revision
 identity, 100+ versions, conflicts, unpublishing, redirects and suspended pending
-operations. Private restore never publishes. Browser-only recovery cannot cover
-lost devices or cleared storage before acknowledgment. Application rollback,
+operations. Private restore never publishes. Input the
+server has not acknowledged lives only in the open tab. Application rollback,
 reviewed content rollback and operator database recovery are separate actions.
 
 Retain original/derived image identity and crop provenance, decode and bound
@@ -152,8 +152,8 @@ pixels server-side, and preview exact stored derivatives. JPEG/PNG/WebP uploads
 and approved bundled SVG/ICO reuse cover the initial scope. Private previews
 require owner authorization; public media requires visible references. Media
 unavailability blocks activation, not draft saving. Identify orphans without
-deletion. Browser recovery locks on auth expiry, preserves encrypted pending
-input and requires owner unlock; logout clears plaintext and late responses.
+deletion. Auth expiry locks the page and offers unsaved input as a download;
+logout clears it and ignores late responses.
 
 ## Delivery sequence and current boundary
 

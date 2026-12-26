@@ -43,9 +43,6 @@ export function recordWorkspaceUrl(
     params.set("theme", theme);
   if (previous.has("returnTo"))
     params.set("returnTo", libraryReturnPath(previous.get("returnTo")));
-  // Keep the rescue mode across the editor's own URL updates, so a reload
-  // still asks for the recovery key.
-  if (previous.get("legacyRecovery") === "1") params.set("legacyRecovery", "1");
   if (recordViews.includes(state.view) && state.view !== "edit")
     params.set("view", state.view);
   if (state.panel && recordPanels.includes(state.panel))

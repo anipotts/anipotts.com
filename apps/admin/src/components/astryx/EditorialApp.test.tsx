@@ -215,23 +215,6 @@ describe("editorial catalog", () => {
     expect(html).toContain('href="/content?group=systems"');
     expect(html).not.toContain(">id<");
   });
-  it("server renders the recovery unlock only when the document opted in", () => {
-    // Hydration needs the server and the first client render to agree.
-    const render = (legacyRecovery: boolean) =>
-      renderToStaticMarkup(
-        <EditorialApp
-          title="New article"
-          area="content"
-          localPreview
-          siteUrl="http://anipotts.localhost:1355/"
-          recoveryScope="owner"
-          newWriting
-          legacyRecovery={legacyRecovery}
-        />,
-      );
-    expect(render(true)).toContain("Unlock browser recovery");
-    expect(render(false)).not.toContain("Unlock browser recovery");
-  });
   it("server renders a local public review link without browser globals", () => {
     const html = renderToStaticMarkup(
       <EditorialApp
@@ -362,11 +345,10 @@ it("keeps shared phone navigation on locked authoring and record review without 
   expect(library).toContain("admin-navigation-drawer");
   expect(library).not.toContain("admin-phone-pages");
   expect(library).toContain('aria-label="Open navigation"');
-  const locked = page({ newWriting: true, recoveryScope: "synthetic-owner" });
+  const locked = page({ newWriting: true });
   const review = page({
     review: { back: "/content/writing", status: "draft" },
   });
-  expect(locked).not.toContain("Unlock browser recovery");
   expect(locked).toContain('placeholder="Title"');
   expect(review).toContain("editor-bar");
   for (const record of [locked, review]) {

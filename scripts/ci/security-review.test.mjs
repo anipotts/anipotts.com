@@ -20,7 +20,7 @@ for (const file of [
   "apps/admin/src/lib/editorial-security.ts",
   "apps/admin/src/lib/editorial-owner.ts",
   "apps/admin/src/lib/editorial-handoff-client.ts",
-  "apps/admin/src/lib/draft-recovery.ts",
+  "apps/admin/src/lib/editorial-logout.ts",
   "apps/admin/src/data/life-owner-reader.ts",
   // The private Life reader the /life routes actually use. An earlier
   // "apps/admin/src/data/life-" prefix matched no real file, so this

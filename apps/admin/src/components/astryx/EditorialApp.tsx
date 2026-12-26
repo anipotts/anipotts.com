@@ -1,4 +1,3 @@
-import { RecoveryUnlock } from "./RecoveryUnlock";
 import { AdminUIProvider } from "../workspace/AdminUI";
 import { AuthReentry } from "./AuthReentry";
 import {
@@ -140,10 +139,6 @@ export type EditorialAppProps = {
   inventoryStatus?: EditorialInventoryStatus;
   newWriting?: boolean;
   newProject?: boolean;
-  recoveryScope?: string;
-  /** The document was opened with `?legacyRecovery=1`. The server reads it, so
-   * the first client render matches and later URL changes cannot flip it. */
-  legacyRecovery?: boolean;
   editHome?: boolean;
   editorRecord?: import("@anipotts/content/editorial/record").EditorialRecord;
   /** The slotted page content supplies its own primary heading. */
@@ -213,8 +208,6 @@ export function EditorialApp({
   editHome,
   newWriting,
   newProject,
-  recoveryScope,
-  legacyRecovery = false,
   inventoryError,
   inventoryStatus,
   homepageWritingOptions,
@@ -358,8 +351,6 @@ export function EditorialApp({
     [newWriting, newProject, created],
   );
   const openRecord = editorRecord ?? created ?? undefined;
-  // A draft created in this document is new writing, never a rescued record.
-  const rescueRecord = legacyRecovery && !created;
   const recordKind =
     openRecord?.kind ??
     (newProject
@@ -470,22 +461,18 @@ export function EditorialApp({
               />
             )}
             {(newWriting || newProject) && !created && (
-              <RecoveryUnlock scope={recoveryScope} enabled={legacyRecovery}>
-                <NewWriting
-                  legacyRecovery={legacyRecovery}
-                  recoveryScope={recoveryScope}
-                  recordKind={newProject ? "work" : "writing"}
-                  back={back}
-                  onCreated={(record) => {
-                    window.history.replaceState(
-                      window.history.state,
-                      "",
-                      `/content/${record.kind === "work" ? "projects" : "writing"}/${record.id}`,
-                    );
-                    setCreated(record);
-                  }}
-                />
-              </RecoveryUnlock>
+              <NewWriting
+                recordKind={newProject ? "work" : "writing"}
+                back={back}
+                onCreated={(record) => {
+                  window.history.replaceState(
+                    window.history.state,
+                    "",
+                    `/content/${record.kind === "work" ? "projects" : "writing"}/${record.id}`,
+                  );
+                  setCreated(record);
+                }}
+              />
             )}
             {groups && (
               <ContentLibrary
@@ -500,47 +487,44 @@ export function EditorialApp({
               />
             )}
             {(editHome || openRecord) && (
-              <RecoveryUnlock scope={recoveryScope} enabled={rescueRecord}>
-                <EditorLoadingBoundary
-                  key={`${openRecord?.kind ?? "page"}:${openRecord?.id ?? "home"}`}
+              <EditorLoadingBoundary
+                key={`${openRecord?.kind ?? "page"}:${openRecord?.id ?? "home"}`}
+              >
+                <React.Suspense
+                  fallback={
+                    <VStack gap={3} className="editor-workspace">
+                      <EditorActionBar back={back} title={title} />
+                      <AdminSkeleton
+                        announce={false}
+                        fields={editorialFields(
+                          openRecord ?? { kind: "page", id: "home" },
+                        )}
+                      />
+                    </VStack>
+                  }
                 >
-                  <React.Suspense
-                    fallback={
-                      <VStack gap={3} className="editor-workspace">
-                        <EditorActionBar back={back} title={title} />
-                        <AdminSkeleton
-                          announce={false}
-                          fields={editorialFields(
-                            openRecord ?? { kind: "page", id: "home" },
-                          )}
-                        />
-                      </VStack>
+                  <HomeEditor
+                    onReady={() => {
+                      editorReady.current = true;
+                    }}
+                    pageTitle={
+                      openRecord?.kind === "writing" ||
+                      openRecord?.kind === "work"
+                        ? undefined
+                        : title
                     }
-                  >
-                    <HomeEditor
-                      onReady={() => {
-                        editorReady.current = true;
-                      }}
-                      legacyRecovery={rescueRecord}
-                      pageTitle={
-                        openRecord?.kind === "writing" ||
-                        openRecord?.kind === "work"
-                          ? undefined
-                          : title
-                      }
-                      back={back}
-                      publicUrl={(path) =>
-                        themedUrl(new URL(path, comparisonSiteUrl).href, mode)
-                      }
-                      homepageWritingOptions={homepageWritingOptions}
-                      localPreview={localPreview}
-                      key={openRecord?.id ?? "home"}
-                      record={openRecord ?? { kind: "page", id: "home" }}
-                      autoFocus={Boolean(created)}
-                    />
-                  </React.Suspense>
-                </EditorLoadingBoundary>
-              </RecoveryUnlock>
+                    back={back}
+                    publicUrl={(path) =>
+                      themedUrl(new URL(path, comparisonSiteUrl).href, mode)
+                    }
+                    homepageWritingOptions={homepageWritingOptions}
+                    localPreview={localPreview}
+                    key={openRecord?.id ?? "home"}
+                    record={openRecord ?? { kind: "page", id: "home" }}
+                    autoFocus={Boolean(created)}
+                  />
+                </React.Suspense>
+              </EditorLoadingBoundary>
             )}
             {review && !editHome && !editorRecord && (
               <>

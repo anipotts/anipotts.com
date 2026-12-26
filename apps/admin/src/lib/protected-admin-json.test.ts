@@ -128,8 +128,7 @@ it("invalidates a previously buffered JSON response on cross-tab logout", async 
     new StorageEvent("storage", { key: "editorial-recovery:logout" }),
   );
   // Use the actual persisted key, which is shared with recovery.
-  const { recoveryLogoutGenerationKey: logoutKey } =
-    await import("./browser-recovery");
+  const { logoutGenerationKey: logoutKey } = await import("./editorial-logout");
   window.dispatchEvent(new StorageEvent("storage", { key: logoutKey }));
   await expect(response.json()).rejects.toMatchObject({ kind: "locked" });
 });

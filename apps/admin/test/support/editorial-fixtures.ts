@@ -17,12 +17,6 @@ export const editorialFixtures = {
     markdown:
       '**Synthetic bold** and [linked copy](https://example.com/qa), with *emphasis* and an inline ![mark](/images/brand/structured-ai-mark.svg "white mark").',
   },
-  saveRecovery: {
-    id: "qa-save-recovery",
-    title: "Synthetic recovered edit",
-    failedSaveStatus: 503,
-    failedSaveBody: { error: "synthetic_save_failure" },
-  },
   publicationRecovery: {
     id: "qa-publication-recovery",
     operationId: "00000000-0000-4000-8000-000000000001",

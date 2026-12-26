@@ -326,7 +326,7 @@ const SENSITIVE_PATHS = [
   "apps/admin/src/data/personal-context.ts",
   "apps/admin/src/editorial/draft-store.ts",
   "apps/admin/src/lib/access-identity.ts",
-  "apps/admin/src/lib/draft-recovery.ts",
+  "apps/admin/src/lib/editorial-logout.ts",
   "apps/admin/src/lib/editorial-handoff-client.ts",
   "apps/admin/src/lib/editorial-inventory-projection.test.ts",
   "apps/admin/src/lib/editorial-owner.ts",

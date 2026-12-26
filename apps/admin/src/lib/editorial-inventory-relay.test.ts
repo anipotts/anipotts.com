@@ -7,7 +7,7 @@ import {
   INVENTORY_CHANNEL,
   startEditorialInventoryRelay,
 } from "./editorial-inventory-relay";
-import { recoveryLogoutKey } from "./draft-recovery";
+import { logoutGenerationKey } from "./editorial-logout";
 
 /** Same-origin tabs sharing one in-memory channel, delivered synchronously. */
 class MemoryChannel {
@@ -118,13 +118,13 @@ describe("editorial inventory relay", () => {
     );
     expect(channel!.closed).toBe(false);
     tab.dispatchEvent(
-      Object.assign(new Event("storage"), { key: recoveryLogoutKey }),
+      Object.assign(new Event("storage"), { key: logoutGenerationKey }),
     );
     expect(channel!.closed).toBe(true);
     const other = new EventTarget() as Window;
     startEditorialInventoryRelay(other);
     const [second] = [...MemoryChannel.open];
-    other.dispatchEvent(new Event(recoveryLogoutKey));
+    other.dispatchEvent(new Event(logoutGenerationKey));
     expect(second!.closed).toBe(true);
     const seen = vi.fn();
     other.addEventListener(RECORD_SAVED_EVENT, seen);
