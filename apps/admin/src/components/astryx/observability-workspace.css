@@ -130,16 +130,6 @@
 .ops-approx {
   color: var(--color-text-secondary);
 }
-/* The trigger glyph, muted, on the tile column. */
-.ops-trigger {
-  display: inline-flex;
-  color: var(--color-text-secondary);
-  vertical-align: middle;
-}
-.ops-trigger > svg {
-  width: var(--spacing-5);
-  height: var(--spacing-5);
-}
 /* A past state: its name only, muted, so it never reads as current. */
 .ops-past {
   color: var(--color-text-secondary);
@@ -221,20 +211,6 @@
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
-/* No budget from System: a dashed mark and its reason, muted, never a
-   chip that could read as a judgement. */
-.ops-unjudged {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-1);
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-.ops-unjudged > svg {
-  flex: none;
-  width: var(--spacing-4);
-  height: var(--spacing-4);
-}
 .ops-run-ok {
   display: inline-flex;
   align-items: center;
@@ -272,20 +248,16 @@
 /* Equal columns, each wide enough for a host's detail on two lines beside
    its sampled time; a row's cards stretch to the tallest. */
 .ops-hosts {
+  /* The machine's tile, which its checks line up after. */
+  --ops-tile: calc(var(--spacing-6) + var(--spacing-1));
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
   gap: var(--spacing-2);
 }
 .ops-hosts > .ops-card {
   min-width: 0;
-}
-/* 20rem holds an app's name and state on line 1 and its sync's device,
-   name and last success on line 2 whole. */
-.ops-syncs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  gap: var(--spacing-2);
 }
 .ops-card {
   min-width: 0;
@@ -400,7 +372,7 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   align-items: flex-start;
 }
 .ops-hosts .ops-card-tile {
-  margin-block-start: calc((2 * var(--spacing-6) - 28px) / 2);
+  margin-block-start: calc((2 * var(--spacing-6) - var(--ops-tile)) / 2);
 }
 /* The second line sits at the card's foot, so disk bars and sampled times
    line up across a row whatever wraps above them. */
@@ -424,9 +396,6 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
 .ops-hosts .ops-card-detail {
   padding-block: calc((var(--spacing-6) - 1lh) / 2);
 }
-.ops-card-where {
-  flex: 0 1 auto;
-}
 /* A card's second line is supporting text, its "Not recorded" included. */
 .ops-card-meta .workspace-time:not(#\#) {
   color: inherit;
@@ -449,6 +418,242 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
 .ops-fact > .brand-tile {
   flex: none;
 }
+/* A machine's own checks, one line each under its card's facts, on the same
+   surface: the mark, the name, what System says and the state. */
+.ops-hosts > .ops-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-container);
+  background-color: var(--color-background-surface);
+  overflow: hidden;
+}
+.ops-hosts > .ops-card > .ops-card-link {
+  height: auto;
+  border-radius: 0;
+}
+.ops-checks {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 var(--spacing-1);
+  list-style: none;
+}
+.ops-check {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: var(--spacing-9);
+  /* Under the machine's name: the card's inset, its tile and their gap. */
+  padding-inline: calc(var(--ops-tile) + 2 * var(--spacing-3)) var(--spacing-3);
+  color: inherit;
+  font-size: var(--text-supporting-size);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ops-check-name {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+.ops-check-detail {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .ops-check:hover {
+    background-color: var(--color-overlay-hover);
+  }
+}
+.ops-check:active {
+  background-color: var(--color-overlay-pressed, var(--color-overlay-hover));
+}
+.ops-check[aria-current="true"] {
+  background-color: var(--color-neutral);
+}
+html[data-astryx-theme] .ops-check:focus-visible {
+  background-color: var(--color-accent-muted);
+  outline: none;
+}
+@media (max-width: 640px) {
+  .ops-check {
+    min-height: var(--spacing-11);
+    padding-inline: calc(
+        var(--admin-gutter, var(--spacing-3)) + var(--ops-tile) +
+          var(--spacing-3)
+      )
+      var(--admin-gutter, var(--spacing-3));
+  }
+}
+
+/* An entry's days, one tick each. The height says the state as well as the
+   colour: a healthy day is a low tick, a warning a taller one and a failure
+   the full height, so trouble stands up from the line. */
+.ops-strip {
+  block-size: var(--spacing-5);
+}
+.ops-strip-day {
+  position: relative;
+  flex: none;
+  inline-size: var(--spacing-1-5);
+  block-size: var(--spacing-0-5);
+  border-radius: calc(var(--radius-inner) / 2);
+  background-color: var(--color-border);
+  transition:
+    block-size var(--duration-medium, 300ms) var(--ease-standard, ease),
+    background-color var(--duration-medium, 300ms) var(--ease-standard, ease);
+}
+/* The tooltip answers over the tick's whole column. */
+.ops-strip-day::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--spacing-0-5) / -2);
+  inset-block-end: 0;
+  block-size: var(--spacing-5);
+}
+.ops-strip-day[data-state="ok"] {
+  block-size: var(--spacing-1-5);
+  background-color: color-mix(
+    in srgb,
+    var(--color-success) 45%,
+    var(--color-background-surface)
+  );
+}
+.ops-strip-day:is([data-state="unknown"], [data-state="asleep"]) {
+  block-size: var(--spacing-1-5);
+  background-color: var(--color-border-emphasized);
+}
+.ops-strip-day:is([data-state="degraded"], [data-state="stale"]) {
+  block-size: var(--spacing-3);
+  background-color: var(--ops-warning);
+}
+.ops-strip-day[data-state="failing"] {
+  block-size: var(--spacing-5);
+  background-color: var(--ops-critical);
+}
+.observability-workspace {
+  /* The theme's yellow fill is too pale to draw a mark on white, so it takes
+     some of the warning ink. */
+  --ops-warning: color-mix(
+    in srgb,
+    var(--astryx-theme-neutral-color-status-fill-warning) 55%,
+    var(--color-warning)
+  );
+  --ops-critical: var(--astryx-theme-neutral-color-status-fill-error);
+}
+.ops-strip[data-wide] {
+  inline-size: 100%;
+}
+.ops-strip[data-wide] > .ops-strip-day {
+  flex: 1 1 0;
+}
+.ops-past-scale {
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+}
+.ops-past-text {
+  margin: 0;
+}
+
+/* Problems per day: one bar a day on a shared baseline, its count above it
+   and its date below. The whole column is the target. */
+.ops-day {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-1);
+  min-width: 0;
+  padding: var(--spacing-1) 0;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-supporting-size);
+  cursor: pointer;
+  transition: background-color var(--duration-fast, 125ms)
+    var(--ease-standard, ease);
+}
+/* A day before the record began: no bar, so it never reads as quiet. */
+.ops-day:disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+.ops-day-plot {
+  inline-size: 100%;
+  block-size: calc(var(--spacing-12) + var(--spacing-8));
+}
+.ops-day-value {
+  flex: none;
+  line-height: var(--spacing-4);
+}
+.ops-day-bar {
+  flex: 0 1 auto;
+  inline-size: min(var(--spacing-6), 60%);
+  min-block-size: var(--spacing-1);
+  border-radius: var(--radius-inner) var(--radius-inner) 0 0;
+  background-color: var(--ops-critical);
+  opacity: 0.75;
+  transition:
+    block-size var(--duration-medium, 300ms) var(--ease-standard, ease),
+    opacity var(--duration-fast, 125ms) var(--ease-standard, ease);
+}
+.ops-day-bar[data-empty] {
+  background-color: var(--color-border);
+  opacity: 1;
+}
+.ops-day-label {
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .ops-day:enabled:hover {
+    background-color: var(--color-overlay-hover);
+  }
+  .ops-day:enabled:hover > .ops-day-plot > .ops-day-bar {
+    opacity: 1;
+  }
+}
+.ops-day[aria-pressed="true"] {
+  background-color: var(--color-accent-muted);
+  color: var(--color-text-primary);
+}
+.ops-day[aria-pressed="true"] > .ops-day-plot > .ops-day-bar {
+  opacity: 1;
+}
+html[data-astryx-theme] .ops-day:focus-visible {
+  background-color: var(--color-accent-muted);
+  outline: none;
+}
+/* Narrow: every other date steps aside, counted back from today. */
+@media (max-width: 1023px) {
+  .ops-day-label[data-minor] {
+    visibility: hidden;
+  }
+}
+@media (max-width: 640px) {
+  .ops-day-label {
+    inline-size: 0;
+    display: flex;
+    justify-content: center;
+  }
+  /* The last date ends on the page's edge rather than past it. */
+  .ops-day:last-child > .ops-day-label {
+    inline-size: 100%;
+    justify-content: flex-end;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-strip-day,
+  .ops-day,
+  .ops-day-bar {
+    transition: none;
+  }
+}
+
 /* Disk use: a short meter in the host's own tone. */
 .ops-meter {
   position: relative;
@@ -618,12 +823,6 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   }
 }
 
-/* The runbook is a glyph column: its 36px button and an 8px end inset, so
-   the glyph ends on the table's 16px edge like every other column. */
-.ops-alerts :is(th, td)[data-column="runbook"]:not(#\#) {
-  padding-inline: 0 var(--spacing-2);
-}
-
 /* The open row keeps a quiet tint, apart from the focus tint. */
 .ops-split
   .admin-split-list
@@ -691,33 +890,16 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
 /* A link into Status tints the row or card it lands on for a moment. */
 .observability-workspace [data-landed] {
   background-color: var(--color-accent-muted);
-  transition: background-color 600ms ease-out;
+  transition: background-color var(--duration-slow, 700ms)
+    var(--ease-standard, ease);
 }
 
-/* Compact: cards are rows flush on the body colour, full bleed with their
-   content on the gutter, like every other list. */
 @media (max-width: 640px) {
   .observability-workspace .workspace-table .astryx-table-cell {
     height: auto;
   }
-  .ops-cards:not(#\#) {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    width: calc(100% + 2 * var(--admin-gutter, 0px));
-    margin-inline: calc(-1 * var(--admin-gutter, 0px));
-  }
-  .ops-hosts > .ops-card {
-    flex: none;
-  }
   .ops-card-link {
     min-height: calc(var(--spacing-12) + var(--spacing-2));
-    padding-inline: var(--admin-gutter, var(--spacing-3));
-    border-radius: 0;
-    background-color: transparent;
-  }
-  .ops-card[data-open="true"] > .ops-card-link {
-    background-image: none;
   }
 }
 
@@ -732,6 +914,24 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   .ops-panel .workspace-transition {
     display: flex;
     flex-wrap: wrap;
+    white-space: normal;
+  }
+}
+
+/* Phones: what a row has to say (why it is not ok, what changed) is its line
+   2, read whole. The state and the time keep their columns. */
+@media (max-width: 640px) {
+  .observability-workspace
+    .admin-data-table[data-responsive="fit"]
+    .workspace-row-meta {
+    display: flex !important;
+    min-width: 0;
+    padding-block-end: var(--spacing-1);
+  }
+  .observability-workspace .admin-data-table .workspace-row-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-1) var(--spacing-2);
     white-space: normal;
   }
 }

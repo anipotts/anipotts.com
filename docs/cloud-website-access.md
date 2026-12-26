@@ -20,7 +20,6 @@ www.anipotts.com
 admin.anipotts.com
 api.anipotts.com
 agents.anipotts.com
-staging.anipotts.com
 api.github.com
 api.cloudflare.com
 storage.googleapis.com

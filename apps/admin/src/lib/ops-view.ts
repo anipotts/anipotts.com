@@ -1,16 +1,12 @@
 /**
  * What Observability derives from System's ops_v1 snapshot and
  * ops_events_v1 feed before it draws anything: host facts, trigger and
- * cadence wording, each job's run history, Activity's rows with bursts
- * folded, and the synced apps with their freshness. Pure, so every view and
- * test reads the same values the same way. Nothing here invents a System
- * field: a value System does not send stays null and the view renders
- * without it.
+ * cadence wording, each job's run history and Activity's rows with bursts
+ * folded. Pure, so every view and test reads the same values the same way.
+ * Nothing here invents a System field: a value System does not send stays
+ * null and the view renders without it.
  */
-import { brandMark, type MarkId } from "@anipotts/brand/marks";
 import {
-  opsFreshness,
-  opsIsHost,
   type OpsCatalogEntry,
   type OpsServiceView,
   type OpsState,
@@ -22,7 +18,7 @@ import {
   type OpsEvent,
   type OpsRunEvent,
 } from "./ops-events";
-import { SYNC_JOBS, deviceName, opsNaming, syncedApps } from "./naming";
+import { deviceName, opsNaming } from "./naming";
 import {
   HEALTH_METRICS_ID,
   healthMetricsText,
@@ -44,6 +40,7 @@ export function opsDetailText(
       healthMetricsText(parseHealthMetrics(service.status.detail)) ??
       service.status.detail
     );
+  if (opsUnverified(service)) return "Never run";
   return service.status.detail
     .replace(/\b1 commits\b/g, "1 commit")
     .replace(/\b0m ago\b/g, "just now");
@@ -501,74 +498,6 @@ function settleTransitions(row: OpsActivityRow): OpsActivityRow[] {
 /** How many events the default Activity view leaves out as plumbing. */
 export function opsPlumbingCount(events: readonly OpsEvent[]): number {
   return events.filter(opsIsPlumbing).length;
-}
-
-// Syncs
-
-export type OpsSyncRow = {
-  key: string;
-  /** The synced app, or null for a sync shown as its own job. */
-  app: MarkId | null;
-  service: OpsServiceView;
-} & Record<string, unknown>;
-
-/** Every synced app the catalog carries, one row per app and sync, by the
- * app's name so an app two syncs carry sits together, then in the
- * catalog's display order. A multi-app pass (SYNC_JOBS) is one row of its
- * own, after the apps. */
-export function opsSyncRows(services: readonly OpsServiceView[]): OpsSyncRow[] {
-  const label = (app: MarkId | null) =>
-    app === null ? "" : (brandMark(app)?.label ?? app);
-  return services
-    .filter((service) => !opsIsHost(service))
-    .flatMap((service, index): Array<OpsSyncRow & { index: number }> =>
-      SYNC_JOBS.includes(service.id)
-        ? [{ key: `${service.id}:job`, app: null, service, index }]
-        : (syncedApps(service.id) ?? []).map((app) => ({
-            key: `${service.id}:${app}`,
-            app,
-            service,
-            index,
-          })),
-    )
-    .sort(
-      (a, b) =>
-        Number(a.app === null) - Number(b.app === null) ||
-        label(a.app).localeCompare(label(b.app)) ||
-        a.index - b.index,
-    )
-    .map(({ index: _index, ...row }) => row);
-}
-
-/**
- * What a sync shows for its state (A-10). The row's own state comes first: a
- * sync whose row is failing, degraded, stale, asleep or unknown shows that
- * state whatever the age of its last success, an entry with no status row is
- * unknown, and a restore never proven is Unverified. Only an ok row is judged
- * against its own budget, fresh or stale; a null budget cannot be judged
- * however old the last success, and an ok row with no success recorded has
- * nothing to judge yet.
- */
-export type OpsSyncState =
-  | { kind: "state"; state: Exclude<OpsState, "ok"> }
-  | { kind: "unverified" }
-  | { kind: "fresh" }
-  | { kind: "stale" }
-  | { kind: "unjudged" }
-  | { kind: "unrecorded" };
-
-export function opsSyncState(
-  service: OpsServiceView,
-  now: number,
-): OpsSyncState {
-  if (service.missingStatus) return { kind: "state", state: "unknown" };
-  if (opsUnverified(service)) return { kind: "unverified" };
-  const { state } = service.status;
-  if (state !== "ok") return { kind: "state", state };
-  if (service.freshness_budget_s === null) return { kind: "unjudged" };
-  const freshness = opsFreshness(service, now);
-  if (freshness.kind !== "budget") return { kind: "unrecorded" };
-  return { kind: freshness.overBudget ? "stale" : "fresh" };
 }
 
 // Names
