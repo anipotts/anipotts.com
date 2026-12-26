@@ -73,12 +73,6 @@
 .sources-state[data-tone="positive"] {
   color: var(--color-text-primary);
 }
-.sources-panel-state {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--spacing-1);
-}
 /* In the facts the state lines up with the values under it. */
 .sources-panel-state > .sources-state {
   padding-inline: 0;

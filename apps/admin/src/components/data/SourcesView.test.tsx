@@ -476,6 +476,27 @@ describe("Sources by connector", () => {
     );
   });
 
+  it("steps past a family's fold: Previous and Next only open sources", async () => {
+    await render();
+    await act(async () => button("Discovered, not connected")!.click());
+    await act(async () => button("Gmail, 3 accounts")!.click());
+    const links = [...host.querySelectorAll<HTMLElement>("[data-row-link]")];
+    expect(links.every((link) => link.matches("a[href]"))).toBe(true);
+    const gmail = button("Gmail, 3 accounts")!;
+    const first = links.find(
+      (link) =>
+        gmail.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+    )!;
+    await act(async () => first.click());
+    await act(async () => button("Next")!.click());
+    await act(async () => button("Previous")!.click());
+    expect(first.getAttribute("aria-current")).toBe("true");
+    expect(gmail.getAttribute("aria-expanded")).toBe("true");
+    expect(host.textContent).toContain(
+      `${links.indexOf(first) + 1} of ${links.length}`,
+    );
+  });
+
   it("folds a connector's accounts into one row that opens and closes", async () => {
     await render();
     await act(async () => button("Discovered, not connected")!.click());

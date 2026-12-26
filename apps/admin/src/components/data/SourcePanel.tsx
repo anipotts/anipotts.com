@@ -142,10 +142,15 @@ export function SourcePanel({
             items={[
               [
                 "State",
-                <span key="state" className="sources-panel-state">
+                <VStack
+                  key="state"
+                  gap={1}
+                  hAlign="start"
+                  className="sources-panel-state"
+                >
                   <SourceStateMark state={row.state} />
                   {hint && <Text color="secondary">{hint}</Text>}
-                </span>,
+                </VStack>,
               ],
               ...syncFacts(row),
               [

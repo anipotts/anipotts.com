@@ -244,7 +244,7 @@ export function recordMark(record: DataRecord, now?: number): RecordMark {
 /** What "Hide private" leaves showing. A tier it does not know, or none, is
  * covered: a new one must never show on a shared screen by default. */
 const SHOWN_TIERS = new Set(["open", "public", "restricted", "internal"]);
-export const isPrivateRecord = ({ tier }: DataRecord) =>
+export const isPrivateRecord = ({ tier }: Pick<DataRecord, "tier">) =>
   tier === null || !SHOWN_TIERS.has(tier.toLowerCase());
 
 /** A private record as it stands while "Hide private" is on: its kind,

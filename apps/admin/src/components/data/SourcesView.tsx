@@ -101,7 +101,6 @@ function FamilyTitle({
           <button
             type="button"
             className="workspace-row-link sources-family-toggle"
-            data-row-link=""
             aria-expanded={open}
             aria-label={`${row.name}, ${row.accounts.length} accounts`}
             title={row.tooltip}

@@ -46,11 +46,15 @@ const ready = (items: unknown[], earlier = false, later = false) => ({
   observedAt: "2026-09-21",
   data: { items, earlier, later },
 });
-async function show(reader: DataReader, n = 5) {
+async function show(
+  reader: DataReader,
+  n = 5,
+  extra: Record<string, unknown> = {},
+) {
   await act(async () =>
     root.render(
       <RecordPanel
-        record={parseRecord(message(n))}
+        record={parseRecord(message(n, extra))}
         busy={false}
         failure={null}
         onMore={vi.fn()}
@@ -115,6 +119,41 @@ describe("a message in its conversation", () => {
       { text: "Synthetic text 5", sent: true, open: true },
     ]);
     expect(host.textContent).not.toContain("unreadable");
+  });
+
+  it("covers each private neighbor of an open message while Hide private is on", async () => {
+    setHidePrivate(true);
+    const items = [
+      message(4),
+      message(5, { tier: "open" }),
+      message(6, { tier: "new" }),
+    ];
+    await show(async () => ready(items), 5, { tier: "open" });
+    expect(bubbles().map((bubble) => bubble.text)).toEqual([
+      "Private message, hidden",
+      "Synthetic text 5",
+      "Private message, hidden",
+    ]);
+    expect(host.innerHTML).not.toMatch(/Synthetic text [46]/);
+  });
+
+  it("keeps the whole open message, not the conversation's cut copy", async () => {
+    const cut = message(5, { body: "Synth", body_truncated: true });
+    await show(async () => ready([message(4), cut]));
+    expect(bubbles().map((bubble) => bubble.text)).toEqual([
+      "Synthetic text 4",
+      "Synthetic text 5",
+    ]);
+  });
+
+  it("never shows the words of a message marked retracted", async () => {
+    await show(async () => ({ state: "not_found", message: "" }), 5, {
+      metadata: { direction: "sent", is_retracted: true },
+    });
+    expect(bubbles()[0]!.text).toBe("Unsent message");
+    expect(host.querySelector(".data-thread")!.textContent).not.toContain(
+      "Synthetic text",
+    );
   });
 
   it("reads and shows none of it while Hide private is on", async () => {

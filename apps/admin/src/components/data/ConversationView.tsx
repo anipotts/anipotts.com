@@ -3,6 +3,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { DataReadSession, type DataReader } from "../../lib/data-read-session";
+import { useHidePrivate } from "../../lib/hide-private";
 import {
   conversationName,
   messageText,
@@ -10,7 +11,7 @@ import {
 } from "../../lib/record-line";
 import { clockText, dayKey, hourText } from "../workspace/format";
 import { DayLabel, InlineNotice } from "../workspace/Workspace";
-import type { DataRecord } from "./data-model";
+import { isPrivateRecord, type DataRecord } from "./data-model";
 
 type Message = {
   id: string;
@@ -19,6 +20,7 @@ type Message = {
   /** It carried no words: an attachment, or nothing saved. */
   silent: boolean;
   at: string | null;
+  tier: string | null;
 };
 type Thread = { messages: Message[]; earlier: boolean; later: boolean };
 
@@ -35,7 +37,8 @@ function parseMessage(value: unknown): Message | null {
     text(item.body)
       ?.replace(/\uFFFC/g, "")
       .trim() || null;
-  const retracted = item.kind === "message_retracted";
+  const retracted =
+    item.kind === "message_retracted" || item.is_retracted === true;
   return {
     id,
     sent: item.direction === "sent",
@@ -50,6 +53,7 @@ function parseMessage(value: unknown): Message | null {
           }),
     silent: retracted || !body,
     at: text(item.occurred_at),
+    tier: text(item.tier),
   };
 }
 
@@ -62,7 +66,8 @@ function alone(record: DataRecord): Message | null {
     attachments: Array.isArray(record.metadata?.attachments)
       ? record.metadata.attachments.length
       : 0,
-    body_truncated: false,
+    body_truncated: record.nextBodyOffset !== null,
+    is_retracted: record.metadata?.is_retracted,
   });
 }
 
@@ -84,6 +89,7 @@ export function ConversationView({
   const [busy, setBusy] = useState<"earlier" | "later" | null>(null);
   const [failed, setFailed] = useState(false);
   const session = useRef(new DataReadSession());
+  const hidePrivate = useHidePrivate();
 
   async function read(id: string): Promise<Thread | null> {
     const result = await session.current.run(reader, {
@@ -152,7 +158,14 @@ export function ConversationView({
   }
 
   const own = alone(record);
-  const messages = thread?.messages ?? (own ? [own] : []);
+  // The open message was read in full, or as far as "Read more" has gone; the
+  // conversation carries only its start. Each message keeps its own privacy.
+  const messages = (thread?.messages ?? (own ? [own] : [])).map((message) => {
+    const shown = own && message.id === own.id ? own : message;
+    return hidePrivate && isPrivateRecord(shown)
+      ? { ...shown, text: "Private message, hidden", silent: true }
+      : shown;
+  });
   const name = conversationName(conversation);
   const step = (side: "earlier" | "later", label: string) => (
     <HStack hAlign="center">
