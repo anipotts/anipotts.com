@@ -151,9 +151,9 @@ describe("a message in its conversation", () => {
       metadata: { direction: "sent", is_retracted: true },
     });
     expect(bubbles()[0]!.text).toBe("Unsent message");
-    expect(host.querySelector(".data-thread")!.textContent).not.toContain(
-      "Synthetic text",
-    );
+    expect(
+      host.querySelector("[aria-label^='Conversation with']")!.textContent,
+    ).not.toContain("Synthetic text");
   });
 
   it("reads and shows none of it while Hide private is on", async () => {
@@ -184,5 +184,19 @@ describe("a day of one conversation in the list", () => {
       [id(6)],
       [id(5)],
     ]);
+  });
+
+  it("keeps every message its own row when the reader serves no conversations", () => {
+    const rows = foldConversations(
+      [9, 8].map((n) =>
+        parseRecord(
+          message(n, {
+            conversation: undefined,
+            metadata: { chat_guid: "SMS;-;+12125550100" },
+          }),
+        )!,
+      ),
+    );
+    expect(rows.map((row) => row.members)).toEqual([[id(9)], [id(8)]]);
   });
 });

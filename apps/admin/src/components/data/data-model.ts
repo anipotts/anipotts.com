@@ -456,13 +456,17 @@ export function recordDay(record: DataRecord): string {
 export type RecordRow = DataRecord & { members: readonly string[] };
 
 /** A day's messages with one person are one row, so a chat does not bury
- * the rest of the day. The list's own order stays. */
+ * the rest of the day. The list's own order stays. Only a reader that serves
+ * conversations folds them: on an older one the row opens a single message,
+ * and the others would be out of reach. */
 export function foldConversations(records: readonly DataRecord[]): RecordRow[] {
   const rows: Array<DataRecord & { members: string[] }> = [];
   const open = new Map<string, (typeof rows)[number]>();
   for (const record of records) {
     const key =
-      record.conversation && `${recordDay(record)}|${record.conversation.id}`;
+      record.conversation && object(record.raw.conversation)
+        ? `${recordDay(record)}|${record.conversation.id}`
+        : null;
     const row = key ? open.get(key) : undefined;
     if (row) {
       row.members.push(record.id);

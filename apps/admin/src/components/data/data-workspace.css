@@ -299,16 +299,7 @@
 
 /* A message's conversation: Ani's bubbles on the right, the other person's on
    the left. The open message is the one at full strength. */
-.data-thread {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  min-width: 0;
-}
 .data-thread-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -323,16 +314,10 @@
   padding-block-start: 0;
 }
 .data-bubble {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   align-self: flex-start;
-  gap: var(--spacing-1);
-  max-width: 85%;
   min-width: 0;
 }
 .data-bubble[data-sent="true"] {
-  align-items: flex-end;
   align-self: flex-end;
 }
 .data-bubble > p {

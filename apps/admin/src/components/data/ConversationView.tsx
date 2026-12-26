@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import { DataReadSession, type DataReader } from "../../lib/data-read-session";
 import { useHidePrivate } from "../../lib/hide-private";
 import {
@@ -180,9 +181,9 @@ export function ConversationView({
   );
   let day = "";
   return (
-    <section className="data-thread" aria-label={`Conversation with ${name}`}>
+    <VStack as="section" gap={3} aria-label={`Conversation with ${name}`}>
       {thread?.earlier && step("earlier", "Earlier messages")}
-      <ol className="data-thread-list">
+      <VStack as="ol" gap={1} className="data-thread-list">
         {messages.map((message, index) => {
           const key = dayKey(message.at);
           const opens = key !== day;
@@ -203,7 +204,11 @@ export function ConversationView({
                   <DayLabel day={key} />
                 </li>
               )}
-              <li
+              <VStack
+                as="li"
+                gap={1}
+                hAlign={message.sent ? "end" : "start"}
+                maxWidth="85%"
                 className="data-bubble"
                 data-sent={message.sent}
                 data-silent={message.silent || undefined}
@@ -218,15 +223,15 @@ export function ConversationView({
                     <time dateTime={message.at!}>{hourText(ms)}</time>
                   </Text>
                 )}
-              </li>
+              </VStack>
             </React.Fragment>
           );
         })}
-      </ol>
+      </VStack>
       {failed && (
         <InlineNotice tone="warning" title="More messages unreadable" />
       )}
       {thread?.later && step("later", "Later messages")}
-    </section>
+    </VStack>
   );
 }
