@@ -379,10 +379,15 @@ export function EditorialApp({
         localOwner={localOwner}
         searchEntries={inventoryView.searchEntries}
         knowledgeEnabled={knowledgeEnabled}
-        groupCounts={navigationCounts(
-          inventoryView.groups,
-          inventoryView.searchEntries,
-        )}
+        groupCounts={
+          // Without the published records a count would read as zero.
+          publicationUnavailable
+            ? undefined
+            : navigationCounts(
+                inventoryView.groups,
+                inventoryView.searchEntries,
+              )
+        }
         recordPage={recordPage}
       >
         <AdminUIProvider

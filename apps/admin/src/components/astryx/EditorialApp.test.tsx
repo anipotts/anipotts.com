@@ -202,6 +202,8 @@ it("reports published inventory errors independently of healthy private drafts",
     />,
   );
   expect(html).toContain("Published content couldn’t be loaded");
+  // An unread inventory is not an empty one.
+  expect(html).not.toContain("editorial-nav-count");
   expect(html).not.toContain("Draft status unavailable");
   expect(html).toContain("agent notes");
 });
