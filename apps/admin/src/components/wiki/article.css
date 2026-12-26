@@ -113,10 +113,6 @@ a.wiki-article-kind:hover {
   rotate: 180deg;
 }
 
-.wiki-article-contents[data-listed="false"] > ol {
-  display: none;
-}
-
 .wiki-article-contents > ol {
   padding: 0 var(--spacing-2) var(--spacing-3);
 }
@@ -669,6 +665,9 @@ h3.wiki-article-heading {
 
   .wiki-article-contents[data-listed] > ol {
     display: block;
+    visibility: visible;
+    overflow: visible;
+    block-size: auto;
     padding: 0;
   }
 

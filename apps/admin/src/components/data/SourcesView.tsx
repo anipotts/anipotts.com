@@ -4,6 +4,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import type { DataResult } from "../../data/personal-context";
 import { DataReadSession, type DataReader } from "../../lib/data-read-session";
+import { fold } from "../../lib/fold";
 import { opsServices } from "../../lib/ops-v1";
 import { useOpsData, type OpsViewProps } from "../observability/frame";
 import {
@@ -81,7 +82,7 @@ function FamilyTitle({
 }: {
   row: SourceRow;
   open: boolean;
-  onToggle: () => void;
+  onToggle: (trigger: HTMLElement) => void;
 }) {
   const accounts = row.accounts.map((account) => account.name).join(", ");
   const found = foundText(row);
@@ -104,7 +105,7 @@ function FamilyTitle({
             aria-expanded={open}
             aria-label={`${row.name}, ${row.accounts.length} accounts`}
             title={row.tooltip}
-            onClick={onToggle}
+            onClick={(event) => onToggle(event.currentTarget)}
           >
             <span className="workspace-row-title">{row.name}</span>
             <span className="workspace-count sources-family-count">
@@ -360,13 +361,29 @@ export function SourcesExplorer({
     );
   if (sources && !rows.length)
     return <StateNotice kind="empty" title="No sources yet" />;
-  const toggle = (key: string) =>
-    setOpen((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const toggle = ({ key, accounts }: SourceRow, trigger: HTMLElement) => {
+    const table = trigger.closest<HTMLElement>(".workspace-table-frame");
+    const closing = open.has(key);
+    const under = new Set(accounts.map((account) => account.key));
+    fold(
+      table,
+      () =>
+        setOpen((current) => {
+          const next = new Set(current);
+          if (closing) next.delete(key);
+          else next.add(key);
+          return next;
+        }),
+      {
+        trigger,
+        leaving: closing
+          ? [...(table?.querySelectorAll<HTMLElement>("tr") ?? [])].filter(
+              ({ dataset }) => under.has(dataset.recordId ?? ""),
+            )
+          : [],
+      },
+    );
+  };
   // These headers and widths are schema, not observations from the first page.
   // Missing device or sync values leave empty cells in the same columns.
   const columns: Column<TableRow>[] = [
@@ -379,7 +396,7 @@ export function SourcesExplorer({
           <FamilyTitle
             row={row}
             open={open.has(row.key)}
-            onToggle={() => toggle(row.key)}
+            onToggle={(trigger) => toggle(row, trigger)}
           />
         ) : (
           <SourceTitle
