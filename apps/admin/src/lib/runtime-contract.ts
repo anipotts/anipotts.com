@@ -39,8 +39,8 @@ export const RUNTIME_CONTRACT = {
   PRIVATE_READER_ENABLED: { source: "vars", check: "flag" },
   PRIVATE_READER_CAREER_ENABLED: { source: "vars", check: "flag" },
   PRIVATE_READER_OPS_ENABLED: { source: "vars", check: "flag" },
-  /** Data Health's health:read issuance and reads. */
-  PRIVATE_READER_HEALTH_ENABLED: { source: "vars", check: "flag" },
+  /** Service panels' panel:read issuance and reads. */
+  PRIVATE_READER_PANELS_ENABLED: { source: "vars", check: "flag" },
   /** Data Knowledge's entity reads. Unset in production until System serves
    * the entity routes. */
   PRIVATE_READER_KNOWLEDGE_ENABLED: { source: "vars", check: "flag" },
@@ -93,8 +93,8 @@ export const RUNTIME_FEATURES = {
     requires: ["PRIVATE_READER_ENABLED"],
     needs: ["PRIVATE_READER_SIGNING_KEY"],
   },
-  private_reader_health: {
-    flags: ["PRIVATE_READER_HEALTH_ENABLED"],
+  private_reader_panels: {
+    flags: ["PRIVATE_READER_PANELS_ENABLED"],
     requires: ["PRIVATE_READER_ENABLED"],
     needs: ["PRIVATE_READER_SIGNING_KEY"],
   },

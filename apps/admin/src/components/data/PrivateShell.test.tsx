@@ -18,7 +18,7 @@ import {
 } from "../../lib/private-session-store";
 import { createPrivateReaderSession } from "../../lib/private-reader-client";
 import { providedSearchEntries } from "../../lib/admin-search-index";
-import { HEALTH_CREDENTIAL_ENDPOINT } from "../../lib/private-reader-health";
+import { PANEL_CREDENTIAL_ENDPOINT } from "../../lib/private-reader-panel";
 import dataFixture from "../../fixtures/data_v1.synthetic.json";
 import wikiFixture from "../../fixtures/wiki_v1.synthetic.json";
 import opsSample from "../../fixtures/ops_v1.sample.json";
@@ -232,54 +232,52 @@ describe("private session idle rule", () => {
 });
 
 describe("Health and Knowledge", () => {
-  const HEALTH_FIELDS = [
-    "sleep_h",
-    "sleep_deep_h",
-    "sleep_core_h",
-    "sleep_rem_h",
-    "sleep_awake_h",
-    "steps",
-    "distance_mi",
-    "flights",
-    "active_kcal",
-    "walking_speed_mph",
-    "resting_hr_bpm",
-    "hr_avg_bpm",
-    "hr_min_bpm",
-    "hr_max_bpm",
-    "hrv_avg_ms",
-    "spo2_avg_pct",
-    "weight_lbs",
-    "body_fat_pct",
-  ] as const;
-  type Field = (typeof HEALTH_FIELDS)[number];
-  const healthDay = (
-    date: string,
-    values: Partial<Record<Field, number>> = {},
-  ): Record<string, unknown> => ({
-    date,
-    ...Object.fromEntries(HEALTH_FIELDS.map((key) => [key, null])),
-    ...values,
+  /** A synthetic panel: each metric's readings by day, oldest first. */
+  const metric = (
+    label: string,
+    points: Array<[string, number]>,
+    over: Record<string, unknown> = {},
+  ) => ({
+    key: label.toLowerCase().replaceAll(" ", "_"),
+    label,
+    group: "Movement",
+    unit: "",
+    digits: 0,
+    kind: "total",
+    icon: "steps",
+    detail: false,
+    stale: false,
+    latest: points.length
+      ? { date: points.at(-1)![0], value: points.at(-1)![1] }
+      : null,
+    points,
+    ...over,
   });
-  /** System's page: the days, newest first, and each reading's newest. */
-  const healthReply = (items: Array<Record<string, unknown>>) => {
-    const latest: Partial<Record<Field, unknown>> = {};
-    for (const item of items)
-      for (const key of HEALTH_FIELDS)
-        if (item[key] != null)
-          latest[key] ??= { date: item.date, value: item[key] };
-    return envelope({ items, days: 366, latest });
-  };
+  const steps = (...points: Array<[string, number]>) => metric("Steps", points);
+  const panelReply = (
+    metrics: unknown[],
+    over: Record<string, unknown> = {},
+  ) => ({
+    version: "panel_v1",
+    service: "health",
+    observed_at: "2026-09-21T17:45:00Z",
+    today: "2026-09-21",
+    days: 366,
+    updated: { at: "2026-09-21T17:40:00Z", stale: false },
+    metrics,
+    ...over,
+  });
+  const PANEL_ROUTE = "/v1/panels/health";
 
-  /** The shell's network with a health reader behind its own issuance. */
-  function healthNetwork(reply: unknown, scope: string[] = ["health:read"]) {
+  /** The shell's network with a panel reader behind its own issuance. */
+  function panelNetwork(reply: unknown, scope: string[] = ["panel:read"]) {
     const base = network();
     return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), "https://admin.anipotts.com");
-      if (url.pathname === HEALTH_CREDENTIAL_ENDPOINT) {
+      if (url.pathname === PANEL_CREDENTIAL_ENDPOINT) {
         const now = Math.floor(Date.now() / 1000);
         return json({
-          credential: "synthetic.health.jws",
+          credential: "synthetic.panel.jws",
           tokenType: "Bearer",
           audience: PRIVATE_READER_AUDIENCE,
           scope,
@@ -287,7 +285,7 @@ describe("Health and Knowledge", () => {
           expiresAt: now + 60,
         });
       }
-      if (url.pathname === PRIVATE_READER_ROUTES.health) return json(reply);
+      if (url.pathname === PANEL_ROUTE) return json(reply);
       void init;
       return base(input);
     });
@@ -310,18 +308,13 @@ describe("Health and Knowledge", () => {
     await settle();
   };
 
-  it("A-2: explains vitals collection is off and makes no request while its flag is off", async () => {
+  it("A-2: says a panel is off and makes no request while its flag is off", async () => {
     const fetcher = network();
     vi.stubGlobal("fetch", fetcher);
     await render("/data/health");
     expect(host.querySelector("h1")?.textContent).toBe("Health");
     expect(host.textContent).toContain("Health is off");
-    expect(host.textContent).not.toContain("not connected");
-    // Without ops there is no phone sync to show, and never a number.
-    expect(host.querySelector(".health-meta")?.textContent).toBe(
-      "Last phone syncNot recorded",
-    );
-    const view = host.querySelector(".health-view")!.cloneNode(true) as Element;
+    const view = host.querySelector(".panel-view")!.cloneNode(true) as Element;
     view.querySelector(".workspace-clock")?.remove();
     expect(view.textContent).not.toMatch(/\d/);
     expect(host.querySelector("table")).toBeNull();
@@ -329,119 +322,42 @@ describe("Health and Knowledge", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  describe("the last phone sync (A-38)", () => {
-    // health.ingest's success is System's arrival marker: the last push that
-    // parsed at least one metric (data/last-arrival.json arrived_at).
-    const arrival = (row: Record<string, unknown> | null) => ({
-      ...opsSample,
-      catalog: opsSample.catalog.map((entry) =>
-        entry.id === "health.ingest"
-          ? { ...entry, freshness_budget_s: 93_600 }
-          : entry,
-      ),
-      status: opsSample.status.flatMap((entry) =>
-        entry.id !== "health.ingest"
-          ? [entry]
-          : row
-            ? [{ ...entry, ...row }]
-            : [],
-      ),
-    });
-    const ARRIVED = {
-      state: "ok",
-      detail: "last push parsed at least one metric",
-      last_success_at: "2026-09-21T17:40:00Z",
-    };
-
-    it("shows health.ingest's last success, the absolute time on hover", async () => {
-      await render("/data/health", {
-        fixture: arrival(ARRIVED),
-        now: Date.parse(opsSample.generated_at),
-      });
-      const meta = host.querySelector(".health-meta")!;
-      expect(meta.textContent).toContain("Last phone sync20m ago");
-      const time = meta.querySelector("time")!;
-      expect(time.getAttribute("datetime")).toBe("2026-09-21T17:40:00.000Z");
-      expect(time.getAttribute("title")).toMatch(/Sep 21/);
-      expect(meta.querySelector(".ops-over")).toBeNull();
-      expect(meta.querySelector(".workspace-state")).toBeNull();
-    });
-
-    it("judges a time over its budget stale, never current", async () => {
-      await render("/data/health", {
-        fixture: arrival({
-          ...ARRIVED,
-          last_success_at: "2026-09-19T18:00:00Z",
-        }),
-        now: Date.parse(opsSample.generated_at),
-      });
-      const meta = host.querySelector(".health-meta")!;
-      expect(meta.textContent).toContain("Last phone sync2d ago");
-      expect(meta.querySelector(".ops-over")?.getAttribute("aria-label")).toBe(
-        "Over its 1d 2h budget",
-      );
-    });
-
-    it.each([
-      ["no health.ingest row", null],
-      ["no success recorded", { ...ARRIVED, last_success_at: null }],
-    ])("reads Not recorded with %s", async (_case, row) => {
-      await render("/data/health", {
-        fixture: arrival(row),
-        now: Date.parse(opsSample.generated_at),
-      });
-      const meta = host.querySelector(".health-meta")!;
-      expect(meta.textContent).toContain("Last phone syncNot recorded");
-      expect(meta.querySelector("time")).toBeNull();
-    });
-
-    it("reads Not recorded once the sampler stopped", async () => {
-      // Five minutes after the snapshot: its last success is last known only.
-      await render("/data/health", {
-        fixture: arrival(ARRIVED),
-        now: Date.parse(opsSample.generated_at) + 5 * 60_000,
-      });
-      const meta = host.querySelector(".health-meta")!;
-      expect(meta.textContent).toContain("Last phone syncNot recorded");
-      expect(meta.textContent).not.toContain("ago");
-    });
-  });
-
-  const healthSessionFor = (fetcher: ReturnType<typeof healthNetwork>) =>
+  const panelSessionFor = (fetcher: ReturnType<typeof panelNetwork>) =>
     createPrivateReaderSession({
       fetch: fetcher as unknown as typeof fetch,
       csrf: async () => "c".repeat(64),
-      endpoint: HEALTH_CREDENTIAL_ENDPOINT,
+      endpoint: PANEL_CREDENTIAL_ENDPOINT,
     });
-  const openHealth = async (items: Array<Record<string, unknown>>) => {
-    const fetcher = healthNetwork(healthReply(items));
+  const openPanel = async (
+    metrics: unknown[],
+    over?: Record<string, unknown>,
+  ) => {
+    const fetcher = panelNetwork(panelReply(metrics, over));
     vi.stubGlobal("fetch", fetcher);
     await render("/data/health", {
-      healthEnabled: true,
-      healthSession: healthSessionFor(fetcher),
+      panelsEnabled: true,
+      panelSession: panelSessionFor(fetcher),
     });
     return fetcher;
   };
   const dayTable = () =>
     host.querySelector('table[aria-label="Health by day"]')!;
-  const tiles = () => [...host.querySelectorAll(".health-tile-name")];
+  const tiles = () => [...host.querySelectorAll(".panel-tile-name")];
 
-  it("reads Health through its own health:read credential only", async () => {
-    const fetcher = await openHealth([
-      healthDay("2026-09-21", { steps: 8412 }),
-      healthDay("2026-09-20"),
-      healthDay("2026-09-19", { steps: 5120 }),
+  it("reads Health through its own panel:read credential only", async () => {
+    const fetcher = await openPanel([
+      steps(["2026-09-19", 5120], ["2026-09-21", 8412]),
     ]);
     const urls = fetcher.mock.calls.map(([input]) => String(input));
     expect(
       urls.some((url) => url.includes("/api/private-reader/credential")),
     ).toBe(false);
     const read = fetcher.mock.calls.find(([input]) =>
-      String(input).includes(PRIVATE_READER_ROUTES.health),
+      String(input).includes(PANEL_ROUTE),
     )!;
-    expect(new URL(String(read[0])).search).toBe("?days=366");
+    expect(new URL(String(read[0])).search).toBe("");
     expect((read[1]?.headers as Record<string, string>).Authorization).toBe(
-      "Bearer synthetic.health.jws",
+      "Bearer synthetic.panel.jws",
     );
     // Every day of the range is a row; a day with nothing says so.
     expect(dayTable().querySelectorAll("tbody tr")).toHaveLength(30);
@@ -453,25 +369,71 @@ describe("Health and Knowledge", () => {
     expect(window.sessionStorage.length).toBe(0);
   });
 
-  it("draws a reading only once one has arrived, and names the rest", async () => {
-    await openHealth([
-      healthDay("2026-09-21", { steps: 4000 }),
-      healthDay("2026-06-01", { weight_lbs: 150 }),
+  it("draws a metric this site has never heard of, by its own words", async () => {
+    await openPanel([
+      metric("Soil moisture", [["2026-09-21", 41.5]], {
+        group: "Garden",
+        unit: "%",
+        digits: 1,
+        kind: "level",
+        icon: "no-such-glyph",
+      }),
     ]);
-    // Weight stopped arriving: its tile stays and says when.
+    expect(tiles().map((tile) => tile.textContent)).toEqual(["Soil moisture"]);
+    expect(host.querySelector(".panel-tile-value")?.textContent).toBe("41.5%");
+    expect(dayTable().textContent).toContain("41.5%");
+  });
+
+  it("draws a metric only once it has arrived, and names the rest", async () => {
+    await openPanel([
+      steps(["2026-09-21", 4000]),
+      metric("Weight", [["2026-06-01", 150]], { kind: "level" }),
+      metric("Active energy", [["2026-09-10", 300]], { stale: true }),
+      metric("Sleep", []),
+      metric("REM sleep", []),
+      metric("Awake", [], { detail: true }),
+    ]);
+    // Weight stopped arriving: its tile stays and says when. So does one the
+    // service calls late, though the range still holds its last reading.
     expect(tiles().map((tile) => tile.textContent)).toEqual([
       "Steps",
       "Weight",
+      "Active energy",
     ]);
     expect(host.textContent).toContain("Last on Jun 1");
-    expect(host.querySelector(".health-never")?.textContent).toMatch(
-      /sleep.*heart rate variability.*blood oxygen/,
+    expect(host.textContent).toContain("Last on Sep 10");
+    expect(host.querySelector(".panel-never")?.textContent).toBe(
+      "Nothing has ever arrived for sleep or REM sleep.",
     );
-    expect(dayTable().textContent).not.toContain("Resting heart rate");
+  });
+
+  it("says when data last arrived, and that it is late when the service does", async () => {
+    await openPanel([steps(["2026-09-21", 4000])]);
+    const meta = () => host.querySelector(".panel-meta")!;
+    expect(meta().textContent).toContain("Last update");
+    expect(meta().querySelector("time")?.getAttribute("datetime")).toContain(
+      "2026-09-21T17:40:00",
+    );
+    expect(meta().querySelector(".panel-late")).toBeNull();
+    await act(async () => root.render(null));
+    await openPanel([steps(["2026-09-21", 4000])], {
+      updated: { at: "2026-09-19T17:40:00Z", stale: true },
+    });
+    expect(
+      meta().querySelector(".panel-late [aria-label='Later than expected']"),
+    ).not.toBeNull();
+    await act(async () => root.render(null));
+    await openPanel([steps(["2026-09-21", 4000])], {
+      updated: { at: null, stale: false },
+    });
+    expect(meta().textContent).toContain("Last updateNot recorded");
   });
 
   it("opens a day in the panel and closes it again", async () => {
-    await openHealth([healthDay("2026-09-21", { steps: 4000, flights: 3 })]);
+    await openPanel([
+      steps(["2026-09-21", 4000]),
+      metric("Flights climbed", [["2026-09-21", 3]]),
+    ]);
     const open =
       dayTable().querySelector<HTMLAnchorElement>("[data-row-link]")!;
     expect(open.getAttribute("href")).toBe("/data/health?day=2026-09-21");
@@ -493,7 +455,7 @@ describe("Health and Knowledge", () => {
   it("leaves readings out while Hide private is on", async () => {
     setHidePrivate(true);
     try {
-      await openHealth([healthDay("2026-09-21", { steps: 8412 })]);
+      await openPanel([steps(["2026-09-21", 8412])]);
       expect(host.textContent).toContain("Health is hidden");
       expect(host.textContent).not.toContain("8,412");
       expect(host.querySelector("table")).toBeNull();
@@ -502,32 +464,28 @@ describe("Health and Knowledge", () => {
     }
   });
 
-  it("refuses a health credential that carries any other scope", async () => {
-    const fetcher = healthNetwork(healthReply([]), ["data:read"]);
+  it("refuses a panel credential that carries any other scope", async () => {
+    const fetcher = panelNetwork(panelReply([]), ["data:read"]);
     vi.stubGlobal("fetch", fetcher);
-    const healthSession = createPrivateReaderSession({
+    const panelSession = createPrivateReaderSession({
       fetch: fetcher as unknown as typeof fetch,
       csrf: async () => "c".repeat(64),
-      endpoint: HEALTH_CREDENTIAL_ENDPOINT,
+      endpoint: PANEL_CREDENTIAL_ENDPOINT,
     });
-    await render("/data/health", { healthEnabled: true, healthSession });
+    await render("/data/health", { panelsEnabled: true, panelSession });
     expect(
-      fetcher.mock.calls.some(([input]) =>
-        String(input).includes(PRIVATE_READER_ROUTES.health),
-      ),
+      fetcher.mock.calls.some(([input]) => String(input).includes(PANEL_ROUTE)),
     ).toBe(false);
-    expect(healthSession.getState()).toEqual({
+    expect(panelSession.getState()).toEqual({
       status: "cleared",
       reason: "denied",
     });
     expect(host.textContent).toContain("Access refused");
   });
 
-  it("shows Health from a newer reply without the field it does not know", async () => {
+  it("shows a panel from a newer reply without the field it does not know", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await openHealth([
-      { ...healthDay("2026-09-21", { steps: 8412 }), mood: "private mood" },
-    ]);
+    await openPanel([steps(["2026-09-21", 8412])], { mood: "private mood" });
     expect(host.textContent).not.toContain("Unreadable response");
     expect(host.textContent).toContain("8,412");
     expect(host.innerHTML).not.toContain("private mood");
@@ -535,8 +493,8 @@ describe("Health and Knowledge", () => {
     warn.mockRestore();
   });
 
-  it("rejects a Health reply with a wrong value", async () => {
-    await openHealth([{ ...healthDay("2026-09-21"), steps: "97" }]);
+  it("rejects a panel reply with a wrong value", async () => {
+    await openPanel([metric("Steps", [], { digits: "97" })]);
     expect(host.textContent).toContain("Unreadable response");
     expect(host.querySelector("table")).toBeNull();
     expect(host.textContent).not.toContain("97");
@@ -582,98 +540,6 @@ describe("Health and Knowledge", () => {
     ).toBe("sample");
   });
 
-  describe("the health.metrics check (A-9)", () => {
-    const metrics = (
-      row: Record<string, unknown>,
-      generatedAt = opsSample.generated_at,
-    ) => {
-      const ingest = opsSample.catalog.find(
-        (entry) => entry.id === "health.ingest",
-      )!;
-      const status = opsSample.status.find(
-        (entry) => entry.id === "health.ingest",
-      )!;
-      return {
-        ...opsSample,
-        generated_at: generatedAt,
-        catalog: [
-          ...opsSample.catalog,
-          {
-            ...ingest,
-            id: "health.metrics",
-            name: "health metrics",
-            freshness_budget_s: 7200,
-          },
-        ],
-        status: [
-          ...opsSample.status,
-          { ...status, id: "health.metrics", state: "ok", ...row },
-        ],
-      };
-    };
-
-    it("names each metric a current check says has not arrived", async () => {
-      await render("/data/health", {
-        dataFixture: dataFixture as unknown as DataFixture,
-        fixture: metrics({ detail: "missing:steps" }),
-      });
-      expect(host.textContent).toContain("Last phone syncNot recorded");
-      expect(host.textContent).toContain("Steps not arrived in the last 24h");
-      expect(host.textContent).not.toContain("Not checked");
-    });
-
-    // A-9: a failing row is a check that ran: its list shows, with the
-    // row's state beside it.
-    it("A-9: names what a failing check says has not arrived, with its state", async () => {
-      await render("/data/health", {
-        fixture: metrics({
-          state: "failing",
-          detail: "missing:steps,distance,flights,active_energy",
-        }),
-      });
-      expect(host.textContent).toContain("Failing");
-      expect(host.textContent).toContain("Steps not arrived in the last 24h");
-      expect(host.textContent).toContain(
-        "Active energy not arrived in the last 24h",
-      );
-      expect(host.textContent).not.toContain("Not checked");
-    });
-
-    it.each([
-      ["stale", { state: "stale", detail: "ok" }],
-      ["failing ok", { state: "failing", detail: "ok" }],
-      ["unknown", { state: "unknown", detail: "ok" }],
-      ["asleep", { state: "asleep", detail: "missing:steps" }],
-    ])("reads a %s row as Not checked, flag off or on", async (_state, row) => {
-      await render("/data/health", { fixture: metrics(row) });
-      expect(host.textContent).toContain("Metric arrivalsNot checked");
-      expect(host.textContent).not.toContain("not arrived");
-      await render("/data/health", {
-        dataFixture: dataFixture as unknown as DataFixture,
-        fixture: metrics(row),
-      });
-      expect(host.textContent).toContain("Metric arrivalsNot checked");
-      expect(host.textContent).not.toContain("not arrived");
-    });
-
-    it("reads a stopped sampler's ok as Not checked", async () => {
-      // Read five minutes after the snapshot was generated: the sampler
-      // stopped, so its last ok is only last known.
-      await render("/data/health", {
-        fixture: metrics({ detail: "ok" }),
-        now: Date.parse(opsSample.generated_at) + 5 * 60_000,
-      });
-      expect(host.textContent).toContain("Metric arrivalsNot checked");
-    });
-
-    it("says nothing more when every metric arrived", async () => {
-      await render("/data/health", { fixture: metrics({ detail: "ok" }) });
-      expect(host.querySelector(".health-meta")?.textContent).toBe(
-        "Last phone syncNot recorded",
-      );
-    });
-  });
-
   it("hands every page the same reader switches", () => {
     const layout = "../../layouts/AppLayout.astro";
     expect(readFileSync(new URL(layout, import.meta.url), "utf8")).toContain(
@@ -682,12 +548,12 @@ describe("Health and Knowledge", () => {
     expect(
       privateShellFlags({
         PRIVATE_READER_ENABLED: "true",
-        PRIVATE_READER_HEALTH_ENABLED: "true",
+        PRIVATE_READER_PANELS_ENABLED: "true",
         PRIVATE_READER_KNOWLEDGE_ENABLED: "true",
       }),
     ).toEqual({
       dataEnabled: true,
-      healthEnabled: true,
+      panelsEnabled: true,
       knowledgeEnabled: true,
       careerEnabled: false,
       enabled: false,
@@ -698,22 +564,20 @@ describe("Health and Knowledge", () => {
   });
 
   it("reads Health after a client navigation from the overview", async () => {
-    const fetcher = healthNetwork(
-      healthReply([healthDay("2026-09-21", { steps: 8412 })]),
-    );
+    const fetcher = panelNetwork(panelReply([steps(["2026-09-21", 8412])]));
     vi.stubGlobal("fetch", fetcher);
-    const healthSession = createPrivateReaderSession({
+    const panelSession = createPrivateReaderSession({
       fetch: fetcher as unknown as typeof fetch,
       csrf: async () => "c".repeat(64),
-      endpoint: HEALTH_CREDENTIAL_ENDPOINT,
+      endpoint: PANEL_CREDENTIAL_ENDPOINT,
     });
-    // Exactly the index page's props, with the Health flags on.
+    // Exactly the index page's props, with the panels flag on.
     await render("/", {
       content: [],
-      healthSession,
+      panelSession,
       ...privateShellFlags({
         PRIVATE_READER_ENABLED: "true",
-        PRIVATE_READER_HEALTH_ENABLED: "true",
+        PRIVATE_READER_PANELS_ENABLED: "true",
       }),
     });
     let handled = false;

@@ -45,9 +45,9 @@ export const PRIVATE_READER_ROUTES = {
   search: "/v1/data/search",
   record: "/v1/data/records/",
   activity: "/v1/observability/activity",
-  /** Daily health summary, under its own health:read credential
-   * (lib/private-reader-health.ts). */
-  health: "/v1/health/daily",
+  /** Another service's panel, by name, under the panel:read credential
+   * (lib/private-reader-panel.ts). */
+  panel: "/v1/panels/",
   /** The life wiki's entities (lib/private-reader-knowledge.ts): System's
    * target contract, not served yet. */
   entities: "/v1/data/entities",
@@ -110,7 +110,7 @@ export const PRIVATE_READER_BOUNDS = {
   wikiSlug: /^(?!ent-)(?=.{1,100}$)[a-z0-9]+(?:-[a-z0-9]+)*$/,
   wikiQueryMax: 200,
   dataLimit: { min: 1, max: 200 },
-  healthDays: { min: 1, max: 366 },
+  panelName: /^[a-z][a-z0-9-]{0,31}$/,
   activityLimit: { min: 1, max: 500 },
   offsetMax: 10_000_000,
   bodyOffsetMax: 16 * 1024 * 1024,
@@ -132,7 +132,7 @@ const BODY_LIMIT = 32_000;
 export type ReaderMode = "json" | "raw";
 
 /** Unknown query params are a 400 upstream, so each route sends only these.
- * Each route belongs to one mode, so a Data, health or knowledge read can
+ * Each route belongs to one mode, so a Data, panel or knowledge read can
  * never reach an ops route, and an ops read never reaches a Data one. */
 const ALLOWED_PARAMS: Record<ReaderMode, Record<string, readonly string[]>> = {
   json: {
@@ -142,7 +142,7 @@ const ALLOWED_PARAMS: Record<ReaderMode, Record<string, readonly string[]>> = {
     [PRIVATE_READER_ROUTES.record]: ["body_offset", "body_limit"],
     [CONVERSATION_ROUTE]: [],
     [PRIVATE_READER_ROUTES.activity]: ["after", "limit"],
-    [PRIVATE_READER_ROUTES.health]: ["days"],
+    [PRIVATE_READER_ROUTES.panel]: [],
     [PRIVATE_READER_ROUTES.entities]: ["q", "kind", "limit", "offset"],
     [PRIVATE_READER_ROUTES.entity]: [],
     [PRIVATE_READER_ROUTES.wiki]: [],
@@ -160,7 +160,6 @@ const REQUIRED_PARAMS: Record<string, readonly string[]> = {
   [PRIVATE_READER_ROUTES.search]: ["q", "limit", "offset"],
   [PRIVATE_READER_ROUTES.record]: ["body_offset", "body_limit"],
   [PRIVATE_READER_ROUTES.activity]: ["after", "limit"],
-  [PRIVATE_READER_ROUTES.health]: ["days"],
   [PRIVATE_READER_ROUTES.entities]: ["limit", "offset"],
   [PRIVATE_READER_ROUTES.wikiSearch]: ["q"],
   [PRIVATE_READER_ROUTES.opsEvents]: ["after", "limit"],
@@ -252,7 +251,7 @@ function readerUrl(path: string, mode: ReaderMode): string {
   const url = new URL(path, PRIVATE_READER_ORIGIN);
   if (url.origin !== PRIVATE_READER_ORIGIN || url.hash)
     throw new PrivateReaderError(400, "malformed");
-  const { record, entity, wikiPage } = PRIVATE_READER_ROUTES;
+  const { record, entity, wikiPage, panel } = PRIVATE_READER_ROUTES;
   let route = url.pathname;
   if (route.startsWith(record)) {
     const around = route.endsWith(CONVERSATION);
@@ -271,6 +270,10 @@ function readerUrl(path: string, mode: ReaderMode): string {
     if (!PRIVATE_READER_BOUNDS.wikiSlug.test(route.slice(wikiPage.length)))
       throw new PrivateReaderError(400, "malformed");
     route = wikiPage;
+  } else if (route.startsWith(panel)) {
+    if (!PRIVATE_READER_BOUNDS.panelName.test(route.slice(panel.length)))
+      throw new PrivateReaderError(400, "malformed");
+    route = panel;
   }
   const allowed = ALLOWED_PARAMS[mode][route];
   if (!allowed) throw new PrivateReaderError(400, "malformed");
@@ -307,7 +310,7 @@ export type ReaderFetchOptions = {
   fetch?: typeof fetch;
   signal?: AbortSignal;
   /** Runs before every send, the renewed one included, and throws to stop
-   * it: a mode's exact-scope check (exactScope, for health and ops). */
+   * it: a mode's exact-scope check (exactScope, for panels and ops). */
   beforeSend?: () => void;
   /** Runs a 401's renewal, so the caller can hold its reader deadline while
    * admin issues the new credential (A-26). */
