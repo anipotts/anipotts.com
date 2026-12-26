@@ -1,8 +1,8 @@
-/** Paints the site and per-essay social cards at build time.
+/** Paints the site social card at build time.
  *
  * One composition: the site blue canvas, a restrained pass of the same wave
  * geometry the writing pages use, a top-left monogram and a single-line name
- * at bottom right. All routes use identical ink, sizing and corner padding.
+ * at bottom right. Every page shares this card.
  */
 
 import { readFileSync } from "node:fs";
@@ -255,7 +255,7 @@ function composeInk({ name }) {
   return [...ink, ...text];
 }
 
-/** Renders one card. `title` is null for the site card. */
+/** Renders the card as a PNG. */
 export function renderCard({ name }) {
   const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT, BLUE);
   for (const [index, polygon] of wavePolygons("site").entries())
@@ -271,7 +271,7 @@ export function renderCard({ name }) {
 
 /** The box the painted monogram and type occupy, so a test can prove the
  * card still reads after a square thumbnail crop. */
-export function cardInkBounds({ title = null, name }) {
+export function cardInkBounds({ name }) {
   let left = Infinity;
   let top = Infinity;
   let right = -Infinity;

@@ -128,7 +128,7 @@ const stylesheet = `/_astro/${built("_astro", ".css")[0]}`;
 
 // Cache policy by path class, written out like the header values above.
 // Hashed build output never changes under its name. Public images, brand
-// marks and the built social cards keep their names across edits, so they stay
+// marks and the built social card keep their names across edits, so they stay
 // fresh for a day and then revalidate in the background. Anything else keeps
 // the ASSETS default.
 const IMMUTABLE = "public, max-age=31536000, immutable";

@@ -10,13 +10,7 @@ import {
   withConditionalStatus,
   withStaticCacheControl,
 } from "./lib/static-assets";
-import { hiddenWritingCard, writingCardSlug } from "./lib/social-card/gate";
-import { contentUnavailable } from "./lib/published-runtime";
 import { isViteDevRequest } from "./lib/vite-dev-request";
-
-/** Under the content store a per-article card follows its article: it
- * revalidates on every use, so an unpublished article stops sharing it. */
-const GATED_CARD_CACHE = "public, max-age=0, must-revalidate";
 
 /** Cloudflare Worker entry, named by `main` in wrangler.toml. The adapter answers
  * prerendered pages and manifest assets from env.ASSETS before middleware
@@ -79,7 +73,7 @@ const fetch: Handler = async (request, env, context) => {
       return withSecurityHeaders(Response.redirect(url, 308));
     }
     // Adapter 14 injects a passthrough /_image endpoint that answers any
-    // same-origin href straight from ASSETS, around the card and media gates
+    // same-origin href straight from ASSETS, around the media gate
     // below. The site never emits /_image URLs, so it does not exist here.
     if (pathname === "/_image" || pathname.startsWith("/_image/"))
       return withSecurityHeaders(
@@ -88,26 +82,6 @@ const fetch: Handler = async (request, env, context) => {
           headers: { "Cache-Control": "no-store" },
         }),
       );
-    const card =
-      request.method === "GET" || request.method === "HEAD"
-        ? writingCardSlug(pathname)
-        : null;
-    if (card !== null) {
-      const store = env as {
-        CONTENT_RUNTIME?: string;
-        CONTENT_DB?: D1Database;
-      };
-      const database =
-        store.CONTENT_RUNTIME === "cms" ? store.CONTENT_DB : undefined;
-      if (!database) return withSecurityHeaders(contentUnavailable());
-      let hidden: Response | null;
-      try {
-        hidden = await hiddenWritingCard(database, card);
-      } catch {
-        return withSecurityHeaders(contentUnavailable());
-      }
-      if (hidden) return withSecurityHeaders(hidden);
-    }
     if (
       (request.method === "GET" || request.method === "HEAD") &&
       !isRuntimeContentPath(pathname) &&
@@ -119,17 +93,12 @@ const fetch: Handler = async (request, env, context) => {
         request as unknown as Parameters<typeof env.ASSETS.fetch>[0],
       );
       if (asset.ok || asset.status === 304) {
-        const served = withStaticCacheControl(
-          pathname,
-          withConditionalStatus(request, pathname, asset),
+        return withSecurityHeaders(
+          withStaticCacheControl(
+            pathname,
+            withConditionalStatus(request, pathname, asset),
+          ),
         );
-        if (card === null) return withSecurityHeaders(served);
-        const gated = new Response(
-          served.status === 304 ? null : served.body,
-          served,
-        );
-        gated.headers.set("Cache-Control", GATED_CARD_CACHE);
-        return withSecurityHeaders(gated);
       }
     }
     // HEAD renders as GET and drops the body here, so every route answers

@@ -1,4 +1,4 @@
-import { getCollection, type CollectionEntry } from "astro:content";
+import type { CollectionEntry } from "astro:content";
 import { isPublicProject, isPublishedWriting } from "@anipotts/content/public";
 import { projectSchema, writingSchema } from "@anipotts/content/public/schema";
 import {
@@ -33,12 +33,6 @@ function uniqueRoutes<T>(entries: T[], slug: (entry: T) => string): T[] {
     seen.add(route);
   }
   return entries;
-}
-/** Bundled seed metadata is only for build-time assets, never runtime visibility. */
-export async function bundledWritingSeed(): Promise<Writing[]> {
-  return (await getCollection("writing")).filter((entry) =>
-    isPublishedWriting(entry.data),
-  );
 }
 export async function publishedWriting(
   context: PublicContentContext,

@@ -1287,7 +1287,7 @@ it("publishes a CMS-only project with structured sections through the durable en
   expect((await f.store.latestDirectPublication(record))?.phase).toBe("live");
 });
 
-/** A reader shaped like www over the same local D1: detail routes and cards
+/** A reader shaped like www over the same local D1: detail routes
  * 404 unless visible, and discovery names only visible routes. */
 const readerTransport: typeof fetch = async (input) => {
   const url = new URL(String(input));
@@ -1328,9 +1328,7 @@ const readerTransport: typeof fetch = async (input) => {
       { headers },
     );
   }
-  const detail =
-    /^\/(writing|work)\/([^/]+)$/u.exec(url.pathname) ??
-    /^\/social\/(writing)-([^/]+)\.png$/u.exec(url.pathname);
+  const detail = /^\/(writing|work)\/([^/]+)$/u.exec(url.pathname);
   if (detail) {
     const kind = detail[1] === "work" ? "work" : "writing";
     const shown = visible.some(

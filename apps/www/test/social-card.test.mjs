@@ -22,16 +22,10 @@ test("opposite corners have equal optical padding", () => {
   assert.equal(bounds.right, CARD_WIDTH - CARD_PADDING);
   assert.equal(bounds.bottom, CARD_HEIGHT - CARD_PADDING);
 });
-test("titles and route seeds cannot change the canonical artwork", () => {
-  assert.deepEqual(
-    renderCard({ name, title: "first", seed: "first" }),
-    renderCard({ name, title: "second", seed: "second" }),
-  );
-});
 test("the shared shell always selects the canonical card", () => {
   const shell = readFileSync(
     new URL("../src/layouts/Shell.astro", import.meta.url),
     "utf8",
   );
-  assert.ok(shell.includes("cardPath(SITE_CARD)"));
+  assert.ok(shell.includes("${SITE_CARD_PATH}"));
 });

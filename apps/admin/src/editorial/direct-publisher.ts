@@ -749,8 +749,8 @@ export class DirectPublisher {
     const rawSlug = String(data.slug ?? intent.record.id);
     const slug = encodeURIComponent(rawSlug);
     const section = intent.record.kind === "work" ? "work" : "writing";
-    // An unpublished piece is gone when its detail route and social card 404
-    // at this inventory and no discovery surface still names its route.
+    // An unpublished piece is gone when its detail route is 404 at
+    // this inventory and no discovery surface still names its route.
     const escaped = rawSlug.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
     const named = new RegExp(
       `/${section}/${escaped}(?![A-Za-z0-9_-])|"slug":"${escaped}"`,
@@ -761,7 +761,6 @@ export class DirectPublisher {
         ? intent.record.kind === "writing"
           ? [
               { path: `/writing/${slug}`, status: 404 },
-              { path: `/social/writing-${slug}.png`, status: 404 },
               ...[
                 "/writing",
                 "/feed.xml",
