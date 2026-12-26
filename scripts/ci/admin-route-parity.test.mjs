@@ -210,7 +210,6 @@ for (const href of [
   "/content/pages",
   "/content/writing",
   "/content/projects",
-  "/content/newsletter",
   "/data/records",
   "/data/sources",
   "/data/health",
@@ -220,7 +219,12 @@ for (const href of [
   "/observability/alerts",
 ])
   assert.ok(sidebarSource.includes(`href: "${href}"`), `sidebar lists ${href}`);
-for (const retired of ["/life", "/knowledge", "/operations/observability"])
+for (const retired of [
+  "/life",
+  "/knowledge",
+  "/content/newsletter",
+  "/operations/observability",
+])
   assert.equal(
     sidebarSource.includes(`href: "${retired}`),
     false,
@@ -230,7 +234,6 @@ for (const retired of ["/life", "/knowledge", "/operations/observability"])
 // redirects stay pages; fixed ones live in astro.config.mjs.
 for (const [page, marker] of [
   ["content/index", "libraryStateUrl("],
-  ["newsletter", "libraryStateUrl("],
   ["life/[section]", "Astro.redirect(lifeRedirect(Astro.params.section), 308)"],
   ["knowledge", "knowledgeRedirect("],
   ["knowledge/locations", 'Astro.redirect(knowledgeHref("place"), 308)'],

@@ -70,7 +70,6 @@ async function failModule() {
     root.render(
       <EditorialApp
         title="Writing"
-        area="content"
         localPreview
         siteUrl="https://anipotts.com/"
         editorRecord={{ kind: "writing", id: "test" }}

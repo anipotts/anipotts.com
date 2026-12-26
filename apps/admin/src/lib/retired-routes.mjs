@@ -5,7 +5,7 @@
 // Astro's own `redirects` option would send 301 for GET whenever the
 // destination is a dynamic route, which most of these are.
 // Routes whose destination depends on the request stay pages (/content,
-// /newsletter, /life/[section], /knowledge and /knowledge/locations).
+// /life/[section], /knowledge and /knowledge/locations).
 export const RETIRED_ROUTE_REDIRECTS = Object.freeze({
   "/data": "/data/records",
   "/observability": "/observability/status",
@@ -26,6 +26,8 @@ export const RETIRED_ROUTE_REDIRECTS = Object.freeze({
   "/content/preview": "/content/pages",
   "/content/operations": "/content/pages",
   "/content/carousels": "/content/pages",
+  "/content/newsletter": "/content/pages",
+  "/newsletter": "/content/pages",
 });
 
 /** Injects the one redirect endpoint at every retired URL. */

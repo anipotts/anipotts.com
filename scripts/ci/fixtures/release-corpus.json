@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "dc7aa3190f2dd00ff8e572cd1a1c83fac2fc604d",
+  "source": "933643728e1ad92a6b5bcd47fb6345dd12dfc36e",
   "options": {
     "sourceSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "eventName": "pull_request"
@@ -4374,9 +4374,6 @@
     "apps/admin/src/components/astryx/HomeEditor.navigation.test.tsx": [
       10, 10, 10
     ],
-    "apps/admin/src/components/astryx/HomeEditor.newsletter-preview.test.tsx": [
-      10, 10, 10
-    ],
     "apps/admin/src/components/astryx/HomeEditor.publishing.test.tsx": [
       10, 10, 10
     ],
@@ -4908,8 +4905,6 @@
     "apps/admin/src/pages/knowledge.astro": [10, 21, 21],
     "apps/admin/src/pages/knowledge/locations.astro": [10, 21, 21],
     "apps/admin/src/pages/life/[section].astro": [10, 21, 21],
-    "apps/admin/src/pages/newsletter.astro": [10, 21, 21],
-    "apps/admin/src/pages/newsletter/[slug].astro": [10, 21, 21],
     "apps/admin/src/pages/observability/[view].astro": [10, 21, 21],
     "apps/admin/src/pages/preview/home.astro": [10, 21, 21],
     "apps/admin/src/pages/preview/record.astro": [10, 21, 21],
@@ -5216,16 +5211,6 @@
     "config/astro/advisory-guard.test.mjs": [29, 29, 29],
     "config/release-train.json": [6, 6, 6],
     "config/typescript/base.json": [30, 30, 30],
-    "content/editorial/newsletter/agents-execute-awareness-closes-the-loop.md": [
-      0, 0, 0
-    ],
-    "content/editorial/newsletter/durable-agent-workflows-proof-loops.md": [
-      0, 0, 0
-    ],
-    "content/editorial/newsletter/first-thing-agents-need-control-plane.md": [
-      0, 0, 0
-    ],
-    "content/editorial/newsletter/writing-when-low-energy.md": [0, 0, 0],
     "content/public/pages/home.md": [25, 25, 25],
     "content/public/pages/newsletter.md": [25, 25, 25],
     "content/public/pages/newsletter_archive.md": [25, 25, 25],
@@ -5293,24 +5278,6 @@
     "docs/local-admin-preview-thread-prompt.md": [32, 32, 32],
     "docs/local-development.md": [32, 32, 32],
     "docs/local-integration-preview.md": [0, 0, 0],
-    "docs/newsletter-content-structure.md": [0, 0, 0],
-    "docs/newsletter-drafts/agents-execute-awareness-closes-the-loop.json": [
-      0, 0, 0
-    ],
-    "docs/newsletter-drafts/current-writing-newsletter-style.preview.html": [
-      0, 0, 0
-    ],
-    "docs/newsletter-drafts/durable-agent-workflows-proof-loops.json": [
-      0, 0, 0
-    ],
-    "docs/newsletter-drafts/first-thing-agents-need-control-plane.json": [
-      0, 0, 0
-    ],
-    "docs/newsletter-drafts/first-thing-agents-need-control-plane.preview.html": [
-      0, 0, 0
-    ],
-    "docs/newsletter-drafts/writing-when-low-energy.json": [0, 0, 0],
-    "docs/newsletter-system.md": [0, 0, 0],
     "docs/platform-architecture.md": [9, 9, 9],
     "docs/release-architecture.md": [0, 0, 0],
     "docs/reviews/search-identity-cms-plan.md": [0, 0, 0],
@@ -5578,7 +5545,6 @@
     "packages/content/src/editorial/source.test.ts": [36, 36, 36],
     "packages/content/src/editorial/source.ts": [36, 36, 36],
     "packages/content/src/index.ts": [34, 34, 34],
-    "packages/content/src/newsletter-draft.ts": [34, 34, 34],
     "packages/content/src/public/contract-types.test.ts": [34, 34, 34],
     "packages/content/src/public/defaults.ts": [34, 34, 34],
     "packages/content/src/public/editor.test.ts": [34, 34, 34],

@@ -20,28 +20,25 @@ const HEADER_CSS = join(
 );
 
 describe("Website workspace navigation", () => {
-  it("keeps record identity and newsletter selection independent of library filters", () => {
-    expect(workspaceSelection("content", "pages", "writing")).toBe("writing");
-    expect(workspaceSelection("content", "pages", "home")).toBe("website");
-    expect(workspaceSelection("content", undefined, "work")).toBe("work");
-    expect(workspaceSelection("newsletter", "writing")).toBe("newsletter");
-    expect(workspaceSelection("content", "systems")).toBe("website");
+  it("keeps record identity independent of library filters", () => {
+    expect(workspaceSelection("pages", "writing")).toBe("writing");
+    expect(workspaceSelection("pages", "home")).toBe("website");
+    expect(workspaceSelection(undefined, "work")).toBe("work");
+    expect(workspaceSelection("systems")).toBe("website");
     // The retired mixed overview has no route; it selects Pages.
-    expect(workspaceSelection("content")).toBe("website");
-    expect(workspaceSelection("content", "pages")).toBe("website");
+    expect(workspaceSelection()).toBe("website");
+    expect(workspaceSelection("pages")).toBe("website");
   });
   it("defines only supported Website destinations", () => {
     expect(websiteNavigation.map((item) => item.href)).toEqual([
       "/content/pages",
       "/content/writing",
       "/content/projects",
-      "/content/newsletter",
     ]);
     expect(websiteNavigation.map((item) => item.label)).toEqual([
       "Pages",
       "Writing",
       "Projects",
-      "Newsletter",
     ]);
   });
   it("renders website return beside theme controls in local and production shells", () => {
@@ -49,7 +46,6 @@ describe("Website workspace navigation", () => {
       renderToStaticMarkup(
         <EditorialApp
           title="Content"
-          area="content"
           localPreview={localPreview}
           siteUrl="https://anipotts.com/"
         />,
@@ -76,7 +72,6 @@ it("writes shared phone chrome and the unified drawer into server HTML", () => {
   const host = document.createElement("div");
   host.innerHTML = renderToStaticMarkup(
     <EditorialWorkspaceShell
-      area="content"
       selectedGroup="writing"
       mode="light"
       changeTheme={() => {}}
@@ -101,7 +96,6 @@ it("keeps shared phone chrome on record routes", () => {
   const host = document.createElement("div");
   host.innerHTML = renderToStaticMarkup(
     <EditorialWorkspaceShell
-      area="content"
       recordKind="writing"
       mode="light"
       changeTheme={() => {}}
@@ -165,7 +159,6 @@ describe("local owner indicator", () => {
     renderToStaticMarkup(
       <EditorialApp
         title="Content"
-        area="content"
         localPreview
         localOwner={localOwner}
         siteUrl="https://anipotts.com/"
@@ -220,7 +213,6 @@ it("returns every workspace to its configured website preview", () => {
   for (const shell of [
     <EditorialApp
       title="Content"
-      area="content"
       localPreview
       siteUrl="http://127.0.0.1:4580/"
     />,

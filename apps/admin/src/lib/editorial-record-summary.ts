@@ -12,7 +12,6 @@ export function editorialRecordSummary(
   if (record.kind === "writing") return firstString(data.summary);
   if (record.kind === "work")
     return firstString(data.card_copy, data.subtitle, data.description);
-  if (record.id === "newsletter") return firstString(data.deck);
   if (record.id === "home") {
     const sections = data.sections;
     if (!sections || typeof sections !== "object") return undefined;

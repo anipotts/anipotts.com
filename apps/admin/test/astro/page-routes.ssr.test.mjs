@@ -28,7 +28,6 @@ const content = vi.hoisted(() => {
   const sources = {
     writing: "public/writing",
     projects: "public/projects",
-    newsletterDrafts: "editorial/newsletter",
     home: "public/pages/home.md",
   };
   const read = (path) => readFileSync(new URL(path, root), "utf8");
@@ -49,14 +48,11 @@ vi.mock("astro:content", async () => {
   const { projectSchema, writingSchema } =
     await import("@anipotts/content/public/schema");
   const { homepageSchema } = await import("@anipotts/content/public/pages");
-  const { newsletterDraftSchema } =
-    await import("@anipotts/content/newsletter-draft");
   const { createComponent, render, unescapeHTML } =
     await import("astro/runtime/server/index.js");
   const schemas = {
     writing: writingSchema,
     projects: projectSchema,
-    newsletterDrafts: newsletterDraftSchema,
     home: homepageSchema,
   };
   const getCollection = async (collection) =>

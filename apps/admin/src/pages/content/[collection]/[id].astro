@@ -106,12 +106,7 @@ const review: Review | undefined =
     ? {
         updated: recordUpdate(entry.collection, entry.id),
         back: libraryPath(library),
-        status:
-          project?.public_state ??
-          writing?.status ??
-          (entry.collection === "newsletterPage"
-            ? entry.data.status
-            : "published"),
+        status: project?.public_state ?? writing?.status ?? "published",
         publicUrl: publicPath ? new URL(publicPath, publicSiteUrl).href : null,
         metadata: project ? [project.role, project.year] : [],
         summary: project?.description ?? writing?.summary,

@@ -64,7 +64,6 @@ describe("editorial catalog", () => {
     const html = renderToStaticMarkup(
       <EditorialApp
         title="content"
-        area="content"
         localPreview
         siteUrl="http://anipotts.localhost:1355/"
         groups={[
@@ -96,26 +95,19 @@ describe("editorial catalog", () => {
     expect(html).toContain('dateTime="2026-09-08T10:00:00.000Z"');
     expect(html).not.toContain("·");
   });
-  it.each([
-    ["content", "record not found", "/content/pages"],
-    ["newsletter", "draft not found", "/content/newsletter"],
-  ] as const)(
-    "renders one missing-record heading and the %s return link",
-    (area, title, href) => {
-      const html = renderToStaticMarkup(
-        <EditorialApp
-          title={title}
-          area={area}
-          localPreview
-          siteUrl="https://anipotts.com/"
-        />,
-      );
-      expect(html.match(/<h1\b/g)).toHaveLength(1);
-      expect(html).not.toContain("<h3");
-      expect(html).toContain(title);
-      expect(html).toContain(`href="${href}"`);
-    },
-  );
+  it("renders one missing-record heading and the Pages return link", () => {
+    const html = renderToStaticMarkup(
+      <EditorialApp
+        title="record not found"
+        localPreview
+        siteUrl="https://anipotts.com/"
+      />,
+    );
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).not.toContain("<h3");
+    expect(html).toContain("record not found");
+    expect(html).toContain('href="/content/pages"');
+  });
   it("combines case-insensitive search and publication filters", () => {
     expect(matchingRecords(records, "  CONTEXT ", "published")).toEqual([
       records[0],
@@ -128,7 +120,6 @@ describe("editorial catalog", () => {
     const html = renderToStaticMarkup(
       <EditorialApp
         title="content"
-        area="content"
         localPreview
         siteUrl="http://anipotts.localhost:1355/"
         selectedGroup="writing"
@@ -155,11 +146,10 @@ describe("editorial catalog", () => {
   it("renders an empty collection with a usable empty state", () => {
     const html = renderToStaticMarkup(
       <EditorialApp
-        title="newsletter"
-        area="newsletter"
+        title="writing"
         localPreview
         siteUrl="https://anipotts.com/"
-        groups={[{ name: "drafts", href: "/newsletter", records: [] }]}
+        groups={[{ name: "writing", href: "/content/writing", records: [] }]}
       />,
     );
     expect(html).toContain("No records yet");
@@ -169,7 +159,6 @@ describe("editorial catalog", () => {
     const html = renderToStaticMarkup(
       <EditorialApp
         title="music"
-        area="content"
         localPreview
         siteUrl="https://anipotts.com/"
         review={{
@@ -189,7 +178,6 @@ describe("editorial catalog", () => {
     const html = renderToStaticMarkup(
       <EditorialApp
         title="systems"
-        area="content"
         localPreview
         siteUrl="https://anipotts.com/"
         review={{
@@ -219,7 +207,6 @@ describe("editorial catalog", () => {
     const html = renderToStaticMarkup(
       <EditorialApp
         title="agent notes"
-        area="content"
         localPreview
         siteUrl="http://anipotts.localhost:1355/"
         review={{
@@ -241,7 +228,6 @@ it.each([[records], [[]]])(
     const html = renderToStaticMarkup(
       <EditorialApp
         title="Writing"
-        area="content"
         localPreview
         siteUrl="https://anipotts.com"
         inventoryError
@@ -268,7 +254,6 @@ it("reports published inventory errors independently of healthy private drafts",
   const html = renderToStaticMarkup(
     <EditorialApp
       title="Writing"
-      area="content"
       localPreview
       siteUrl="https://anipotts.com"
       inventoryStatus={{ published: "unavailable", drafts: "ready" }}
@@ -289,11 +274,10 @@ it("sentence-cases generated metadata labels without changing authored values", 
   const html = renderToStaticMarkup(
     <EditorialApp
       title="Review"
-      area="newsletter"
       localPreview
       siteUrl="https://anipotts.com"
       review={{
-        back: "/newsletter",
+        back: "/content/writing",
         status: "draft",
         fields: { review_ready: true, personal_note: "i like this lowercase" },
       }}
@@ -314,7 +298,6 @@ it("titles each library page with its own name and no Overview heading", () => {
     const html = renderToStaticMarkup(
       <EditorialApp
         title={heading}
-        area="content"
         localPreview
         siteUrl="https://anipotts.com"
         selectedGroup={selectedGroup}
@@ -331,7 +314,6 @@ it("keeps shared phone navigation on locked authoring and record review without 
     renderToStaticMarkup(
       <EditorialApp
         title="Writing"
-        area="content"
         localPreview
         siteUrl="https://anipotts.com"
         {...props}

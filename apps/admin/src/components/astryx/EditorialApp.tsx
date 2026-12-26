@@ -66,7 +66,6 @@ const LIBRARY_NAMES = {
   website: "Pages",
   writing: "Writing",
   work: "Projects",
-  newsletter: "Newsletter",
 } as const;
 
 // The library owns the theme. Only the icons used by this interface differ.
@@ -125,7 +124,6 @@ export type EditorialAppProps = {
   title: string;
   searchEntries?: AdminSearchResult[];
   knowledgeEnabled?: boolean;
-  area: "content" | "newsletter";
   localPreview: boolean;
   localOwner?: boolean;
   siteUrl: string;
@@ -162,39 +160,34 @@ function navigationCounts(
     website: 0,
     writing: 0,
     work: 0,
-    newsletter: 0,
   };
   for (const entry of entries) {
     if (entry.domain !== "content") continue;
     const id =
       entry.kind === "projects"
         ? "work"
-        : entry.kind === "writing" || entry.kind === "newsletter"
-          ? entry.kind
+        : entry.kind === "writing"
+          ? "writing"
           : "website";
     counts[id] = (counts[id] ?? 0) + 1;
   }
   return counts;
 }
 
-/** The library a URL shows in place: its group, name and area. */
+/** The library a URL shows in place: its group and name. */
 function libraryShown(url: URL) {
-  // `/content` and `/newsletter` are redirects, never drawn in place.
-  if (url.pathname === "/content" || url.pathname === "/newsletter")
-    return null;
+  // `/content` is a redirect, never drawn in place.
+  if (url.pathname === "/content") return null;
   const group = libraryGroupForPath(url.pathname);
   if (!group || !Object.hasOwn(LIBRARY_NAMES, group)) return null;
   return {
     selectedGroup: group,
     title: LIBRARY_NAMES[group as keyof typeof LIBRARY_NAMES],
-    area:
-      group === "newsletter" ? ("newsletter" as const) : ("content" as const),
   };
 }
 
 export function EditorialApp({
   title: pageTitle,
-  area: pageArea,
   localPreview,
   localOwner = false,
   siteUrl,
@@ -224,18 +217,14 @@ export function EditorialApp({
   // A library page holds every library's records, so moving between
   // libraries draws in place instead of loading a document.
   const [shown, setShown] = useState<ReturnType<typeof libraryShown>>(null);
-  const { title, area, selectedGroup } = shown ?? {
+  const { title, selectedGroup } = shown ?? {
     title: pageTitle,
-    area: pageArea,
     selectedGroup: pageGroup,
   };
-  const checkingContent = area === "content";
-  const publicationUnavailable =
-    checkingContent && inventoryStatus?.published === "unavailable";
+  const publicationUnavailable = inventoryStatus?.published === "unavailable";
   const draftsUnavailable = Boolean(
-    checkingContent &&
-    (inventoryError ||
-      (inventoryStatus?.drafts && inventoryStatus.drafts !== "ready")),
+    inventoryError ||
+    (inventoryStatus?.drafts && inventoryStatus.drafts !== "ready"),
   );
   const inventoryWarning =
     publicationUnavailable && draftsUnavailable
@@ -364,13 +353,11 @@ export function EditorialApp({
     editorRecord || editHome || newWriting || newProject,
   );
   const library =
-    area === "newsletter"
-      ? "newsletter"
-      : recordKind === "writing" || recordKind === "work"
-        ? recordKind
-        : selectedGroup === "writing" || selectedGroup === "work"
-          ? selectedGroup
-          : "website";
+    recordKind === "writing" || recordKind === "work"
+      ? recordKind
+      : selectedGroup === "writing" || selectedGroup === "work"
+        ? selectedGroup
+        : "website";
   const back = {
     href: libraryBack ?? review?.back ?? libraryPaths[library],
     label:
@@ -401,7 +388,6 @@ export function EditorialApp({
     <Theme theme={theme} mode={mode}>
       <EditorialWorkspaceShell
         siteUrl={siteUrl}
-        area={area}
         selectedGroup={selectedGroup}
         recordKind={recordKind}
         mode={mode}
@@ -483,7 +469,6 @@ export function EditorialApp({
                 initialSearch={librarySearch}
                 inventoryError={publicationUnavailable || draftsUnavailable}
                 draftInventoryError={draftsUnavailable}
-                area={area}
               />
             )}
             {(editHome || openRecord) && (
@@ -628,12 +613,7 @@ export function EditorialApp({
                   title={title}
                   headingLevel={1}
                   actions={
-                    <Button
-                      label={
-                        area === "newsletter" ? "Back to drafts" : back.label
-                      }
-                      href={libraryPaths[library]}
-                    />
+                    <Button label={back.label} href={libraryPaths[library]} />
                   }
                 />
               ))}

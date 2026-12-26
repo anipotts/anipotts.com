@@ -21,7 +21,6 @@ it("uses the actual review H1 sizing inside the shell with catalog context as an
   const html = renderToStaticMarkup(
     <EditorialApp
       title="Component catalog"
-      area="content"
       localPreview
       siteUrl="https://example.test"
       hideHeader

@@ -21,7 +21,7 @@ const APPS = [
     name: "admin",
     url: new URL("../../", import.meta.url),
     // Collection loaders that read outside content/public on purpose.
-    outside: ["content/editorial/newsletter/"],
+    outside: [],
   },
   { name: "www", url: new URL("../../../www/", import.meta.url), outside: [] },
 ] as const;

@@ -32,16 +32,11 @@ afterEach(() => {
   host.remove();
   vi.unstubAllGlobals();
 });
-function render(path: string, area: "content" | "newsletter" = "content") {
+function render(path: string) {
   history.replaceState(null, "", path);
   act(() =>
     root.render(
-      <EditorialWorkspaceShell
-        area={area}
-        mode="light"
-        changeTheme={() => {}}
-        localPreview
-      >
+      <EditorialWorkspaceShell mode="light" changeTheme={() => {}} localPreview>
         <p>Library</p>
       </EditorialWorkspaceShell>,
     ),
@@ -76,18 +71,6 @@ it("keeps a library's own status only on that library", () => {
   expect(link("Writing").searchParams.has("status")).toBe(false);
   expect(link("Pages").searchParams.has("sections")).toBe(false);
   expect(link("Pages").searchParams.get("status")).toBe("hidden");
-});
-it("treats Newsletter and Pages as distinct libraries", () => {
-  render(
-    "/content/newsletter?sections=newsletter&status=draft&q=notes&sort=updated",
-    "newsletter",
-  );
-  expect(link("Pages").pathname).toBe("/content/pages");
-  expect(Object.fromEntries(link("Pages").searchParams)).toEqual({
-    q: "notes",
-    sort: "updated",
-  });
-  expect(host.querySelector('a[href^="/content/newsletter"]')).toBeNull();
 });
 it("links the one overview at the root, with no library state", () => {
   render("/content/writing?q=notes");

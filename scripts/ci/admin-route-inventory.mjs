@@ -33,11 +33,6 @@ export const ADMIN_ROUTES = [
     nav: true,
   },
   {
-    route: "/content/newsletter",
-    file: "apps/admin/src/pages/content/[library].astro",
-    nav: false,
-  },
-  {
     route: "/data/records",
     file: "apps/admin/src/pages/data/[...path].astro",
     nav: true,
@@ -100,13 +95,6 @@ export const ADMIN_ROUTES = [
     smoke: false,
   },
   {
-    // Retired; 308 redirects to /content/newsletter.
-    route: "/newsletter",
-    file: "apps/admin/src/pages/newsletter.astro",
-    nav: false,
-    smoke: false,
-  },
-  {
     // Retired; 308 redirects to its Data view.
     route: "/life/people",
     file: "apps/admin/src/pages/life/[section].astro",
@@ -150,11 +138,6 @@ export const ADMIN_ROUTES = [
     file: "apps/admin/src/pages/content/edit/[pageKey].astro",
     nav: false,
     smoke: false,
-  },
-  {
-    route: "/newsletter/first-thing-agents-need-control-plane",
-    file: "apps/admin/src/pages/newsletter/[slug].astro",
-    nav: false,
   },
   {
     route: "/content/home/home",

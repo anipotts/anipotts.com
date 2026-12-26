@@ -27,8 +27,7 @@ export function contentDecision(
   record: CatalogRecord,
   privateStateAvailable = true,
 ): ContentDecision {
-  if (record.capabilities?.reviewOnly || record.href.startsWith("/newsletter/"))
-    return { priority: 3 };
+  if (record.capabilities?.reviewOnly) return { priority: 3 };
   if (!privateStateAvailable && record.privateRevision === undefined)
     return { unavailable: true, priority: 3 };
   const editable = record.capabilities?.editable !== false;

@@ -15,7 +15,6 @@ import {
   BriefcaseIcon,
   BrowserIcon,
   ClockCounterClockwiseIcon,
-  EnvelopeSimpleIcon,
   HeartbeatIcon,
   IdentificationBadgeIcon,
   ArticleIcon,
@@ -97,12 +96,6 @@ export const sidebarGroups: ReadonlyArray<{
         label: "Projects",
         href: "/content/projects",
         icon: BriefcaseIcon,
-      },
-      {
-        id: "newsletter",
-        label: "Newsletter",
-        href: "/content/newsletter",
-        icon: EnvelopeSimpleIcon,
       },
     ],
   },
@@ -393,38 +386,35 @@ export function UnifiedNavigation({
         )}
       </div>
       {sidebarGroups.map((group) => {
-        const items = group.items
-          .filter((item) => item.id !== "newsletter")
-          .map(({ id, label, href, icon: ItemIcon }) => {
-            const count =
-              group.id === "content" ? groupCounts?.[id] : undefined;
-            return (
-              <SideNavItem
-                key={id}
-                label={label}
-                href={
-                  group.id === "content" && contentHref ? contentHref(id) : href
-                }
-                isSelected={group.id === activeGroup && selected === id}
-                icon={<ItemIcon size={18} aria-hidden="true" />}
-                data-sidebar-focus="item"
-                data-sidebar-member={group.id}
-                data-sidebar-id={`${group.id}:${id}`}
-                endContent={
-                  count === undefined ? undefined : (
-                    <Text
-                      type="supporting"
-                      color="secondary"
-                      className="editorial-nav-count"
-                      aria-label={`${count} ${count === 1 ? "record" : "records"}`}
-                    >
-                      {count}
-                    </Text>
-                  )
-                }
-              />
-            );
-          });
+        const items = group.items.map(({ id, label, href, icon: ItemIcon }) => {
+          const count = group.id === "content" ? groupCounts?.[id] : undefined;
+          return (
+            <SideNavItem
+              key={id}
+              label={label}
+              href={
+                group.id === "content" && contentHref ? contentHref(id) : href
+              }
+              isSelected={group.id === activeGroup && selected === id}
+              icon={<ItemIcon size={18} aria-hidden="true" />}
+              data-sidebar-focus="item"
+              data-sidebar-member={group.id}
+              data-sidebar-id={`${group.id}:${id}`}
+              endContent={
+                count === undefined ? undefined : (
+                  <Text
+                    type="supporting"
+                    color="secondary"
+                    className="editorial-nav-count"
+                    aria-label={`${count} ${count === 1 ? "record" : "records"}`}
+                  >
+                    {count}
+                  </Text>
+                )
+              }
+            />
+          );
+        });
         return rail ? (
           <SideNavSection
             key={group.id}
