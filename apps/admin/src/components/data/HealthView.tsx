@@ -139,11 +139,13 @@ type Read =
   | { status: "ready"; data: HealthDaily }
   | { status: "failed"; title: string };
 
+const REFUSED = "Access refused";
+
 function failureTitle(error: unknown): string {
   if (error instanceof HealthDailyError) return "Unreadable response";
   if (error instanceof PrivateReaderError) {
     if (error.failure === "forbidden" || error.failure === "unauthorized")
-      return "Access refused";
+      return REFUSED;
     if (error.failure === "malformed") return "Unreadable response";
   }
   // Which hop failed (A-26): only a request that got no reply names ap-mini.
@@ -812,13 +814,16 @@ function LiveHealth({
         kind="error"
         title={read.title}
         action={
-          <Button
-            label="Try again"
-            size="sm"
-            variant="secondary"
-            icon={<ArrowClockwiseIcon weight="regular" aria-hidden="true" />}
-            onClick={() => setAttempt((count) => count + 1)}
-          />
+          // Another try cannot change a refusal.
+          read.title === REFUSED ? undefined : (
+            <Button
+              label="Try again"
+              size="sm"
+              variant="secondary"
+              icon={<ArrowClockwiseIcon weight="regular" aria-hidden="true" />}
+              onClick={() => setAttempt((count) => count + 1)}
+            />
+          )
         }
       />
     );
