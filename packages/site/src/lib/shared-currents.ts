@@ -129,7 +129,9 @@ function freshArrival() {
 export function mountSharedCurrents() {
   const hosts = [
     ...document.querySelectorAll<HTMLElement>(
-      "main:not([inert]) [data-shared-current]",
+      // Main is inert while a writing transition runs, and still needs its
+      // cards. The transition's copy of the old page sits outside body.
+      "body main [data-shared-current]",
     ),
   ];
   const bandArt = document.querySelector<SVGSVGElement>(

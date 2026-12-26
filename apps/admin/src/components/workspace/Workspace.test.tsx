@@ -766,7 +766,7 @@ describe("folded group", () => {
 
 describe("cells", () => {
   const NOW = Date.parse("2026-09-22T18:00:00Z");
-  it("shows transitions as two chips, and a first sighting as one", () => {
+  it("gives a transition a chip only when it enters a problem", () => {
     const change = html(
       <StateTransition domain="ops" from="ok" to="failing" />,
     );
@@ -774,12 +774,17 @@ describe("cells", () => {
       [...change.querySelectorAll(".workspace-state")].map(
         (chip) => chip.textContent,
       ),
-    ).toEqual(["OK", "Failing"]);
+    ).toEqual(["Failing"]);
     expect(change.querySelector(".workspace-transition-mark")).not.toBeNull();
     expect(change.textContent).toBe("OKtoFailing");
     const first = html(<StateTransition domain="ops" from={null} to="ok" />);
-    expect(first.querySelectorAll(".workspace-state")).toHaveLength(1);
+    expect(first.querySelectorAll(".workspace-state")).toHaveLength(0);
     expect(first.textContent).toBe("First seenOK");
+    const recovered = html(
+      <StateTransition domain="ops" from="failing" to="ok" />,
+    );
+    expect(recovered.querySelectorAll(".workspace-state")).toHaveLength(0);
+    expect(recovered.textContent).toBe("FailingtoOK");
   });
 
   it("formats figures and leaves missing ones quiet", () => {

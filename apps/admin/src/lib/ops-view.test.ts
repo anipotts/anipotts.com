@@ -6,6 +6,7 @@ import {
   opsActivityRows,
   opsCadenceText,
   opsHostFacts,
+  opsPlainDetail,
   opsPlumbingCount,
   opsRecordsRuns,
   opsRunCount,
@@ -465,5 +466,27 @@ describe("names two entries share", () => {
       ["pro.transcripts", "Session transcripts to R2, ap-pro"],
     ]);
     expect(names.has("pro.pc-send")).toBe(false);
+  });
+});
+
+describe("opsPlainDetail", () => {
+  it("says System's stock reasons in plain words and leaves the rest alone", () => {
+    expect(
+      [
+        "inference not ok",
+        "job last exit non-zero",
+        "older than freshness budget",
+        "last run exited 0",
+        "last run exited 137",
+      ].map(opsPlainDetail),
+    ).toEqual([
+      "Inference failed",
+      "Last run failed",
+      "Out of date",
+      "Last run worked",
+      "Last run failed",
+    ]);
+    for (const kept of ["disk 85% used", "token refresh failed", "constructor"])
+      expect(opsPlainDetail(kept)).toBe(kept);
   });
 });

@@ -23,11 +23,7 @@ import {
   useOpsData,
   type OpsViewProps,
 } from "../astryx/ObservabilityWorkspace";
-import {
-  OPS_ALERTS_SOURCE,
-  SamplerStopped,
-  opsEventsGap,
-} from "../observability/frame";
+import { SamplerStopped, opsEventsGap } from "../observability/frame";
 import { UnverifiedBadge } from "../observability/cells";
 import { opsServices } from "../../lib/ops-v1";
 import { opsUnverified } from "../../lib/ops-view";
@@ -154,11 +150,7 @@ function FiringAlerts(props: OpsViewProps) {
   const retry = unconnected ? data.retry : data.retryHistory;
   if (data.sessionLocked) {
     return (
-      <WorkspaceSection
-        title="Alerts"
-        href="/observability/alerts"
-        meta={OPS_ALERTS_SOURCE}
-      >
+      <WorkspaceSection title="Alerts" href="/observability/alerts">
         <StateNotice
           kind="not-connected"
           title="Session locked"
@@ -186,22 +178,14 @@ function FiringAlerts(props: OpsViewProps) {
     (data.state.eventsInitial === "pending" || !data.snapshot);
   if (initialPending) {
     return (
-      <WorkspaceSection
-        title="Alerts"
-        href="/observability/alerts"
-        meta={OPS_ALERTS_SOURCE}
-      >
+      <WorkspaceSection title="Alerts" href="/observability/alerts">
         <AlertsTable rows={[]} loading loadingRows={3} now={props.now} />
       </WorkspaceSection>
     );
   }
 
   return (
-    <WorkspaceSection
-      title="Alerts"
-      href="/observability/alerts"
-      meta={OPS_ALERTS_SOURCE}
-    >
+    <WorkspaceSection title="Alerts" href="/observability/alerts">
       {down && (
         <StateNotice
           kind={down.kind}

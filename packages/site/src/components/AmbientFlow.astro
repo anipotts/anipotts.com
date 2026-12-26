@@ -30,44 +30,40 @@ const { localCrop = false } = Astro.props;
   </svg>
 </span>
 <style is:global>
-  :is(
-    .work-card,
-    .writing-card,
-    .experience-feature,
-    .coding-agent-card,
-    .press-mention
-  ):has(> .ambient-flow) {
+  :is(.work-card, .writing-card, .experience-feature, .press-mention):has(
+    > .ambient-flow
+  ) {
     position: relative;
     isolation: isolate;
     overflow: hidden;
+    background: var(--paper-surface);
+  }
+  :is(.work-card, .writing-card, .experience-feature, .press-mention):has(
+    > .ambient-flow
+  ),
+  .writing-sheet:has(.ambient-flow) {
     --paper-surface: #f7faff;
     --paper-surface-hover: #f7faff;
     --paper-ink: #0e2034;
     --paper-muted: #34465b;
     --paper-accent: #1247e6;
     --feature-muted: var(--paper-muted);
-    --agent-tips-accent: #14263a;
     --flow-1: #83c7f4;
     --flow-2: #5c9eed;
     --flow-3: #5c8bea;
     --flow-opacity: 0.64;
-    background: var(--paper-surface);
   }
   html[data-theme="dark"]
-    :is(
-      .work-card,
-      .writing-card,
-      .experience-feature,
-      .coding-agent-card,
-      .press-mention
-    ):has(> .ambient-flow) {
+    :is(.work-card, .writing-card, .experience-feature, .press-mention):has(
+      > .ambient-flow
+    ),
+  html[data-theme="dark"] .writing-sheet:has(.ambient-flow) {
     --paper-surface: #151b26;
     --paper-surface-hover: #151b26;
     --paper-ink: #eff4fc;
     --paper-muted: #b8c5d8;
     --paper-accent: #61abea;
     --feature-muted: var(--paper-muted);
-    --agent-tips-accent: #c2cfdf;
     --flow-1: #61abea;
     --flow-2: #3e82e8;
     --flow-3: #2459d8;
@@ -117,15 +113,11 @@ const { localCrop = false } = Astro.props;
     height: 100%;
     display: block;
   }
-  :is(.experience-feature, .coding-agent-card, .press-mention)
-    > :not(.ambient-flow) {
+  :is(.experience-feature, .press-mention) > :not(.ambient-flow) {
     position: relative;
     z-index: 1;
   }
   .work-card:has(> .ambient-flow) :is(.work-card__media, .work-card__body) {
     background: transparent;
-  }
-  .coding-agent-card:has(> .ambient-flow) .visual-arrow {
-    color: var(--paper-ink);
   }
 </style>

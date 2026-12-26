@@ -19,6 +19,7 @@ import {
   opsNextRun,
   opsDetailDisk,
   opsHostFacts,
+  opsPlainDetail,
   opsRecordsRuns,
   opsRunHistory,
 } from "../../lib/ops-view";
@@ -335,7 +336,7 @@ function EntryFacts({
           "Detail",
           host?.disk != null && host.disk === opsDetailDisk(status.detail)
             ? null
-            : status.detail,
+            : opsPlainDetail(status.detail),
         ],
         ...(host
           ? ([
@@ -586,7 +587,9 @@ export function ChangeList({
         key: event.seq,
         at: <ClockTime at={event.at} now={now} />,
         value: <StateTransition domain="ops" from={event.from} to={event.to} />,
-        detail: event.detail && <DetailText>{event.detail}</DetailText>,
+        detail: event.detail && (
+          <DetailText>{opsPlainDetail(event.detail)}</DetailText>
+        ),
       }))}
     />
   );

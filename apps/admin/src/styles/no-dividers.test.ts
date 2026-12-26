@@ -41,7 +41,6 @@ const structuralEdges = new Set([
   ".admin-phone-bar border-bottom",
   // markers on a single element
   ".publication-step border-block-end", // progress bar whose color is state
-  ".article-composer .tiptap blockquote border-inline-start", // quote bar
 ]);
 
 // Drawn one-sided borders by default, or the ones reset to 0 or none.

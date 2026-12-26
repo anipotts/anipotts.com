@@ -395,7 +395,8 @@
   padding-inline: var(--spacing-2);
   vertical-align: middle;
 }
-/* A change of state: the two chips with a muted glyph between them. */
+/* A change of state: the state left as a word, a muted glyph, then the state
+   entered, which is a chip only when it is a problem. */
 .workspace-transition {
   display: inline-flex;
   align-items: center;
@@ -403,6 +404,9 @@
   min-width: 0;
   max-width: 100%;
   vertical-align: middle;
+}
+.workspace-transition-word {
+  color: var(--color-text-secondary);
 }
 .workspace-transition-mark {
   flex: none;

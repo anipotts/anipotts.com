@@ -83,8 +83,16 @@ const { essayHref } = Astro.props;
     font-size: var(--control-size);
     line-height: 1.4;
   }
-  .press-mention__links {
+  .press-mention > .press-mention__links {
+    position: static;
     justify-self: end;
+  }
+  /* The whole card opens the story, like every other card. */
+  .press-mention__links a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
   }
   :global(html[data-theme="dark"]) .press-mention__logo {
     filter: brightness(0) invert(1);
