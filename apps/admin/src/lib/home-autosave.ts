@@ -178,9 +178,13 @@ export class HomeAutosave {
         saveFailureCode: undefined,
       };
       this.notify(this.state);
+      const sent = this.pending;
       try {
-        const result = await this.send(this.pending);
+        const result = await this.send(sent);
         if (this.disposed) return;
+        // resolve() replaced this save while it was out. Its answer describes
+        // a choice already made; the next pass sends whatever is still unsaved.
+        if (this.pending !== sent) continue;
         if (
           !result.ok &&
           (result.code === "invalid_draft_request" ||
@@ -202,7 +206,7 @@ export class HomeAutosave {
           this.notify(this.state);
           return;
         }
-        this.saved = this.pending.source;
+        this.saved = sent.source;
         this.pending = null;
         this.refused = null;
         this.state = {
@@ -213,6 +217,7 @@ export class HomeAutosave {
         this.notify(this.state);
       } catch {
         if (this.disposed) return;
+        if (this.pending !== sent) continue;
         this.state = { ...this.state, status: "unsaved", saveFailed: true };
         this.notify(this.state);
         return;

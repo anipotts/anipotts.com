@@ -319,7 +319,8 @@ function HomeEditorImpl({
   const [error, setError] = useState("");
   const [preflightIssues, setPreflightIssues] = useState<SnapshotIssue[]>([]);
   useEffect(() => {
-    setPreflightIssues([]);
+    // Keep the same empty list, or every keystroke renders the editor twice.
+    setPreflightIssues((issues) => (issues.length ? [] : issues));
   }, [record.kind, record.id, state?.source]);
   const [tab, setCurrentTab] = useState("edit");
   const sourceRequested = useRef(false);
@@ -672,7 +673,12 @@ function HomeEditorImpl({
   /** One identity per confirmed unpublish, so a lost response retries it. */
   const unpublishRequest = useRef<string | null>(null);
   const [comparison, setComparison] = useState<HomeBase | null>(null);
-  const publishRequest = useRef<{ revision: number; id: string } | null>(null);
+  const publishRequest = useRef<{
+    revision: number;
+    publicationId: string | null;
+    source: string;
+    id: string;
+  } | null>(null);
   /** The saved revision this tab submitted, so the row can follow it live. */
   const publishedDraft = useRef<{
     operationId: string;
@@ -1696,9 +1702,16 @@ function HomeEditorImpl({
         !validateEditorialSource(record, current.source).success
       )
         throw new Error();
-      if (publishRequest.current?.revision !== current.revision)
+      const publicationId = baseline.publicationId ?? null;
+      if (
+        publishRequest.current?.revision !== current.revision ||
+        publishRequest.current.publicationId !== publicationId ||
+        publishRequest.current.source !== baseline.source
+      )
         publishRequest.current = {
           revision: current.revision,
+          publicationId,
+          source: baseline.source,
           id: crypto.randomUUID(),
         };
       submittedRequestId = publishRequest.current.id;

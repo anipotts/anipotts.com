@@ -14,7 +14,6 @@
     "build": "pnpm --workspace-root check:system-contracts && pnpm theme:check && astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "lint": "astro check",
     "typecheck": "astro check && pnpm typecheck:editorial",
     "editorial:types": "pnpm --workspace-root exec wrangler types apps/admin/test/bindings.d.ts --config apps/admin/test/wrangler.jsonc --env-interface EditorialTestEnv",
     "typecheck:editorial": "pnpm editorial:types && tsc -p tsconfig.editorial.json",

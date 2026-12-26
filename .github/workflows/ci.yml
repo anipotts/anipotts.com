@@ -145,6 +145,12 @@ jobs:
           pnpm turbo typecheck --affected --output-logs=errors-only
           pnpm turbo test --affected --output-logs=errors-only
 
+      # Admin compiles public site source, which Turbo's package graph cannot
+      # see. Whatever will deploy admin also builds, checks and tests it here.
+      - name: Validate Admin when it will deploy
+        if: github.event.pull_request.draft == false && needs.classify.outputs.admin == 'true'
+        run: pnpm turbo build typecheck test --filter=@anipotts/admin --output-logs=errors-only
+
       - name: Validate public contracts
         if: github.event.pull_request.draft == false && needs.classify.outputs.www == 'true'
         run: pnpm test:public-boundary && pnpm test:public-routes && pnpm test:public-copy:policy && pnpm content:check

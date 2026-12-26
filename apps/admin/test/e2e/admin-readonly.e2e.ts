@@ -108,9 +108,10 @@ test("operations and data distinguish synthetic samples from disconnected reader
 
   await app.open("/data/records?fixture=synthetic");
   await expect(screen.getByText("Sample data", { exact: true })).toBeVisible();
+  // A record's link says its state after its name.
   await expect(
     screen.getByRole("link", {
-      name: "Sample person: Robin Example",
+      name: "Sample person: Robin Example Confirmed",
       exact: true,
     }),
   ).toBeVisible();
