@@ -20,7 +20,7 @@ type Paint = {
   text: string;
   quiet: string;
   dark: boolean;
-  serif: string;
+  font: string;
 };
 export type MapPlaces = ReadonlyMap<string, Point>;
 export type MapEvents = {
@@ -366,8 +366,7 @@ export class MapScene {
       text: resolve("var(--color-text-primary)"),
       quiet: resolve("var(--color-text-secondary)"),
       dark: red < 128,
-      serif:
-        getComputedStyle(probe).getPropertyValue("--wiki-serif") || "serif",
+      font: getComputedStyle(probe).fontFamily || "sans-serif",
     };
     probe.remove();
     return this.paint;
@@ -477,9 +476,9 @@ export class MapScene {
       .map((point, index) => ({ ...point, kind: graph!.nodes[index]!.kind }))
       .filter((_, index) => this.visible(index));
     const middle = center(drawn);
-    const size = clamp(width / 52, 17, 24);
+    const size = clamp(width / 64, 14, 17);
     pen.textBaseline = "middle";
-    pen.font = `italic 500 ${size}px ${paint.serif}`;
+    pen.font = `600 ${size}px ${paint.font}`;
     for (const kind of WIKI_KIND_LIST) {
       const own = drawn.filter((point) => point.kind === kind);
       if (own.length < 4) continue;
@@ -494,7 +493,7 @@ export class MapScene {
         const beside = (point.x - middle.x) * y - (point.y - middle.y) * x;
         if (Math.abs(beside) < size * 2.5) rim = Math.max(rim, along);
       }
-      rim += size * 1.5;
+      rim += size * 2.2;
       pen.textAlign = x > 0.35 ? "left" : x < -0.35 ? "right" : "center";
       pen.globalAlpha = 1 - fade * 0.75;
       pen.fillStyle = paint.kinds[kind];
@@ -542,11 +541,11 @@ export class MapScene {
     for (const index of order) {
       const r = this.radius(index);
       if (!lights && r < smallest) break;
-      const size = Math.round(clamp(9.5 + r * 0.32, 11, 19));
+      const size = Math.round(clamp(9.5 + r * 0.2, 11, 14));
       const { title } = graph.nodes[index]!;
       const text =
         title.length > 34 ? `${title.slice(0, 32).trimEnd()}…` : title;
-      const font = `500 ${size}px ${paint.serif}`;
+      const font = `500 ${size}px ${paint.font}`;
       const key = `${size}|${text}`;
       let wide = this.widths.get(key);
       pen.font = font;
