@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { escapeClosesPanel } from "../../lib/escape";
 import { moveView, settleView } from "../../lib/motion";
 import { OPS_V1_BOUNDS } from "../../lib/ops-v1";
 
@@ -59,7 +60,7 @@ export function useOpsSelection(
     if (asPage) node?.scrollIntoView?.({ block: "start" });
     node?.focus({ preventScroll: true });
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (escapeClosesPanel(event)) close();
     };
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);

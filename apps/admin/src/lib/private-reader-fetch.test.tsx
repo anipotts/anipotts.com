@@ -243,6 +243,12 @@ describe("private reader contract", () => {
     expect(privateReaderPath({ method: "get", id: recordId })).toBe(
       `/v1/data/records/${recordId}?body_offset=0&body_limit=32000`,
     );
+    expect(privateReaderPath({ method: "conversation", id: recordId })).toBe(
+      `/v1/data/records/${recordId}/conversation`,
+    );
+    expect(() =>
+      privateReaderPath({ method: "conversation", id: "../status" }),
+    ).toThrow();
     expect(privateReaderPath({ method: "activity", after: 7 })).toBe(
       "/v1/observability/activity?after=7&limit=100",
     );
@@ -908,9 +914,12 @@ describe("private Data workspace", () => {
   // each source; list and record reads are asserted apart from it.
   const isCatalog = (call: { url: URL }) =>
     call.url.pathname === PRIVATE_READER_ROUTES.sources;
+  // So is what the store holds per kind, for the Type menu.
+  const isCounts = (call: { url: URL }) =>
+    call.url.pathname === PRIVATE_READER_ROUTES.status;
   const readerCalls = (calls: { url: URL }[]) =>
     calls
-      .filter((call) => !isCatalog(call))
+      .filter((call) => !isCatalog(call) && !isCounts(call))
       .map((call) => call.url.pathname + call.url.search);
   afterEach(() => window.history.replaceState(null, "", "/"));
 
@@ -947,8 +956,8 @@ describe("private Data workspace", () => {
         ?.getAttribute("data-record-open"),
     ).toBe("true");
     expect(readerCalls(calls)).toEqual([
-      `${PRIVATE_READER_ROUTES.search}?q=&limit=30&offset=0`,
-      `${PRIVATE_READER_ROUTES.search}?q=Fixture&limit=30&offset=0`,
+      `${PRIVATE_READER_ROUTES.search}?q=&limit=60&offset=0`,
+      `${PRIVATE_READER_ROUTES.search}?q=Fixture&limit=60&offset=0`,
       `${PRIVATE_READER_ROUTES.record}${recordId}?body_offset=0&body_limit=32000`,
     ]);
     await click("Back to records");
@@ -993,7 +1002,7 @@ describe("private Data workspace", () => {
     await settle();
     expect(window.location.pathname).toBe("/data/records");
     expect(readerCalls(calls).at(-1)).toBe(
-      `${PRIVATE_READER_ROUTES.search}?q=&limit=30&offset=0`,
+      `${PRIVATE_READER_ROUTES.search}?q=&limit=60&offset=0`,
     );
   });
 
@@ -1005,8 +1014,10 @@ describe("private Data workspace", () => {
       "/data/records?kind=contact",
     );
     expect(
-      calls.filter((call) => !isCatalog(call)).map((call) => call.url.search),
-    ).toEqual(["?q=&limit=30&offset=0&kind=contact"]);
+      calls
+        .filter((call) => !isCatalog(call) && !isCounts(call))
+        .map((call) => call.url.search),
+    ).toEqual(["?q=&limit=60&offset=0&kind=contact"]);
     const entries = window.history.length;
     await click("Type: Contacts");
     const notes = [
@@ -1016,7 +1027,7 @@ describe("private Data workspace", () => {
     await act(async () => notes!.click());
     await settle();
     expect(window.location.search).toBe("?kind=note");
-    expect(calls.at(-1)?.url.search).toBe("?q=&limit=30&offset=0&kind=note");
+    expect(calls.at(-1)?.url.search).toBe("?q=&limit=60&offset=0&kind=note");
     // A filter replaces the entry rather than adding one.
     expect(window.history.length).toBe(entries);
   });
@@ -1054,8 +1065,8 @@ describe("private Data workspace", () => {
         .filter((call) => call.url.pathname === PRIVATE_READER_ROUTES.search)
         .map((call) => call.url.search),
     ).toEqual([
-      "?q=&limit=30&offset=0&source=synthetic",
-      "?q=&limit=30&offset=0",
+      "?q=&limit=60&offset=0&source=synthetic",
+      "?q=&limit=60&offset=0",
     ]);
     const entries = window.history.length;
     await click("Source: Synthetic");
@@ -1080,8 +1091,8 @@ describe("private Data workspace", () => {
       (call) => call.url.pathname === PRIVATE_READER_ROUTES.search,
     );
     expect(searches.map((call) => call.url.search)).toEqual([
-      "?q=&limit=30&offset=0",
-      "?q=&limit=30&offset=0",
+      "?q=&limit=60&offset=0",
+      "?q=&limit=60&offset=0",
     ]);
   });
 
@@ -1117,11 +1128,11 @@ describe("private Data workspace", () => {
     await settle();
     await click("Clear Search records");
     await settle();
-    expect(calls.at(-1)?.url.search).toBe("?q=&limit=30&offset=0");
+    expect(calls.at(-1)?.url.search).toBe("?q=&limit=60&offset=0");
     expect(container.querySelector("input")?.value).toBe("");
   });
 
-  it("lists sources, each opening Records filtered to it, and one reset clears", async () => {
+  it("opens a source, then its records, and one reset clears", async () => {
     const { fetcher, calls } = network((url) =>
       url.pathname === PRIVATE_READER_ROUTES.search &&
       url.searchParams.has("source")
@@ -1143,7 +1154,12 @@ describe("private Data workspace", () => {
     // A source reads by name, with its id as the tooltip.
     expect(container.textContent).toContain("Second source");
     expect(container.querySelector('[title="second-source"]')).not.toBeNull();
-    await click("Second source records");
+    await click("Second source");
+    await settle();
+    expect(window.location.pathname + window.location.search).toBe(
+      "/data/sources?source=second-source",
+    );
+    await click("Show its records");
     await settle();
     await settle();
     expect(window.location.pathname + window.location.search).toBe(

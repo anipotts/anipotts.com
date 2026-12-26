@@ -4,8 +4,8 @@ export const CONTRACT_SOURCE = {
   "contract_version": "1",
   "owner": "system",
   "definition": "contracts/personal-context-source.schema.json",
-  "source_revision": "git-blob:3adff1fb44849e46939d5097e4421d499b49dc0e",
-  "sha256": "12fcadd4a734db5cf7d9cf6e8535c74140a3869a04832a4df26d08a6c6ae2d71"
+  "source_revision": "git-blob:32f9d280b2620d7392835392811af8bbb0fb47af",
+  "sha256": "9b7d977e856912d04ea4f04f49559d71bdb1f40dae183b267719a90261809cce"
 } as const;
 export const SOURCE_CONNECTORS = [
   "browsing",

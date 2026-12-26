@@ -6,12 +6,27 @@
       "principal": "owner"
     },
     "counts": {
-      "records": 18,
-      "revisions": 31,
+      "records": 24,
+      "revisions": 37,
       "sources": 24,
       "changes": 3
     },
-    "last_change_at": "2026-09-22T04:10:00.000000Z"
+    "last_change_at": "2026-09-22T04:10:00.000000Z",
+    "kinds": {
+      "message": 7,
+      "person": 2,
+      "project": 2,
+      "place": 2,
+      "note": 2,
+      "assertion": 2,
+      "event": 1,
+      "browsing_day": 1,
+      "voice_memo": 1,
+      "contact": 1,
+      "work_day": 1,
+      "health_day": 1,
+      "conversation_message": 1
+    }
   },
   "records": [
     {
@@ -416,7 +431,330 @@
           "observed_at": "2026-09-21T21:05:00.000000Z",
           "source_modified_at": null
         }
-      ]
+      ],
+      "conversation": {
+        "id": "iMessage;-;sample-chat",
+        "name": "Casey Example",
+        "handle": "+15550100",
+        "group": false
+      }
+    },
+    {
+      "record_id": "rec-0ee72a875f0c54c52f274a2a21f150a4",
+      "revision_id": "rev-91eba19d8b213b061ac11320799656b8",
+      "kind": "message",
+      "title": "Sent message",
+      "body": "Sample reply: the seedlings are on the porch.",
+      "source_id": "synthetic-messages-1to1",
+      "source_record_id": "sample-account:iMessage:SAMPLE-0002",
+      "source_version": "87a82f7506a9fe2af2458ed5d6890211f2a0aebabe803aa44a66c81d6901e4e7",
+      "status": "observed",
+      "tier": "intimate",
+      "observed_at": "2026-09-21T20:41:00.000000Z",
+      "occurred_at": "2026-09-21T20:41:00Z",
+      "date_precision": "second",
+      "source_modified_at": null,
+      "provenance": {
+        "source_uri": "fixture://synthetic-messages-1to1/2#message-guid=SAMPLE-0002",
+        "extractor": "apple-messages-v1"
+      },
+      "metadata": {
+        "native_message_guid": "SAMPLE-0002",
+        "account_id": "sample-account",
+        "service": "iMessage",
+        "direction": "sent",
+        "chat_guid": "iMessage;-;sample-chat",
+        "sender_handle": null,
+        "is_retracted": false,
+        "edited_at": null,
+        "retracted_at": null,
+        "decoder_status": "decoded",
+        "attachments": [],
+        "associated_message_guid": null,
+        "associated_message_type": 0,
+        "source_authority": "message_record"
+      },
+      "history_limit": 100,
+      "revisions": [
+        {
+          "revision_id": "rev-91eba19d8b213b061ac11320799656b8",
+          "source_version": "87a82f7506a9fe2af2458ed5d6890211f2a0aebabe803aa44a66c81d6901e4e7",
+          "observed_at": "2026-09-21T20:41:00.000000Z",
+          "source_modified_at": null
+        }
+      ],
+      "conversation": {
+        "id": "iMessage;-;sample-chat",
+        "name": "Casey Example",
+        "handle": "+15550101",
+        "group": false
+      }
+    },
+    {
+      "record_id": "rec-5489d48cbfa8d112e789d0bb4f769943",
+      "revision_id": "rev-3c2e655dcc40646576afd694e4b7390c",
+      "kind": "message",
+      "title": "Received message",
+      "body": "Sample question: did the seedlings arrive?",
+      "source_id": "synthetic-messages-1to1",
+      "source_record_id": "sample-account:iMessage:SAMPLE-0003",
+      "source_version": "2f4b86350b55bd7afade2a98dd25caed938865c1025f19cee6134d9f7ae25ed1",
+      "status": "observed",
+      "tier": "intimate",
+      "observed_at": "2026-09-21T20:40:00.000000Z",
+      "occurred_at": "2026-09-21T20:40:00Z",
+      "date_precision": "second",
+      "source_modified_at": null,
+      "provenance": {
+        "source_uri": "fixture://synthetic-messages-1to1/3#message-guid=SAMPLE-0003",
+        "extractor": "apple-messages-v1"
+      },
+      "metadata": {
+        "native_message_guid": "SAMPLE-0003",
+        "account_id": "sample-account",
+        "service": "iMessage",
+        "direction": "received",
+        "chat_guid": "iMessage;-;sample-chat",
+        "sender_handle": "+15550101",
+        "is_retracted": false,
+        "edited_at": null,
+        "retracted_at": null,
+        "decoder_status": "decoded",
+        "attachments": [],
+        "associated_message_guid": null,
+        "associated_message_type": 0,
+        "source_authority": "message_record"
+      },
+      "history_limit": 100,
+      "revisions": [
+        {
+          "revision_id": "rev-3c2e655dcc40646576afd694e4b7390c",
+          "source_version": "2f4b86350b55bd7afade2a98dd25caed938865c1025f19cee6134d9f7ae25ed1",
+          "observed_at": "2026-09-21T20:40:00.000000Z",
+          "source_modified_at": null
+        }
+      ],
+      "conversation": {
+        "id": "iMessage;-;sample-chat",
+        "name": "Casey Example",
+        "handle": "+15550101",
+        "group": false
+      }
+    },
+    {
+      "record_id": "rec-fdfc4d5cf9ca284f83149eb825f4efad",
+      "revision_id": "rev-e810f28df3f34966db3b1ec839128bfc",
+      "kind": "message",
+      "title": "Sent message",
+      "body": "",
+      "source_id": "synthetic-messages-1to1",
+      "source_record_id": "sample-account:iMessage:SAMPLE-0004",
+      "source_version": "5a8054351b30272812e5cc6651500320c66e6ace4d26c4a74e2e0211acf71567",
+      "status": "observed",
+      "tier": "intimate",
+      "observed_at": "2026-09-20T15:12:00.000000Z",
+      "occurred_at": "2026-09-20T15:12:00Z",
+      "date_precision": "second",
+      "source_modified_at": null,
+      "provenance": {
+        "source_uri": "fixture://synthetic-messages-1to1/4#message-guid=SAMPLE-0004",
+        "extractor": "apple-messages-v1"
+      },
+      "metadata": {
+        "native_message_guid": "SAMPLE-0004",
+        "account_id": "sample-account",
+        "service": "iMessage",
+        "direction": "sent",
+        "chat_guid": "iMessage;-;sample-chat",
+        "sender_handle": null,
+        "is_retracted": false,
+        "edited_at": null,
+        "retracted_at": null,
+        "decoder_status": "decoded",
+        "attachments": [
+          {
+            "guid": "SAMPLE-ATTACHMENT-4-0",
+            "mime_type": "image/jpeg",
+            "total_bytes": 1000
+          },
+          {
+            "guid": "SAMPLE-ATTACHMENT-4-1",
+            "mime_type": "image/jpeg",
+            "total_bytes": 1000
+          }
+        ],
+        "associated_message_guid": null,
+        "associated_message_type": 0,
+        "source_authority": "message_record"
+      },
+      "history_limit": 100,
+      "revisions": [
+        {
+          "revision_id": "rev-e810f28df3f34966db3b1ec839128bfc",
+          "source_version": "5a8054351b30272812e5cc6651500320c66e6ace4d26c4a74e2e0211acf71567",
+          "observed_at": "2026-09-20T15:12:00.000000Z",
+          "source_modified_at": null
+        }
+      ],
+      "conversation": {
+        "id": "iMessage;-;sample-chat",
+        "name": "Casey Example",
+        "handle": "+15550101",
+        "group": false
+      }
+    },
+    {
+      "record_id": "rec-c6c6a978cc1f26d1bfcdf29f155618fd",
+      "revision_id": "rev-6ea749578d2ca32ac823933491cea405",
+      "kind": "message",
+      "title": "Received message",
+      "body": "Sample note about the bike repair, long enough to run past the end of a narrow row and show how it is cut.",
+      "source_id": "synthetic-messages-1to1",
+      "source_record_id": "sample-account:iMessage:SAMPLE-0005",
+      "source_version": "9eb1f7e2df31e7d11f47caba0b5c2a9384785d5ad3d6739871715e91a688b35c",
+      "status": "observed",
+      "tier": "intimate",
+      "observed_at": "2026-09-21T18:03:00.000000Z",
+      "occurred_at": "2026-09-21T18:03:00Z",
+      "date_precision": "second",
+      "source_modified_at": null,
+      "provenance": {
+        "source_uri": "fixture://synthetic-messages-1to1/5#message-guid=SAMPLE-0005",
+        "extractor": "apple-messages-v1"
+      },
+      "metadata": {
+        "native_message_guid": "SAMPLE-0005",
+        "account_id": "sample-account",
+        "service": "iMessage",
+        "direction": "received",
+        "chat_guid": "iMessage;-;sample-chat-2",
+        "sender_handle": "+15550101",
+        "is_retracted": false,
+        "edited_at": null,
+        "retracted_at": null,
+        "decoder_status": "decoded",
+        "attachments": [],
+        "associated_message_guid": null,
+        "associated_message_type": 0,
+        "source_authority": "message_record"
+      },
+      "history_limit": 100,
+      "revisions": [
+        {
+          "revision_id": "rev-6ea749578d2ca32ac823933491cea405",
+          "source_version": "9eb1f7e2df31e7d11f47caba0b5c2a9384785d5ad3d6739871715e91a688b35c",
+          "observed_at": "2026-09-21T18:03:00.000000Z",
+          "source_modified_at": null
+        }
+      ],
+      "conversation": {
+        "id": "iMessage;-;sample-chat-2",
+        "name": "Jordan Placeholder",
+        "handle": "+15550101",
+        "group": false
+      }
+    },
+    {
+      "record_id": "rec-d8829dc25aa530a692898f14da383d90",
+      "revision_id": "rev-dcb48bec7f10b3f0bd1bdfb0eb5d1640",
+      "kind": "message",
+      "title": "Sent message",
+      "body": "Sample message: is the bike ready?",
+      "source_id": "synthetic-messages-1to1",
+      "source_record_id": "sample-account:iMessage:SAMPLE-0006",
+      "source_version": "517ed3d754b7b78c3acd2dff8d4b4ed751416b3632cb4620f026f0cdd7ed1f2a",
+      "status": "observed",
+      "tier": "intimate",
+      "observed_at": "2026-09-21T18:01:00.000000Z",
+      "occurred_at": "2026-09-21T18:01:00Z",
+      "date_precision": "second",
+      "source_modified_at": null,
+      "provenance": {
+        "source_uri": "fixture://synthetic-messages-1to1/6#message-guid=SAMPLE-0006",
+        "extractor": "apple-messages-v1"
+      },
+      "metadata": {
+        "native_message_guid": "SAMPLE-0006",
+        "account_id": "sample-account",
+        "service": "iMessage",
+        "direction": "sent",
+        "chat_guid": "iMessage;-;sample-chat-2",
+        "sender_handle": null,
+        "is_retracted": false,
+        "edited_at": null,
+        "retracted_at": null,
+        "decoder_status": "decoded",
+        "attachments": [],
+        "associated_message_guid": null,
+        "associated_message_type": 0,
+        "source_authority": "message_record"
+      },
+      "history_limit": 100,
+      "revisions": [
+        {
+          "revision_id": "rev-dcb48bec7f10b3f0bd1bdfb0eb5d1640",
+          "source_version": "517ed3d754b7b78c3acd2dff8d4b4ed751416b3632cb4620f026f0cdd7ed1f2a",
+          "observed_at": "2026-09-21T18:01:00.000000Z",
+          "source_modified_at": null
+        }
+      ],
+      "conversation": {
+        "id": "iMessage;-;sample-chat-2",
+        "name": "Jordan Placeholder",
+        "handle": "+15550101",
+        "group": false
+      }
+    },
+    {
+      "record_id": "rec-529fb8c3b67fc912f1ee6708d1cdbea9",
+      "revision_id": "rev-67e9bc6a7477c8f3906090bb9a15f21c",
+      "kind": "message",
+      "title": "Received message",
+      "body": "Sample group message.",
+      "source_id": "synthetic-messages-1to1",
+      "source_record_id": "sample-account:iMessage:SAMPLE-0007",
+      "source_version": "847d27b301d2f3a816cc7519e64cd6e2af518bc363526a9a74bdf632a644148d",
+      "status": "observed",
+      "tier": "intimate",
+      "observed_at": "2026-09-20T12:30:00.000000Z",
+      "occurred_at": "2026-09-20T12:30:00Z",
+      "date_precision": "second",
+      "source_modified_at": null,
+      "provenance": {
+        "source_uri": "fixture://synthetic-messages-1to1/7#message-guid=SAMPLE-0007",
+        "extractor": "apple-messages-v1"
+      },
+      "metadata": {
+        "native_message_guid": "SAMPLE-0007",
+        "account_id": "sample-account",
+        "service": "iMessage",
+        "direction": "received",
+        "chat_guid": "iMessage;+;sample-group",
+        "sender_handle": "+15550101",
+        "is_retracted": false,
+        "edited_at": null,
+        "retracted_at": null,
+        "decoder_status": "decoded",
+        "attachments": [],
+        "associated_message_guid": null,
+        "associated_message_type": 0,
+        "source_authority": "message_record"
+      },
+      "history_limit": 100,
+      "revisions": [
+        {
+          "revision_id": "rev-67e9bc6a7477c8f3906090bb9a15f21c",
+          "source_version": "847d27b301d2f3a816cc7519e64cd6e2af518bc363526a9a74bdf632a644148d",
+          "observed_at": "2026-09-20T12:30:00.000000Z",
+          "source_modified_at": null
+        }
+      ],
+      "conversation": {
+        "id": "iMessage;+;sample-group",
+        "name": "Sample garden group",
+        "handle": null,
+        "group": true
+      }
     },
     {
       "record_id": "rec-0fd00fd92074c9aadd6c9331f944c040",
@@ -822,7 +1160,12 @@
       "collection": "live",
       "job": "pc.writer",
       "status": "current",
-      "last_success_at": "2026-09-21T17:25:00.000000Z"
+      "last_success_at": "2026-09-21T17:25:00.000000Z",
+      "interval_seconds": 3600,
+      "last_sync_at": "2026-09-21T17:25:00.000000Z",
+      "last_sync_records": 1,
+      "held_from": "2026-01-04T05:00:00Z",
+      "held_to": "2026-09-21T04:00:00Z"
     },
     {
       "source_id": "synthetic-messages-1to1",
@@ -835,7 +1178,12 @@
       "collection": "live",
       "job": "pc.writer",
       "status": "partial",
-      "last_success_at": "2026-09-19T17:45:00.000000Z"
+      "last_success_at": "2026-09-19T17:45:00.000000Z",
+      "interval_seconds": 900,
+      "last_sync_at": "2026-09-21T17:38:00.000000Z",
+      "last_sync_records": 0,
+      "held_from": "2019-06-02T12:00:00Z",
+      "held_to": "2026-09-21T17:30:00Z"
     },
     {
       "source_id": "synthetic-contacts",
@@ -849,7 +1197,10 @@
       "job": "pc.writer",
       "status": "current",
       "last_success_at": "2026-09-21T12:45:00.000000Z",
-      "display_name": "Contacts"
+      "display_name": "Contacts",
+      "interval_seconds": 86400,
+      "last_sync_at": "2026-09-21T12:45:00.000000Z",
+      "last_sync_records": 3
     },
     {
       "source_id": "synthetic-calendar",
@@ -873,7 +1224,10 @@
       "host": "ap-mini",
       "collection": "live",
       "status": "current",
-      "last_success_at": "2026-09-21T14:45:00.000000Z"
+      "last_success_at": "2026-09-21T14:45:00.000000Z",
+      "interval_seconds": 21600,
+      "last_sync_at": "2026-09-20T17:45:00.000000Z",
+      "last_sync_records": 2
     },
     {
       "source_id": "synthetic-voice-memos",
@@ -900,7 +1254,10 @@
       "collection": "live",
       "job": "pc.writer",
       "status": "current",
-      "last_success_at": "2026-09-18T09:30:00.000000Z"
+      "last_success_at": "2026-09-18T09:30:00.000000Z",
+      "interval_seconds": 3600,
+      "last_sync_at": "2026-09-18T09:30:00.000000Z",
+      "last_sync_records": 14
     },
     {
       "source_id": "synthetic-health",
@@ -933,7 +1290,9 @@
       "revision_count": 202,
       "connector": "browsing",
       "collection": "one_shot",
-      "status": "partial"
+      "status": "partial",
+      "held_from": "2019-01-05T05:00:00Z",
+      "held_to": "2025-12-30T05:00:00Z"
     },
     {
       "source_id": "synthetic-notes",
@@ -956,7 +1315,9 @@
       "connector": "other",
       "collection": "one_shot",
       "status": "partial",
-      "display_name": "Food orders"
+      "display_name": "Food orders",
+      "held_from": "2021-03-02T00:00:00Z",
+      "held_to": "2026-08-19T00:00:00Z"
     },
     {
       "source_id": "synthetic-self-profile",
@@ -975,7 +1336,8 @@
       "record_count": 12,
       "revision_count": 14,
       "collection": "unknown",
-      "status": "current"
+      "status": "current",
+      "transport": "manual"
     },
     {
       "source_id": "synthetic-gmail-personal",

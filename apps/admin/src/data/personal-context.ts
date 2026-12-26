@@ -26,6 +26,8 @@ export type DataRead =
     }
   | { method: "timeline"; entity_id?: string; offset?: number }
   | { method: "get"; id: string; body_offset?: number }
+  /** The messages around one message. */
+  | { method: "conversation"; id: string }
   | { method: "preview"; q: string }
   | { method: "activity"; after?: number };
 export type DataResult =
@@ -168,6 +170,13 @@ function validResponse(
             Number(data.next_body_offset) <= 10_000_000 &&
             Number(data.next_body_offset) > (request.body_offset ?? 0)))
       );
+    case "conversation":
+      return (
+        Array.isArray(data.items) &&
+        data.items.every(isObject) &&
+        typeof data.earlier === "boolean" &&
+        typeof data.later === "boolean"
+      );
     case "preview":
       return (
         typeof data.context_text === "string" &&
@@ -251,6 +260,11 @@ export function dataReadPath(request: DataRead): string {
       params.set("body_offset", String(integer(request.body_offset)));
       params.set("body_limit", "32000");
       break;
+    case "conversation":
+      if (!/^[a-zA-Z0-9_-]{1,200}$/.test(request.id))
+        throw new Error("Invalid record ID");
+      path = `records/${encodeURIComponent(request.id)}/conversation`;
+      break;
     case "preview":
       params.set("q", query(request.q));
       params.set("mode", DATA_READ_DEFAULTS.mode);
@@ -295,7 +309,9 @@ export async function readPersonalContext(
   if (
     (transport.protocol === "personal_context_data_v1" &&
       (transport.scope !== "owner" ||
-        !["status", "sources", "search", "get"].includes(request.method))) ||
+        !["status", "sources", "search", "get", "conversation"].includes(
+          request.method,
+        ))) ||
     (transport.protocol === "personal_context_observability_v1" &&
       (transport.scope !== "agent" || request.method !== "activity"))
   )

@@ -44,6 +44,8 @@ import {
   type DataRecord,
   type RecordMark,
 } from "./data-model";
+import type { DataReader } from "../../lib/data-read-session";
+import { ConversationView } from "./ConversationView";
 import { ReadNotice } from "./DataNotices";
 
 type Failure = Exclude<DataResult, { state: "ready" }>;
@@ -113,10 +115,12 @@ function Tile({
   title?: string;
 }) {
   return (
-    <span className="data-inline" title={title}>
+    <HStack as="span" gap={2} vAlign="center" className="data-inline">
       <BrandTile id={id} kind={kind} size={20} />
-      <span className="data-inline-text">{text}</span>
-    </span>
+      <span className="data-inline-text" title={title}>
+        {text}
+      </span>
+    </HStack>
   );
 }
 
@@ -258,23 +262,39 @@ function useOriginFacts(record: DataRecord, mark: RecordMark) {
     [
       "Source",
       source && (
-        <span key="source" className="data-inline" title={source.tooltip}>
+        <HStack
+          as="span"
+          key="source"
+          gap={2}
+          vAlign="center"
+          className="data-inline"
+        >
           {tile ? (
             <BrandTile id={tile.id} kind={tile.kind} size={20} />
           ) : (
             <mark.glyph weight="regular" aria-hidden="true" />
           )}
-          <span className="data-inline-text">{source.name}</span>
-        </span>
+          <span className="data-inline-text" title={source.tooltip}>
+            {source.name}
+          </span>
+        </HStack>
       ),
     ],
     [
       "Device",
       mark.device && record.host && (
-        <span key="device" className="data-inline" title={record.host}>
+        <HStack
+          as="span"
+          key="device"
+          gap={2}
+          vAlign="center"
+          className="data-inline"
+        >
           <BrandTile id={mark.device.id} kind="device" size={20} />
-          <span className="data-inline-text">{deviceName(record.host)}</span>
-        </span>
+          <span className="data-inline-text" title={record.host}>
+            {deviceName(record.host)}
+          </span>
+        </HStack>
       ),
     ],
     ["Date", occurred],
@@ -339,13 +359,18 @@ function Body({
   busy,
   moreFailed,
   onMore,
+  reader,
+  onOpen,
 }: {
   record: DataRecord;
   mark: RecordMark;
   busy: boolean;
   moreFailed: boolean;
   onMore: () => void;
+  reader?: DataReader;
+  onOpen?: (id: string) => void;
 }) {
+  const { conversation } = record;
   const isMessage =
     record.kind === "message" || record.kind === "message_retracted";
   const retracted =
@@ -362,7 +387,17 @@ function Body({
   );
   return (
     <VStack gap={5}>
-      {isMessage ? (
+      {conversation && reader ? (
+        // Its own key: the details below are keyed by the record too, and two
+        // siblings with one key leave the last record's on screen.
+        <ConversationView
+          key={`conversation:${record.id}`}
+          record={record}
+          conversation={conversation}
+          reader={reader}
+          onOpen={onOpen}
+        />
+      ) : isMessage ? (
         retracted ? (
           <Text as="p" color="secondary">
             This message was retracted.
@@ -402,10 +437,16 @@ function Body({
           ...origin,
           [
             "Kind",
-            <span key="kind" className="data-inline">
+            <HStack
+              as="span"
+              key="kind"
+              gap={2}
+              vAlign="center"
+              className="data-inline"
+            >
               <mark.glyph weight="regular" aria-hidden="true" />
               <span className="data-inline-text">{mark.kindName}</span>
-            </span>,
+            </HStack>,
           ],
           ["Observed", <Observed key="observed" value={record.observedAt} />],
           ...details
@@ -449,8 +490,13 @@ export function RecordPanel({
   onClose,
   panelRef,
   id,
+  reader,
+  onOpen,
+  stale = false,
 }: {
   record: DataRecord | null;
+  /** Another record is being read and replaces this one when it arrives. */
+  stale?: boolean;
   busy: boolean;
   failure: Failure | null;
   /** The next part of the body could not be read. */
@@ -460,6 +506,9 @@ export function RecordPanel({
   onClose?: () => void;
   panelRef?: React.Ref<HTMLElement>;
   id?: string;
+  /** Reads the conversation around a message. Without one it stands alone. */
+  reader?: DataReader;
+  onOpen?: (id: string) => void;
 }) {
   const split = useSplitView();
   const hidePrivate = useHidePrivate();
@@ -476,6 +525,7 @@ export function RecordPanel({
       ref={panelRef}
       tabIndex={-1}
       aria-label={`${title} details`}
+      aria-busy={stale || undefined}
       className="data-record"
       data-split={split ? "true" : "false"}
       onClose={onClose}
@@ -486,7 +536,7 @@ export function RecordPanel({
       barEnd={<EasternClock />}
       header={
         <RecordHeader
-          title={record?.title ?? title}
+          title={title}
           titleContent={title}
           level={split ? 2 : 1}
           leading={mark && <PanelTile record={record!} mark={mark} />}
@@ -515,6 +565,8 @@ export function RecordPanel({
           busy={busy}
           moreFailed={moreFailed}
           onMore={onMore}
+          reader={reader}
+          onOpen={onOpen}
         />
       )}
     </SplitPanel>

@@ -82,7 +82,7 @@ describe("initial recent records", () => {
         [...pendingTable!.querySelectorAll("thead th")].map(
           (cell) => cell.textContent,
         ),
-      ).toEqual(["Record", "Source", "State", "Occurred"]);
+      ).toEqual(["Record", "Source", "Occurred"]);
       expect(pendingTable!.querySelectorAll("[data-loading-row]")).toHaveLength(
         5,
       );
