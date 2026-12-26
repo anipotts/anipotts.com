@@ -12,6 +12,7 @@ vi.mock("../../src/lib/public-site-url", () => ({
   publicSiteUrl: "https://example.com",
 }));
 vi.mock("../../src/lib/editorial-inventory-server", () => ({
+  inventoryFixture: () => null,
   loadEditorialInventory: async () => ({
     records: [],
     groups: [],

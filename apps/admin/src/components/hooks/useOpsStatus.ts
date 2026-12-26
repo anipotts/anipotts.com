@@ -44,6 +44,33 @@ type OwnedOps = {
   retire: () => void;
 };
 let shared: OwnedOps | null = null;
+/** Mounted apps keeping the session across their page changes. */
+let holds = 0;
+
+/** The events feed follows the views that read it. Held between pages, it
+ * keeps what it has read, so Activity does not start over after Sources. */
+function syncEvents(entry: OwnedOps) {
+  if (entry.events > 0) entry.controller.setEventsEnabled(true);
+  else if (holds === 0) entry.controller.setEventsEnabled(false);
+}
+
+/** Keeps the document's one ops session, and what it read, while the app is
+ * mounted: moving from Status to Career and back opens no new session. It
+ * opens none itself, and nothing is read while no page shows it. */
+export function useHoldOpsSession(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    holds++;
+    return () => {
+      holds--;
+      if (holds > 0 || !shared) return;
+      if (shared.consumers > 0) return syncEvents(shared);
+      const entry = shared;
+      shared = null;
+      entry.retire();
+    };
+  }, [active]);
+}
 
 /** One browser-document controller, created only by committed consumers. */
 function acquireOps(events: boolean): OpsLease {
@@ -74,7 +101,7 @@ function acquireOps(events: boolean): OpsLease {
   const entry = shared;
   entry.consumers++;
   if (events) entry.events++;
-  entry.controller.setEventsEnabled(entry.events > 0);
+  syncEvents(entry);
   if (entry.consumers === 1) entry.controller.start();
   let active = true;
   let wantsEvents = events;
@@ -84,17 +111,19 @@ function acquireOps(events: boolean): OpsLease {
       if (!active || wantsEvents === enabled) return;
       entry.events += enabled ? 1 : -1;
       wantsEvents = enabled;
-      entry.controller.setEventsEnabled(entry.events > 0);
+      syncEvents(entry);
     },
     release() {
       if (!active) return;
       active = false;
       entry.consumers--;
       if (wantsEvents) entry.events--;
-      if (entry.consumers === 0) {
+      if (entry.consumers > 0) syncEvents(entry);
+      else if (holds > 0) entry.controller.pause();
+      else {
         if (shared === entry) shared = null;
         entry.retire();
-      } else entry.controller.setEventsEnabled(entry.events > 0);
+      }
     },
   };
 }
@@ -116,7 +145,9 @@ export function useOpsStatus({
   events?: boolean;
 }): { state: OpsStatusState; controller: OpsStatusController | null } {
   const [controller, setController] = useState<OpsStatusController | null>(
-    null,
+    // A held session is shown on the first draw, so a page never flashes its
+    // loading shape. There is none on the server or while hydrating.
+    () => (enabled && !injected ? (shared?.controller ?? null) : null),
   );
   const lease = useRef<OpsLease | null>(null);
   useEffect(() => {

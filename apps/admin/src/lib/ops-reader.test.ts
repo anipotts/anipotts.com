@@ -7,7 +7,11 @@ import {
   PrivateReaderError,
 } from "./private-reader-fetch";
 import { PRIVATE_READER_OPS_PATH } from "./private-reader-credential";
-import { OPS_V1_BOUNDS, OpsSnapshotError } from "./ops-v1";
+import {
+  OPS_SAMPLER_STALE_SECONDS,
+  OPS_V1_BOUNDS,
+  OpsSnapshotError,
+} from "./ops-v1";
 import { OPS_EVENTS_PAGES_PER_READ } from "./ops-events";
 import {
   OPS_CREDENTIAL_ENDPOINT,
@@ -341,6 +345,43 @@ describe("ops status polling", () => {
     h.replies.push(status(304));
     await vi.advanceTimersByTimeAsync(10_000);
     expect(h.snapshotRequests).toHaveLength(3);
+    controller.dispose();
+  });
+
+  it("forgets a paused snapshot on time, though the tab was hidden meanwhile", async () => {
+    const h = harness();
+    const controller = controllerFor(h);
+    h.replies.push(ok());
+    controller.start();
+    await flush();
+    controller.pause();
+    hidden = true;
+    controller.visibilityChanged();
+    hidden = false;
+    controller.visibilityChanged();
+    expect(controller.getState().snapshot).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(OPS_SAMPLER_STALE_SECONDS * 1000);
+    expect(controller.getState().snapshot).toBeNull();
+    expect(h.snapshotRequests).toHaveLength(1);
+    controller.dispose();
+  });
+
+  it("keeps the snapshot when a page shows it again before it is too old", async () => {
+    const h = harness();
+    const controller = controllerFor(h);
+    h.replies.push(
+      ok('"v1"'),
+      status(304),
+      status(304),
+      status(304),
+      status(304),
+    );
+    controller.start();
+    await flush();
+    controller.pause();
+    controller.start();
+    await vi.advanceTimersByTimeAsync(OPS_SAMPLER_STALE_SECONDS * 1000);
+    expect(controller.getState().snapshot).not.toBeNull();
     controller.dispose();
   });
 

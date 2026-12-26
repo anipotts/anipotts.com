@@ -197,7 +197,10 @@ for (const file of [
   "apps/admin/src/pages/api/admin/inbox.ts",
 ])
   assert.equal(existsSync(file), false, `${file} must stay retired`);
-assert.ok(rootSource.includes("<PrivateShell"), "root is the one overview");
+assert.ok(
+  rootSource.includes('<AppLayout route={{ view: "overview" }} />'),
+  "root is the one overview",
+);
 assert.equal(
   ADMIN_REDIRECTS["/inbox"],
   "/observability/status",

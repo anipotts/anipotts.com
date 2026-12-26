@@ -109,8 +109,8 @@ export function privateReaderHealthEnabled(
 }
 
 /**
- * The reader switches a page hands the shared overview and Data shell
- * (components/data/PrivateShell.tsx). The shell draws every Data view in
+ * The reader switches a page hands the shared app
+ * (components/shell/AdminApp.tsx). The app draws every page but Content in
  * place, Health and Knowledge included, so every page that mounts it passes
  * the same set: a view reached by a client navigation reads what a reload
  * would. Knowledge needs PRIVATE_READER_ENABLED and
@@ -122,6 +122,7 @@ export function privateShellFlags(
   dataEnabled: boolean;
   healthEnabled: boolean;
   knowledgeEnabled: boolean;
+  careerEnabled: boolean;
   /** Ops reads (the overview's alerts, Sources' jobs). */
   enabled: boolean;
 } {
@@ -131,6 +132,7 @@ export function privateShellFlags(
     healthEnabled: privateReaderHealthEnabled(config),
     knowledgeEnabled:
       dataEnabled && config.PRIVATE_READER_KNOWLEDGE_ENABLED === "true",
+    careerEnabled: privateReaderModeEnabled(config, "career"),
     enabled: privateReaderOpsEnabled(config),
   };
 }
