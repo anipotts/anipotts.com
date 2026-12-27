@@ -70,6 +70,7 @@ import "../brand-tile.css";
 import "./workspace.css";
 export { WorkspacePage, WorkspaceSection } from "./page";
 export { easternClockText, easternClockTitle, EasternClock } from "./clock";
+export { StickyBar } from "./sticky";
 export { SEARCH_DEBOUNCE_MS, FilterBar, FilterMenu } from "./filters";
 export {
   type Column,

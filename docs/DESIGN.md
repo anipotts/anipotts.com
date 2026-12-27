@@ -50,6 +50,9 @@ documents and in the components, which win if they disagree with this page.
   editor's panel is a drawer there, and a bottom sheet on phones.
 - A page that is one embedded surface fills the window (`WorkspacePage fill`): the
   surface scrolls and the page does not. Lists keep the page as the scroller.
+- A list's search and filters sit in `StickyBar`: they stay in view while the
+  page scrolls, with the table's column names beneath them. On a phone only the
+  column names stay. Nothing inside a page gets its own scroll box.
 - A row opens from anywhere on it. Buttons and links inside it keep their own
   click.
 - A chip marks an exception. The normal state (OK, Published, live) is a quiet

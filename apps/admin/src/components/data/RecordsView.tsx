@@ -59,6 +59,7 @@ import {
   LOADING_PAGE_ROWS,
   LoadingSkeleton,
   RowTitle,
+  StickyBar,
   StateBadge,
   StateNotice,
   Withheld,
@@ -494,7 +495,7 @@ export function RecordsToolbar({
   );
   const shortcut = TYPE_BUTTONS.some((type) => type === route.kind);
   return (
-    <VStack gap={2}>
+    <StickyBar gap={2}>
       {bar}
       <HStack inert={disabled || undefined} gap={1} vAlign="center">
         <HStack className="records-type-buttons">
@@ -544,7 +545,7 @@ export function RecordsToolbar({
           </DropdownMenuRadioGroup>
         </FilterMenu>
       </HStack>
-    </VStack>
+    </StickyBar>
   );
 }
 

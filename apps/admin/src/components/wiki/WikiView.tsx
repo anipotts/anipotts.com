@@ -35,6 +35,7 @@ import {
   LoadingTitle,
   PartDown,
   StateNotice,
+  StickyBar,
   WorkspacePage,
 } from "../workspace/Workspace";
 import {
@@ -298,10 +299,12 @@ export function WikiView({
       >
         <WikiContext.Provider value={wiki}>
           <WikiHeadContext.Provider value={setHead}>
-            <div className="wiki-bar">
-              <WikiSearchBox wide={FINDING.has(place.page)} />
-              <WikiNav page={place.page} />
-            </div>
+            <StickyBar isSticky={FINDING.has(place.page)}>
+              <div className="wiki-bar">
+                <WikiSearchBox wide={FINDING.has(place.page)} />
+                <WikiNav page={place.page} />
+              </div>
+            </StickyBar>
             <Place place={place} />
           </WikiHeadContext.Provider>
         </WikiContext.Provider>

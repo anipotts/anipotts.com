@@ -21,8 +21,8 @@
 
 .wiki-dir-letters {
   position: sticky;
-  top: var(--admin-appbar-height, 0px);
-  z-index: 3;
+  top: var(--workspace-list-top, var(--admin-appbar-height, 0px));
+  z-index: 4;
   display: flex;
   justify-content: space-between;
   padding-block: var(--spacing-2);
@@ -55,10 +55,11 @@
   cursor: default;
 }
 
-/* A jump lands clear of the bar. */
-.wiki-dir-index [data-group-row] {
-  scroll-margin-block-start: calc(
-    var(--admin-appbar-height, 0px) + var(--spacing-9) + var(--spacing-4)
+/* The column names hold under the letters. */
+.wiki-dir-index[data-bar] .admin-data-table {
+  --table-top: calc(
+    var(--workspace-list-top, var(--admin-appbar-height, 0px)) +
+      var(--spacing-9) + var(--spacing-4)
   );
 }
 
