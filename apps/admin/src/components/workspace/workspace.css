@@ -30,6 +30,40 @@
   width: 100%;
   min-width: 0;
 }
+/* A page that is exactly the window (WorkspacePage's fill). Main has the
+   height, and every frame between it and the page passes it down. On a short
+   window the last part keeps a usable height and main scrolls. */
+@media (min-width: 1024px) {
+  #astryx-app-shell-main *:has(.workspace-page[data-fill]) {
+    box-sizing: border-box;
+    block-size: 100%;
+  }
+  .workspace-page[data-fill] {
+    block-size: 100%;
+  }
+  .workspace-page[data-fill] > :last-child {
+    flex: 1 0 calc(var(--spacing-11) * 8);
+    min-block-size: 0;
+  }
+}
+/* The spreadsheet on Career. Google draws it light in either theme. */
+.career-tracker {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-container);
+  background: var(--color-background-card);
+}
+.career-tracker > iframe {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  color-scheme: light;
+}
+.career-tracker > iframe[data-loaded="false"] {
+  opacity: 0;
+}
 /* The title line is as tall as its largest action (36px, 44px on touch and
    phones), whether the page has one or not, and the actions and the clock
    sit on it, so the title never moves between sibling pages and the meta
