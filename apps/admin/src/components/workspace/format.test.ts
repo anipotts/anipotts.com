@@ -77,15 +77,19 @@ describe("days", () => {
     expect(dayLabel("2026-09-21", early)).toBe("Yesterday");
   });
 
-  it("reads a timeline moment on a 24-hour Eastern clock, on any runtime", () => {
-    expect(clockText(Date.UTC(2026, 8, 22, 15, 30), now)).toBe("Sep 22, 11:30");
+  it("reads a timeline moment on a 12-hour Eastern clock, on any runtime", () => {
+    expect(clockText(Date.UTC(2026, 8, 22, 15, 30), now)).toBe(
+      "Sep 22, 11:30 AM",
+    );
     // Winter is EST, five hours behind UTC.
     expect(clockText(Date.UTC(2025, 0, 2, 14, 5), now)).toBe(
-      "Jan 2, 2025, 09:05",
+      "Jan 2, 2025, 9:05 AM",
     );
     // The Worker renders in UTC: the text is still the Eastern one.
-    expect(clockText(Date.UTC(2026, 8, 22, 21, 26), now)).toBe("Sep 22, 17:26");
-    expect(hourText(Date.UTC(2026, 8, 23, 4, 7))).toBe("00:07");
+    expect(clockText(Date.UTC(2026, 8, 22, 21, 26), now)).toBe(
+      "Sep 22, 5:26 PM",
+    );
+    expect(hourText(Date.UTC(2026, 8, 23, 4, 7))).toBe("12:07 AM");
   });
 });
 

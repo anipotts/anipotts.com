@@ -22,6 +22,13 @@ const SEED = join(ROOT, "scripts/content/seed-content-d1.mjs");
 export const CONTENT_DATABASE = "anipotts-content";
 export const CONTENT_DATABASE_ID = "2679fc97-e251-46b7-ad01-db8b9fe04e8d";
 
+// The private draft database, which only Admin binds.
+const DRAFT_MIGRATIONS = join(ROOT, "apps/admin/migrations/drafts");
+export const DRAFTS_DATABASE = "anipotts-drafts";
+export const DRAFTS_DATABASE_ID = "c494229d-cea0-4bec-b4b4-bd7a147e854f";
+export const DRAFTS_PROBE_SQL =
+  "SELECT count(*) AS ready FROM sqlite_master WHERE type='table' AND name='editorial_draft_moves'";
+
 export const PROBE_SQL =
   "SELECT (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'editorial_published_inventory') AS inventory, " +
   "(SELECT count(*) FROM pragma_table_info('editorial_published_revisions') WHERE name = 'content_schema_version') AS schema_version, " +
@@ -59,12 +66,8 @@ function wranglerCli() {
   );
 }
 
-export function ensureLocalContentDatabase({
-  appDir,
-  persistTo = join(appDir, ".wrangler", "state"),
-  log = (line) => console.log(line),
-  run = spawnSync,
-} = {}) {
+/** Runs `work` with wrangler helpers for one local database. */
+function withLocalDatabase({ binding, name, id, persistTo, run }, work) {
   const temporary = mkdtempSync(join(tmpdir(), "local-content-db-"));
   const config = join(temporary, "wrangler.json");
   // No account and no routes: nothing in this config can address Cloudflare.
@@ -73,13 +76,7 @@ export function ensureLocalContentDatabase({
     JSON.stringify({
       name: "local-content-db",
       compatibility_date: "2026-05-01",
-      d1_databases: [
-        {
-          binding: "CONTENT_DB",
-          database_name: CONTENT_DATABASE,
-          database_id: CONTENT_DATABASE_ID,
-        },
-      ],
+      d1_databases: [{ binding, database_name: name, database_id: id }],
     }),
   );
   const env = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "true" };
@@ -100,7 +97,7 @@ export function ensureLocalContentDatabase({
     node([
       wranglerCli(),
       ...localArgs(
-        ["d1", "execute", CONTENT_DATABASE, "--config", config, ...extra],
+        ["d1", "execute", name, "--config", config, ...extra],
         persistTo,
       ),
     ]);
@@ -109,34 +106,74 @@ export function ensureLocalContentDatabase({
     return JSON.parse(out.slice(out.indexOf("[")))[0]?.results ?? [];
   };
   try {
-    const probe = query(PROBE_SQL)[0];
-    const version = probe?.inventory ? query(VERSION_SQL)[0]?.version : null;
-    const plan = bootstrapPlan(probe, version);
-    if (plan.migrations.length === 0 && !plan.seed) {
-      log(`local content database ready (${persistTo})`);
-      return plan;
-    }
-    log(
-      `local content database: bootstrapping ${persistTo}` +
-        (plan.migrations.length
-          ? ` (migrations ${plan.migrations.join(", ")}` +
-            (plan.seed ? ", seed" : "") +
-            ")"
-          : " (seed)"),
-    );
-    const files = readdirSync(MIGRATIONS).sort();
-    for (const id of plan.migrations) {
-      const file = files.find((name) => name.startsWith(`${id}_`));
-      if (!file) throw new Error(`missing content migration ${id}`);
-      d1(["--yes", "--file", join(MIGRATIONS, file)]);
-    }
-    if (plan.seed) {
-      for (const step of [["--upload-media"], ["--apply", "--media-ready"]])
-        node([SEED, ...localArgs(step, persistTo)]);
-    }
-    log("local content database: bootstrapped");
-    return plan;
+    return work({ node, d1, query });
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
+}
+
+/** Creates the local private draft tables Admin needs, once. */
+export function ensureLocalDraftsDatabase({
+  appDir,
+  persistTo = join(appDir, ".wrangler", "state"),
+  log = (line) => console.log(line),
+  run = spawnSync,
+} = {}) {
+  const database = {
+    binding: "DRAFTS_DB",
+    name: DRAFTS_DATABASE,
+    id: DRAFTS_DATABASE_ID,
+  };
+  return withLocalDatabase({ ...database, persistTo, run }, ({ d1, query }) => {
+    if (query(DRAFTS_PROBE_SQL)[0]?.ready) return false;
+    for (const file of readdirSync(DRAFT_MIGRATIONS).sort())
+      d1(["--yes", "--file", join(DRAFT_MIGRATIONS, file)]);
+    log("local drafts database: bootstrapped");
+    return true;
+  });
+}
+
+export function ensureLocalContentDatabase({
+  appDir,
+  persistTo = join(appDir, ".wrangler", "state"),
+  log = (line) => console.log(line),
+  run = spawnSync,
+} = {}) {
+  const database = {
+    binding: "CONTENT_DB",
+    name: CONTENT_DATABASE,
+    id: CONTENT_DATABASE_ID,
+  };
+  return withLocalDatabase(
+    { ...database, persistTo, run },
+    ({ node, d1, query }) => {
+      const probe = query(PROBE_SQL)[0];
+      const version = probe?.inventory ? query(VERSION_SQL)[0]?.version : null;
+      const plan = bootstrapPlan(probe, version);
+      if (plan.migrations.length === 0 && !plan.seed) {
+        log(`local content database ready (${persistTo})`);
+        return plan;
+      }
+      log(
+        `local content database: bootstrapping ${persistTo}` +
+          (plan.migrations.length
+            ? ` (migrations ${plan.migrations.join(", ")}` +
+              (plan.seed ? ", seed" : "") +
+              ")"
+            : " (seed)"),
+      );
+      const files = readdirSync(MIGRATIONS).sort();
+      for (const id of plan.migrations) {
+        const file = files.find((name) => name.startsWith(`${id}_`));
+        if (!file) throw new Error(`missing content migration ${id}`);
+        d1(["--yes", "--file", join(MIGRATIONS, file)]);
+      }
+      if (plan.seed) {
+        for (const step of [["--upload-media"], ["--apply", "--media-ready"]])
+          node([SEED, ...localArgs(step, persistTo)]);
+      }
+      log("local content database: bootstrapped");
+      return plan;
+    },
+  );
 }

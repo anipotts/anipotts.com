@@ -51,11 +51,11 @@ Unpublish is the same durable operation with `action: "unpublish"`. It never del
 
 The public reader has one mode: `CONTENT_RUNTIME` must be exactly `cms`, and a missing, `legacy` or any other value returns a no-store 503 on every content route. Neither app bundles Git content.
 
-| Control                           | Values                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------- |
-| Admin `EDITORIAL_PUBLISH_ENABLED` | `"true"` publishes; anything else is the kill switch                            |
-| Public `CONTENT_RUNTIME`          | `cms`                                                                           |
-| Runtime bindings                  | `CONTENT_DB`, `CONTENT_MEDIA`; never reuse shared `DB` as the publication store |
+| Control                           | Values                                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Admin `EDITORIAL_PUBLISH_ENABLED` | `"true"` publishes; anything else is the kill switch                                                                           |
+| Public `CONTENT_RUNTIME`          | `cms`                                                                                                                          |
+| Runtime bindings                  | `CONTENT_DB`, `CONTENT_MEDIA`, and `DRAFTS_DB`, `DRAFTS_MEDIA` in admin only; never reuse shared `DB` as the publication store |
 
 `EDITORIAL_PUBLISH_MODE` and the GitHub App identity (`EDITORIAL_GITHUB_APP_ID`, `EDITORIAL_GITHUB_INSTALLATION_ID`) are no longer read. The retired publisher's private SQLite tables (`publications`, `publication_requests`, `publication_jobs`) stay in the Durable Object untouched; nothing reads or writes them. Its last signed manifest, `content/publication.json`, stays in the repository as content history.
 

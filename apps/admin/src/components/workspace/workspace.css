@@ -594,6 +594,11 @@
 .workspace-withheld[data-size="full"] {
   inline-size: 100%;
 }
+/* In a row the bar takes the whole line its text had, so it stays centred and
+   the row keeps its height. */
+:is(.workspace-row-link, .workspace-row-detail) > .workspace-withheld {
+  margin-block: calc((1lh - 0.8em) / 2);
+}
 .workspace-withheld-text {
   position: relative;
   display: grid;
