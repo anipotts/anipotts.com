@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 export const MAX_MEDIA_PIXELS = 16 * 1024 * 1024;
 export const MAX_MEDIA_DIMENSION = 16_384;
+export const PRIVATE_MEDIA_PREFIX = "editorial-private/";
 const identity = /^[a-f0-9]{64}\.(?:jpg|png|webp|gif)$/u;
 export type EditorialMedia = {
   id: string;
@@ -272,22 +273,27 @@ export function inspectEditorialMediaAdmission(
   };
 }
 
-/** Immutable private uploads. Only publishing copies an image to a public key. */
+/** Immutable private uploads, in a bucket only admin binds. Publishing copies an
+ * approved image to the public bucket. */
 export class EditorialMediaStore {
   constructor(private bucket: R2Bucket) {}
   async save(bytes: Uint8Array) {
     const admission = inspectEditorialMediaAdmission(bytes);
     if (!admission.ok) return admission;
-    await this.bucket.put(`editorial-private/${admission.media.id}`, bytes, {
-      httpMetadata: { contentType: admission.media.type },
-    });
+    await this.bucket.put(
+      `${PRIVATE_MEDIA_PREFIX}${admission.media.id}`,
+      bytes,
+      {
+        httpMetadata: { contentType: admission.media.type },
+      },
+    );
     return { ok: true as const, media: admission.media };
   }
   async read(
     id: string,
   ): Promise<{ metadata: EditorialMedia; bytes: Uint8Array } | null> {
     if (!identity.test(id)) return null;
-    const object = await this.bucket.get(`editorial-private/${id}`);
+    const object = await this.bucket.get(`${PRIVATE_MEDIA_PREFIX}${id}`);
     if (!object) return null;
     if (object.size > MAX_MEDIA_BYTES) throw new Error("media_corrupt");
     const bytes = new Uint8Array(await object.arrayBuffer()),

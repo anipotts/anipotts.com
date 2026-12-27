@@ -5,22 +5,34 @@
 Sign in with the existing Cloudflare Access owner account, then write in Content.
 Ordinary editing needs no recovery key or local key file. Autosave, history,
 conflict comparison and the owner CLI all use the same D1 draft revisions.
-Private media is stored in R2 and stays private until a reviewed publication.
+Drafts and private images are in their own stores, the `anipotts-drafts` D1
+database (`DRAFTS_DB`) and the `anipotts-drafts-media` R2 bucket
+(`DRAFTS_MEDIA`). Only admin binds them, and
+`scripts/ci/private-stores.test.mjs` fails if the public site or another Worker
+names one. An image stays private until a reviewed publication.
 GIF uploads retain their animation; crop controls are for static images.
 
 The `EDITORIAL` Durable Object serializes saves and owns the publishing queue
 (`direct_publication_intents`). It holds no draft that any code reads. Publishing
-moves a draft's base in D1 only, in one batch. Private images are in R2 under
-`editorial-private/`; publishing copies a referenced image to a public
-content-addressed key.
+moves a draft's base in D1 only, in one batch. Private images are in
+`anipotts-drafts-media` under `editorial-private/`; publishing copies a
+referenced image to a public content-addressed key in `anipotts-content-media`.
 
 The object's own draft tables and image chunks were copied to D1 and R2 before
 the code that read them was removed. They are still in the object. Deleting them
 needs its own approved batch in anipotts/system.
 
-`GET /api/editorial/storage` returns the owner-only record of that import. The
-draft schema is `migrations/content-publication/0004_private_drafts.sql` and
-`0005_draft_publication_base.sql` under `apps/admin`.
+Until this split, drafts and private images were in `anipotts-content` and
+`anipotts-content-media`, which the public site also binds. The object copies
+them to the private stores once, before its first read or write, and compares row
+counts and SHA-256 for every table. If they differ, it records nothing and draft
+calls fail. The old copy is left alone, and deleting it also needs its own
+approved batch.
+
+`GET /api/editorial/storage` returns the owner-only record of that move, with
+the count and hash of each table. The draft schema is
+`apps/admin/migrations/drafts`; see the
+[migrations guide](../apps/admin/migrations/README.md).
 
 A draft names the published version it started from by publication id and by the
 SHA-256 of that text. A draft saved before 0005 gets both on its next save, if
@@ -40,13 +52,21 @@ read, and signing out of admin removes them.
 D1 is the only draft store, so no rollback moves drafts back to the object.
 
 - A bad admin release: restore the previous Worker version, as the release
-  workflow does. Any version since November 2026 reads and writes the same D1
-  drafts, so no draft moves. The release just before this change also updates the
-  object's old tables. That copy is unused and can be ignored.
+  workflow does. Versions that bind `DRAFTS_DB` share the same drafts.
+- Rolling back past the split: older versions use the copy in
+  `anipotts-content`, which stops at `completedAt` in `editorial_draft_moves`.
+  Fix forward if any draft was saved after that time. Nothing is lost, but the
+  older version shows the older text.
+- Releasing the split again after that: if the older version saved a draft, calls
+  fail with `draft_move_stale` instead of hiding it. Compare both databases
+  first. When only the old one has new drafts, delete this store's rows in
+  `editorial_draft_moves` and the copy runs again. When both do, bring the text
+  across by hand. Images need no step: any that the private bucket lacks are
+  copied when the object starts.
 - Bad draft data: publishing can be switched off with
   `EDITORIAL_PUBLISH_ENABLED = "false"` while drafts are repaired. Use D1 Time
-  Travel, or the nightly System export of `anipotts-content`, and compare before
-  writing. Time Travel rewinds the whole database, published snapshots included.
+  Travel on `anipotts-drafts`, or its nightly System export, and compare before
+  writing. Published snapshots are in the other database and do not move.
 - Never deploy an admin version from before November 2026. It writes drafts to
   the object.
 

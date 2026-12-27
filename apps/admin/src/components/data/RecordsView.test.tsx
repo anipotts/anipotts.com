@@ -330,10 +330,10 @@ it("gives a record known only by its day no time of day", async () => {
     ),
   );
   const times = [...host.querySelectorAll("time.workspace-time")];
-  expect(times.map((time) => time.textContent)).toEqual(["20:00"]);
+  expect(times.map((time) => time.textContent)).toEqual(["8:00 PM"]);
 });
 
-it("keeps a record's warning beside its title, with or without the source column", async () => {
+it("keeps a record's warning beside its title, whatever the source filter", async () => {
   const items = [{ ...record(1), status: "superseded" }];
   for (const source of ["contacts", null]) {
     await show(async () => ready(items, null, source ?? undefined), source);

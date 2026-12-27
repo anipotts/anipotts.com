@@ -20,6 +20,8 @@ function completeEnv(): Record<string, unknown> {
     EDITORIAL_PUBLISH_ENABLED: "true",
     CONTENT_DB: { prepare: () => null },
     CONTENT_MEDIA: { get: async () => null, put: async () => null },
+    DRAFTS_DB: { prepare: () => null },
+    DRAFTS_MEDIA: { get: async () => null, put: async () => null },
     PRIVATE_READER_ENABLED: "true",
     PRIVATE_READER_OPS_ENABLED: "true",
     PRIVATE_READER_CAREER_ENABLED: "true",
@@ -308,7 +310,7 @@ describe("admin runtime contract evaluation", () => {
       ).toEqual(evaluateRuntimeContract(completeEnv(), release));
   });
 
-  it.each(["EDITORIAL", "CONTENT_DB"])(
+  it.each(["EDITORIAL", "CONTENT_DB", "DRAFTS_DB"])(
     "requires %s for save/read and publication",
     (name) => {
       const env = completeEnv();
@@ -734,6 +736,8 @@ describe("admin wrangler.toml runtime contract drift", () => {
     expect(declared.varValues.EDITORIAL_ENABLED).toBe("true");
     expect(declared.d1).toContain("CONTENT_DB");
     expect(declared.r2).toContain("CONTENT_MEDIA");
+    expect(declared.d1).toContain("DRAFTS_DB");
+    expect(declared.r2).toContain("DRAFTS_MEDIA");
     expect(undeclared(declared)).toEqual([]);
     const env: Record<string, unknown> = { ...declared.varValues };
     for (const name of declared.assets) env[name] = { fetch() {} };
@@ -1014,8 +1018,10 @@ describe("admin runtime contract golden records", () => {
       "EDITORIAL_ENABLED",
       "EDITORIAL",
       "CONTENT_DB",
+      "DRAFTS_DB",
       "EDITORIAL_PUBLISH_ENABLED",
       "CONTENT_MEDIA",
+      "DRAFTS_MEDIA",
       "PRIVATE_READER_ENABLED",
       "PRIVATE_READER_SIGNING_KEY",
       "PRIVATE_READER_OPS_ENABLED",

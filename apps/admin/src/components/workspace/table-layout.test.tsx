@@ -69,4 +69,28 @@ describe("narrow table information", () => {
     );
     expect(status).not.toMatch(/data-column="status"[^}]*display: none/);
   });
+  it("leaves a column out on every phone width where line 2 already says it", () => {
+    const at = (phoneLine: boolean) =>
+      tableFitRules(
+        [
+          { key: "name", header: "From", render: () => null },
+          {
+            key: "words",
+            header: "What it says",
+            share: 0.6,
+            min: 200,
+            phoneLine,
+            render: () => null,
+          },
+          { key: "when", header: "When", width: 96, render: () => null },
+        ],
+        "records",
+      ).split("@media (max-width: 640px)");
+    const [wide, phone] = at(true);
+    expect(wide).toMatch(/data-column="words"[^}]*display: table-cell/);
+    expect(phone).toMatch(/data-column="words"[^}]*display: none/);
+    expect(phone).not.toMatch(/data-column="words"[^}]*display: table-cell/);
+    expect(phone).toMatch(/data-column="when"[^}]*display: table-cell/);
+    expect(at(false)).toHaveLength(1);
+  });
 });

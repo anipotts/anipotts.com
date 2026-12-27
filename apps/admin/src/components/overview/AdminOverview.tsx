@@ -414,7 +414,7 @@ function RecentRecords({
     <LoadingSkeleton
       label="recent records"
       rows={RECENT}
-      lines={2}
+      lines="phone"
       columns={recordColumns({ href: (item) => dataRecordHref(item.id) })}
     />
   );
@@ -435,6 +435,7 @@ function RecentRecords({
         <SourceNamesContext value={catalog.names}>
           <DataTable
             tableId="overview-records"
+            phoneDetails
             rows={items}
             rowKey="id"
             label="Recent records"

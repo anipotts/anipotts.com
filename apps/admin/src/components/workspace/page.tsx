@@ -6,6 +6,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { EasternClock } from "./clock";
+import { countText } from "./format";
 
 /** Page title, its count, one supporting line and the page's own actions.
  * The title line has one fixed height, the largest action's (36px, 44px on
@@ -66,7 +67,7 @@ export function WorkspacePage({
             <Heading level={1}>{titleContent ?? title}</Heading>
             {count !== undefined && (
               <Text color="secondary" className="workspace-count">
-                {count} {countNoun[count === 1 ? 0 : 1]}
+                {countText(count, countNoun)}
               </Text>
             )}
             {badge}
