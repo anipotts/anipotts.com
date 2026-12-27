@@ -23,11 +23,7 @@ import {
   useOpsData,
   type OpsViewProps,
 } from "../astryx/ObservabilityWorkspace";
-import {
-  OPS_ALERTS_SOURCE,
-  SamplerStopped,
-  opsEventsGap,
-} from "../observability/frame";
+import { SamplerStopped, opsEventsGap } from "../observability/frame";
 import { UnverifiedBadge } from "../observability/cells";
 import { opsServices } from "../../lib/ops-v1";
 import { opsUnverified } from "../../lib/ops-view";
@@ -154,11 +150,7 @@ function FiringAlerts(props: OpsViewProps) {
   const retry = unconnected ? data.retry : data.retryHistory;
   if (data.sessionLocked) {
     return (
-      <WorkspaceSection
-        title="Alerts"
-        href="/observability/alerts"
-        meta={OPS_ALERTS_SOURCE}
-      >
+      <WorkspaceSection title="Alerts" href="/observability/alerts">
         <StateNotice
           kind="not-connected"
           title="Session locked"
@@ -186,22 +178,14 @@ function FiringAlerts(props: OpsViewProps) {
     (data.state.eventsInitial === "pending" || !data.snapshot);
   if (initialPending) {
     return (
-      <WorkspaceSection
-        title="Alerts"
-        href="/observability/alerts"
-        meta={OPS_ALERTS_SOURCE}
-      >
+      <WorkspaceSection title="Alerts" href="/observability/alerts">
         <AlertsTable rows={[]} loading loadingRows={3} now={props.now} />
       </WorkspaceSection>
     );
   }
 
   return (
-    <WorkspaceSection
-      title="Alerts"
-      href="/observability/alerts"
-      meta={OPS_ALERTS_SOURCE}
-    >
+    <WorkspaceSection title="Alerts" href="/observability/alerts">
       {down && (
         <StateNotice
           kind={down.kind}
@@ -298,7 +282,7 @@ export function RecentContentTable({
                 icon={glyph}
                 mark={
                   type === "Project" ? (
-                    <ContentRecordMark record={item} preferOfficialArtwork />
+                    <ContentRecordMark record={item} />
                   ) : type === "Page" ? (
                     <PageRouteMark />
                   ) : undefined
@@ -426,23 +410,27 @@ function RecentRecords({
             hidePrivate ? { ...coverRecord(row), members: row.members } : row,
           )
       : [];
+  const loading = (
+    <LoadingSkeleton
+      label="recent records"
+      rows={RECENT}
+      lines={2}
+      columns={recordColumns({ href: (item) => dataRecordHref(item.id) })}
+    />
+  );
   return (
     <WorkspaceSection title="Recent records" href="/data/records">
       {session.status === "opening" ||
       (session.status === "ready" &&
         (!result ||
           (result.state === "ready" && catalog.status === "pending"))) ? (
-        <LoadingSkeleton
-          label="recent records"
-          rows={RECENT}
-          columns={recordColumns({
-            href: (item) => dataRecordHref(item.id),
-          })}
-        />
+        loading
       ) : session.status !== "ready" ? (
-        <SessionNotice session={session} label="recent records" />
+        <SessionNotice session={session} label="recent records">
+          {loading}
+        </SessionNotice>
       ) : !result ? null : result.state !== "ready" ? (
-        <ReadNotice result={result} />
+        <ReadNotice result={result}>{loading}</ReadNotice>
       ) : items.length ? (
         <SourceNamesContext value={catalog.names}>
           <DataTable

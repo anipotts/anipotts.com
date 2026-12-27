@@ -75,7 +75,7 @@ export function DevTableLoadingCatalog() {
           onClick={() => setLoading(!loading)}
         />
       </HStack>
-      <WorkspaceSection title="Alerts" meta="Derived from state changes">
+      <WorkspaceSection title="Alerts">
         <AlertsTable
           rows={loading ? [] : alerts}
           loading={loading}

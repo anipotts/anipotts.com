@@ -15,6 +15,7 @@ import { EasternClock } from "./clock";
  * line of its own under it, right-aligned (workspace.css). */
 export function WorkspacePage({
   title,
+  titleContent,
   count,
   countNoun = ["record", "records"],
   meta,
@@ -22,9 +23,12 @@ export function WorkspacePage({
   actions,
   status,
   clock,
+  fill = false,
   children,
 }: {
   title: string;
+  /** Drawn for the title, when the page cannot show its words. */
+  titleContent?: ReactNode;
   /** How many records the page lists, beside the title. */
   count?: number;
   countNoun?: readonly [string, string];
@@ -40,10 +44,17 @@ export function WorkspacePage({
   /** Live state chips for the whole page, such as Status's counts, right
    * beside the clock. */
   status?: ReactNode;
+  /** The page is exactly the window: its last part takes the height left over
+   * and scrolls itself. For one embedded surface; lists let the page scroll. */
+  fill?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <VStack gap={5} className="workspace-page">
+    <VStack
+      gap={5}
+      className="workspace-page"
+      data-fill={fill ? "true" : undefined}
+    >
       <VStack gap={1} className="workspace-page-header">
         <div className="workspace-page-line">
           <HStack
@@ -52,7 +63,7 @@ export function WorkspacePage({
             wrap="wrap"
             className="workspace-page-title"
           >
-            <Heading level={1}>{title}</Heading>
+            <Heading level={1}>{titleContent ?? title}</Heading>
             {count !== undefined && (
               <Text color="secondary" className="workspace-count">
                 {count} {countNoun[count === 1 ? 0 : 1]}

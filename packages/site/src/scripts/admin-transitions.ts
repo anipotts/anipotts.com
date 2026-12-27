@@ -189,8 +189,8 @@ function publicScene(direction: Direction): PublicScene {
   const footerLogo = publicLogo(footer);
   const mainWidth = $("body > main")!.getBoundingClientRect().width;
   const candidates = all(
-    ".work-card, .writing-card, .experience-feature, .coding-agent-card, .press-mention, .editorial-card-preview",
-  ).filter((el) => $(".site-action", el));
+    ".work-card, .writing-sheet, .experience-feature, .press-mention, .editorial-card-preview",
+  ).filter((el) => $(".site-action, [data-admin-motion-action]", el));
   const visible = candidates
     .map((el) => ({ el, r: el.getBoundingClientRect() }))
     .filter(
@@ -203,17 +203,16 @@ function publicScene(direction: Direction): PublicScene {
     direction === 1 ? b.r.bottom - a.r.bottom : a.r.top - b.r.top,
   );
   const preferred =
-    location.pathname === "/"
-      ? visible.find(({ el }) =>
-          el.matches(direction === 1 ? ".coding-agent-card" : ".press-mention"),
-        )
+    location.pathname === "/" && direction === -1
+      ? visible.find(({ el }) => el.matches(".press-mention"))
       : undefined;
   const selected = (preferred || visible[0])?.el;
   // Pages without a genuine nested card use a short whole-page dissolve.
   // Capture their real footer for colors; never animate a fabricated card.
   const paper = selected ?? $("footer.foot")!;
   const button =
-    $("[data-admin-motion-action]", paper) ||
+    // Each row of a sheet is an action: the one nearest the admin link.
+    all("[data-admin-motion-action]", paper).at(direction === 1 ? -1 : 0) ||
     $(".site-action", paper) ||
     $(".contact-email", paper)!;
   if (selected) {

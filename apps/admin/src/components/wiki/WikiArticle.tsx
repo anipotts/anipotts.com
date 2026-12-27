@@ -24,8 +24,10 @@ import {
 import { parseWikiBody, wikiSlug, type WikiSection } from "../../lib/wiki-text";
 import {
   HistoryList,
-  LoadingSkeleton,
+  Loading,
+  PartDown,
   StateNotice,
+  WithheldText,
   WorkspaceSection,
 } from "../workspace/Workspace";
 import { ArticleContents, type ContentsEntry } from "./ArticleContents";
@@ -47,6 +49,7 @@ import {
 import { counted, readingTime, wikiDay } from "./article-format";
 import { useWiki, useWikiHead } from "./context";
 import { WIKI_KIND_ICONS } from "./kinds";
+import { ArticleShape } from "./WikiShapes";
 import { ArticleTable, Delta, LinkChips } from "./WikiTable";
 import { WikiLine } from "./WikiText";
 import "./article.css";
@@ -200,7 +203,6 @@ function Header({
     title: article?.title ?? humanized(slug),
     meta: covered ? undefined : article?.description,
   });
-  useTitleFocus(slug);
   if (!article) return null;
   const Glyph = WIKI_KIND_ICONS[article.kind];
   const year =
@@ -468,6 +470,8 @@ export function WikiArticle({ slug }: { slug: string }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<View>("article");
+  // Here, not in the header, which mounts again once the article arrives.
+  useTitleFocus(slug);
   const summary = bySlug.get(slug);
   // The index says an article is private, so a covered one is never read.
   const hidden = summary ? !shows(summary.tier) : false;
@@ -484,14 +488,20 @@ export function WikiArticle({ slug }: { slug: string }) {
   const article = page ?? summary;
   const covered = hidden || (page ? !shows(page.tier) : false);
   const links = page?.backlinks.length ?? 0;
+  const header = <Header slug={slug} article={article} covered={covered} />;
+  if (page === undefined && !covered && !failed)
+    return (
+      <Loading label="article">
+        <ArticleShape header={header} tabs />
+      </Loading>
+    );
   return (
-    <div className="wiki-article" data-missing={page === null || undefined}>
-      <Header slug={slug} article={article} covered={covered} />
+    <div className="wiki-article" data-missing={!page || undefined}>
+      {header}
       {covered ? (
         <Cover what="article" />
       ) : failed ? (
-        <StateNotice
-          kind="error"
+        <PartDown
           title="Could not load this article"
           action={
             <Button
@@ -502,12 +512,12 @@ export function WikiArticle({ slug }: { slug: string }) {
               onClick={() => setAttempt((n) => n + 1)}
             />
           }
-        />
-      ) : page === undefined ? (
-        <div className="wiki-article-loading">
-          <LoadingSkeleton label="article" rows={6} columns={1} />
-        </div>
-      ) : page === null ? (
+        >
+          <WithheldText lines={5} />
+          <WithheldText lines={4} />
+          <WithheldText lines={5} />
+        </PartDown>
+      ) : !page ? (
         <Missing slug={slug} />
       ) : (
         <>

@@ -3,7 +3,7 @@ import InlineText from "./InlineText.astro";
 import { inlinePlainText } from "@anipotts/content/public/inline";
 import DetailWaves from "./DetailWaves.astro";
 import "./editorial/editorial-media.css";
-import WritingRow from "./WritingRow.astro";
+import WritingList from "./WritingList.astro";
 import Shell from "../layouts/Shell.astro";
 import { Icon } from "astro-icon/components";
 import {
@@ -64,7 +64,7 @@ const articleLd = {
   {Astro.props.preview && <aside class="editorial-card-preview">
     <>
       <p class="muted">Card preview</p>
-      <WritingRow item={item} />
+      <WritingList items={[item]} />
       <p class="muted">Article preview</p>
     </>
   </aside>}
@@ -119,11 +119,7 @@ const articleLd = {
           >view all <Icon name="ph:arrow-bend-right-up"
         /></a>
       </div>
-      <div class="more-writing">
-        {moreWriting.map((post) => (
-          <WritingRow item={post} />
-        ))}
-      </div>
+      <WritingList items={moreWriting} />
     </footer>
   </article>
 </Shell>
@@ -219,9 +215,5 @@ const articleLd = {
     gap: var(--control-icon-gap);
     font-size: var(--control-size);
     min-height: 44px;
-  }
-  .more-writing {
-    display: grid;
-    gap: 1rem;
   }
 </style>

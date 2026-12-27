@@ -1,6 +1,8 @@
 ---
 // The overview, Data and Observability. Their own stylesheets load first, so
-// the shared document's styles still come after them in the cascade.
+// the shared document's styles still come after them in the cascade. The layer
+// order loads before any of them: whichever file names a layer first places it.
+import "../styles/layers.css";
 import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "../styles/admin-interactions.css";

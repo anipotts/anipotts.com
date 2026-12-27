@@ -1,6 +1,7 @@
 ---
 import ResponsiveCopy from "./ResponsiveCopy.astro";
-import CardAction from "./CardAction.astro";
+import CardArrow from "./CardArrow.astro";
+import CardMark from "./CardMark.astro";
 import type { Project } from "../lib/content";
 import AmbientFlow from "./AmbientFlow.astro";
 import ProjectMeta from "./ProjectMeta.astro";
@@ -84,7 +85,17 @@ const shotSizes = "(max-width: 52rem) 100vw, 26rem";
   <span class="work-card__body">
     <span class="work-card__header">
       <span class="card-title-group">
-        <span class="work-card__name">{displayTitle}</span>
+        <span class="work-card__name">
+          <CardMark
+            logoSrc={identity.logo_src}
+            icon={identity.icon}
+            adaptive={
+              identity.logo_tone === "adaptive" ||
+              slug === "pgi-research-platform"
+            }
+          />
+          <span>{displayTitle}</span>
+        </span>
         {variant === "project" && (
           <ProjectMeta
             status={d.status}
@@ -95,15 +106,7 @@ const shotSizes = "(max-width: 52rem) 100vw, 26rem";
           />
         )}
       </span>
-      <CardAction
-        label="view project"
-        largeMark={["nyu-purity-test", "pgi-research-platform"].includes(slug)}
-        logoSrc={identity.logo_src}
-        icon={identity.icon}
-        adaptive={
-          identity.logo_tone === "adaptive" || slug === "pgi-research-platform"
-        }
-      />
+      <CardArrow />
     </span>
     <span class="work-card__copy"
       ><ResponsiveCopy

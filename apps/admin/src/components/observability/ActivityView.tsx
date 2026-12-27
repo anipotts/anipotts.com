@@ -25,6 +25,7 @@ import {
 } from "../../lib/ops-events";
 import {
   opsActivityRows,
+  opsPlainDetail,
   opsPlumbingCount,
   type OpsActivityRow,
 } from "../../lib/ops-view";
@@ -32,6 +33,7 @@ import {
   opsDayCounts,
   opsDigest,
   opsRoutine,
+  OPS_STRIP_DAYS,
   type OpsDayCount,
 } from "../../lib/ops-insights";
 import { opsMark } from "../../lib/marks";
@@ -44,10 +46,13 @@ import {
   Duration,
   FilterBar,
   FilterMenu,
+  LOADING_PAGE_ROWS,
+  Loading,
   RelativeTime,
   RowTitle,
   StateNotice,
   StateTransition,
+  Withheld,
   WorkspaceSection,
   type Column,
 } from "../workspace/Workspace";
@@ -201,7 +206,9 @@ function Change({ row, catalog }: { row: Row; catalog: OpsCatalog }) {
           : row.count > 1 && (
               <Burst count={row.count} noun={["change", "changes"]} />
             )}
-        {latest.detail && <DetailText lines={1}>{latest.detail}</DetailText>}
+        {latest.detail && (
+          <DetailText lines={1}>{opsPlainDetail(latest.detail)}</DetailText>
+        )}
       </span>
     );
   if (latest.kind === "run")
@@ -224,7 +231,7 @@ function Change({ row, catalog }: { row: Row; catalog: OpsCatalog }) {
       </span>
     );
   return latest.detail ? (
-    <DetailText lines={1}>{latest.detail}</DetailText>
+    <DetailText lines={1}>{opsPlainDetail(latest.detail)}</DetailText>
   ) : null;
 }
 
@@ -547,7 +554,47 @@ function DayChart({
   );
 }
 
-export function ActivityView({ data }: { data: OpsData }) {
+/** The chart before its days are known: the dates' places on one baseline. */
+function DayChartLoading() {
+  return (
+    <WorkspaceSection
+      title="Problems per day"
+      meta={`Last ${OPS_STRIP_DAYS} days`}
+    >
+      <Loading>
+        <HStack gap={0.5}>
+          {Array.from({ length: OPS_STRIP_DAYS }, (_, day) => (
+            <span key={day} className="ops-day">
+              <VStack
+                as="span"
+                hAlign="center"
+                vAlign="end"
+                className="ops-day-plot"
+              >
+                <span className="ops-day-bar" data-empty="" />
+              </VStack>
+              <span
+                className="ops-day-label"
+                data-minor={(OPS_STRIP_DAYS - 1 - day) % 2 === 1 || undefined}
+              >
+                <Withheld />
+              </span>
+            </span>
+          ))}
+        </HStack>
+      </Loading>
+    </WorkspaceSection>
+  );
+}
+
+export function ActivityView({
+  data,
+  loading = false,
+}: {
+  data: OpsData;
+  /** No event has been read yet. */
+  loading?: boolean;
+}) {
   const [source, setSource] = useState("all");
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
@@ -577,7 +624,9 @@ export function ActivityView({ data }: { data: OpsData }) {
             event.subject,
             entryOf(event, catalog)?.name,
             eventOutcome(event),
-            "detail" in event ? event.detail : null,
+            "detail" in event && event.detail
+              ? opsPlainDetail(event.detail)
+              : null,
           ].some((value) => value?.toLowerCase().includes(term))
         );
       }),
@@ -629,7 +678,8 @@ export function ActivityView({ data }: { data: OpsData }) {
       data={data}
       view="activity"
       count={opsEventsGap(data) ? undefined : shown.length}
-      retained
+      loading={loading}
+      retained={!loading}
       actions={
         <>
           {mode === "all" && hidden > 0 && (
@@ -645,7 +695,8 @@ export function ActivityView({ data }: { data: OpsData }) {
         </>
       }
     >
-      {!opsEventsGap(data) && (events?.length ?? 0) > 0 && (
+      {loading && <DayChartLoading />}
+      {!loading && !opsEventsGap(data) && (events?.length ?? 0) > 0 && (
         <DayChart
           days={days}
           selected={picked}
@@ -721,18 +772,20 @@ export function ActivityView({ data }: { data: OpsData }) {
           />
         )}
       </FilterBar>
-      {visible.length ? (
+      {loading || visible.length ? (
         <VStack gap={4}>
           <DataTable
             tableId="ops-activity"
+            loading={loading}
+            loadingRows={LOADING_PAGE_ROWS}
+            loadingLines="phone"
             phoneDetails
             searchActive={filtered}
-            rows={visible}
+            rows={loading ? [] : visible}
             columns={columns}
             rowKey="key"
             label="Activity, newest first"
             noun={["event", "events"]}
-            interactive={false}
             groupBy={(row) => row.day}
             groupLabel={(key) => <DayLabel day={key} now={data.fixedNow} />}
           />

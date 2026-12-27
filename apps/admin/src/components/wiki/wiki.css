@@ -228,3 +228,53 @@
     min-height: var(--spacing-11);
   }
 }
+
+/* The wiki while private content is hidden (CoveredWiki.tsx). */
+.wiki-covered-search {
+  inline-size: 100%;
+  block-size: var(--spacing-9);
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+}
+/* Closed above the text until there is room beside it, as the real one is. */
+.wiki-article-contents:has(> .wiki-covered-contents) {
+  min-block-size: var(--spacing-11);
+}
+.wiki-covered-contents {
+  display: none;
+  gap: var(--spacing-3);
+}
+@container wiki (min-width: 880px) {
+  .wiki-covered-contents {
+    display: grid;
+  }
+}
+.wiki .wiki-article-contents > .wiki-covered-contents {
+  padding: var(--spacing-2) var(--spacing-3);
+}
+/* The kind chips, and the panel of years, before there are any. */
+.wiki-shape-kinds {
+  max-inline-size: 60rem;
+  block-size: var(--spacing-9);
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+}
+.wiki-shape-letters {
+  block-size: calc(var(--spacing-9) + var(--spacing-4));
+}
+/* The timeline's years and months of bars (timeline.css). */
+.wiki-shape-density {
+  grid-row: 1 / span 2;
+  block-size: calc(6.75rem + var(--spacing-2));
+  border-radius: var(--radius-container);
+  background: var(--color-background-muted);
+}
+.wiki-shape-years {
+  block-size: calc(var(--spacing-12) * 3);
+}
+@media (max-width: 640px) {
+  .wiki-covered-search,
+  .wiki-shape-kinds {
+    block-size: var(--spacing-11);
+  }
+}

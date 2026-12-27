@@ -12,7 +12,7 @@
     "./components/WorkCard.astro": "./src/components/WorkCard.astro",
     "./components/WorkDetail.astro": "./src/components/WorkDetail.astro",
     "./components/WritingDetail.astro": "./src/components/WritingDetail.astro",
-    "./components/WritingRow.astro": "./src/components/WritingRow.astro",
+    "./components/WritingList.astro": "./src/components/WritingList.astro",
     "./components/editorial/editorial-media.css": "./src/components/editorial/editorial-media.css",
     "./layouts/Shell.astro": "./src/layouts/Shell.astro",
     "./lib/content": "./src/lib/content.ts",

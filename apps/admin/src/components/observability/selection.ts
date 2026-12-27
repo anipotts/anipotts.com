@@ -46,7 +46,9 @@ export function useOpsSelection(
   // What is open or about to be: a change can wait a frame for its motion.
   const current = useRef(initial);
   const trigger = useRef<HTMLElement | null>(null);
-  const panel = useRef<HTMLElement | null>(null);
+  // State, not a ref: a linked panel mounts after its selection, once the
+  // data arrives, and still takes focus then.
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
   const pushed = useRef(false);
   // Where the list was when a row replaced it, as one does on a phone.
   const place = useRef<ViewScroll | null>(null);
@@ -79,15 +81,14 @@ export function useOpsSelection(
   }, [param, path]);
   useEffect(() => {
     if (!selected) return;
-    const node = panel.current;
     // Beside the list the panel sticks in view; as the page (the list has
     // stepped aside) it starts at the top.
-    const list = node?.previousElementSibling;
+    const list = panel?.previousElementSibling;
     const asPage =
       !(list instanceof HTMLElement) ||
       getComputedStyle(list).display === "none";
-    if (asPage) node?.scrollIntoView?.({ block: "start" });
-    node?.focus({ preventScroll: true });
+    if (asPage) panel?.scrollIntoView?.({ block: "start" });
+    panel?.focus({ preventScroll: true });
     const escape = (event: KeyboardEvent) => {
       if (escapeClosesPanel(event)) close();
     };
@@ -95,7 +96,7 @@ export function useOpsSelection(
     return () => document.removeEventListener("keydown", escape);
     // `close` reads refs only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
+  }, [selected, panel]);
   const open = (id: string, from: HTMLElement) => {
     trigger.current = from;
     if (id === current.current) return;
@@ -125,5 +126,5 @@ export function useOpsSelection(
     moveView(() => setSelected(null));
     trigger.current?.focus({ preventScroll: true });
   }
-  return { selected, open, close, panel };
+  return { selected, open, close, panelRef: setPanel };
 }

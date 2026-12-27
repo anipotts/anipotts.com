@@ -162,6 +162,8 @@ export type DataRecord = {
   metadata: Item | null;
   /** Who a message is with; null for every other kind. */
   conversation: Conversation | null;
+  /** Its words were taken out by `coverRecord`. */
+  covered?: true;
   /** The reader's own object, for body paging. */
   raw: Item;
 };
@@ -241,27 +243,27 @@ export function recordMark(record: DataRecord, now?: number): RecordMark {
   };
 }
 
-/** What "Hide private" leaves showing. A tier it does not know, or none, is
- * covered: a new one must never show on a shared screen by default. */
-const SHOWN_TIERS = new Set(["open", "public", "restricted", "internal"]);
-export const isPrivateRecord = ({ tier }: Pick<DataRecord, "tier">) =>
-  tier === null || !SHOWN_TIERS.has(tier.toLowerCase());
-
-/** A private record as it stands while "Hide private" is on: its kind,
- * source and time, and none of its own words. */
+/** A record as it stands while "Hide private" is on: its kind, source and
+ * time, and none of its own words. Every record is covered, whatever its tier:
+ * a tier says who may read one, and an ordinary place or voice memo is still
+ * private on a shared screen. */
 export function coverRecord(record: DataRecord): DataRecord {
-  if (!isPrivateRecord(record)) return record;
   const kind = kindGlyph(record.kind)[1]
     .toLowerCase()
     .replace(/^private /, "");
   return {
     ...record,
     title: `Private ${kind}, hidden`,
+    covered: true,
     excerpt: null,
     body: null,
+    sourceUri: null,
+    nextBodyOffset: null,
+    revisions: [],
     metadata: null,
     assertion: null,
     conversation: null,
+    raw: {},
   };
 }
 

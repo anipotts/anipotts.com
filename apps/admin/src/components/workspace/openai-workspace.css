@@ -98,15 +98,22 @@ html[data-astryx-theme="editorial"] {
   font-weight: var(--font-weight-medium);
   color: var(--color-text);
 }
-/* One box for every one-line field: text, a choice, a date and a time. */
+/* One box for every one-line field: text, a number, a choice, a date and a
+   time. */
 [data-admin-ui="openai"] .writing-control-field > :has(> input),
 [data-admin-ui="openai"] .writing-select:not(#\#),
-[data-admin-ui="openai"] :is(.astryx-date-input, .astryx-time-input):not(#\#) {
+[data-admin-ui="openai"]
+  :is(.astryx-number-input, .astryx-date-input, .astryx-time-input):not(#\#) {
   background-color: var(--admin-ui-surface);
 }
-[data-admin-ui="openai"] :is(.astryx-date-input, .astryx-time-input):not(#\#) {
+[data-admin-ui="openai"]
+  :is(.astryx-number-input, .astryx-date-input, .astryx-time-input):not(#\#) {
   border-color: var(--admin-ui-border);
-  min-height: var(--spacing-9);
+  min-height: var(--control-size-lg);
+}
+/* A number starts where the text in the fields around it starts. */
+[data-admin-ui="openai"] .astryx-number-input:not(#\#) {
+  padding-inline: var(--spacing-3);
 }
 /* A choice reads as the value it is, from the start, with its caret last. */
 [data-admin-ui="openai"] .writing-select:not(#\#) {
@@ -116,6 +123,15 @@ html[data-astryx-theme="editorial"] {
 [data-admin-ui="openai"] .writing-select:not(#\#) > span {
   width: 100%;
   justify-content: space-between;
+}
+/* A button's menu is as wide as its longest choice. A field's menu is as wide
+   as the field, so both edges line up. */
+[data-admin-ui="openai"][role="menu"] {
+  min-width: calc(var(--spacing-12) * 4);
+}
+[data-admin-ui="openai"][role="menu"]:has([data-field-menu]) {
+  width: var(--radix-dropdown-menu-trigger-width);
+  min-width: 0;
 }
 [data-admin-ui="openai"] :is(.openai-field-hint, .writing-control-help) {
   color: var(--color-text-secondary);

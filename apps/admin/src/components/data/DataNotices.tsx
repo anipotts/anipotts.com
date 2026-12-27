@@ -14,7 +14,12 @@ import {
 } from "@phosphor-icons/react";
 import type { DataResult } from "../../data/personal-context";
 import { READER_HOP_TITLES } from "../../lib/reader-reach";
-import { LoadingSkeleton, StateNotice } from "../workspace/Workspace";
+import {
+  Loading,
+  LoadingSkeleton,
+  PartDown,
+  StateNotice,
+} from "../workspace/Workspace";
 import type { DataSession } from "./useDataSession";
 
 /** Moves between Data routes: a push for a new place, a replace for a
@@ -78,10 +83,14 @@ const CLOSED: Record<NonNullable<DataSession["reason"]>, Notice> = {
 export function SessionNotice({
   session,
   label,
+  children,
 }: {
   session: DataSession;
   /** What is loading, such as "records" or "sources". */
   label: string;
+  /** The page's loading layout: drawn while the session opens, and kept still
+   * under the notice of one that closed. */
+  children?: React.ReactNode;
 }) {
   if (protectedSessionIsLocked()) {
     const path =
@@ -103,25 +112,32 @@ export function SessionNotice({
       <StateNotice kind="not-connected" icon={PlugsIcon} title="Reader off" />
     );
   if (session.status === "opening")
-    return <LoadingSkeleton label={label} columns={4} />;
+    return children ? (
+      <Loading label={label}>{children}</Loading>
+    ) : (
+      <LoadingSkeleton label={label} columns={4} />
+    );
   const notice = CLOSED[session.reason ?? "logout"];
   const Glyph = notice.actionIcon;
+  const action = (
+    <Button
+      label={notice.action}
+      size="sm"
+      variant="secondary"
+      isLoading={session.busy}
+      icon={<Glyph weight="regular" aria-hidden="true" />}
+      onClick={() => void session.open()}
+    />
+  );
   return (
-    <StateNotice
-      kind={notice.kind}
+    <PartDown
+      tone={notice.kind === "error" ? "error" : "info"}
       icon={notice.icon}
       title={notice.title}
-      action={
-        <Button
-          label={notice.action}
-          size="sm"
-          variant="secondary"
-          isLoading={session.busy}
-          icon={<Glyph weight="regular" aria-hidden="true" />}
-          onClick={() => void session.open()}
-        />
-      }
-    />
+      action={action}
+    >
+      {children ?? <LoadingSkeleton label={label} columns={4} />}
+    </PartDown>
   );
 }
 
@@ -170,26 +186,36 @@ const FINAL = new Set<DataResult["state"]>(["disconnected", "not_found"]);
 export function ReadNotice({
   result,
   onRetry,
+  children,
 }: {
   result: Exclude<DataResult, { state: "ready" }>;
   onRetry?: () => void;
+  /** The page's loading layout, kept still under the notice. */
+  children?: React.ReactNode;
 }) {
+  const title = readNoticeTitle(result);
+  const action = onRetry && !FINAL.has(result.state) && (
+    <Button
+      label="Try again"
+      size="sm"
+      variant="secondary"
+      icon={<ArrowClockwiseIcon weight="regular" aria-hidden="true" />}
+      onClick={onRetry}
+    />
+  );
+  // A record that is not there, or a reader that is off, has no layout to keep.
+  if (children && !FINAL.has(result.state))
+    return (
+      <PartDown title={title} action={action || undefined}>
+        {children}
+      </PartDown>
+    );
   return (
     <StateNotice
       kind={result.state === "disconnected" ? "not-connected" : "error"}
       icon={result.state === "disconnected" ? PlugsIcon : undefined}
-      title={readNoticeTitle(result)}
-      action={
-        onRetry && !FINAL.has(result.state) ? (
-          <Button
-            label="Try again"
-            size="sm"
-            variant="secondary"
-            icon={<ArrowClockwiseIcon weight="regular" aria-hidden="true" />}
-            onClick={onRetry}
-          />
-        ) : undefined
-      }
+      title={title}
+      action={action || undefined}
     />
   );
 }

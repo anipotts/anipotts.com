@@ -18,7 +18,7 @@
  * | RowTitle        | the lead cell: `mark` tile, title, line 2              |
  * | StateCell       | a state column's cell: never empty                     |
  * | StateBadge      | `domain` and `state`; default states render no chip    |
- * | StateTransition | `from` and `to` badges, for a change of state          |
+ * | StateTransition | `from` as a word, `to` as a badge if it is a problem   |
  * | HistoryList | one record's changes, runs or revisions, newest first     |
  * | badgeFor        | the one state table: label, tone, isDefault, glyph     |
  * | DetailText      | a short detail that truncates, full text on hover      |
@@ -33,6 +33,8 @@
  * | CopyValue       | a short id or hash with a copy button                  |
  * | TechnicalSection| ids and hashes, collapsed, each with a copy button     |
  * | StateNotice     | stands in for an empty, unconnected or failed table    |
+ * | PartDown        | names what failed above the page's still layout        |
+ * | Withheld        | a private value's place while Hide private is on       |
  * | TierMark        | a tier as a globe, shield or lock glyph                |
  *
  * The table convention. The lead column (RowTitle) is the one flexible
@@ -74,6 +76,7 @@ export {
   CELL_WIDTHS,
   type DataTableProps,
   DataTable,
+  LOADING_PAGE_ROWS,
   LoadingSkeleton,
 } from "./table";
 export { TitleText, RowTitle } from "./row";
@@ -90,6 +93,20 @@ export {
 export { WordSafeText, DetailText, Figure, Duration } from "./cells";
 export { DueTime, DayLabel, DayHeader, RelativeTime } from "./time";
 export { StateNotice, InlineNotice } from "./notice";
+export {
+  CoverProvider,
+  HiddenBadge,
+  Loading,
+  LoadingFacts,
+  LoadingMeta,
+  LoadingTitle,
+  PartDown,
+  Private,
+  Still,
+  useCovered,
+  Withheld,
+  WithheldText,
+} from "./still";
 export {
   FactSection,
   DefinitionList,

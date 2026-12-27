@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { VStack } from "@astryxdesign/core/VStack";
 import {
   DATA_VIEW_TITLES,
   type RecordsRoute,
@@ -8,15 +9,19 @@ import type { DataFixture } from "../../lib/data-fixture-reader";
 import type { PrivateReaderSession } from "../../lib/private-reader-client";
 import type { OpsViewProps } from "../observability/frame";
 import { usePanelBeside } from "../astryx/SplitView";
-import { SampleBadge, WorkspacePage } from "../workspace/Workspace";
+import {
+  HiddenBadge,
+  SampleBadge,
+  WorkspacePage,
+} from "../workspace/Workspace";
 import { useDataSession } from "./useDataSession";
 import {
   DataSessionControl,
   SessionNotice,
   type DataNavigate,
 } from "./DataNotices";
-import { RecordsExplorer, RecordsToolbar } from "./RecordsView";
-import { SourcesExplorer } from "./SourcesView";
+import { RecordsExplorer, RecordsLoading, RecordsToolbar } from "./RecordsView";
+import { SourcesExplorer, SourcesLoading } from "./SourcesView";
 import "./data-workspace.css";
 
 export type { DataNavigate } from "./DataNotices";
@@ -58,16 +63,21 @@ export function DataWorkspace({
   const label = DATA_VIEW_TITLES[route.view].toLowerCase();
   let body: React.ReactNode;
   if (!ready) {
-    body = (
-      <>
-        {route.view === "records" && session.status === "opening" && (
-          <div className="data-records-list">
+    body =
+      route.view === "records" ? (
+        <VStack gap={4} className="data-records-list">
+          {session.status === "opening" && (
             <RecordsToolbar disabled route={route} navigate={navigate} />
-          </div>
-        )}
-        <SessionNotice session={session} label={label} />
-      </>
-    );
+          )}
+          <SessionNotice session={session} label={label}>
+            <RecordsLoading hideSource={Boolean(route.source)} />
+          </SessionNotice>
+        </VStack>
+      ) : (
+        <SessionNotice session={session} label={label}>
+          <SourcesLoading />
+        </SessionNotice>
+      );
   } else if (route.view === "records") {
     body = (
       <RecordsExplorer
@@ -106,13 +116,16 @@ export function DataWorkspace({
             : ["record", "records"]
         }
         badge={
-          session.fixture ? (
-            // Records are always the samples; Sources can be a replay of
-            // System's catalog, judged by a replayed snapshot's jobs.
-            <SampleBadge
-              from={route.view === "sources" ? ["sources", "snapshot"] : []}
-            />
-          ) : undefined
+          <>
+            {session.fixture && (
+              // Records are always the samples; Sources can be a replay of
+              // System's catalog, judged by a replayed snapshot's jobs.
+              <SampleBadge
+                from={route.view === "sources" ? ["sources", "snapshot"] : []}
+              />
+            )}
+            {route.view === "records" && <HiddenBadge />}
+          </>
         }
         actions={
           session.status !== "off" ? (

@@ -85,8 +85,14 @@ test("project library shows a real no-match state", async ({
 
 test("operations and data distinguish synthetic samples from disconnected readers", async ({
   app,
+  browser,
   screen,
 }) => {
+  // An automated browser starts with private content hidden. These records are
+  // synthetic, so choose to show them, as the owner's switch does.
+  await browser.addInitScript(() =>
+    localStorage.setItem("admin:hide-private", "0"),
+  );
   await app.open("/observability/status?fixture=synthetic");
   await expect(screen.getByText("Sample data", { exact: true })).toBeVisible();
   // Narrow tables hide the detail column. Follow the same record link on
@@ -117,9 +123,11 @@ test("operations and data distinguish synthetic samples from disconnected reader
   ).toBeVisible();
 
   await app.open("/data/records?fixture=none");
-  await expect(
-    screen.getByRole("heading", { name: "Credential not issued" }),
-  ).toBeVisible({ timeout: 20_000 });
+  // The failure is an alert above the page's own layout.
+  await expect(screen.getByRole("alert")).toContainText(
+    "Credential not issued",
+    { timeout: 20_000 },
+  );
 });
 
 test("private inventory failure offers a reload path", async ({

@@ -260,6 +260,30 @@
 .panel-chart-dates > [data-edge="end"] {
   transform: translateX(-100%);
 }
+/* Covered or down: the same marks in the still bars' own fill, all one
+   height, so the shape says nothing. */
+.panel-spark[data-covered] > .panel-bar::before,
+.panel-chart[data-covered] .panel-bar::before {
+  background: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
+}
+.panel-spark[data-covered] polyline,
+.panel-chart[data-covered] polyline {
+  stroke: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
+}
+.panel-tile-still {
+  cursor: default;
+}
+/* A note such as "Down 14% on the 30 days before" takes two lines. */
+.panel-tile-still > .panel-tile-note {
+  min-block-size: 2lh;
+}
+.panel-chart-still {
+  /* The plot, its headroom and its dates (.panel-chart). */
+  block-size: calc(15rem + var(--spacing-3) + var(--spacing-6));
+  border-radius: var(--radius-container);
+  background: var(--color-background-muted);
+}
+
 .panel-chart-empty,
 .panel-never {
   margin: 0;

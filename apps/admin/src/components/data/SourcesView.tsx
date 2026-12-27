@@ -19,6 +19,7 @@ import {
   DataTable,
   Figure,
   InlineNotice,
+  LOADING_PAGE_ROWS,
   LoadingSkeleton,
   RelativeTime,
   RowTitle,
@@ -241,6 +242,92 @@ const COVERS_WIDTH = 196;
 /** Coming back to the tab after this long reads the sources again. */
 const REFRESH_AFTER = 60_000;
 
+/** The table's columns. `beside` an open source keeps the short ones. */
+function sourceColumns(
+  beside: boolean,
+  title: Column<TableRow>["render"],
+): Column<TableRow>[] {
+  // These headers and widths are schema, not observations from the first page.
+  // Missing device or sync values leave empty cells in the same columns.
+  return [
+    {
+      key: "source",
+      priority: 0,
+      header: "Source",
+      render: title,
+    },
+    ...(beside
+      ? []
+      : ([
+          {
+            key: "covers",
+            priority: 3,
+            header: "Covers",
+            width: COVERS_WIDTH,
+            hideBelow: "large",
+            render: (row) => (
+              <span className="sources-covers">
+                {foundText(row) ?? spanText(row)}
+              </span>
+            ),
+          },
+          {
+            key: "device",
+            priority: 2,
+            header: <span className="sr-only">Device</span>,
+            width: CELL_WIDTHS.tile,
+            hideBelow: "large",
+            render: (row) => <Device id={row.device} />,
+          },
+        ] satisfies Column<TableRow>[])),
+    {
+      key: "state",
+      priority: 0,
+      header: "State",
+      width: CELL_WIDTHS.state,
+      render: (row) => <SourceStateMark state={row.state} />,
+    },
+    ...(beside
+      ? []
+      : ([
+          {
+            key: "records",
+            priority: 1,
+            header: "Records",
+            width: CELL_WIDTHS.figure,
+            numeric: true,
+            render: (row) => (
+              <Figure
+                compact
+                value={showsCounts(row) ? row.records : null}
+                empty={showsCounts(row) ? "Unknown" : undefined}
+              />
+            ),
+          },
+        ] satisfies Column<TableRow>[])),
+    {
+      key: "sync",
+      priority: 1,
+      header: "Last sync",
+      width: CELL_WIDTHS.time,
+      render: (row) => <SyncTime row={row} />,
+    },
+  ];
+}
+
+/** The list before it is read. */
+export function SourcesLoading() {
+  return (
+    <LoadingSkeleton
+      label="sources"
+      rows={LOADING_PAGE_ROWS}
+      lines="phone"
+      grouped
+      columns={sourceColumns(false, () => null)}
+    />
+  );
+}
+
 /**
  * Sources by connector, the ones needing a look first. A source or an
  * account opens its panel; a family folds its accounts in and out. Sources
@@ -357,7 +444,9 @@ export function SourcesExplorer({
     return busy ? (
       <StateNotice kind="empty" title="Retrying sources…" />
     ) : (
-      <ReadNotice result={failure} onRetry={() => void read()} />
+      <ReadNotice result={failure} onRetry={() => void read()}>
+        <SourcesLoading />
+      </ReadNotice>
     );
   if (sources && !rows.length)
     return <StateNotice kind="empty" title="No sources yet" />;
@@ -385,92 +474,34 @@ export function SourcesExplorer({
       },
     );
   };
-  // These headers and widths are schema, not observations from the first page.
-  // Missing device or sync values leave empty cells in the same columns.
-  const columns: Column<TableRow>[] = [
-    {
-      key: "source",
-      priority: 0,
-      header: "Source",
-      render: (row) =>
-        row.kind === "family" ? (
-          <FamilyTitle
-            row={row}
-            open={open.has(row.key)}
-            onToggle={(trigger) => toggle(row, trigger)}
-          />
-        ) : (
-          <SourceTitle
-            row={row}
-            family={familyOf.get(row.key)?.name}
-            selected={route.id !== null && row.source?.id === route.id}
-            controls={route.id ? detailId : undefined}
-            onSelect={select}
-          />
-        ),
-    },
-    ...(beside
-      ? []
-      : ([
-          {
-            key: "covers",
-            priority: 3,
-            header: "Covers",
-            width: COVERS_WIDTH,
-            hideBelow: "large",
-            render: (row) => (
-              <span className="sources-covers">
-                {foundText(row) ?? spanText(row)}
-              </span>
-            ),
-          },
-          {
-            key: "device",
-            priority: 2,
-            header: <span className="sr-only">Device</span>,
-            width: CELL_WIDTHS.tile,
-            hideBelow: "large",
-            render: (row) => <Device id={row.device} />,
-          },
-        ] satisfies Column<TableRow>[])),
-    {
-      key: "state",
-      priority: 0,
-      header: "State",
-      width: CELL_WIDTHS.state,
-      render: (row) => <SourceStateMark state={row.state} />,
-    },
-    ...(beside
-      ? []
-      : ([
-          {
-            key: "records",
-            priority: 1,
-            header: "Records",
-            width: CELL_WIDTHS.figure,
-            numeric: true,
-            render: (row) => (
-              <Figure
-                compact
-                value={showsCounts(row) ? row.records : null}
-                empty={showsCounts(row) ? "Unknown" : undefined}
-              />
-            ),
-          },
-        ] satisfies Column<TableRow>[])),
-    {
-      key: "sync",
-      priority: 1,
-      header: "Last sync",
-      width: CELL_WIDTHS.time,
-      render: (row) => <SyncTime row={row} />,
-    },
-  ];
+  const columns = sourceColumns(beside, (row) =>
+    row.kind === "family" ? (
+      <FamilyTitle
+        row={row}
+        open={open.has(row.key)}
+        onToggle={(trigger) => toggle(row, trigger)}
+      />
+    ) : (
+      <SourceTitle
+        row={row}
+        family={familyOf.get(row.key)?.name}
+        selected={route.id !== null && row.source?.id === route.id}
+        controls={route.id ? detailId : undefined}
+        onSelect={select}
+      />
+    ),
+  );
   return (
     <SplitView
       list={
         !sources ? (
-          <LoadingSkeleton label="sources" columns={columns} />
+          <LoadingSkeleton
+            label="sources"
+            rows={LOADING_PAGE_ROWS}
+            lines="phone"
+            grouped
+            columns={columns}
+          />
         ) : (
           <VStack
             gap={3}

@@ -110,13 +110,6 @@
   color: var(--color-text-secondary);
 }
 
-/* Record rows are two lines on phones, so their skeleton is as tall. */
-@media (max-width: 640px) {
-  .data-workspace .workspace-skeleton-row {
-    min-height: calc(var(--spacing-12) + var(--spacing-1));
-  }
-}
-
 /* A source as a small tile and its short name, on line 2 and in facts. */
 .data-source {
   display: inline-flex;

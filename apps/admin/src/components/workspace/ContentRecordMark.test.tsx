@@ -20,10 +20,9 @@ describe("project identity", () => {
       />,
     );
     expect(catalog).toBe(direct);
-    expect(direct).toContain("structured-ai-favicon.png");
-    expect(direct).toContain(
-      "background-color:var(--color-project-artwork-plate)",
-    );
+    expect(direct).toContain("structured-ai-mark.svg");
+    expect(direct).toContain('data-fit="free"');
+    expect(direct).toContain('data-artwork-tone="adaptive"');
     expect(direct).toContain('loading="lazy"');
     expect(direct).toContain('aria-hidden="true"');
     expect(direct).not.toContain("https://");
@@ -65,11 +64,11 @@ it("uses the saved project logo ahead of a slug mapping and resolves private med
       }}
     />,
   );
-  expect(html).toContain("chainedchat-logo.png");
+  expect(html).toContain("chainedchat.svg");
   expect(html).not.toContain("https://anipotts.com");
-  expect(html).toContain('data-artwork-tone="adaptive"');
-  expect(html).toContain("background-color:var(--color-background-surface)");
   expect(html).not.toContain("chainedchat-favicon");
+  // Its lilac square would turn into a solid black one.
+  expect(html).not.toContain("data-artwork-tone");
   const id = "a".repeat(64) + ".png";
   const privateHtml = renderToStaticMarkup(
     <ContentRecordMark
@@ -96,22 +95,56 @@ it("honors a removed logo and rejects invalid paths instead of restoring a stale
     expect(html).not.toContain("<img");
     expect(html).toContain("<svg");
   }
-  expect(projectMark("chainedchat")).toContain("chainedchat-logo.png");
+  expect(projectMark("chainedchat")).toContain("chainedchat.svg");
 });
 
-it("can use a known official mark for an activity row with only a fallback glyph", () => {
-  const record = {
-    href: "/content/projects/range-media-partners",
-    projectIdentity: { icon: "waveform" as const },
-  };
-  expect(
-    renderToStaticMarkup(<ContentRecordMark record={record} />),
-  ).not.toContain("<img");
-  expect(
+it("draws the project's own mark ahead of a saved stand-in icon", () => {
+  for (const [id, icon, file] of [
+    ["range-media-partners", "waveform", "range-media-partners.png"],
+    ["saeshify", "waveform", "saeshify.svg"],
+    ["claudemon", "rss-simple", "claudemon.svg"],
+  ]) {
+    const html = renderToStaticMarkup(
+      <ContentRecordMark
+        record={{
+          href: `/content/projects/${id}`,
+          projectIdentity: { icon: icon as "waveform" },
+        }}
+      />,
+    );
+    expect(html).toContain(file);
+  }
+});
+
+it("puts a plate only behind artwork that may be transparent", () => {
+  const tile = (id: string, logo_src?: string) =>
     renderToStaticMarkup(
-      <ContentRecordMark record={record} preferOfficialArtwork />,
-    ),
-  ).toContain("range-media-partners-favicon.png");
+      <ContentRecordMark
+        siteUrl="http://127.0.0.1:4500/"
+        record={{
+          href: `/content/projects/${id}`,
+          projectIdentity: logo_src ? { logo_src } : undefined,
+        }}
+      />,
+    );
+  expect(tile("claudemon")).not.toContain("background-color");
+  expect(tile("nyu-purity-test")).toContain('data-fit="free"');
+  expect(tile("demo", "/images/custom-logo.png")).toContain("background-color");
+  const adaptive = renderToStaticMarkup(
+    <ContentRecordMark
+      record={{
+        href: "/content/projects/demo",
+        projectIdentity: {
+          logo_src: "/images/custom-logo.png",
+          logo_tone: "adaptive",
+        },
+      }}
+    />,
+  );
+  expect(adaptive).toContain('data-artwork-tone="adaptive"');
+  expect(adaptive).toContain(
+    "background-color:var(--color-background-surface)",
+  );
 });
 
 it("resolves other saved public assets against the worktree origin, while private previews stay relative", () => {
