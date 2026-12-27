@@ -1393,7 +1393,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(groupTitles(host)).toEqual(["Today", "Yesterday"]);
     expect(
       host.querySelector("tbody tr:not([data-group-row]) time")?.textContent,
-    ).toMatch(/^\d{2}:\d{2}$/);
+    ).toMatch(/^\d{1,2}:\d{2} [AP]M$/);
     expect(host.querySelector("table tbody")?.textContent).not.toMatch(
       /\bago\b/,
     );
@@ -1450,7 +1450,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       process.env.TZ = "Asia/Tokyo";
       expect(texts(view("activity"))).toEqual(activity);
       expect(texts(view("alerts"))).toEqual(texts(alerts));
-      // The newest event, 2026-09-21 17:5x UTC, reads 13:5x in New York.
+      // The newest event, 2026-09-21 17:5x UTC, reads 1:5x PM in New York.
       const newest = events.items
         .map((item) => item.at)
         .filter((at) => at < new Date(NOW).toISOString())
@@ -1458,8 +1458,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
         .at(-1)!;
       const eastern = new Intl.DateTimeFormat("en-US", {
         timeZone: "America/New_York",
-        hourCycle: "h23",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
       }).format(Date.parse(newest));
       expect(activity).toContain(eastern);
@@ -1868,7 +1867,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     // It began before the oldest event held: that bound, never a start, and
     // a duration that says it is only a lower bound.
     expect(at("Started").textContent).toMatch(
-      /^Before Sep \d{1,2}, \d{2}:\d{2}$/,
+      /^Before Sep \d{1,2}, \d{1,2}:\d{2} [AP]M$/,
     );
     expect(at("Started").querySelector("time")?.getAttribute("title")).toMatch(
       /^Before 2026-09-\d{2} \d{2}:\d{2} UTC, the oldest event held: its start was not observed$/,
@@ -1913,8 +1912,8 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       row.cells[heading.indexOf(name)]!.querySelector<HTMLElement>(
         ".admin-table-value, .admin-table-primary",
       )!;
-    // In Eastern Time, as the page clock reads: 09:00 UTC is 05:00 EDT.
-    expect(at("Started").textContent).toBe("Before Sep 20, 05:00");
+    // In Eastern Time, as the page clock reads: 09:00 UTC is 5 AM EDT.
+    expect(at("Started").textContent).toBe("Before Sep 20, 5:00 AM");
     expect(at("Started").querySelector("time")?.getAttribute("title")).toBe(
       "First seen 2026-09-20 09:00 UTC, already in this state: its start was not observed",
     );
@@ -1931,7 +1930,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       ]),
     );
     expect(facts).toMatchObject({
-      Started: "Before Sep 20, 05:00first seen",
+      Started: "Before Sep 20, 5:00 AMfirst seen",
       For: "At least 1d 9h+",
       Detail: "Inference failed",
     });
@@ -2098,7 +2097,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       ]),
     );
     expect(facts).toMatchObject({ For: "48m", Detail: "Inference failed" });
-    expect(facts.Started).toMatch(/^Sep 21, \d{2}:12$/);
+    expect(facts.Started).toMatch(/^Sep 21, \d{1,2}:12 [AP]M$/);
     const runbook = [...detail.querySelectorAll("a")].find(
       (link) => link.textContent === "Runbook on GitHub",
     )!;

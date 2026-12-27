@@ -67,7 +67,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
 
 /** Every absolute time admin shows reads in Eastern Time, the zone of the
  * page's live clock, on the server and in the browser alike: a table's
- * "07:04" never disagrees with the "3:04:12 AM ET" beside it, and a first
+ * "7:04 AM" never disagrees with the "3:04:12 AM ET" beside it, and a first
  * paint is never rewritten. */
 export const ADMIN_TIME_ZONE = "America/New_York";
 
@@ -175,8 +175,9 @@ const MONTHS = [
 export const monthName = (month: number) => MONTHS[month - 1];
 
 /**
- * A moment on a timeline: "Sep 22, 11:30" on a 24-hour clock in Eastern
- * Time, with the year when it is not this year's ("Jan 2, 2025, 09:05").
+ * A moment on a timeline: "Sep 22, 11:30 AM" on the page clock's 12 hours in
+ * Eastern Time, with the year when it is not this year's ("Jan 2, 2025,
+ * 9:05 AM").
  * Composed by hand, not by Intl, so every engine writes the same text (ICU
  * builds disagree on the joiner), and the server writes what the browser
  * keeps.
@@ -189,13 +190,15 @@ export function clockText(ms: number, now: number = Date.now()): string {
     at.year === thisYear
       ? `${month} ${at.day}`
       : `${month} ${at.day}, ${at.year}`;
-  return `${date}, ${pad(at.hour)}:${pad(at.minute)}`;
+  return `${date}, ${twelveHour(at)}`;
 }
 
-/** Only the clock of clockText, "16:02", for rows under a day heading. */
+const twelveHour = ({ hour, minute }: { hour: number; minute: number }) =>
+  `${hour % 12 || 12}:${pad(minute)} ${hour < 12 ? "AM" : "PM"}`;
+
+/** Only the clock of clockText, "4:02 PM", for rows under a day heading. */
 export function hourText(ms: number): string {
-  const at = easternParts(ms);
-  return `${pad(at.hour)}:${pad(at.minute)}`;
+  return twelveHour(easternParts(ms));
 }
 
 /** A hash or long id as a row shows it: a digest loses its algorithm prefix

@@ -67,10 +67,15 @@ export function DataWorkspace({
       route.view === "records" ? (
         <VStack gap={4} className="data-records-list">
           {session.status === "opening" && (
-            <RecordsToolbar disabled route={route} navigate={navigate} />
+            <RecordsToolbar
+              disabled
+              route={route}
+              navigate={navigate}
+              onGrouping={() => {}}
+            />
           )}
           <SessionNotice session={session} label={label}>
-            <RecordsLoading hideSource={Boolean(route.source)} />
+            <RecordsLoading />
           </SessionNotice>
         </VStack>
       ) : (

@@ -191,22 +191,21 @@ describe("record rows", () => {
   const headers = (host: HTMLElement) =>
     [...host.querySelectorAll("thead th")].map((th) => th.textContent);
 
-  it("is one row of aligned columns: record, source and time", () => {
+  it("is one line: record, what it says and time", () => {
     const host = table();
-    expect(headers(host)).toEqual(["Record", "Source", "Occurred"]);
+    expect(headers(host)).toEqual(["Record", "What it says", "Occurred"]);
     const row = host
       .querySelector(`a[href="/r/${byKind("browsing_day").id}"]`)!
       .closest("tr")!;
-    // The app tile leads, the short title follows, the source has its device.
+    // The app tile leads and names its source, the short title follows.
     expect(
       row.querySelector('.workspace-row-mark [data-mark="chrome"]'),
     ).not.toBeNull();
     expect(row.querySelector(".workspace-row-title")?.textContent).toBe(
       "Browsing, Sep 21",
     );
-    const cells = row.querySelectorAll("td");
-    expect(cells[1]?.textContent).toContain("Synthetic browsing");
-    expect(row.querySelector(".records-row-line")?.textContent).toBe(
+    expect(row.querySelector("td")!.innerHTML).toContain("Synthetic browsing");
+    expect(row.querySelectorAll("td")[1]!.textContent).toBe(
       "47 visits on github.com, example.org, docs.example.com, wikipedia.org",
     );
   });
@@ -245,10 +244,9 @@ describe("record rows", () => {
         columns={recordColumns({ href: (row) => `/r/${row.id}` })}
       />,
     );
-    const excerpt = host.querySelector(".records-row-line")!;
+    const excerpt = host.querySelector("td:nth-child(2) .records-row-line")!;
     expect(excerpt.textContent).toBe(record.excerpt);
     expect(excerpt.closest('[data-compact-only="true"]')).toBeNull();
-    expect(host.querySelectorAll(".records-row-line")).toHaveLength(1);
   });
 
   it("names a state other than the default beside the title", () => {
@@ -267,16 +265,8 @@ describe("record rows", () => {
         .querySelector(`a[href="/r/${byKind(kind).id}"]`)!
         .closest("tr")!
         .querySelector("td:last-child")!.textContent;
-    expect(time("message")).toBe("16:58");
+    expect(time("message")).toBe("4:58 PM");
     // A day's record has no time of day, and none is made up.
     expect(time("browsing_day")).toBe("");
-  });
-
-  it("drops the source beside an open record, or when one source is shown", () => {
-    expect(headers(table({ beside: true }))).toEqual(["Record", "Occurred"]);
-    expect(headers(table({ hideSource: true }))).toEqual([
-      "Record",
-      "Occurred",
-    ]);
   });
 });

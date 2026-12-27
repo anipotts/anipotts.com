@@ -45,6 +45,36 @@ describe("record filters", () => {
       replace: true,
     });
   });
+  it("lists messages by person from any type", async () => {
+    const navigate = vi.fn();
+    const onGrouping = vi.fn();
+    await act(() =>
+      root.render(
+        <RecordsToolbar
+          route={{ view: "records", kind: "all", source: null, id: null }}
+          navigate={navigate}
+          grouping="day"
+          onGrouping={onGrouping}
+        />,
+      ),
+    );
+    const press = (text: string) =>
+      act(() =>
+        [...host.querySelectorAll("button")]
+          .find((node) => node.textContent?.startsWith(text))!
+          .click(),
+      );
+    await press("By person");
+    expect(onGrouping).toHaveBeenCalledWith("person");
+    expect(navigate).toHaveBeenLastCalledWith("/data/records?kind=message", {
+      replace: true,
+    });
+    await press("Browsing");
+    expect(navigate).toHaveBeenLastCalledWith(
+      "/data/records?kind=browsing_day",
+      { replace: true },
+    );
+  });
   it("offers only the kinds the store holds, most first, with their counts", async () => {
     await act(() =>
       root.render(

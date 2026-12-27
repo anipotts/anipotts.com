@@ -453,21 +453,26 @@ export function recordDay(record: DataRecord): string {
     : dayKey(record.occurredAt) || "undated";
 }
 
-/** One listed row: a record, or a day of one conversation led by its newest
- * message. `members` holds every record the row stands for. */
+/** One listed row: a record, or a conversation (a day of it, or all of it)
+ * led by its newest message. `members` holds every record the row stands for. */
 export type RecordRow = DataRecord & { members: readonly string[] };
 
 /** A day's messages with one person are one row, so a chat does not bury
  * the rest of the day. The list's own order stays. Only a reader that serves
  * conversations folds them: on an older one the row opens a single message,
- * and the others would be out of reach. */
-export function foldConversations(records: readonly DataRecord[]): RecordRow[] {
+ * and the others would be out of reach. `by` "person" folds a conversation
+ * across days. Texts to ani's own number, mostly from ani's Macs, close
+ * their day instead of sitting among real conversations. */
+export function foldConversations(
+  records: readonly DataRecord[],
+  by: "day" | "person" = "day",
+): RecordRow[] {
   const rows: Array<DataRecord & { members: string[] }> = [];
   const open = new Map<string, (typeof rows)[number]>();
   for (const record of records) {
     const key =
       record.conversation && object(record.raw.conversation)
-        ? `${recordDay(record)}|${record.conversation.id}`
+        ? `${by === "day" ? recordDay(record) : ""}|${record.conversation.id}`
         : null;
     const row = key ? open.get(key) : undefined;
     if (row) {
@@ -478,5 +483,16 @@ export function foldConversations(records: readonly DataRecord[]): RecordRow[] {
     if (key) open.set(key, next);
     rows.push(next);
   }
-  return rows;
+  if (!rows.some((row) => row.conversation?.self)) return rows;
+  const groups = new Map<string, RecordRow[]>();
+  for (const row of rows) {
+    const day = by === "day" ? recordDay(row) : "";
+    const group = groups.get(day);
+    if (group) group.push(row);
+    else groups.set(day, [row]);
+  }
+  return [...groups.values()].flatMap((group) => [
+    ...group.filter((row) => !row.conversation?.self),
+    ...group.filter((row) => row.conversation?.self),
+  ]);
 }
