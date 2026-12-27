@@ -55,7 +55,11 @@ import { moveView } from "../../lib/motion";
 import { THEME_CYCLE, nextTheme } from "../../lib/admin-theme";
 import { navigateAdmin } from "../../lib/editorial-navigation";
 import { onClientLinkClick } from "../../lib/client-routes";
-import { UnifiedNavigation, selectedSidebarItem } from "./UnifiedSidebar";
+import {
+  UnifiedNavigation,
+  overviewDestination,
+  selectedSidebarItem,
+} from "./UnifiedSidebar";
 import { AdminWordmark } from "./AdminWordmark";
 import { BrandTile } from "../BrandTile";
 import { HidePrivateControl } from "./HidePrivateControl";
@@ -154,7 +158,8 @@ function LocalOwnerTile() {
   );
 }
 
-/** Shared phone chrome stays outside the writing SDK boundary on every route. */
+/** The top bar of a page being edited, whose own controls hold the bottom of
+ * the screen. It stays outside the writing SDK boundary. */
 function PhoneBar({
   mode,
   changeTheme,
@@ -231,6 +236,38 @@ function PhoneBar({
         onClick={() => changeTheme(nextTheme(mode))}
       />
     </div>
+  );
+}
+
+/** Phones and tablets: Overview, and everywhere else, at the thumb. It keeps
+ * its place on every page and only the page above it changes. */
+function BottomBar({ here }: { here: boolean }) {
+  const Home = overviewDestination.icon;
+  return (
+    <HStack as="nav" aria-label="Go to" gap={2} className="admin-bottom-bar">
+      <Button
+        label="Overview"
+        tooltip="Overview"
+        isIconOnly
+        href={overviewDestination.href}
+        aria-current={here ? "page" : undefined}
+        icon={
+          <Home
+            size={22}
+            weight={here ? "fill" : "regular"}
+            aria-hidden="true"
+          />
+        }
+        onClick={onClientLinkClick}
+      />
+      <Button
+        className="admin-bottom-search"
+        label="Search or go to"
+        aria-haspopup="true"
+        icon={<MagnifyingGlassIcon size={20} aria-hidden="true" />}
+        onClick={openSearch}
+      />
+    </HStack>
   );
 }
 
@@ -365,7 +402,8 @@ export function EditorialWorkspaceShell({
   /** Path and query of an Observability or Data page, which selects its item.
    * Content pages select from their own record and library state instead. */
   currentRoute?: string;
-  /** Identifies record routes; the shared phone appbar remains visible. */
+  /** A page being edited: on a phone it has the top bar and its drawer, and
+   * every other page has the bottom bar. */
   recordPage?: boolean;
   /** Matching managed www preview in development, public site in production. */
   siteUrl?: string;
@@ -510,6 +548,13 @@ export function EditorialWorkspaceShell({
         keywords: ["theme", "appearance"],
         run: () => theme.current(value),
       })),
+      {
+        id: "website",
+        label: "Website",
+        icon: ArrowLeftIcon,
+        keywords: ["public site"],
+        run: () => navigateAdmin(siteUrl),
+      },
       ...(localPreview
         ? []
         : [
@@ -522,7 +567,7 @@ export function EditorialWorkspaceShell({
             },
           ]),
     ],
-    [hidePrivate, localPreview],
+    [hidePrivate, localPreview, siteUrl],
   );
   const selected =
     currentRoute === undefined
@@ -550,13 +595,15 @@ export function EditorialWorkspaceShell({
         // prevents a second policy while our existing drawer owns navigation.
         mobileNav={{ breakpoint: "none", hasToggle: false, content: NO_DRAWER }}
         banner={
-          <PhoneBar
-            mode={mode}
-            changeTheme={changeTheme}
-            openNavigation={() => setNavigationOpen(true)}
-            navigationOpen={navigationOpen}
-            navigationId={navigationId}
-          />
+          recordPage ? (
+            <PhoneBar
+              mode={mode}
+              changeTheme={changeTheme}
+              openNavigation={() => setNavigationOpen(true)}
+              navigationOpen={navigationOpen}
+              navigationId={navigationId}
+            />
+          ) : undefined
         }
         sideNav={
           compact ? undefined : (
@@ -588,34 +635,39 @@ export function EditorialWorkspaceShell({
           )
         }
       >
-        <NavigationIconScope value>
-          <MobileNav
-            id={navigationId}
-            className="admin-navigation-drawer"
-            label="Admin navigation"
-            header="Navigation"
-            side="start"
-            width={320}
-            isOpen={navigationOpen}
-            onOpenChange={setNavigationOpen}
-          >
-            <SideNav
-              className="editorial-workspace-nav admin-drawer-nav"
-              aria-label="Admin"
+        {recordPage && (
+          <NavigationIconScope value>
+            <MobileNav
+              id={navigationId}
+              className="admin-navigation-drawer"
+              label="Admin navigation"
+              header="Navigation"
+              side="start"
+              width={320}
+              isOpen={navigationOpen}
+              onOpenChange={setNavigationOpen}
             >
-              <UnifiedNavigation
-                rail={false}
-                activeGroup={workspace}
-                knowledgeEnabled={knowledgeEnabled}
-                selected={selected}
-                contentHref={destination}
-                groupCounts={groupCounts}
-              />
-              <WorkspaceUtilities rail={false} siteUrl={siteUrl} />
-            </SideNav>
-          </MobileNav>
-        </NavigationIconScope>
+              <SideNav
+                className="editorial-workspace-nav admin-drawer-nav"
+                aria-label="Admin"
+              >
+                <UnifiedNavigation
+                  rail={false}
+                  activeGroup={workspace}
+                  knowledgeEnabled={knowledgeEnabled}
+                  selected={selected}
+                  contentHref={destination}
+                  groupCounts={groupCounts}
+                />
+                <WorkspaceUtilities rail={false} siteUrl={siteUrl} />
+              </SideNav>
+            </MobileNav>
+          </NavigationIconScope>
+        )}
         {children}
+        {!recordPage && (
+          <BottomBar here={selected === overviewDestination.id} />
+        )}
       </AppShell>
     </AdminThemeControls.Provider>
   );

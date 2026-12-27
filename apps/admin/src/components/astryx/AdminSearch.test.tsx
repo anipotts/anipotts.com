@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { beforeEach, afterEach, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { XIcon } from "@phosphor-icons/react";
 import { AdminSearch } from "./AdminSearch";
 import { provideSearchEntries } from "../../lib/admin-search-index";
@@ -367,4 +367,64 @@ it("offers no search further in where the words would be lost on the way", async
   await open();
   await type("quartz");
   expect(options()).toEqual([]);
+});
+
+describe("on a phone or tablet", () => {
+  let shell: HTMLDivElement;
+  beforeEach(async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    shell = document.createElement("div");
+    shell.className = "editorial-workspace-shell";
+    document.body.append(shell);
+  });
+  afterEach(() => shell.remove());
+  const tap = () =>
+    act(async () => {
+      opener.focus();
+      document.dispatchEvent(new CustomEvent("admin:search"));
+    });
+
+  it("opens on the pages without the keyboard, over a page that takes no input", async () => {
+    await tap();
+    expect(document.activeElement).toBe(panel());
+    expect(panel()!.hasAttribute("data-typing")).toBe(false);
+    expect(shell.hasAttribute("inert")).toBe(true);
+    await press("Escape");
+    expect(shell.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("takes the screen once the field is used, and keeps it", async () => {
+    await tap();
+    await act(async () => field().focus());
+    expect(panel()!.hasAttribute("data-typing")).toBe(true);
+    await act(async () => field().blur());
+    expect(panel()!.hasAttribute("data-typing")).toBe(true);
+  });
+
+  it("closes for a tap on the dimmed page", async () => {
+    await tap();
+    await act(async () => {
+      document.querySelector<HTMLElement>(".admin-search-dim")!.click();
+      vi.runAllTimers();
+    });
+    expect(panel()).toBeNull();
+  });
+
+  it("goes to the field for Cmd+K", async () => {
+    await press("k", { metaKey: true });
+    expect(document.activeElement).toBe(field());
+  });
+
+  it("marks the page it is on", async () => {
+    await tap();
+    const here = options().filter(
+      (option) => option.getAttribute("aria-current") === "page",
+    );
+    expect(here.map((option) => option.getAttribute("href"))).toEqual(["/"]);
+  });
 });

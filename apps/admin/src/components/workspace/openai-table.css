@@ -252,6 +252,7 @@
   margin-inline-start: var(--spacing-2);
   color: var(--color-text-secondary);
   font-size: var(--text-supporting-size);
+  white-space: nowrap;
 }
 .admin-data-table .editorial-record-exception {
   display: inline-flex;
@@ -414,17 +415,192 @@
   }
 }
 
+/* A phone has no columns. Each row is a block: its mark, its title with one
+   short fact at the end of that line, and a detail under both that has the
+   whole width. The tables keep their roles, so they still read as tables. */
 @media (max-width: 640px) {
-  .admin-data-table[data-responsive="fit"][data-phone-details]
-    .workspace-row-meta {
-    display: flex !important;
-    min-width: 0;
+  .admin-data-table .openai-record-table,
+  .admin-data-table
+    .openai-record-table
+    :is(thead, tbody, .admin-table-expanded),
+  .admin-data-table .openai-group-row,
+  .admin-data-table :is(.openai-group-row > th, .admin-table-expanded > td) {
+    display: block;
   }
-  .admin-data-table[data-phone-details] .workspace-row-detail {
+  .admin-data-table .openai-record-table :is(thead tr, tr[data-record-id]) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    padding-inline: var(--spacing-3);
+  }
+  .admin-data-table .openai-record-table tr[data-record-id] {
+    align-content: center;
+    min-height: var(--spacing-11);
+    padding-block: var(--spacing-2-5, 10px);
+  }
+  .admin-data-table .openai-record-table :is(thead th, tbody td) {
+    padding: 0;
+  }
+  .admin-data-table .openai-record-table .admin-table-expanded > td {
+    padding: 0 var(--spacing-3) var(--spacing-3);
+  }
+
+  /* Names over a stack of blocks point at nothing. They stay where they sort
+     the list, or where a bare number needs one. */
+  .admin-data-table[data-phone-details]
+    .openai-record-table
+    thead:not(:has(button)),
+  .admin-data-table
+    .openai-record-table
+    thead:not(:has(button)):is(
+      :has([data-column="state"], [data-column="status"]),
+      :not(:has([data-numeric]))
+    ) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .admin-data-table .openai-record-table thead th:not(#\#) {
+    align-content: center;
+    overflow: visible;
+  }
+  .admin-data-table .openai-record-table thead th > button:not(#\#) {
+    max-width: none;
+  }
+  .admin-data-table .openai-record-table thead th:not(.admin-table-select) {
+    grid-column: 4;
+    text-align: end;
+  }
+  .admin-data-table
+    .openai-record-table
+    thead
+    th:not(.admin-table-select):nth-child(1 of :not(.admin-table-select)) {
+    grid-column: 2 / 4;
+    text-align: start;
+  }
+
+  /* The lead's parts are the row's own, so the detail can pass under the
+     fact that ends the title line. */
+  .admin-data-table td[data-lead]:has(.workspace-row):not(#\#),
+  .admin-data-table
+    td[data-lead]
+    :is(
+      .admin-table-primary,
+      .sources-account,
+      .workspace-row,
+      .workspace-row-body
+    ):not(#\#) {
+    display: contents !important;
+  }
+  .admin-data-table td[data-lead] {
+    grid-column: 2 / 4;
+  }
+  .admin-data-table .admin-table-select {
+    grid-area: 1 / 1;
+    margin-block: calc(-1 * var(--spacing-2-5, 10px));
+  }
+  .admin-data-table .workspace-row-mark {
+    grid-area: 1 / 2;
+    margin: var(--spacing-0-5) var(--spacing-2) 0 0;
+  }
+  .admin-data-table .workspace-row-line {
+    grid-area: 1 / 3;
+    min-width: 0;
+    min-height: var(--spacing-6);
+  }
+  .admin-data-table .workspace-row-link,
+  .admin-data-table .workspace-row-text {
+    min-height: var(--spacing-6);
+    padding-block: 0;
+  }
+  .admin-data-table
+    .openai-record-table
+    td:not([data-lead], .admin-table-select) {
+    grid-area: 1 / 4;
+    max-width: 45vw;
+    padding-inline-start: var(--spacing-3);
+    color: var(--color-text-secondary);
+    text-align: end;
+  }
+  /* A lead that is plain words keeps to the middle of its row. */
+  .admin-data-table td[data-lead]:not(:has(.workspace-row)) {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  /* A button is as tall as both lines, so it stands beside them. */
+  .admin-data-table
+    .openai-record-table
+    td:not([data-lead], .admin-table-select):has(button) {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .admin-data-table td:not([data-lead]) > .admin-table-value {
+    line-height: var(--spacing-6);
+  }
+  .admin-data-table
+    :is([data-column="state"], [data-column="status"])
+    .admin-table-value {
+    justify-content: flex-end;
+    min-height: var(--spacing-6);
+  }
+
+  /* Two lines at most for each: what a row opens has the rest. */
+  .admin-data-table .workspace-row-title[data-wrap]:not(#\#, [data-keep]) {
+    display: -webkit-box;
+    max-block-size: 2lh;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-wrap: wrap;
+  }
+  .admin-data-table .workspace-row-meta:not(#\#) {
+    grid-area: 2 / 3 / auto / -1;
+    flex-wrap: wrap;
+    gap: 0 var(--spacing-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    line-height: var(--spacing-5);
+  }
+  .admin-data-table[data-phone-details] .workspace-row-meta:not(#\#) {
+    display: flex !important;
+  }
+  .admin-data-table[data-phone-details] .workspace-row-detail:not(#\#) {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--spacing-1);
+    align-items: center;
+    gap: 0 var(--spacing-2);
+    max-width: 100%;
+    line-height: var(--spacing-5);
     white-space: normal;
+  }
+  .admin-data-table
+    .workspace-row-detail
+    :is(.workspace-detail-words, .wiki-cell-line, .records-row-line),
+  .admin-data-table
+    .workspace-row-detail
+    .workspace-detail-text:not([data-lines]) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    max-block-size: 2lh;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  /* Safari counts lines only in running text. */
+  .admin-data-table .workspace-row-detail .workspace-word {
+    display: inline;
+    white-space: normal;
+  }
+  .admin-data-table .openai-record-table tr[data-loading-row] {
+    align-items: center;
+    padding-block: 0;
+  }
+  /* Its second line says it. */
+  .admin-data-table .workspace-row-line .editorial-pending-label {
+    display: none;
   }
 }
 

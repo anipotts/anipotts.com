@@ -18,11 +18,12 @@ import {
 } from "../../lib/private-session-store";
 
 export type DataSession = {
-  /** off: the reader is switched off. opening: the first session is being
-   * issued. cleared: a session closed, or issuance failed, for `reason`. */
+  /** off: the reader is switched off. opening: a session is being issued,
+   * the first or the next (the return rule, lib/private-session-store.ts). cleared: a session closed, or issuance failed, for `reason`. */
   status: "off" | "opening" | "ready" | "cleared";
-  /** Why a session closed: idle, owner, or the reader's own reason. */
-  reason?: PrivateReaderClearReason | "idle";
+  /** Why a session closed. One that ran out opens again on its own, so it is
+   * `opening`, never `cleared`. */
+  reason?: Exclude<PrivateReaderClearReason, "expired">;
   /** A reopen from a notice is under way; the notice stays in place. */
   busy: boolean;
   reader: DataReader | null;
@@ -31,7 +32,6 @@ export type DataSession = {
   generation: number;
   fixture: boolean;
   open: () => Promise<void>;
-  end: () => void;
 };
 
 export type DataSessionOptions = {
@@ -86,7 +86,7 @@ export function useDataSession({
   const open = async () => {
     const policy = sessionPolicy(session);
     policy.endedByOwner = false;
-    policy.idle = false;
+    policy.reopening = false;
     const started = Date.now();
     setBusy(true);
     try {
@@ -109,38 +109,34 @@ export function useDataSession({
     const sample = fixture ? createFixtureReader(fixture) : null;
     return sample && covered ? coveredReader(sample) : sample;
   }, [fixture, covered]);
-  const [fixtureOpen, setFixtureOpen] = useState(true);
   if (fixtureReader)
     return {
-      status: fixtureOpen ? "ready" : "cleared",
-      reason: fixtureOpen ? undefined : "logout",
+      status: "ready",
       busy: false,
-      reader: fixtureOpen ? fixtureReader : null,
-      generation: fixtureOpen ? (covered ? 2 : 1) : 0,
+      reader: fixtureReader,
+      generation: covered ? 2 : 1,
       fixture: true,
-      open: async () => setFixtureOpen(true),
-      end: () => setFixtureOpen(false),
+      open: async () => {},
     };
-  const cleared = state.status === "cleared";
-  const idle =
-    cleared && typeof window !== "undefined" && sessionPolicy(session).idle;
+  const closed =
+    state.status === "cleared" &&
+    state.reason !== "expired" &&
+    !sessionPolicy(session).reopening
+      ? state.reason
+      : undefined;
   return {
     status: !enabled
       ? "off"
       : state.status === "ready" && reader
         ? "ready"
-        : cleared
+        : closed
           ? "cleared"
           : "opening",
-    reason: cleared ? (idle ? "idle" : state.reason) : undefined,
+    reason: closed,
     busy,
     reader: enabled ? reader : null,
     generation: generation.current.key,
     fixture: false,
     open,
-    end: () => {
-      sessionPolicy(session).endedByOwner = true;
-      session.logout();
-    },
   };
 }

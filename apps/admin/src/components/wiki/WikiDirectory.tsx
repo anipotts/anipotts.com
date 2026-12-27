@@ -284,6 +284,7 @@ export function WikiCategories() {
       noun={["category", "categories"]}
       rows={shown}
       rowKey="id"
+      phoneDetails
       sort={sort}
       onSortChange={setSort}
       columns={[
@@ -291,12 +292,13 @@ export function WikiCategories() {
           key: "name",
           header: "Category",
           sortable: true,
-          render: ({ name }) => (
+          render: ({ name, articles: found }) => (
             <RowTitle
               icon={TagSimpleIcon}
               kind="Category"
               title={name}
               href={wikiCategoryHref(name)}
+              mobile={<LineCell>{bestNames(found)}</LineCell>}
             />
           ),
         },
@@ -304,13 +306,10 @@ export function WikiCategories() {
           key: "best",
           header: "Best connected",
           share: 0.6,
-          render: ({ articles: found }) => {
-            const names = found
-              .slice(0, 3)
-              .map(({ title }) => title)
-              .join(", ");
-            return <LineCell title={names}>{names}</LineCell>;
-          },
+          offPhone: true,
+          render: ({ articles: found }) => (
+            <LineCell title={bestNames(found)}>{bestNames(found)}</LineCell>
+          ),
         },
         {
           key: "articles",
@@ -324,6 +323,13 @@ export function WikiCategories() {
     />
   );
 }
+
+/** A category's three best connected articles, by name. */
+const bestNames = (articles: readonly WikiSummary[]) =>
+  articles
+    .slice(0, 3)
+    .map(({ title }) => title)
+    .join(", ");
 
 /** One category's articles, A to Z. */
 export function WikiCategory({ id }: { id: string }) {
@@ -609,16 +615,23 @@ function Eras({
         noun={["era", "eras"]}
         rows={rows}
         rowKey="slug"
+        phoneDetails
         columns={[
           {
             key: "era",
             header: "Era",
-            render: ({ article }) => <ArticleTitle article={article} />,
+            render: ({ article }) => (
+              <ArticleTitle
+                article={article}
+                mobile={<LineCell>{article.description}</LineCell>}
+              />
+            ),
           },
           {
             key: "about",
             header: "About",
             share: 0.7,
+            offPhone: true,
             render: ({ article: { description } }) => (
               <LineCell title={description}>{description}</LineCell>
             ),

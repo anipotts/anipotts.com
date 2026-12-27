@@ -923,13 +923,12 @@ describe("private Data workspace", () => {
       .map((call) => call.url.pathname + call.url.search);
   afterEach(() => window.history.replaceState(null, "", "/"));
 
-  it("says the reader is off, with no session control", async () => {
+  it("says the reader is off", async () => {
     const { fetcher, spy } = network();
     await act(async () =>
       root.render(shell(makeSession(fetcher), fetcher, "/data/records", false)),
     );
     expect(container.textContent).toContain("Reader off");
-    expect(container.querySelector('[aria-label="Lock session"]')).toBeNull();
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -1176,16 +1175,15 @@ describe("private Data workspace", () => {
     expect(container.textContent).toContain("Synthetic note");
   });
 
-  it("locking the session clears private data from the page", async () => {
+  it("ending the session clears private data from the page", async () => {
     const { fetcher } = network();
     const session = makeSession(fetcher);
     await openWorkspace(session, fetcher);
     await search("Fixture");
     await settle();
     expect(container.textContent).toContain("Synthetic note");
-    await click("Lock session");
-    expect(container.textContent).toContain("Session locked");
-    expect(container.textContent).toContain("Unlock");
+    await act(async () => session.logout());
+    expect(container.textContent).toContain("Session ended");
     expect(container.textContent).not.toContain("Synthetic note");
     expect(session.bearer()).toBeNull();
   });
@@ -1232,7 +1230,8 @@ describe("private Data workspace", () => {
       status: "cleared",
       reason: "expired",
     });
-    expect(container.textContent).toContain("Session expired");
+    // It is being opened again: the loading layout, not a notice.
+    expect(container.textContent).not.toMatch(/Session|Unlock|Try again/);
     expect(container.textContent).not.toContain("Synthetic note");
   });
 
@@ -1331,7 +1330,7 @@ describe("private Data workspace", () => {
     await settle();
     await click("Synthetic note");
     await settle();
-    await click("Lock session");
+    await act(async () => session.logout());
     for (const spy of [storage[0], idb, cacheOpen, register])
       expect(spy).not.toHaveBeenCalled();
     const { logoutGenerationKey, logoutIntentKey } =

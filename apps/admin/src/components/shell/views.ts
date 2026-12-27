@@ -28,7 +28,7 @@ export type DataViews = Pick<
   "overview" | "records" | "sources" | "health" | "knowledge"
 >;
 export type OpsViews = Pick<Views, "status" | "activity" | "alerts">;
-export type CareerViews = Pick<Views, "career">;
+export type CareerViews = Pick<Views, "career" | "step">;
 
 const provided: Partial<Views> = {};
 
@@ -49,6 +49,7 @@ const loaders: Record<AdminView, () => Promise<Partial<Views>>> = {
   activity: ops,
   alerts: ops,
   career,
+  step: career,
 };
 
 export const viewIsReady = (view: AdminView) => provided[view] !== undefined;

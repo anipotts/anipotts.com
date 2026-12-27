@@ -7,7 +7,8 @@ import { settleFold } from "./fold";
  * the browser holds the old picture, applies it, then moves the sheet and the
  * panel together while the contents dissolve (styles/motion.css). Links that
  * load a document get the same motion from CSS alone. Say `page` when another
- * page takes the sheet: its text leaves before the new text arrives.
+ * page takes the sheet: its text leaves before the new text arrives. Say
+ * `card` when both pages have the next step card, which then stays put.
  *
  * The change always happens. It is only instant when the person asked for
  * less motion, the tab is hidden, the browser has already animated a swipe
@@ -15,7 +16,11 @@ import { settleFold } from "./fold";
  */
 export function moveView(
   update: () => void,
-  { event, page = false }: { event?: PopStateEvent; page?: boolean } = {},
+  {
+    event,
+    page = false,
+    card = false,
+  }: { event?: PopStateEvent; page?: boolean; card?: boolean } = {},
 ): void {
   settleView();
   settleFold();
@@ -31,6 +36,7 @@ export function moveView(
   };
   waiting = apply;
   const root = document.documentElement;
+  root.toggleAttribute("data-motion-card", card);
   const moving = document.startViewTransition(() => {
     const before = panelIsOpen();
     flushSync(apply);
@@ -43,7 +49,9 @@ export function moveView(
   moving.finished
     .catch(() => {})
     .finally(() => {
-      if (latest === moving) delete root.dataset.motion;
+      if (latest !== moving) return;
+      delete root.dataset.motion;
+      root.removeAttribute("data-motion-card");
     });
 }
 

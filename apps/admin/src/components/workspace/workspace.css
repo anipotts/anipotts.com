@@ -64,6 +64,18 @@
 .career-tracker > iframe[data-loaded="false"] {
   opacity: 0;
 }
+/* Career before the browser takes over: the drawing that fits the screen. */
+.career-wide {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .career-wide {
+    display: block;
+  }
+  .career-narrow {
+    display: none;
+  }
+}
 /* The title line is as tall as its largest action (36px, 44px on touch and
    phones), whether the page has one or not, and the actions and the clock
    sit on it, so the title never moves between sibling pages and the meta
@@ -1080,6 +1092,15 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   row-gap: var(--spacing-2);
+}
+/* On a phone an action too wide for the title's line takes its own, so it
+   never squeezes the title. */
+@media (max-width: 640px) {
+  .workspace-page-line {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--spacing-1);
+  }
 }
 /* Status chips wrap beside an open panel; the title never does. */
 @media (min-width: 1024px) {

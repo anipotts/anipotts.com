@@ -174,16 +174,18 @@ function Connected({
         noun={["article", "articles"]}
         rows={rows}
         rowKey="slug"
+        phoneDetails
         columns={[
           {
             key: "article",
             header: "Article",
-            render: ({ slug, title, kind }) => (
+            render: ({ slug, title, kind, near }) => (
               <RowTitle
                 icon={WIKI_KIND_ICONS[kind]}
                 kind={WIKI_KINDS[kind].one}
                 title={title}
                 href={wikiHref(slug)}
+                mobile={`Linked with ${near}`}
               />
             ),
           },
@@ -208,6 +210,7 @@ function Connected({
             header: "Linked with",
             width: CELL_WIDTHS.time,
             numeric: true,
+            offPhone: true,
             render: ({ near }) => <Figure value={near} />,
           },
           {

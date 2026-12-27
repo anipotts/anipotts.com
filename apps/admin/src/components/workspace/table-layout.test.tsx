@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Column } from "./Workspace";
-import { tableFitRules } from "./table-layout";
+import { phoneEnd, tableFitRules } from "./table-layout";
 
 type Row = { id: string; title: string };
 const columns: Column<Row>[] = [
@@ -90,7 +90,31 @@ describe("narrow table information", () => {
     expect(wide).toMatch(/data-column="words"[^}]*display: table-cell/);
     expect(phone).toMatch(/data-column="words"[^}]*display: none/);
     expect(phone).not.toMatch(/data-column="words"[^}]*display: table-cell/);
-    expect(phone).toMatch(/data-column="when"[^}]*display: table-cell/);
-    expect(at(false)).toHaveLength(1);
+    expect(phone).toMatch(/data-column="when"[^}]*display: block/);
+  });
+  it("gives a phone's row its lead and one short column", () => {
+    const column = (key: string, more: Partial<Column<object>> = {}) => ({
+      key,
+      header: key,
+      render: () => null,
+      ...more,
+    });
+    const end = (...rest: Column<object>[]) =>
+      phoneEnd([column("name"), ...rest])?.key;
+    const time = column("when", { width: 116, priority: 2 });
+    // Long words never sit beside the name.
+    expect(end(column("words", { share: 0.6 }), time)).toBe("when");
+    expect(end(column("words", { share: 0.6 }))).toBeUndefined();
+    expect(end(time, column("state", { width: 144 }))).toBe("state");
+    expect(end(column("links", { width: 80, hideBelow: "large" }), time)).toBe(
+      "when",
+    );
+    const [, phone] = tableFitRules(
+      [column("name"), column("words", { share: 0.6 }), time],
+      "records",
+    ).split("@media (max-width: 640px)");
+    expect(phone).toMatch(/data-column="name"[^}]*display: block/);
+    expect(phone).toMatch(/data-column="words"[^}]*display: none/);
+    expect(phone).toMatch(/data-column="when"[^}]*display: block/);
   });
 });

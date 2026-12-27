@@ -173,7 +173,7 @@ function RecordWords({ record }: { record: DataRecord }) {
  * (lib/data-record.ts occurredText), or, for a record System holds no
  * occurred date for, its observed time, muted and labelled as observed.
  */
-function OccurredTime({ record }: { record: DataRecord }) {
+export function OccurredTime({ record }: { record: DataRecord }) {
   const occurred = Boolean(
     occurredText(record.occurredAt, record.datePrecision, Date.now()),
   );

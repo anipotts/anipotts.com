@@ -349,7 +349,7 @@ function OpsNotice({
     return (
       <StateNotice
         kind="not-connected"
-        title="Session locked"
+        title="Session ended"
         action={
           <AuthReentry
             href={workspaceReturnPath(

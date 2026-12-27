@@ -1,0 +1,113 @@
+/* The next step (NextStep.tsx). One box, one size, wherever it is shown: its
+   place in the grid is the board's (workspace/board.css), and every line in it
+   has a set height, so a new step only changes the words. */
+.next-step:not(#\#) {
+  /* Lines sit where they are given; nothing in here pushes another. */
+  --next-title: var(--font-size-2xl);
+  --next-title-line: calc(var(--spacing-8) + var(--spacing-0-5));
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 100%;
+  overflow: hidden;
+  padding: var(--spacing-4);
+  border-radius: var(--radius-container);
+  background: var(--next-step-ground);
+  color: var(--color-on-dark);
+}
+.next-step-top {
+  flex: none;
+  block-size: var(--spacing-6);
+  font-variant-numeric: tabular-nums;
+}
+.next-step-words {
+  flex: 1;
+  min-block-size: 0;
+  padding-block-start: var(--spacing-3);
+}
+.next-step-who,
+.next-step-due {
+  flex: none;
+  block-size: var(--spacing-6);
+  line-height: var(--spacing-6);
+}
+.next-step-due {
+  margin-block-start: auto;
+}
+.next-step-title:not(#\#) {
+  flex: none;
+  block-size: calc(var(--next-title-line) * 2);
+  margin: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--next-title);
+  line-height: var(--next-title-line);
+  overflow-wrap: anywhere;
+}
+.next-step-title > a {
+  color: inherit;
+  text-decoration: none;
+}
+.next-step-actions {
+  flex: none;
+  padding-block: var(--spacing-3);
+}
+.next-step-actions .astryx-button:not(#\#) {
+  min-block-size: var(--spacing-11);
+  padding-inline: var(--spacing-4);
+  background-color: color-mix(in srgb, var(--color-on-dark) 15%, transparent);
+  color: var(--color-on-dark);
+}
+.next-step-actions .next-step-main:not(#\#) {
+  flex: 1;
+  background-color: var(--color-on-dark);
+  color: var(--next-step-ground);
+}
+/* A button with nothing to do keeps its place. */
+.next-step-actions .astryx-button:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.6;
+}
+.next-step-then {
+  flex: none;
+  block-size: var(--spacing-5);
+  font-size: var(--text-supporting-size);
+  line-height: var(--spacing-5);
+}
+.next-step:focus:not(#\#) {
+  outline: none;
+}
+.next-step .workspace-withheld {
+  background: color-mix(in srgb, var(--color-on-dark) 30%, transparent);
+}
+.next-step :is(a, button):focus-visible:not(#\#) {
+  outline-color: var(--color-on-dark);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .next-step-words {
+    animation: next-step-in var(--duration-fast-max) linear;
+  }
+}
+@keyframes next-step-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@container board (min-width: 37.5rem) {
+  .next-step:not(#\#) {
+    padding: var(--spacing-6);
+  }
+  .next-step-words {
+    padding-block-start: var(--spacing-5);
+  }
+  .next-step-actions .next-step-main:not(#\#) {
+    flex: 0 1 calc(var(--spacing-10) * 4);
+  }
+}
+@container board (min-width: 56rem) {
+  .next-step:not(#\#) {
+    --next-title: var(--font-size-3xl);
+    --next-title-line: var(--spacing-10);
+  }
+}

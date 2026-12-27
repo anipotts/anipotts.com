@@ -49,7 +49,6 @@ it("server-renders the overview with the ops and data readers on", async () => {
   const html = renderToString(
     <PrivateShell
       initialPath="/"
-      content={[]}
       dataEnabled
       enabled
       renderedAt={Date.parse("2026-09-22T00:00:00Z")}

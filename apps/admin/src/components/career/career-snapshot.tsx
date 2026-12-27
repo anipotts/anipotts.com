@@ -1,7 +1,14 @@
-/** The job tracker's snapshot, read the same way for Career and Overview:
- * its own short session, a five minute refresh, and nothing kept once the
+/** The job tracker's snapshot, read once for Overview, the next step and
+ * Career: its own short session, a five minute refresh, and nothing kept once the
  * session ends. */
-import { useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useHidePrivate } from "../../lib/hide-private";
 import { DayLabel, DetailText } from "../workspace/Workspace";
 import { dayKey } from "../workspace/format";
@@ -132,7 +139,35 @@ export function nextRows(
   return withIds([...snapshot.upNext.overdue, ...snapshot.upNext.upcoming]);
 }
 
-export function useCareerSnapshot(enabled: boolean) {
+export type CareerSnapshot = ReturnType<typeof useOwnSnapshot>;
+
+const Shared = createContext<CareerSnapshot | null>(null);
+
+/** One read for every page that shows the next step, so going from one to
+ * another never loads it again. It starts once `wanted` and then stays. */
+export function CareerSnapshotProvider({
+  enabled,
+  wanted,
+  children,
+}: {
+  enabled: boolean;
+  wanted: boolean;
+  children: ReactNode;
+}) {
+  const [started, setStarted] = useState(wanted);
+  if (wanted && !started) setStarted(true);
+  const snapshot = useOwnSnapshot(enabled && started);
+  return <Shared value={snapshot}>{children}</Shared>;
+}
+
+/** The app's shared read, or the view's own where it stands alone. */
+export function useCareerSnapshot(enabled: boolean): CareerSnapshot {
+  const shared = useContext(Shared);
+  const own = useOwnSnapshot(enabled && !shared);
+  return shared ?? own;
+}
+
+function useOwnSnapshot(enabled: boolean) {
   const session = useMemo(
     () =>
       createPrivateReaderSession({
@@ -158,9 +193,8 @@ export function useCareerSnapshot(enabled: boolean) {
   // Hidden, the tracker is not read and nothing read before is kept.
   const covered = useHidePrivate();
   const live = enabled && !covered;
-  /** Kept apart from the snapshot. Work inside the spreadsheet's frame is
-   * invisible to this page, so the idle rule would otherwise take the sheet
-   * away in the middle of an edit. Google holds that session, not ours. */
+  /** Kept apart from the snapshot. A credential that runs out
+   * would otherwise take the sheet away in the middle of an edit. Google holds that session, not ours. */
   const [links, setLinks] = useState<Pick<Snapshot, "tracker" | "board">>();
 
   useEffect(() => {
@@ -172,7 +206,9 @@ export function useCareerSnapshot(enabled: boolean) {
       setSnapshot(null);
       if (state.reason === "denied" || sessionPolicy(session).endedByOwner)
         setLinks(undefined);
-      if (state.reason === "denied" || state.reason === "unavailable")
+      if (state.reason === "expired" || sessionPolicy(session).reopening)
+        setStatus("loading");
+      else if (state.reason === "denied" || state.reason === "unavailable")
         setStatus("unavailable");
     });
     return () => {
@@ -197,7 +233,6 @@ export function useCareerSnapshot(enabled: boolean) {
         document.hidden ||
         pending ||
         policy.endedByOwner ||
-        policy.idle ||
         (state.status === "cleared" && state.reason === "denied")
       )
         return;
@@ -205,6 +240,8 @@ export function useCareerSnapshot(enabled: boolean) {
       try {
         if (state.status !== "ready") await session.start();
         if (controller.signal.aborted) return;
+        // Opened again in a moment, and read then.
+        if (policy.reopening) return;
         const signal = AbortSignal.any([
           controller.signal,
           AbortSignal.timeout(timeout),

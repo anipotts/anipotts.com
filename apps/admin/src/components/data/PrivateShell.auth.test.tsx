@@ -21,14 +21,12 @@ let host: HTMLDivElement;
 let root: Root;
 let viewCreated = false;
 let stopDocumentListeners: (() => void) | undefined;
-const content = [
-  {
-    title: "Synthetic unpublished private sentinel",
-    href: "/content/writing/synthetic-private",
-    collection: "writing",
-    status: "draft",
-  },
-];
+/** The newest synthetic record's name, private text for these tests. */
+const NAME = "Casey Example";
+const settle = async () => {
+  for (let i = 0; i < 10; i++)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+};
 beforeEach(async () => {
   viewCreated = false;
   stopDocumentListeners = undefined;
@@ -91,25 +89,26 @@ afterEach(async () => {
 });
 
 it.each(["expired", "denied", "logout"] as const)(
-  "withdraws overview draft records and immediately unregisters routes after %s",
+  "withdraws the overview and immediately unregisters routes after %s",
   async (reason) => {
     await act(async () =>
       root.render(
         <PrivateShell
           initialPath="/"
-          content={content}
-          dataEnabled={false}
+          dataEnabled
+          dataFixture={fixture}
           enabled={false}
         />,
       ),
     );
-    expect(host.textContent).toContain(content[0]!.title);
+    await settle();
+    expect(host.textContent).toContain(NAME);
     await act(async () => {
       auth.lockProtectedSession(reason);
       // Route authority ends synchronously, before React commits its inert tree.
       expect(routes.clientNavigate("/data/records")).toBe(false);
     });
-    expect(host.textContent).not.toContain(content[0]!.title);
+    expect(host.textContent).not.toContain(NAME);
     expect(host.textContent).toContain("Session ended");
     expect(host.querySelector('a[href="/"]')?.textContent).toBe(
       "Sign in again",
@@ -117,7 +116,7 @@ it.each(["expired", "denied", "logout"] as const)(
     history.replaceState(null, "", "/data/health");
     await act(async () => window.dispatchEvent(new PopStateEvent("popstate")));
     expect(host.textContent).not.toContain("Health");
-    expect(host.textContent).not.toContain(content[0]!.title);
+    expect(host.textContent).not.toContain(NAME);
   },
 );
 
@@ -156,19 +155,19 @@ it("pagehide and BFCache withdraw Data records and block reopening", async () =>
   expect(host.querySelector("table")).toBeNull();
 });
 
-it("an already locked shell never mounts server-loaded private children or routes", async () => {
+it("an already locked shell never mounts private children or routes", async () => {
   auth.lockProtectedSession("expired");
   await act(async () =>
     root.render(
       <PrivateShell
         initialPath="/"
-        content={content}
-        dataEnabled={false}
+        dataEnabled
+        dataFixture={fixture}
         enabled={false}
       />,
     ),
   );
-  expect(host.textContent).not.toContain(content[0]!.title);
+  expect(host.textContent).not.toContain(NAME);
   expect(host.textContent).toContain("Session ended");
   expect(routes.clientNavigate("/data/records")).toBe(false);
 });
