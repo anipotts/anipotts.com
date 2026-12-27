@@ -59,6 +59,7 @@ import {
   LOADING_PAGE_ROWS,
   LoadingSkeleton,
   RowTitle,
+  StickyBar,
   StateBadge,
   StateNotice,
   Withheld,
@@ -265,7 +266,7 @@ export function recordColumns({
       header: "What it says",
       share: 0.68,
       min: 200,
-      phoneLine: true,
+      offPhone: true,
       render: (record) => <RecordWords record={record} />,
     },
     byDay
@@ -494,7 +495,7 @@ export function RecordsToolbar({
   );
   const shortcut = TYPE_BUTTONS.some((type) => type === route.kind);
   return (
-    <VStack gap={2}>
+    <StickyBar gap={2}>
       {bar}
       <HStack inert={disabled || undefined} gap={1} vAlign="center">
         <HStack className="records-type-buttons">
@@ -544,7 +545,7 @@ export function RecordsToolbar({
           </DropdownMenuRadioGroup>
         </FilterMenu>
       </HStack>
-    </VStack>
+    </StickyBar>
   );
 }
 

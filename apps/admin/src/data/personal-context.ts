@@ -97,7 +97,7 @@ async function readWithDeadline(
   const arm = () => {
     timer = setTimeout(() => {
       timedOut = true;
-      controller.abort();
+      controller.abort(new ReaderNoReplyError("timeout"));
     }, READ_DEADLINE_MS);
   };
   const hold = async <T>(work: () => Promise<T>): Promise<T> => {

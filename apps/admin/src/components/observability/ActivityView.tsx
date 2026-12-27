@@ -51,6 +51,7 @@ import {
   LOADING_PAGE_ROWS,
   Loading,
   RelativeTime,
+  StickyBar,
   RowTitle,
   StateNotice,
   StateTransition,
@@ -752,72 +753,74 @@ export function ActivityView({
           }}
         />
       )}
-      <FilterBar
-        search={{
-          label: "Search activity",
-          value: query,
-          onChange: (value) => {
-            setQuery(value);
-            setLimit(ACTIVITY_STEP);
-          },
-        }}
-      >
-        <ToggleButtonGroup
-          label="Show"
-          size="sm"
-          value={mode}
-          onChange={(next) => {
-            // One is always on; pressing it again keeps it.
-            if (!next) return;
-            setMode(next as Mode);
-            choose("all");
+      <StickyBar>
+        <FilterBar
+          search={{
+            label: "Search activity",
+            value: query,
+            onChange: (value) => {
+              setQuery(value);
+              setLimit(ACTIVITY_STEP);
+            },
           }}
         >
-          {MODES.map(([value, label]) => (
-            <ToggleButton key={value} value={value} label={label} />
-          ))}
-        </ToggleButtonGroup>
-        <FilterMenu
-          label="Source"
-          icon={BroadcastIcon}
-          value={
-            source === "all"
-              ? "All"
-              : (sources.find(([id]) => id === source)?.[1].label ?? "Source")
-          }
-          isActive={source !== "all"}
-        >
-          <DropdownMenuRadioGroup
-            label="Event source"
-            value={source}
-            onChange={choose}
-          >
-            <DropdownMenuRadioItem
-              value="all"
-              label="All sources"
-              endContent={<MenuCount value={rows.length} />}
-            />
-            {sources.map(([id, { label, count }]) => (
-              <DropdownMenuRadioItem
-                key={id}
-                value={id}
-                label={label}
-                endContent={<MenuCount value={count} />}
-              />
-            ))}
-          </DropdownMenuRadioGroup>
-        </FilterMenu>
-        {filtered && (
-          <IconButton
-            label="Reset filters"
-            tooltip="Reset filters"
-            variant="ghost"
+          <ToggleButtonGroup
+            label="Show"
             size="sm"
-            icon={<XIcon weight="regular" aria-hidden="true" />}
-            onClick={reset}
-          />
-        )}
-      </FilterBar>
+            value={mode}
+            onChange={(next) => {
+              // One is always on; pressing it again keeps it.
+              if (!next) return;
+              setMode(next as Mode);
+              choose("all");
+            }}
+          >
+            {MODES.map(([value, label]) => (
+              <ToggleButton key={value} value={value} label={label} />
+            ))}
+          </ToggleButtonGroup>
+          <FilterMenu
+            label="Source"
+            icon={BroadcastIcon}
+            value={
+              source === "all"
+                ? "All"
+                : (sources.find(([id]) => id === source)?.[1].label ?? "Source")
+            }
+            isActive={source !== "all"}
+          >
+            <DropdownMenuRadioGroup
+              label="Event source"
+              value={source}
+              onChange={choose}
+            >
+              <DropdownMenuRadioItem
+                value="all"
+                label="All sources"
+                endContent={<MenuCount value={rows.length} />}
+              />
+              {sources.map(([id, { label, count }]) => (
+                <DropdownMenuRadioItem
+                  key={id}
+                  value={id}
+                  label={label}
+                  endContent={<MenuCount value={count} />}
+                />
+              ))}
+            </DropdownMenuRadioGroup>
+          </FilterMenu>
+          {filtered && (
+            <IconButton
+              label="Reset filters"
+              tooltip="Reset filters"
+              variant="ghost"
+              size="sm"
+              icon={<XIcon weight="regular" aria-hidden="true" />}
+              onClick={reset}
+            />
+          )}
+        </FilterBar>
+      </StickyBar>
       {loading || visible.length ? (
         <VStack gap={4}>
           <DataTable

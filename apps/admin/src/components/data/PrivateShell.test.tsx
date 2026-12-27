@@ -534,7 +534,7 @@ describe("Health and Knowledge", () => {
       vi.stubGlobal("fetch", fetcher);
       for (const path of ["/wiki", "/wiki/robin-example", "/wiki/ent-1"]) {
         await render(path, { dataEnabled: true, knowledgeEnabled: true });
-        expect(host.querySelector(".workspace-withheld")).not.toBeNull();
+        expect(host.querySelector(".workspace-still")).not.toBeNull();
         expect(host.querySelector('nav[aria-label="Wiki"]')).not.toBeNull();
         expect(host.innerHTML.toLowerCase()).not.toContain("robin");
       }
