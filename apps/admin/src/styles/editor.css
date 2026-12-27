@@ -285,17 +285,18 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   pointer-events: none;
 }
 /* Its tools share the label's line, so showing them moves nothing. */
-.rich-field-quiet .rich-field-surface {
+.rich-field .rich-field-surface {
   position: relative;
   overflow: visible;
 }
-.rich-field-quiet .document-editor-toolbar:not(#\#) {
+.rich-field .document-editor-toolbar:not(#\#) {
   position: absolute;
   inset-block: auto 100%;
   inset-inline-end: 0;
   padding: 0;
+  background: none;
 }
-.rich-field-quiet
+.rich-field
   .rich-field-surface:not(:focus-within, [data-toolbar-open])
   > .document-editor-toolbar {
   visibility: hidden;
@@ -391,8 +392,7 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   padding-block: var(--spacing-1);
   background: var(--color-background-body);
 }
-.article-composer > .document-editor-toolbar,
-.rich-field-surface > .document-editor-toolbar {
+.article-composer > .document-editor-toolbar {
   position: sticky;
   top: calc(
     var(--admin-appbar-height, 0px) +
@@ -775,11 +775,4 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
 [id^="home-field-"],
 #home-featured-writing {
   scroll-margin-block-start: calc(var(--spacing-12) * 2 + var(--spacing-4));
-}
-@media (max-width: 640px) {
-  [id^="home-field-"]
-    .rich-field-surface:not(:focus-within)
-    > .document-editor-toolbar {
-    display: none;
-  }
 }

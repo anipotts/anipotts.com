@@ -207,10 +207,10 @@ it("formats the saved selection when a keyboard user focuses the toolbar, then s
   expect(editor!.state.selection.to).toBe(5);
   act(() => flushRef.current?.());
   expect(changed).toHaveBeenLastCalledWith("**Orig**inal");
-  act(() => control("Undo").click());
+  act(() => void editor!.commands.undo());
   act(() => flushRef.current?.());
   expect(changed).toHaveBeenLastCalledWith("Original");
-  act(() => control("Redo").click());
+  act(() => void editor!.commands.redo());
   act(() => flushRef.current?.());
   expect(changed).toHaveBeenLastCalledWith("**Orig**inal");
 });
@@ -332,9 +332,7 @@ it("reinserts a site icon at the bookmarked caret and retains its source through
   act(() => editor!.commands.setTextSelection(8));
   await act(async () =>
     host
-      .querySelector<HTMLButtonElement>(
-        'button[aria-label="Insert site icon"]',
-      )!
+      .querySelector<HTMLButtonElement>('button[aria-label="Image"]')!
       .click(),
   );
   const choice = [

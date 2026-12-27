@@ -111,7 +111,7 @@ export function editorialFields(
         rich: true,
       },
       {
-        label: "Compact subheading",
+        label: "Shorter, for phones",
         path: ["sections", "intro", "subheading_compact"],
         formatPath: ["sections", "intro", "subheading_compact_format"],
         rich: true,
@@ -193,7 +193,7 @@ export function editorialFields(
     { label: "Heading", path: ["hero_title"] },
     { label: "Introduction", path: ["hero_summary"], rich: true },
     {
-      label: "Compact introduction",
+      label: "Shorter, for phones",
       path: ["hero_summary_compact"],
       rich: true,
     },
