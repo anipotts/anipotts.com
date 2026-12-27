@@ -49,15 +49,15 @@ assert.deepEqual(manifest.correction.referenceAdvances, {
   o: 1120,
 });
 assert.deepEqual(release.semantic_colors, {
-  light_background: "#61abea",
+  light_background: "#2d6cd3",
   light_text: "#ffffff",
-  light_surface: "#61abea",
-  light_surface_elevated: "#6eb2ec",
-  dark_background: "#080b10",
-  elevated_surface: "#11151d",
+  light_surface: "#2d6cd3",
+  light_surface_elevated: "#3b78db",
+  dark_background: "#1f4298",
+  elevated_surface: "#0f1630",
   action: "#61abea",
-  primary_text: "#f7faff",
-  muted_text: "#abb2be",
+  primary_text: "#f1f5ff",
+  muted_text: "#c6d2ea",
 });
 
 const tokens = readFileSync(join(ROOT, "src/tokens.css"), "utf8");

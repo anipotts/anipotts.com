@@ -3,15 +3,22 @@ interface Props {
   kind: "work" | "writing";
   seed: string;
   variant?: number;
+  /** Draw one ribbon sized to this card instead of a crop of the page's. */
   localCrop?: boolean;
+  /** Only the article morph reads this crop, so it skips the drawing loop. */
+  quiet?: boolean;
+  /** The most ribbons this surface can show at once. */
+  ribbons?: number;
 }
-const { localCrop = false } = Astro.props;
+const { localCrop = false, quiet = false, ribbons = 3 } = Astro.props;
+const blues = Array.from({ length: ribbons }, () => [1, 2, 3, 4, 5]).flat();
 ---
 
 <span
   class="ambient-flow"
   data-shared-current
   data-local-current={localCrop || undefined}
+  data-quiet-current={quiet || undefined}
   aria-hidden="true"
 >
   <svg
@@ -19,14 +26,12 @@ const { localCrop = false } = Astro.props;
     preserveAspectRatio="xMidYMid slice"
     focusable="false"
   >
-    <g opacity="var(--flow-opacity)">
-      {[1, 2, 3, 3, 1, 2].map((color) => (
-        <path
-          fill={`var(--flow-${color})`}
-          d="M0 160Q150 60 300 160T600 160V320H0Z"
-        />
-      ))}
-    </g>
+    {blues.map((blue) => (
+      <path
+        fill={`var(--flow-${blue})`}
+        d="M0 160Q150 60 300 160T600 160V320H0Z"
+      />
+    ))}
   </svg>
 </span>
 <style is:global>
@@ -44,51 +49,38 @@ const { localCrop = false } = Astro.props;
   .writing-sheet:has(.ambient-flow) {
     --paper-surface: #f7faff;
     --paper-surface-hover: #f7faff;
-    --paper-ink: #0e2034;
-    --paper-muted: #34465b;
-    --paper-accent: #1247e6;
+    --paper-ink: #0a1c33;
+    --paper-muted: #263a53;
+    --paper-accent: #0c3bbd;
     --feature-muted: var(--paper-muted);
-    --flow-1: #83c7f4;
-    --flow-2: #5c9eed;
-    --flow-3: #5c8bea;
-    --flow-opacity: 0.64;
+    --flow-1: #cfe5fd;
+    --flow-2: #aed1fb;
+    --flow-3: #98c0f8;
+    --flow-4: #8bb1f5;
+    --flow-5: #87a9f3;
   }
   html[data-theme="dark"]
     :is(.work-card, .writing-card, .experience-feature, .press-mention):has(
       > .ambient-flow
     ),
   html[data-theme="dark"] .writing-sheet:has(.ambient-flow) {
-    --paper-surface: #151b26;
-    --paper-surface-hover: #151b26;
-    --paper-ink: #eff4fc;
-    --paper-muted: #b8c5d8;
-    --paper-accent: #61abea;
+    --paper-surface: #0f1630;
+    --paper-surface-hover: #0f1630;
+    --paper-ink: #f1f5ff;
+    --paper-muted: #e2eaf9;
+    --paper-accent: #9cc9f8;
     --feature-muted: var(--paper-muted);
-    --flow-1: #61abea;
-    --flow-2: #3e82e8;
-    --flow-3: #2459d8;
-    --flow-opacity: 0.38;
+    --flow-1: #3a62cc;
+    --flow-2: #345ac0;
+    --flow-3: #2f51b1;
+    --flow-4: #2a48a1;
+    --flow-5: #253f90;
   }
-  /* Work and writing cards keep the site accent and a real muted ink, so the
-     arrow affordance is the single hover and focus gesture. The surface stays
-     flat: no lift, no surface change, no motion. */
-  :is(.work-card, .writing-card):has(> .ambient-flow) {
-    --paper-muted: #34465b;
-    --paper-accent: #1247e6;
-  }
-  /* The light listing ground is wave art where #1247e6 falls under 3:1, so the
-     light focus ring keeps the ink while the arrow takes the accent. */
+  /* The deepest blue in a light card falls under 3:1 against the accent, so
+     the light focus ring keeps the ink while the arrow takes the accent. */
   html:not([data-theme="dark"])
     :is(.work-card, .writing-card):has(> .ambient-flow):focus-visible {
     outline-color: var(--paper-ink);
-  }
-  html[data-theme="dark"] :is(.work-card, .writing-card):has(> .ambient-flow) {
-    --paper-muted: #b8c5d8;
-    --paper-accent: #61abea;
-  }
-  html.editorial-detail[data-theme="dark"]
-    :is(.work-card, .writing-card):has(> .ambient-flow) {
-    --paper-accent: #8cc8f5;
   }
   .ambient-flow {
     position: absolute;
@@ -101,8 +93,7 @@ const { localCrop = false } = Astro.props;
     pointer-events: none;
     contain: strict;
     /* Hidden until the first real crop is drawn, then shown at once. On a
-       first visit that crop is lowered out of view and pours up; there is
-       no fade. */
+       first visit the ribbon then runs in from the left; there is no fade. */
     opacity: 0;
   }
   .ambient-flow[data-current-ready="true"] {
@@ -113,11 +104,27 @@ const { localCrop = false } = Astro.props;
     height: 100%;
     display: block;
   }
+  /* The ribbon is brightest at the top of a card and settles into the paper
+     before the words start. */
+  :is(.work-card, .experience-feature) > .ambient-flow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      transparent 32%,
+      color-mix(in srgb, var(--paper-surface) 82%, transparent) 68%,
+      var(--paper-surface)
+    );
+  }
+  .experience-feature > .ambient-flow::after {
+    background: linear-gradient(
+      transparent 45%,
+      color-mix(in srgb, var(--paper-surface) 82%, transparent) 72%,
+      var(--paper-surface)
+    );
+  }
   :is(.experience-feature, .press-mention) > :not(.ambient-flow) {
     position: relative;
     z-index: 1;
-  }
-  .work-card:has(> .ambient-flow) :is(.work-card__media, .work-card__body) {
-    background: transparent;
   }
 </style>

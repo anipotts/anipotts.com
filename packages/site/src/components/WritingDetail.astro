@@ -75,26 +75,26 @@ const articleLd = {
         <a
           href="/writing"
           data-astro-prefetch="viewport"
-          class="quiet-link mono back"
+          class="quiet-link back"
         >
           <Icon name="ph:arrow-bend-up-left" /> all writing
         </a>
         {d.published_at && <time
-          class="date mono muted"
+          class="date muted"
           datetime={d.published_at.toISOString()}
         >
           {formatDate(d.published_at)}
         </time>}
       </div>
       <h1 class="title">{d.title}</h1>
-      <p class="mono muted">
+      <p class="byline muted">
         by
         <a href="/" rel="author" class="quiet-link">{siteConfig.displayName}</a>
       </p>
       <p class="summary"><InlineText text={d.summary} /></p>
       {d.artifact_url && <a
         href={d.artifact_url}
-        class="quiet-link mono article-source"
+        class="button article-source"
         target={externalArtifact ? "_blank" : undefined}
         rel={externalArtifact ? "noopener noreferrer" : undefined}
         aria-label={
@@ -105,7 +105,7 @@ const articleLd = {
       </a>}
     </header>
 
-    <div data-rise class="article-body">
+    <div data-rise data-detail-sheet class="article-body">
       {d.opening?.trim() && <p data-article-opening>{d.opening}</p>}
       <Fragment set:html={item.rendered?.html ?? ""} />
     </div>
@@ -115,7 +115,7 @@ const articleLd = {
       </ul>}
       <div class="more-heading">
         <h2 class="section-label">more writing</h2>
-        <a href="/writing" class="quiet-link mono"
+        <a href="/writing" class="quiet-link view-all"
           >view all <Icon name="ph:arrow-bend-right-up"
         /></a>
       </div>
@@ -152,8 +152,7 @@ const articleLd = {
   .date {
     font-size: var(--control-size);
   }
-  .back,
-  .article-source {
+  .back {
     display: inline-flex;
     align-items: center;
     gap: var(--control-icon-gap);
@@ -161,29 +160,36 @@ const articleLd = {
     width: fit-content;
     min-height: 44px;
   }
+  .byline {
+    margin: 0;
+    font-size: var(--card-copy-size);
+  }
+  .byline a {
+    font-size: inherit;
+    color: var(--ink);
+  }
   .article-source {
-    align-self: flex-start;
+    margin-top: var(--s-2);
   }
   .title {
     font-size: var(--d-hero-detail);
     line-height: 1.03;
+    letter-spacing: -0.03em;
     max-width: none;
     text-wrap: pretty;
     overflow-wrap: anywhere;
   }
   .summary {
-    max-width: none;
     margin: 0;
     color: var(--ink-muted);
     font-size: var(--d-lede);
-    line-height: 1.52;
-    text-wrap: pretty;
+    line-height: var(--d-lede-leading);
   }
   .article-body {
     align-self: flex-start;
   }
   .article-end {
-    padding-top: 2rem;
+    padding-top: 1rem;
     display: grid;
     gap: 1.5rem;
   }
@@ -196,14 +202,15 @@ const articleLd = {
     list-style: none;
   }
   .topics .pill {
-    border: 1px solid var(--card-ui-border);
-    padding: var(--card-ui-padding);
-    border-radius: var(--card-ui-radius);
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--squircle);
     font-size: var(--control-size);
+    font-weight: 500;
     line-height: var(--control-leading);
-    background: var(--card-ui-surface);
+    background: var(--surface);
   }
   .more-heading {
+    margin-top: clamp(1.5rem, 4vw, 3rem);
     display: flex;
     align-items: center;
     justify-content: space-between;

@@ -51,30 +51,47 @@
 
 /* shiki css-variables theme: tint-on-tint, accent on one token role */
 :root {
-  /* www-local display scale. one place for the page-hero, detail-hero and
-     lede sizes that were previously re-declared per component. the detail
-     hero caps where the 944px column stops growing, so writing and work
-     titles keep one line from 1024 to 1920. */
+  /* The type scale. Every page uses these and nothing between them:
+     hero      a page's title              hero-detail  a post or project title
+     section   a heading inside a page     card-title   the name on a card
+     sub       a small heading             lede         the one line under a title
+     read      paragraphs                  card-copy    text in cards, and actions
+     control   dates, labels and small links
+     The detail hero caps where the 944px column stops growing, so writing and
+     work titles keep one line from 1024 to 1920. */
   --d-hero: clamp(3rem, 12vw, 7rem);
   --d-hero-mobile: 10.5vw;
-  --d-hero-compact: clamp(3rem, 10vw, 6rem);
   --d-hero-detail: clamp(2.6rem, 6.6vw, 4.2rem);
+  --d-heading: clamp(1.6rem, 3.4vw, 2.1rem);
+  --d-sub: clamp(1.1rem, 1.6vw, 1.25rem);
   --d-lede: clamp(1.08rem, 2.2vw, 1.42rem);
+  --d-lede-leading: 1.52;
+  --d-read: clamp(1.08rem, 1.8vw, 1.25rem);
+  --d-read-leading: 1.7;
+  /* Buttons and small tiles are squircles, never circles or pills. A browser
+     without corner-shape draws the plain rounded corner. */
+  --squircle: 0.7rem;
   --radius-desktop-ui-media: 0.35rem;
-  --paper-radius: 0.75rem;
+  /* One motion voice: quick for a control's own state, slow for things that
+     arrive, and the same long settle for both. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --quick: 220ms;
+  --slow: 720ms;
+  --paper-radius: 1.125rem;
   --card-ui-radius: 0.6rem;
   --card-ui-padding: 0.5rem 0.7rem;
   --card-ui-surface: color-mix(in srgb, var(--paper-surface) 80%, transparent);
   --card-ui-border: color-mix(in srgb, var(--paper-ink) 15%, transparent);
-  --card-inset: clamp(1rem, 2vw, 1.5rem);
+  --card-inset: clamp(1.25rem, 2.4vw, 1.75rem);
+  --grid-gap: clamp(1rem, 2vw, 1.5rem);
   --card-content-gap: 0.5rem;
   --card-header-gap: 0.75rem;
-  --card-title-size: clamp(1.05rem, 2vw, 1.625rem);
+  --card-title-size: clamp(1.45rem, 2.4vw, 1.75rem);
   --card-title-weight: 900;
-  --card-copy-size: var(--p-small);
+  --card-copy-size: 1rem;
   --card-copy-weight: 400;
-  --card-copy-leading: 1.45;
-  --control-size: 0.8rem;
+  --card-copy-leading: 1.5;
+  --control-size: 0.875rem;
   --control-weight: 500;
   --control-leading: 1.25;
   --control-icon-size: 1rem;
@@ -85,10 +102,12 @@
   --focus-offset: 4px;
   --paper-surface: #ffffff;
   --paper-surface-hover: #f7faff;
-  --paper-ink: #0b1220;
-  --paper-muted: #53627a;
-  --paper-accent: #1247e6;
-  --paper-shadow: 0 0.9rem 2.25rem rgb(14 55 110 / 10%);
+  --paper-ink: #0a1c33;
+  --paper-muted: #263a53;
+  --paper-accent: #0c3bbd;
+  --card-tile: #ffffff;
+  --paper-shadow:
+    0 1px 2px rgb(6 28 84 / 10%), 0 1.25rem 2.5rem -1rem rgb(6 28 84 / 34%);
   --astro-code-foreground: var(--ink);
   --astro-code-background: var(--surface);
   --astro-code-token-constant: var(--ink);
@@ -100,6 +119,26 @@
   --astro-code-token-string-expression: var(--ink-muted);
   --astro-code-token-punctuation: var(--ink-muted);
   --astro-code-token-link: var(--interactive);
+}
+
+@supports (corner-shape: squircle) {
+  :root {
+    --squircle: 1.35rem;
+  }
+  :is(
+    .button,
+    .site-action,
+    .pill,
+    .card-arrow,
+    .card-mark,
+    .project-tile,
+    .theme-toggle,
+    .nav-toggle,
+    .glyph,
+    .project-media__hint
+  ) {
+    corner-shape: squircle;
+  }
 }
 
 * {
@@ -121,12 +160,14 @@ html {
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --paper-surface: #11151d;
-  --paper-surface-hover: #151b26;
-  --paper-ink: #f7faff;
-  --paper-muted: #abb2be;
-  --paper-accent: #61abea;
-  --paper-shadow: 0 1rem 2.5rem rgb(0 0 0 / 24%);
+  --paper-surface: #0f1630;
+  --paper-surface-hover: #131c3c;
+  --paper-ink: #f1f5ff;
+  --paper-muted: #c6d2ea;
+  --paper-accent: #9cc9f8;
+  --card-tile: #1a2549;
+  --paper-shadow:
+    0 1px 2px rgb(0 0 0 / 20%), 0 1.25rem 2.5rem -1rem rgb(0 0 0 / 50%);
 }
 
 body {
@@ -213,36 +254,72 @@ h1 {
   color: var(--brand-display);
 }
 
+/* Overscroll shows this canvas. Past the middle of a listing the nearest edge
+   is the bottom, so the canvas takes the tide's deepest blue. page-canvas.ts
+   sets the marker; the tide itself covers the page, so nothing else changes. */
+html[data-deep-canvas],
+html[data-deep-canvas] body {
+  background-color: var(--tide-5);
+}
+/* A page that fits the window has nowhere to scroll, so it does not bounce. */
+html[data-fits] {
+  overscroll-behavior-y: none;
+}
+
+/* The theme toggle crossfades the whole page once. Navigation keeps its own
+   motion, so the browser's transition layer stays off everywhere else. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-fade]::view-transition {
+    display: block;
+  }
+  html[data-theme-fade]::view-transition-old(root),
+  html[data-theme-fade]::view-transition-new(root) {
+    animation-duration: 420ms;
+    animation-timing-function: ease;
+  }
+  html[data-theme-fade]::view-transition-old(root) {
+    animation-name: -ua-view-transition-fade-out;
+  }
+  html[data-theme-fade]::view-transition-new(root) {
+    animation-name: -ua-view-transition-fade-in;
+  }
+}
+
 /* one orchestrated reveal on first paint. opacity:0 stays INSIDE the
    no-preference query so reduced-motion users never see invisible content. */
 @media (prefers-reduced-motion: no-preference) {
   [data-rise] {
     opacity: 0;
-    transform: translateY(14px);
-    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
-  }
-  [data-rise]:nth-child(1) {
-    animation-delay: 0.06s;
+    transform: translateY(1.25rem);
+    animation: rise var(--slow) var(--ease) forwards;
   }
   [data-rise]:nth-child(2) {
-    animation-delay: 0.16s;
+    animation-delay: 90ms;
   }
   [data-rise]:nth-child(3) {
-    animation-delay: 0.26s;
+    animation-delay: 180ms;
   }
-  [data-rise]:nth-child(4) {
-    animation-delay: 0.36s;
+  [data-rise]:nth-child(n + 4) {
+    animation-delay: 270ms;
   }
-  [data-rise]:nth-child(5) {
-    animation-delay: 0.46s;
-  }
-  [data-rise]:nth-child(n + 6) {
-    animation-delay: 0.54s;
+  /* A page's name comes up from under its own baseline. */
+  [data-rise] > h1 {
+    animation: emerge 900ms var(--ease) backwards;
   }
   @keyframes rise {
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  @keyframes emerge {
+    from {
+      clip-path: inset(-10% -5% 100%);
+      translate: 0 0.45em;
+    }
+    to {
+      clip-path: inset(-10% -5% -30%);
+      translate: 0 0;
     }
   }
 }
@@ -277,27 +354,30 @@ h1 {
   }
 }
 
-.page--listing .page-hero__summary,
 .page--listing .page-intro {
-  font-size: var(--d-lede);
-  line-height: 1.52;
+  font-size: var(--d-read);
+  line-height: var(--d-read-leading);
   color: var(--ink-muted);
   max-width: none;
-  text-wrap: pretty;
   margin: 0;
 }
 
 .section-label {
   font-family: var(--sans);
-  font-weight: 600;
-  font-size: 0.75rem;
+  font-weight: 500;
+  font-size: var(--control-size);
   line-height: var(--lh-tight);
   letter-spacing: 0;
-  text-transform: uppercase;
   color: var(--ink-muted);
 }
 
+/* A section opens with a real heading in the site's own face. */
 h2.section-label {
+  font-family: var(--display);
+  font-size: var(--d-heading);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
@@ -408,7 +488,7 @@ summary {
   display: inline-block;
   background: var(--surface);
   color: var(--ink);
-  border-radius: 99px;
+  border-radius: 0.4rem;
   padding: 0.15rem 0.6rem;
   font-family: var(--sans);
   font-weight: 600;
@@ -642,66 +722,55 @@ html.editorial-detail .page {
   padding-top: clamp(1rem, 2vw, 2rem);
 }
 
-html.editorial-detail:not(.writing-detail),
-html.editorial-detail[data-theme="dark"] {
-  --brand-primary-text: #0e2034;
+/* Posts and projects share one page: waves that carry on from the listing's
+   tide and settle on one deep blue, which runs to the end of the page. Both
+   themes work the same way; only the blues differ. */
+html.editorial-detail:not([data-theme="dark"]) {
+  --ink: #ffffff;
+  --ink-muted: #f1f6ff;
+  --brand-primary-text: var(--ink);
   --brand-display: var(--ink);
-  --focus: #1247e6;
-  --border: color-mix(in srgb, var(--ink) 16%, transparent);
-  --border-strong: color-mix(in srgb, var(--ink) 32%, transparent);
-  --accent: var(--interactive);
-  --accent-soft: color-mix(in srgb, var(--interactive) 12%, transparent);
-  --interactive-ink: #ffffff;
-  --bg: #f7faff;
-  --ink: #0e2034;
-  --ink-muted: #34465b;
-  --paper-surface: #f7faff;
-  --paper-ink: #0e2034;
-  --paper-muted: #34465b;
-  --surface: #e8eff8;
-  --interactive: #1247e6;
+  --interactive: #ffffff;
+  --interactive-ink: #1b54b6;
+  --focus: #ffffff;
+  --bg: var(--tide-4);
+  --surface: #2764c9;
+  --border: color-mix(in srgb, white 24%, transparent);
+  --border-strong: color-mix(in srgb, white 48%, transparent);
+  --accent-soft: color-mix(in srgb, white 14%, transparent);
+  /* Frames, captions and media controls sit on the same blue. */
+  --paper-ink: var(--ink);
+  --paper-muted: var(--ink-muted);
+  --paper-accent: var(--ink);
+  --paper-surface: var(--surface);
+  --paper-surface-hover: var(--surface);
+  --card-ui-surface: color-mix(in srgb, white 12%, transparent);
+  --card-ui-border: color-mix(in srgb, white 30%, transparent);
 }
 html.editorial-detail[data-theme="dark"] {
-  --brand-primary-text: #eff4fc;
+  --brand-primary-text: #f1f5ff;
   --brand-display: var(--ink);
-  --focus: #8cc8f5;
-  --interactive-ink: #080b10;
-  --bg: #080b10;
-  --ink: #eff4fc;
-  --ink-muted: #b8c5d8;
-  --paper-surface: #151b26;
-  --paper-ink: #eff4fc;
-  --paper-muted: #b8c5d8;
-  --surface: #151b26;
-  --interactive: #8cc8f5;
+  --focus: #9cc9f8;
+  --interactive: #9cc9f8;
+  --interactive-ink: #07111a;
+  --accent: var(--interactive);
+  --accent-soft: color-mix(in srgb, var(--interactive) 12%, transparent);
+  --border: color-mix(in srgb, var(--ink) 16%, transparent);
+  --border-strong: color-mix(in srgb, var(--ink) 32%, transparent);
+  --bg: #080f26;
+  --ink: #f1f5ff;
+  --ink-muted: #c6d2ea;
+  --surface: #131c3c;
 }
 
 /* iOS reads the page background colour off body to tint the status strip and
    the overscroll canvas, but the first row of a detail page is the DetailWaves
    header, not var(--bg), so the two disagree and draw a band under the clock.
-   Declare the composited wave-top colour on the canvas instead, and give the
-   reading surface back as a solid background layer over it, so nothing on the
-   page changes colour.
-   syncBrowserTheme then carries the same value into theme-color. Each value is
-   the top-most wave layer composited at its tone opacity over var(--bg) and
-   checked against what Safari paints on the device, written as a flat hex so
-   theme-color stays an rgb() every consumer parses; the comment on each rule
-   carries the layers it composites. */
+   Declare the top wave's colour on the canvas instead, and give the ground
+   back as a solid background layer over it, so nothing on the page changes
+   colour. syncBrowserTheme then carries the same value into theme-color. */
 html.editorial-detail {
-  /* work tone: #b6c8f5 at 0.65 over #f7faff */
-  --detail-canvas: #cddaf9;
-}
-html.editorial-detail.writing-detail {
-  /* light writing tone: #2259bf at 0.14 over #61abea */
-  --detail-canvas: #58a0e4;
-}
-html.editorial-detail[data-theme="dark"] {
-  /* dark work tone: #234b7b at 0.65 over #080b10 */
-  --detail-canvas: #1a3556;
-}
-html.editorial-detail.writing-detail[data-theme="dark"] {
-  /* dark writing tone: #234b7b at 0.75 over #080b10 */
-  --detail-canvas: #1c3b60;
+  --detail-canvas: var(--tide-1);
 }
 
 html.editorial-detail,
@@ -715,25 +784,23 @@ html.editorial-detail body {
   background-image: linear-gradient(var(--bg), var(--bg));
 }
 
-/* Keep reading surfaces and the browser's bottom/overscroll canvas on
-   the same ground once the wave header has left the viewport. --bg and the
-   header's --detail-canvas remain unchanged for art and return-to-top. */
+/* Once the waves have left the viewport, the canvas past the end of the page
+   turns to the ground the page is painted on. */
 html.editorial-detail[data-reading-canvas],
 html.editorial-detail[data-reading-canvas] body {
-  background-color: var(--reading-paper, var(--bg));
+  background-color: var(--bg);
 }
-html.editorial-detail[data-reading-canvas] body {
-  background-image: linear-gradient(
-    var(--reading-paper, var(--bg)),
-    var(--reading-paper, var(--bg))
-  );
+
+/* Reading starts below the last wave. */
+.editorial-detail [data-detail-sheet] {
+  padding-top: clamp(2rem, 6vw, 4rem);
 }
 
 .editorial-detail .article-body {
   width: 100%;
-  max-width: 65ch;
-  font-size: clamp(1.06rem, 1.8vw, 1.25rem);
-  line-height: 1.8;
+  max-width: none;
+  font-size: var(--d-read);
+  line-height: var(--d-read-leading);
   overflow-wrap: anywhere;
 }
 .editorial-detail .article-body > p:first-of-type {
@@ -743,12 +810,12 @@ html.editorial-detail[data-reading-canvas] body {
   margin-bottom: 1.65em;
 }
 .editorial-detail .article-body h2 {
-  font-size: clamp(1.55rem, 3vw, 2.2rem);
-  line-height: 1.2;
+  font-size: var(--d-heading);
+  line-height: 1.15;
 }
 .editorial-detail .article-body h3 {
-  font-size: clamp(1.3rem, 2.5vw, 1.7rem);
-  line-height: 1.3;
+  font-size: var(--card-title-size);
+  line-height: 1.15;
 }
 .editorial-detail .article-body :is(video, iframe) {
   display: block;
@@ -771,7 +838,7 @@ html.editorial-detail[data-reading-canvas] body {
 }
 .editorial-detail .article-body figcaption {
   color: var(--ink-muted);
-  font-size: 0.85rem;
+  font-size: var(--control-size);
   line-height: 1.6;
   margin-top: 0.75rem;
 }
@@ -797,7 +864,7 @@ html.editorial-detail[data-reading-canvas] body {
 }
 /* Client navigation owns its own movement. This state survives overlay
    cleanup, so the first-load reveal cannot hide/reanimate the destination. */
-html[data-navigation-settled] [data-rise] {
+html[data-navigation-settled] :is([data-rise], [data-rise] > h1) {
   animation: none !important;
   opacity: 1;
   transform: none;
@@ -869,101 +936,6 @@ a.writing-card[data-pointer-focus]:focus-visible:not(:hover) .affordance {
   color: var(--paper-muted);
 }
 
-/* ---------- m17 light reading surface ----------
-   Light theme only: the blue wave header settles onto a paper reading
-   surface, and the header keeps navy inks so it stays readable on blue.
-   The dark theme is untouched. */
-
-html.writing-detail:not([data-theme="dark"]) {
-  --brand-primary-text: #0a1a2c;
-  --brand-display: #0a1a2c;
-  --ink: #0a1a2c;
-  --ink-muted: #142c46;
-  --interactive: #0a1a2c;
-  --interactive-ink: #61abea;
-  --focus: #0a1a2c;
-  --surface: #58a2e2;
-  --border: color-mix(in srgb, #0a1a2c 22%, transparent);
-  --border-strong: color-mix(in srgb, #0a1a2c 44%, transparent);
-  --accent-soft: color-mix(in srgb, #0a1a2c 8%, transparent);
-  --reading-paper: #f7faff;
-}
-html.writing-detail:not([data-theme="dark"])
-  :is(.article-body, .article-end, body > .foot) {
-  --ink: #0e2034;
-  --ink-muted: #3a4b61;
-  --interactive: #1247e6;
-  --interactive-ink: #ffffff;
-  --focus: #1247e6;
-  --surface: #e8eff8;
-  --border: color-mix(in srgb, #0e2034 16%, transparent);
-  --border-strong: color-mix(in srgb, #0e2034 32%, transparent);
-  --accent-soft: color-mix(in srgb, #1247e6 10%, transparent);
-  --brand-display: #0e2034;
-  color: var(--ink);
-  /* Same paper as the sheet, so contrast tools resolve the real background. */
-  background-color: var(--reading-paper);
-}
-html.writing-detail:not([data-theme="dark"]) .topics .pill {
-  border-color: #7c8898;
-}
-html.writing-detail:not([data-theme="dark"]) .article-body {
-  position: relative;
-  margin-top: clamp(1.5rem, 4vw, 3rem);
-  padding-top: clamp(1.5rem, 4vw, 3rem);
-  /* Paint only: outset paper never changes layout or scroll extent. The
-     image area starts 100vw left of the body, so the quiet lift sits under
-     the body's left edge, below the wave, and settles to paper everywhere
-     else. */
-  border-image: radial-gradient(
-      70vw 60vh at 100vw 70vh,
-      #fcfdff,
-      var(--reading-paper)
-    )
-    fill 0 / 0 / 0 100vw 400vh 100vw;
-}
-/* The sheet never moves: the reveal runs on the body's children instead. */
-html.writing-detail:not([data-theme="dark"]) .article-body[data-rise] {
-  animation: none;
-  opacity: 1;
-  transform: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html.writing-detail:not([data-theme="dark"]) .article-body[data-rise] > * {
-    opacity: 0;
-    transform: translateY(14px);
-    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.16s forwards;
-  }
-}
-html[data-navigation-settled].writing-detail .article-body[data-rise] > * {
-  animation: none !important;
-  opacity: 1;
-  transform: none;
-}
-/* The article locates the viewport edges for the wave whichever way the
-   left-anchored body sits inside it. */
-html.writing-detail:not([data-theme="dark"]) .article {
-  container-type: inline-size;
-}
-html.writing-detail:not([data-theme="dark"]) .article > .article-body::before {
-  content: "";
-  position: absolute;
-  left: calc(50cqi - 50vw);
-  width: 100vw;
-  bottom: calc(100% - 1px);
-  height: clamp(2rem, 5vw, 4.25rem);
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 120' preserveAspectRatio='none'%3E%3Cpath fill='%23f7faff' d='M0 120V70C150 34 300 18 470 34S780 96 990 88 1300 26 1440 44V120Z'/%3E%3C/svg%3E")
-    bottom / 100% 100% no-repeat;
-}
-/* The sheet paints in the positioned layer, so later siblings join it there. */
-html.writing-detail:not([data-theme="dark"]) .article-end {
-  position: relative;
-}
-html.writing-detail:not([data-theme="dark"]) .article-body :not(pre) > code {
-  color: #0e2034;
-}
-
 /* Shared filled action treatment for press, experience and work cards. */
 .site-action {
   display: grid;
@@ -999,49 +971,64 @@ html.writing-detail:not([data-theme="dark"]) .article-body :not(pre) > code {
 html[data-theme="dark"] .site-action__mark--adaptive {
   filter: brightness(0) invert(1);
 }
-/* A card's name leads with its logo and ends in the arrow. The whole card is
-   the link, so the arrow is a mark, not a button. */
-:is(.work-card__name, .experience-feature__name) {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
+/* A card opens with its logo on a tile and the arrow across from it. The whole
+   card is the link, so the arrow is a mark, not a button. */
 .card-mark {
-  display: block;
-  flex: none;
-  width: 1.35rem;
-  height: 1.35rem;
-  object-fit: contain;
-  border-radius: 0.25rem;
-}
-.card-arrow {
   display: grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 1px solid transparent;
-  border-radius: var(--card-ui-radius);
-  color: var(--paper-muted);
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.5rem;
+  border-radius: var(--squircle);
+  background: var(--card-tile);
+  color: var(--paper-ink);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper-ink) 9%, transparent);
+}
+.card-mark > :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0.3rem;
+}
+/* The arrow leaves the way it points and the next one follows it in. */
+.card-arrow {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  /* The arrow itself, not its square, meets the edge the dates sit on. */
+  margin-right: -0.5rem;
+  overflow: hidden;
+  border-radius: var(--squircle);
+  background: transparent;
+  color: var(--paper-ink);
+  transition:
+    background-color var(--quick) ease,
+    color var(--quick) ease;
 }
 .card-arrow svg {
-  width: 1.1rem;
-  height: 1.1rem;
+  grid-area: 1 / 1;
+  width: 1.2rem;
+  height: 1.2rem;
+  transition: translate 480ms var(--ease);
 }
-:is(.work-card__header, .experience-feature__heading) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--card-header-gap);
-}
-:is(.work-card__header, .experience-feature__heading) {
-  align-items: start;
-}
-:is(.work-card__body, .experience-feature__body) {
-  row-gap: var(--card-content-gap);
+.card-arrow svg + svg {
+  translate: -1.4rem 1.6rem;
 }
 @media (hover: hover) and (pointer: fine) {
   html:not([data-touch-input]) a:hover .card-arrow {
-    color: var(--paper-accent);
+    background: var(--paper-accent);
+    color: var(--paper-surface);
+  }
+  html:not([data-touch-input]) a:hover .card-arrow svg {
+    translate: 1.4rem -1.6rem;
+  }
+  html:not([data-touch-input]) a:hover .card-arrow svg + svg {
+    translate: 0 0;
   }
   html:not([data-touch-input]) .site-action:hover {
     background: color-mix(
@@ -1053,7 +1040,8 @@ html[data-theme="dark"] .site-action__mark--adaptive {
   }
 }
 a:focus-visible .card-arrow {
-  color: var(--paper-accent);
+  background: var(--paper-accent);
+  color: var(--paper-surface);
 }
 a.site-action:focus-visible {
   outline: 2px solid var(--paper-accent);
@@ -1089,39 +1077,105 @@ a.site-action:focus-visible {
   min-height: 44px;
 }
 
-@media (min-width: 1024px) {
-  :root {
-    --card-title-size: clamp(1.5rem, 2vw, 1.625rem);
-  }
-}
-
 /* Crop the legacy Quantercise mark's empty canvas without enlarging its slot. */
 img[src="/images/brand/quantercise-legacy-icon.png"] {
   transform: scale(1.5);
   clip-path: inset(16.6667% round 0.12em);
 }
 
-/* Titles and dates share the left-hand identity tier on card headers. */
-.card-title-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.375rem var(--card-header-gap);
-  min-width: 0;
+/* A screenshot sits in the card as a window of its own, on the same edges as
+   the words under it, with the ribbon running behind. */
+.card-stage {
+  position: relative;
+  z-index: 1;
+  display: block;
+  padding: var(--card-inset) var(--card-inset) 0;
 }
-.card-title-group :is(.date, .project-meta-ui) {
-  font-size: var(--control-size);
-  font-weight: var(--card-copy-weight);
-  line-height: var(--control-leading);
-  font-variant-numeric: tabular-nums;
-  color: var(--paper-muted);
+.card-stage__window {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 8.6;
+  border-radius: 0.75rem;
+  background: var(--card-tile);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper-ink) 12%, transparent);
+}
+.card-stage__window :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
 
-@media (min-width: 1024px) {
-  .work-card .card-title-group {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.375rem;
+/* What is inside a card rises as the card scrolls into view. The card itself
+   holds still, so its crop of the ribbon always lines up with its neighbours. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.work-card, .experience-feature) {
+      view-timeline: --card block;
+    }
+    :is(.work-card, .experience-feature)
+      > :is(.work-card__body, .experience-feature__body) {
+      animation: surface linear both;
+      animation-timeline: --card;
+      animation-range: entry 0% entry 90%;
+    }
+    @keyframes surface {
+      from {
+        translate: 0 1.75rem;
+      }
+    }
+  }
+}
+
+/* A button on the page: filled for the main thing to do, tinted for the rest. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  border-radius: var(--squircle);
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+  color: var(--ink);
+  font-size: var(--card-copy-size);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color var(--quick) ease;
+}
+.button--main {
+  background: var(--ink);
+  color: var(--interactive-ink);
+}
+.button svg {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  transition: translate 420ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-touch-input]) .button:hover {
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  html:not([data-touch-input]) .button--main:hover {
+    background: color-mix(in srgb, var(--ink) 88%, var(--tide-1));
+  }
+  html:not([data-touch-input]) :is(.button, .view-all):hover svg {
+    translate: 0.15rem -0.15rem;
+  }
+  html:not([data-touch-input]) .back:hover svg {
+    translate: -0.2rem 0;
+  }
+}
+:is(.view-all, .quiet-link) svg {
+  transition: translate 420ms var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.card-arrow, .button, .view-all, .quiet-link) svg {
+    transition: none;
   }
 }
 
@@ -1131,7 +1185,8 @@ html[data-touch-input] :where(a, button, summary):focus-visible {
   outline: none !important;
 }
 html[data-touch-input] a:focus-visible .card-arrow {
-  color: var(--paper-muted);
+  background: transparent;
+  color: var(--paper-ink);
 }
 html[data-touch-input] .wordmark .brand-mark__half {
   transform: none !important;

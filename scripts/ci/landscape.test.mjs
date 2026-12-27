@@ -11,34 +11,67 @@ import {
 const component = (name) =>
   readFileSync(`packages/site/src/components/${name}.astro`, "utf8");
 const flow = component("AmbientFlow");
+const shell = readFileSync("packages/site/src/layouts/Shell.astro", "utf8");
+const LAYERS = 15;
 assert.ok(flow.includes('preserveAspectRatio="xMidYMid slice"'));
 assert.equal(flow.includes('preserveAspectRatio="none"'), false);
 assert.ok(flow.includes('kind: "work" | "writing"'));
 assert.ok(flow.includes("data-shared-current"));
 assert.ok(flow.includes('aria-hidden="true"'));
 assert.ok(flow.includes("pointer-events: none"));
-assert.ok(/\[1, 2, 3, 3, 1, 2\]\.map/.test(flow));
 assert.match(
   flow,
   /d="M[^"\n]+Z"/,
   "HTML includes filled artwork without JavaScript",
 );
 for (const color of [
-  "#83c7f4",
-  "#5c9eed",
-  "#5c8bea",
-  "#61abea",
-  "#3e82e8",
-  "#2459d8",
+  "#cfe5fd",
+  "#aed1fb",
+  "#98c0f8",
+  "#8bb1f5",
+  "#87a9f3",
+  "#3a62cc",
+  "#345ac0",
+  "#2f51b1",
+  "#2a48a1",
+  "#253f90",
 ]) {
-  assert.ok(
-    flow.includes(color),
-    `preserve the approved layered-blue palette: ${color}`,
-  );
+  assert.ok(flow.includes(color), `keep the ocean and royal ribbons: ${color}`);
 }
-assert.match(flow, /--flow-opacity:\s*0\.64/);
-assert.match(flow, /--flow-opacity:\s*0\.38/);
-const shell = readFileSync("packages/site/src/layouts/Shell.astro", "utf8");
+// In dark, the ribbon once shared a blue with the page and cards looked cut
+// through. Every blue now sits above the page's lightest, and still takes text.
+{
+  const light = (hex) =>
+    [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+      const v = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+      return (
+        sum + weight * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      );
+    }, 0);
+  const contrast = (a, b) => (light(a) + 0.05) / (light(b) + 0.05);
+  const dark = flow.slice(flow.indexOf('html[data-theme="dark"]'));
+  const value = (name) => dark.match(new RegExp(`${name}: (#[0-9a-f]{6})`))[1];
+  const tokens = readFileSync("packages/brand/src/tokens.css", "utf8");
+  const page = tokens
+    .slice(tokens.indexOf('[data-theme="dark"]'))
+    .match(/--tide-1: (#[0-9a-f]{6})/)[1];
+  assert.ok(
+    shell.includes(`background: ${page};`),
+    "the first paint in dark is the page's own blue",
+  );
+  const blues = [1, 2, 3, 4, 5].map((i) => value(`--flow-${i}`));
+  for (const blue of blues) {
+    assert.ok(contrast(blue, page) > 1, `${blue} is lighter than the page`);
+    for (const ink of ["--paper-ink", "--paper-muted"])
+      assert.ok(contrast(value(ink), blue) >= 4.5, `${ink} reads on ${blue}`);
+  }
+  assert.ok(contrast(blues[0], page) >= 1.5, "the ribbon stands off the page");
+}
+assert.equal(
+  flow.includes("opacity="),
+  false,
+  "a card is opaque: its ribbon never lets the page through",
+);
 const currents = readFileSync(
   "packages/site/src/lib/shared-currents.ts",
   "utf8",
@@ -59,7 +92,7 @@ assert.ok(
 );
 
 const page = component("PageCurrent");
-assert.ok(page.includes('preserveAspectRatio="xMidYMid slice"'));
+assert.ok(page.includes('preserveAspectRatio="none"'));
 assert.match(
   page,
   /\.page-current\s*\{[^}]*position:\s*absolute/s,
@@ -72,19 +105,11 @@ assert.equal(
 );
 assert.ok(page.includes('aria-hidden="true"'));
 assert.ok(page.includes("pointer-events: none"));
-assert.equal((page.match(/<path\s/g) ?? []).length, 3);
-const pageOpacities = [...page.matchAll(/opacity:\s*([\d.]+)/g)];
 assert.equal(
-  pageOpacities.length,
-  2,
-  "both themes define the page artwork balance",
+  /opacity|--flow-/.test(page),
+  false,
+  "the page keeps its own opaque tide and never shows the cards' ribbon",
 );
-for (const opacity of pageOpacities) {
-  assert.ok(
-    Number(opacity[1]) > 0 && Number(opacity[1]) <= 0.15,
-    "page background stays quieter than card artwork",
-  );
-}
 for (const name of ["WorkCard", "WritingRow", "ExperienceFeatureCard"]) {
   const source = component(name);
   assert.ok(source.includes("<AmbientFlow"), `${name} uses shared artwork`);
@@ -107,8 +132,8 @@ class Events {
   removeEventListener(type, callback) {
     this.listeners.get(type)?.delete(callback);
   }
-  dispatch(type) {
-    for (const callback of this.listeners.get(type) ?? []) callback();
+  dispatch(type, event) {
+    for (const callback of this.listeners.get(type) ?? []) callback(event);
   }
   get listenerCount() {
     return [...this.listeners.values()].reduce(
@@ -123,6 +148,7 @@ function harness(
   reduced = false,
   bandSources = [],
   localHosts = [],
+  quietHosts = [],
 ) {
   const main = {};
   const bandPaths = bandSources.map((source) => ({
@@ -145,10 +171,11 @@ function harness(
     : null;
   const hosts = Array.from({ length: hostCount }, (_, index) => {
     const attributes = new Map();
-    const hostAttributes = new Set(
-      localHosts.includes(index) ? ["data-local-current"] : [],
-    );
-    const paths = Array.from({ length: 6 }, () => ({
+    const hostAttributes = new Set([
+      ...(localHosts.includes(index) ? ["data-local-current"] : []),
+      ...(quietHosts.includes(index) ? ["data-quiet-current"] : []),
+    ]);
+    const paths = Array.from({ length: LAYERS }, () => ({
       attributes: new Map(),
       setAttribute(name, value) {
         this.attributes.set(name, value);
@@ -207,9 +234,14 @@ function harness(
     },
     fonts: { ready: { then: (callback) => callback() } },
   });
-  const window = Object.assign(new Events(), { scrollY: 0, innerWidth: 1280 });
+  const window = Object.assign(new Events(), {
+    scrollX: 0,
+    scrollY: 0,
+    innerWidth: 1280,
+  });
   const media = Object.assign(new Events(), { matches: reduced });
   const compact = Object.assign(new Events(), { matches: false });
+  const fine = { matches: true };
   const intersections = [],
     resizes = [],
     frames = new Map(),
@@ -239,6 +271,7 @@ function harness(
   });
   install("matchMedia", (query) => {
     if (query === "(max-width: 1023px)") return compact;
+    if (query === "(hover: hover) and (pointer: fine)") return fine;
     assert.equal(query, "(prefers-reduced-motion: reduce)");
     return media;
   });
@@ -344,7 +377,8 @@ function harness(
 
 // refreshSharedCurrents mounts once document.fonts.ready resolves.
 const fontsSettled = () => new Promise((resolve) => setImmediate(resolve));
-const shapes = (host) => host.paths.map((path) => path.attributes.get("d"));
+const shapes = (host) =>
+  host.paths.map((path) => path.attributes.get("d")).filter(Boolean);
 const empty = harness(0);
 try {
   const cleanup = mountSharedCurrents();
@@ -375,13 +409,18 @@ try {
   assert.deepEqual(
     shapes(first),
     shapes(second),
-    "cards crop identical document-space paths",
+    "cards crop identical document-space ribbons",
   );
-  assert.deepEqual(shapes(first), shapes(third));
+  assert.equal(shapes(first).length % 5, 0, "a ribbon is five blues");
+  assert.ok(shapes(first).length > 0);
   assert.equal(
     new Set(shapes(first)).size,
-    6,
-    "all six filled layers are present",
+    shapes(first).length,
+    "every blue is its own shape",
+  );
+  assert.ok(
+    shapes(third).some((path) => shapes(first).includes(path)),
+    "a ribbon carries on from one card to the next",
   );
   for (const path of shapes(first)) {
     assert.match(path, /^M.+Z$/);
@@ -428,8 +467,8 @@ try {
   );
   assert.equal(
     first.dataset.motionTime,
-    "0.0880",
-    "40ms advances the desktop tide clock (2.2x) by 88ms",
+    "0.0400",
+    "40ms advances the drift clock by 40ms",
   );
   assert.deepEqual(shapes(first), shapes(second));
   // One wakeup per drawn frame: a second of drift costs 30, not 60.
@@ -463,8 +502,27 @@ try {
   scene.step(40);
   assert.equal(
     Number(first.dataset.motionTime).toFixed(4),
-    (Number(handoffTime) + 0.088).toFixed(4),
+    (Number(handoffTime) + 0.04).toFixed(4),
     "resume without advancing through the transition",
+  );
+
+  // Moving the mouse neither bends the ribbon nor holds back its next frame.
+  const beforeMouse = Number(first.dataset.motionTime);
+  const undisturbed = shapes(first);
+  for (let i = 0; i < 125; i++) {
+    scene.window.dispatch("pointermove", {
+      pointerType: "mouse",
+      clientX: 170 + i,
+      clientY: 200,
+    });
+    if (i === 0) assert.deepEqual(shapes(first), undisturbed);
+    scene.step(8);
+  }
+  assert.equal(scene.frames.size, 0, "the mouse asks for no extra frames");
+  const underMouse = Number(first.dataset.motionTime) - beforeMouse;
+  assert.ok(
+    underMouse > 0.94 && underMouse < 1.06,
+    `a second of mouse movement is a second of drift, got ${underMouse}`,
   );
 
   scene.visibility([[1, false]]);
@@ -506,7 +564,7 @@ try {
   scene.step(40);
   assert.equal(
     Number(first.dataset.motionTime).toFixed(4),
-    (pausedTime + 0.088).toFixed(4),
+    (pausedTime + 0.04).toFixed(4),
     "resume without jumping through background time",
   );
 
@@ -618,8 +676,10 @@ try {
 }
 
 // The page bands drift on the cards' clock, even on a page with no cards.
-const authoredBands = [...page.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1]);
-assert.equal(authoredBands.length, 3);
+const authoredBands = [
+  "M-144 90C0 40 288 160 720 120S1300 60 1584 100L1584 520L-144 520Z",
+  "M-144 330C0 300 288 380 720 350S1300 290 1584 340V1040H-144Z",
+];
 const bandScene = harness(0, false, authoredBands);
 try {
   const cleanup = mountSharedCurrents();
@@ -647,15 +707,15 @@ try {
   for (const [i, d] of drifted.entries()) {
     assert.match(d, /^M[-\d. CSLZ]+$/);
     assert.equal(/NaN|Infinity/.test(d), false);
-    // Every x stays put and every y moves by at most the swell, in art units
-    // (24px at a 2.5 slice scale, plus the second harmonic).
+    // Every x stays put and every y moves by at most the drift, in art units
+    // (16px on a page three times the artwork, plus the second harmonic).
     const before = numbers(
-      authoredBands[i].replace(/V(-?[\d.]+)/g, (_, y) => `L0 ${y}`),
+      authoredBands[i].replace("V1040H-144", "L1584 1040L-144 1040"),
     );
     const after = numbers(d);
     assert.equal(after.length, before.length);
     for (let k = 1; k < after.length; k += 2)
-      assert.ok(Math.abs(after[k] - before[k]) <= (24 * 1.35) / 2.5 + 0.1);
+      assert.ok(Math.abs(after[k] - before[k]) <= (16 * 1.35) / 3 + 0.1);
   }
   bandScene.media.matches = true;
   bandScene.media.dispatch("change");
@@ -677,18 +737,61 @@ try {
   bandScene.restore();
 }
 
-// A host marked data-local-current keeps its own full artwork instead of a
+// A host marked data-local-current draws one ribbon of its own instead of a
 // crop of the shared page-wide scene.
 const local = harness(2, true, [], [1]);
 try {
   const cleanup = mountSharedCurrents();
   assert.deepEqual(
     local.hosts.map((host) => host.svg.attributes.get("viewBox")),
-    ["0 0 300 200", "0 0 600 320"],
+    ["0 0 300 200", "0 0 300 200"],
+  );
+  assert.equal(shapes(local.hosts[1]).length, 5);
+  assert.notDeepEqual(
+    shapes(local.hosts[1]),
+    shapes(local.hosts[0]).slice(0, 5),
   );
   cleanup();
 } finally {
   local.restore();
+}
+
+// Every row of cards carries a ribbon through itself, however far apart the
+// rows are.
+const spread = harness(3, true);
+try {
+  spread.hosts[2].box.top = 1900;
+  const cleanup = mountSharedCurrents();
+  const heights = shapes(spread.hosts[2]).flatMap((d) =>
+    (d.match(/-?\d+\.\d/g) ?? []).map(Number).filter((_, i) => i % 2),
+  );
+  assert.equal(shapes(spread.hosts[2]).length, 5);
+  assert.ok(
+    heights.some((y) => y > 1800 && y < 2000),
+    "the far row's ribbon runs through its own cards",
+  );
+  cleanup();
+} finally {
+  spread.restore();
+}
+
+// A writing row's own crop is unseen, so it costs nothing until the scene
+// pauses for the article morph and draws everything once.
+const quiet = harness(2, false, [], [], [1]);
+try {
+  const cleanup = mountSharedCurrents();
+  quiet.visibility([
+    [0, true],
+    [1, true],
+  ]);
+  const [seen, unseen] = quiet.hosts.map(shapes);
+  for (let i = 0; i < 5; i++) quiet.step(100);
+  assert.notDeepEqual(shapes(quiet.hosts[0]), seen);
+  assert.deepEqual(shapes(quiet.hosts[1]), unseen);
+  cleanup();
+  assert.deepEqual(shapes(quiet.hosts[1]), shapes(quiet.hosts[0]));
+} finally {
+  quiet.restore();
 }
 
 console.log(

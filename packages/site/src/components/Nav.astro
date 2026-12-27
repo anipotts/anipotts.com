@@ -198,13 +198,15 @@ const current = Astro.url.pathname;
     display: flex;
     min-width: 0;
     flex-wrap: wrap;
-    column-gap: var(--s-4);
+    column-gap: 1.75rem;
   }
 
   .nav-link {
+    position: relative;
     min-width: 0;
     overflow-wrap: anywhere;
-    font-size: var(--p-small);
+    font-size: 1rem;
+    font-weight: 500;
     color: var(--ink-muted);
     text-decoration: none;
     transition: color 0.2s;
@@ -217,13 +219,60 @@ const current = Astro.url.pathname;
     color: var(--interactive);
   }
 
+  /* The page you are on is underlined; the line runs to the link you point at. */
+  @media (min-width: 721px) {
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0.45rem;
+      height: 2px;
+      border-radius: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 420ms var(--ease);
+    }
+    .nav-link[aria-current="page"]::after {
+      transform: none;
+    }
+    @supports (left: anchor(left)) {
+      .nav-link::after {
+        content: none;
+      }
+      .primary-nav {
+        position: relative;
+      }
+      .nav-link[aria-current="page"] {
+        anchor-name: --nav-here;
+      }
+      .nav-links:has([aria-current="page"])::after {
+        content: "";
+        position: absolute;
+        position-anchor: --nav-here;
+        left: anchor(left);
+        width: anchor-size(width);
+        bottom: calc(anchor(bottom) + 0.45rem);
+        height: 2px;
+        border-radius: 1px;
+        background: var(--interactive);
+        transition:
+          left 480ms var(--ease),
+          width 480ms var(--ease);
+      }
+    }
+  }
+
   @media (hover: hover) and (pointer: fine) {
     :global(html:not([data-touch-input])) .nav-link:hover {
       color: var(--interactive);
     }
   }
 
+  /* The last icon's ink ends on the column's edge. */
   .theme-toggle {
+    margin-right: -12px;
     background: none;
     border: 0;
     color: var(--ink-muted);
@@ -232,8 +281,16 @@ const current = Astro.url.pathname;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.15rem;
+    font-size: 1.25rem;
     transition: color 0.2s;
+  }
+
+  .theme-toggle :global(svg) {
+    transition: rotate 560ms var(--ease);
+  }
+
+  :global(html[data-theme="dark"]) .theme-toggle :global(svg) {
+    rotate: 180deg;
   }
 
   .theme-toggle {
@@ -259,7 +316,7 @@ const current = Astro.url.pathname;
     flex-direction: column;
     gap: 0.36rem;
     border: 0;
-    border-radius: var(--card-ui-radius);
+    border-radius: var(--squircle);
     background: transparent;
     color: var(--ink-muted);
     cursor: pointer;
@@ -268,7 +325,8 @@ const current = Astro.url.pathname;
   .nav-toggle span {
     display: block;
     width: 1.25rem;
-    height: 1px;
+    height: 2px;
+    border-radius: 1px;
     background: currentColor;
     transition:
       transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
@@ -284,7 +342,7 @@ const current = Astro.url.pathname;
   :is(.wordmark, .theme-toggle, .nav-toggle, .nav-link):focus-visible {
     outline: var(--focus-width) solid var(--ink);
     outline-offset: var(--focus-offset);
-    border-radius: var(--card-ui-radius);
+    border-radius: var(--squircle);
   }
 
   @media (max-width: 720px) {
@@ -307,12 +365,13 @@ const current = Astro.url.pathname;
     }
 
     .theme-toggle {
-      margin-left: 0;
+      margin: 0;
       border-radius: var(--card-ui-radius);
     }
 
     .nav-toggle {
       display: inline-flex;
+      margin-right: -12px;
     }
 
     .primary-nav {
@@ -352,13 +411,40 @@ const current = Astro.url.pathname;
     }
 
     .nav-link {
-      min-height: 52px;
-      padding-inline: var(--s-3);
-      border-radius: var(--card-ui-radius);
+      min-height: 3.5rem;
+      font-family: var(--display);
+      font-size: 2.25rem;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      opacity: 0;
+      translate: 0 0.75rem;
+      transition:
+        opacity 160ms ease,
+        translate 480ms var(--ease);
     }
 
-    .nav-link[aria-current="page"] {
-      background: color-mix(in srgb, var(--ink) 7%, transparent);
+    .primary-nav[data-open="true"] .nav-link {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    .primary-nav[data-open="true"] .nav-link:nth-child(2) {
+      transition-delay: 50ms;
+    }
+
+    .primary-nav[data-open="true"] .nav-link:nth-child(n + 3) {
+      transition-delay: 100ms;
+    }
+
+    .nav-link[aria-current="page"]::after {
+      content: "";
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-left: 0.75rem;
+      border-radius: 50%;
+      background: currentColor;
     }
 
     .primary-nav[data-open="true"] .nav-links {
@@ -366,18 +452,22 @@ const current = Astro.url.pathname;
     }
 
     .nav-toggle[aria-expanded="true"] span:first-child {
-      transform: translateY(0.215rem) rotate(45deg);
+      transform: translateY(calc(0.18rem + 1px)) rotate(45deg);
     }
 
     .nav-toggle[aria-expanded="true"] span:last-child {
-      transform: translateY(-0.215rem) rotate(-45deg);
+      transform: translateY(calc(-0.18rem - 1px)) rotate(-45deg);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .primary-nav,
+    .nav-link,
+    .nav-link::after,
+    .nav-links::after,
+    .theme-toggle :global(svg),
     .nav-toggle span {
-      transition: none;
+      transition: none !important;
     }
   }
 </style>
@@ -436,9 +526,24 @@ const current = Astro.url.pathname;
   btn?.addEventListener("click", () => {
     const next =
       document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    saveTheme(next);
-    sync();
+    const root = document.documentElement;
+    const apply = () => {
+      root.dataset.theme = next;
+      saveTheme(next);
+      sync();
+    };
+    if (
+      !document.startViewTransition ||
+      root.hasAttribute("data-writing-transition") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      apply();
+      return;
+    }
+    root.setAttribute("data-theme-fade", "");
+    void document.startViewTransition(apply).finished.finally(() => {
+      root.removeAttribute("data-theme-fade");
+    });
   });
   document.addEventListener("click", (event) => {
     const link =

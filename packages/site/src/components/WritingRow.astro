@@ -18,7 +18,7 @@ const { title, summary, published_at } = item.data;
   data-admin-motion-action
   data-astro-prefetch="viewport"
 >
-  <AmbientFlow kind="writing" seed={slug} />
+  <AmbientFlow kind="writing" seed={slug} quiet ribbons={1} />
   <span class="title">{title}</span>
   {published_at && <time class="date" datetime={published_at.toISOString()}>
     {formatDate(published_at)}
@@ -32,8 +32,8 @@ const { title, summary, published_at } = item.data;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
-    gap: 0.375rem var(--s-4);
-    padding: calc(var(--card-inset) - 0.375rem) var(--card-inset);
+    gap: 0.45rem var(--s-4);
+    padding: clamp(1.1rem, 2.2vw, 1.5rem) var(--card-inset);
     border: 0 solid transparent;
     color: var(--paper-ink);
     text-decoration: none;
@@ -51,11 +51,11 @@ const { title, summary, published_at } = item.data;
 
   /* The sheet's own edge room, inside the row so the waves reach the edge. */
   .writing-sheet > .ambient-flow + .writing-card {
-    padding-top: var(--card-inset);
+    padding-top: calc(var(--card-inset) + 0.25rem);
   }
 
   .writing-card:last-child {
-    padding-bottom: var(--card-inset);
+    padding-bottom: calc(var(--card-inset) + 0.25rem);
   }
 
   /* The pointer's tint, over the waves and under the text. */
@@ -64,11 +64,11 @@ const { title, summary, published_at } = item.data;
     position: absolute;
     z-index: -1;
     inset: 0.375rem 0.5rem;
-    border-radius: var(--card-ui-radius);
+    border-radius: calc(var(--paper-radius) - 0.4rem);
     background: color-mix(in srgb, var(--paper-accent) 10%, transparent);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 160ms ease;
+    transition: opacity var(--quick) ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -86,8 +86,8 @@ const { title, summary, published_at } = item.data;
     font-family: var(--display);
     font-size: var(--card-title-size);
     font-weight: var(--card-title-weight);
-    line-height: 1.2;
-    letter-spacing: 0;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
     font-synthesis: none;
     text-wrap: pretty;
   }
@@ -109,8 +109,9 @@ const { title, summary, published_at } = item.data;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .writing-card::before {
-      transition: none;
+    .writing-card::before,
+    .writing-sheet::before {
+      transition: none !important;
     }
   }
 </style>

@@ -8,7 +8,6 @@ import {
   DETAIL_VIEWBOX,
   detailCurves,
   flattenPath,
-  compositeLayers,
   mixColor,
   morphPath,
   planMorph,
@@ -279,16 +278,16 @@ test("cubic-bezier evaluation matches the CSS curve end points and shape", () =>
   assert.ok(Math.abs(cubicBezier(0, 0, 1, 1)(0.3) - 0.3) < 1e-4);
 });
 
-test("open condenses the card current into the header at half opacity", () => {
+test("the ribbon and the header turn into each other and end as the page draws them", () => {
   const card = {
     box: { x: 0, y: 0, width: 600, height: 120 },
-    group: 0.38,
-    layers: Array.from({ length: 6 }, (_, i) => ({
+    group: 1,
+    layers: Array.from({ length: 5 }, (_, i) => ({
       d: "",
       fill: `rgb(${i} 0 0)`,
       opacity: 1,
     })),
-    contours: Array.from({ length: 6 }, () =>
+    contours: Array.from({ length: 5 }, () =>
       contourColumns([], DETAIL_VIEWBOX),
     ),
   };
@@ -300,57 +299,20 @@ test("open condenses the card current into the header at half opacity", () => {
     contours: headerD.map((d) => waveContour(DETAIL_VIEWBOX, d)),
   };
   const open = planMorph(card, header, true);
-  assert.equal(open.layers.length, 6);
-  assert.deepEqual(open.group, [0.38, 1]);
-  for (const layer of open.layers) {
-    assert.ok(Math.abs(layer.opacity[1] - 0.19) < 1e-9);
-    assert.equal(layer.fill[0], layer.fill[1]);
-  }
-  assert.equal(open.end().layers[4].d, contourPath(header.contours[1]));
+  assert.equal(open.layers.length, 5);
+  assert.deepEqual(
+    open.layers.map((layer) => layer.opacity[1]),
+    [1, 1, 1, 0, 0],
+  );
+  assert.deepEqual(open.layers[1].fill, ["rgb(1 0 0)", "rgb(19, 38, 64)"]);
   const close = planMorph(header, card, false);
-  assert.equal(close.layers.length, 6);
-  assert.deepEqual(close.group, [1, 0.38]);
+  assert.equal(close.layers.length, 5);
   assert.deepEqual(close.layers[4].opacity, [0, 1]);
   assert.deepEqual(close.layers[1].fill, ["rgb(19, 38, 64)", "rgb(1 0 0)"]);
   assert.equal(
     mixColor("rgb(0, 0, 0)", "rgb(100 200 50)", 0.5),
     "rgb(50 100 25)",
   );
-});
-
-test("header art composites to the canvas colours global.css declares", () => {
-  // Native dark writing header: #234b7b at 0.75 over #080b10.
-  assert.equal(
-    compositeLayers(
-      "rgb(8, 11, 16)",
-      [{ fill: "rgb(35, 75, 123)", opacity: 1 }],
-      0.75,
-    ),
-    "rgb(28, 59, 96)",
-  );
-  // Native work header: #b6c8f5 at 0.65 over #f7faff.
-  assert.equal(
-    compositeLayers(
-      "rgb(247, 250, 255)",
-      [{ fill: "rgb(182, 200, 245)", opacity: 1 }],
-      0.65,
-    ),
-    "rgb(205, 218, 249)",
-  );
-  // Translucent layers stack before the group fade applies.
-  assert.equal(
-    compositeLayers(
-      "rgb(0, 0, 0)",
-      [
-        { fill: "rgb(200, 0, 0)", opacity: 0.5 },
-        { fill: "rgb(0, 200, 0)", opacity: 0.5 },
-      ],
-      0.5,
-    ),
-    "rgb(25, 50, 0)",
-  );
-  assert.equal(compositeLayers("rgb(8, 11, 16)", [], 0.75), "rgb(8, 11, 16)");
-  assert.equal(compositeLayers("transparent", [], 1), null);
 });
 
 test("a band the card shows in part or not at all never sweeps a straight edge through the surface", () => {

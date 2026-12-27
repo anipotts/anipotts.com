@@ -57,8 +57,8 @@ test("work previews ship responsive variants and only the first is a priority fe
 // full viewport, or landscape phones and small tablets get shrunken previews.
 test("card sizes never understate single-column preview boxes", () => {
   const expectations = [
-    ["work.html", "(max-width: 52rem) 100vw, 26rem"],
-    ["index.html", "(max-width: 640px) 100vw, 27rem"],
+    ["work.html", "(max-width: 52rem) 100vw, 27rem"],
+    ["index.html", "(max-width: 52rem) 100vw, 27rem"],
   ];
   for (const [file, sizes] of expectations) {
     const shots = screenshots(page(file));
@@ -106,7 +106,7 @@ test("detail stages request variants while enlarge keeps the full-size file", ()
 test("card marks carry dimensions and hero mention marks load eagerly", () => {
   for (const file of ["index.html", "work.html"]) {
     const marks = images(page(file)).filter((img) =>
-      /(?:^|\s)card-mark(?:\s|$)/.test(img.attributes.class ?? ""),
+      /(?:^|\s)card-mark__logo(?:\s|$)/.test(img.attributes.class ?? ""),
     );
     assert.ok(marks.length > 0, file);
     for (const img of marks) {

@@ -10,7 +10,11 @@ const { items } = Astro.props;
 ---
 
 <div class="writing-sheet">
-  <AmbientFlow kind="writing" seed="writing" />
+  <AmbientFlow
+    kind="writing"
+    seed="writing"
+    ribbons={2 + Math.ceil(items.length / 4)}
+  />
   {items.map((item) => (
     <WritingRow item={item} />
   ))}

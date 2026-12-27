@@ -8,16 +8,21 @@ interface Props {
 const { logoSrc, icon, adaptive = false } = Astro.props;
 ---
 
-{logoSrc ? (
-  <img
-    class:list={["card-mark", { "site-action__mark--adaptive": adaptive }]}
-    src={logoSrc}
-    alt=""
-    width="22"
-    height="22"
-    loading="lazy"
-    decoding="async"
-  />
-) : (
-  <Icon name={`ph:${icon ?? "globe"}`} class="card-mark" aria-hidden="true" />
-)}
+<span class="card-mark">
+  {logoSrc ? (
+    <img
+      class:list={[
+        "card-mark__logo",
+        { "site-action__mark--adaptive": adaptive },
+      ]}
+      src={logoSrc}
+      alt=""
+      width="28"
+      height="28"
+      loading="lazy"
+      decoding="async"
+    />
+  ) : (
+    <Icon name={`ph:${icon ?? "globe"}`} aria-hidden="true" />
+  )}
+</span>

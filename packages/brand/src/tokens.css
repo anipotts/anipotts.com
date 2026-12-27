@@ -1,20 +1,28 @@
 /* anipotts semantic color and spacing contract */
 
 :root {
-  --brand-dark-background: #080b10;
-  --brand-elevated-surface: #11151d;
+  --brand-dark-background: #1f4298;
+  --brand-elevated-surface: #0f1630;
+  --brand-light-background: #2d6cd3;
+  --brand-light-surface-elevated: #3b78db;
   --brand-action: #61abea;
-  --brand-light-surface-elevated: #6eb2ec;
-  --brand-primary-text: #f7faff;
-  --brand-muted-text: #abb2be;
+  --brand-primary-text: #f1f5ff;
+  --brand-muted-text: #c6d2ea;
 
-  --color-background: var(--brand-action);
-  --color-surface: var(--brand-action);
+  /* The page tide: light at the top, one step deeper at each horizon. */
+  --tide-1: var(--brand-light-background);
+  --tide-2: #2764c9;
+  --tide-3: #215cbf;
+  --tide-4: #1b54b6;
+  --tide-5: #154dae;
+
+  --color-background: var(--brand-light-background);
+  --color-surface: var(--brand-light-background);
   --color-surface-elevated: var(--brand-light-surface-elevated);
   --color-text: #ffffff;
-  --color-text-muted: color-mix(in srgb, white 78%, transparent);
+  --color-text-muted: color-mix(in srgb, white 94%, transparent);
   --color-action: #ffffff;
-  --color-action-ink: var(--brand-action);
+  --color-action-ink: var(--brand-light-background);
   --color-border: color-mix(in srgb, white 24%, transparent);
   --color-border-strong: color-mix(in srgb, white 48%, transparent);
   --color-focus: #ffffff;
@@ -81,12 +89,17 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-background: var(--brand-dark-background);
+  --tide-1: #152f73;
+  --tide-2: #112662;
+  --tide-3: #0e1f53;
+  --tide-4: #0b1845;
+  --tide-5: #081236;
+  --color-background: var(--tide-1);
   --color-surface: var(--brand-elevated-surface);
   --color-surface-elevated: var(--brand-elevated-surface);
   --color-text: var(--brand-primary-text);
   --color-text-muted: var(--brand-muted-text);
-  --color-action: var(--brand-action);
+  --color-action: #9cc9f8;
   --color-action-ink: #07111a;
   --color-border: color-mix(in srgb, var(--brand-muted-text) 22%, transparent);
   --color-border-strong: color-mix(
@@ -94,6 +107,6 @@
     var(--brand-muted-text) 42%,
     transparent
   );
-  --color-accent-soft: color-mix(in srgb, var(--brand-action) 18%, transparent);
+  --color-accent-soft: color-mix(in srgb, var(--color-action) 18%, transparent);
   --brand-display: var(--brand-primary-text);
 }

@@ -64,31 +64,32 @@ const organizationLd = {
 <style>
   .business {
     display: grid;
-    gap: var(--s-6);
-    max-width: 40rem;
+    gap: var(--s-5);
   }
 
   .business__about {
     margin: 0;
-    font-size: var(--d-lede);
-    line-height: 1.52;
-    text-wrap: pretty;
+    color: var(--ink-muted);
+    font-size: var(--d-read);
+    line-height: var(--d-read-leading);
   }
 
   .business__facts {
     display: grid;
-    gap: var(--s-5);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--s-4) var(--grid-gap);
     margin: 0;
   }
 
   .business__facts dt {
-    margin-bottom: var(--s-2);
+    margin-bottom: 0.25rem;
   }
 
   .business__facts dd {
     margin: 0;
-    font-size: var(--p-body);
-    line-height: 1.5;
+    font-size: var(--card-copy-size);
+    font-weight: 600;
+    line-height: var(--card-copy-leading);
   }
 
   .business__facts a {

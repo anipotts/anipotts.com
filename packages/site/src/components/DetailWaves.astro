@@ -3,20 +3,15 @@ import { detailCurves } from "../lib/wave-geometry";
 
 interface Props {
   seed: string;
-  tone?: "writing" | "work";
 }
-const { seed, tone = "writing" } = Astro.props;
+const { seed } = Astro.props;
 // Stable per page, using the same smooth, layered curves as the card artwork.
 let hash = 2166136261;
 for (const char of seed) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
 const curves = detailCurves(seed);
 ---
 
-<div
-  class:list={["detail-waves", `detail-waves--${tone}`]}
-  aria-hidden="true"
-  data-composition={hash >>> 0}
->
+<div class="detail-waves" aria-hidden="true" data-composition={hash >>> 0}>
   <svg viewBox="0 -200 1440 800" preserveAspectRatio="none" focusable="false">
     {curves.toReversed().map((d, i) => (
       <path d={d} class={`layer-${i}`} />
@@ -39,45 +34,22 @@ const curves = detailCurves(seed);
     width: 100%;
     height: 100%;
   }
+  /* The same tide as the page behind the listings. The ground under the
+     last wave is the page itself. */
   .layer-0 {
-    fill: #b5ddf7;
+    fill: var(--tide-3);
   }
   .layer-1 {
-    fill: #a1c7f2;
+    fill: var(--tide-2);
   }
   .layer-2 {
-    fill: #b6c8f5;
-  }
-  /* Writing uses the main page's blue canvas and restrained light currents. */
-  :global(html:not([data-theme="dark"])) .detail-waves--writing {
-    opacity: 0.14;
-  }
-  :global(html:not([data-theme="dark"])) .detail-waves--writing .layer-0 {
-    fill: #b0d8f5;
-  }
-  :global(html:not([data-theme="dark"])) .detail-waves--writing .layer-1 {
-    fill: #3d80d4;
-  }
-  :global(html:not([data-theme="dark"])) .detail-waves--writing .layer-2 {
-    fill: #2259bf;
+    fill: var(--tide-1);
   }
   :global(html[data-theme="dark"]) .layer-0 {
-    fill: #132640;
+    fill: var(--tide-4);
   }
   :global(html[data-theme="dark"]) .layer-1 {
-    fill: #1b3760;
-  }
-  :global(html[data-theme="dark"]) .layer-2 {
-    fill: #234b7b;
-  }
-  .detail-waves--work {
-    opacity: 0.65;
-  }
-  /* writing-transitions sets this same value once its module runs; declaring it
-     here keeps the painted header stable from the first frame, so the iOS
-     status strip colour matches the first page row before and after boot. */
-  :global(html[data-theme="dark"]) .detail-waves--writing {
-    opacity: 0.75;
+    fill: var(--tide-3);
   }
   @media (max-width: 44rem) {
     .detail-waves {

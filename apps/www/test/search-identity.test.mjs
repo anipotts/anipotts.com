@@ -117,7 +117,7 @@ test("homepage keeps reporting attribution in its dedicated card", () => {
   assert.ok(intro);
   assert.doesNotMatch(intro, /business insider|business-insider/i);
   assert.match(html, /my feature in a story about coding agent usage limits/);
-  assert.match(html, /src="\/images\/brand\/business-insider-favicon\.svg"/);
+  assert.match(html, /src="\/images\/brand\/business-insider-wordmark\.svg"/);
 });
 
 // Identity must be visible in search results as well as structured data.
@@ -140,10 +140,7 @@ test("homepage uses the exact name and separates original reporting from its ess
   assert.equal(essay[1], "/writing/saturdays-are-for-claude-code");
   assert.match(essay[0], /data-admin-motion-action/);
   assert.match(essay[2], /read the story/);
-  assert.match(
-    essay[2],
-    /src="\/images\/brand\/business-insider-favicon\.svg"/,
-  );
+  assert.match(press, /alt="business insider"/, "the card names the source");
   const article = readFileSync(
     new URL(
       "../.local/public-rendered/writing/saturdays-are-for-claude-code.html",

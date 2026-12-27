@@ -36,6 +36,28 @@ for (const path of [
     `Runtime content emitted as deploy asset: ${path}`,
   );
 }
+// The tweaks panel is for previews (PUBLIC_TWEAKS) and `astro dev` only. The
+// preview build runs this file too, so only a build without the flag must be
+// free of it, and the release workflow must never set the flag.
+assert.equal(
+  readFileSync(join(root, ".github/workflows/deploy.yml"), "utf8").includes(
+    "PUBLIC_TWEAKS",
+  ),
+  false,
+  "a release must not turn on the tweaks panel",
+);
+const tweaked = process.env.PUBLIC_TWEAKS === "preview";
+assert.equal(
+  readdirSync(join(deployDist, "_astro")).filter(
+    (file) =>
+      file.endsWith(".js") &&
+      readFileSync(join(deployDist, "_astro", file), "utf8").includes(
+        "current-tuner",
+      ),
+  ).length > 0,
+  tweaked,
+  "only a preview build carries the tweaks panel",
+);
 function records(kind) {
   return readdirSync(join(root, "content/public", kind))
     .filter((file) => file.endsWith(".md"))
@@ -374,10 +396,10 @@ assert.deepEqual(
   [],
   "Card tokens collapse the accent into the muted ink, so the arrow has no hover or focus gesture",
 );
-// Light writing details read on a paper surface under the blue wave header.
+// Light posts and projects read on a paper surface under the blue wave header.
 // The inks are measured here, so a later colour edit cannot quietly take the
 // article back under 4.5:1, which is where it sat before the paper landed.
-const lightCanvas = "#61abea";
+const lightCanvas = "#2d6cd3";
 function channel(value) {
   const v = value / 255;
   return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -404,7 +426,7 @@ function contrast(foreground, background) {
   );
   return (lighter + 0.05) / (darker + 0.05);
 }
-const readingScope = "html.writing-detail:not([data-theme=dark])";
+const readingScope = "html.editorial-detail:not([data-theme=dark])";
 const readingRules = builtFiles(dist)
   .filter((file) => file.endsWith(".css"))
   .flatMap((file) =>
@@ -420,34 +442,33 @@ function declaration(rule, property) {
   return matches.length ? matches[matches.length - 1][1].trim() : null;
 }
 const headerRule = readingRules.find(
-  (rule) =>
-    rule.selector === readingScope && declaration(rule, "--reading-paper"),
+  (rule) => rule.selector === readingScope && declaration(rule, "--ink-muted"),
 );
-assert.ok(
-  headerRule,
-  "Light writing details must declare the reading surface tokens",
+assert.ok(headerRule, "Light posts and projects must declare their inks");
+// The page stays on one blue from its header to its footer. A second surface
+// under the words is what used to split the light theme in two.
+assert.deepEqual(
+  readingRules
+    .filter((rule) =>
+      /\[data-detail-sheet\]|\.foot|\.article-end/.test(rule.selector),
+    )
+    .map((rule) => rule.selector),
+  [],
+  "Light posts and projects must not repaint the page under the article",
 );
-const paper = declaration(headerRule, "--reading-paper");
-const surfaceRule = readingRules.find(
-  (rule) =>
-    rule.selector.includes(".article-body") &&
-    declaration(rule, "background-color"),
-);
-assert.ok(
-  surfaceRule,
-  "Light writing details must paint the article on the reading surface",
-);
+// The canvas is the lightest blue the words can sit on, besides the tint of
+// quotes, code and detail cards.
+const tint = declaration(headerRule, "--surface");
 for (const [rule, property, background, minimum] of [
   [headerRule, "--ink", lightCanvas, 4.5],
   [headerRule, "--ink-muted", lightCanvas, 4.5],
+  [headerRule, "--interactive", lightCanvas, 4.5],
   [headerRule, "--focus", lightCanvas, 3],
-  [surfaceRule, "--ink", paper, 4.5],
-  [surfaceRule, "--ink-muted", paper, 4.5],
-  [surfaceRule, "--interactive", paper, 4.5],
-  [surfaceRule, "--focus", paper, 3],
+  [headerRule, "--ink", tint, 4.5],
+  [headerRule, "--ink-muted", tint, 4.5],
 ]) {
   const colour = declaration(rule, property);
-  assert.ok(colour, `Light writing details must declare ${property}`);
+  assert.ok(colour, `Light posts and projects must declare ${property}`);
   const measured = contrast(colour, background);
   assert.ok(
     measured >= minimum,
@@ -506,9 +527,10 @@ assert.deepEqual(
 // stops growing so a title never re-wraps between 1024 and 1920.
 const displayTokens = [
   "--d-hero",
-  "--d-hero-compact",
   "--d-hero-detail",
+  "--d-heading",
   "--d-lede",
+  "--d-read",
 ];
 // The leading dot is its own boundary, so a compound selector such as
 // h1.hero-title is caught alongside a descendant one.

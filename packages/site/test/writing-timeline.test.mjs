@@ -75,7 +75,7 @@ test("open stages follow the spec rows", () => {
       find(stages, "waves", "opacity").from,
       find(stages, "waves", "opacity").to,
     ],
-    [1, 0.75],
+    [1, 1],
   );
   assert.equal(timelineEnd(stages), 680);
 });
