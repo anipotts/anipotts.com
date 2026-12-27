@@ -15,11 +15,7 @@ import {
   WorkspacePage,
 } from "../workspace/Workspace";
 import { useDataSession } from "./useDataSession";
-import {
-  DataSessionControl,
-  SessionNotice,
-  type DataNavigate,
-} from "./DataNotices";
+import { SessionNotice, type DataNavigate } from "./DataNotices";
 import {
   RECORDS,
   RecordsExplorer,
@@ -137,11 +133,6 @@ export function DataWorkspace({
             )}
             {route.view === "records" && <HiddenBadge />}
           </>
-        }
-        actions={
-          session.status !== "off" ? (
-            <DataSessionControl session={session} />
-          ) : undefined
         }
       >
         {body}

@@ -9,14 +9,6 @@
   min-width: 0;
 }
 
-/* The session control holds its place in every session state. */
-.data-session-slot {
-  display: inline-flex;
-  justify-content: flex-end;
-  min-width: var(--spacing-9);
-  min-height: var(--spacing-9);
-}
-
 /* Toolbar: the search on one row, then the kind and source chips on a row
    that scrolls sideways rather than wrapping. Wide enough, both share one
    row. */

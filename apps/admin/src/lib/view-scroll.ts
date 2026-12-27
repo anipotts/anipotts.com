@@ -16,13 +16,21 @@ export function readViewScroll(): ViewScroll {
 
 /** How long a page may take to grow back to the height it had. */
 const GROWTH_MS = 4000;
+/** The same for a page the person comes back to, whose private session may
+ * wait on the network before it reads again (lib/private-session-store.ts). */
+const RETURN_MS = 12_000;
 
 /**
  * Puts a page back where it was. Its rows may still be on their way, so while
  * it is too short this follows its growth, until it gets there, the person
- * scrolls or types, or the time is up. Returns a cancel.
+ * scrolls or types, or the time is up. With `hold` it keeps the place for that
+ * whole time, since the page may yet shrink to its loading layout and grow
+ * again. Returns a cancel.
  */
-export function restoreViewScroll(to: ViewScroll): () => void {
+export function restoreViewScroll(
+  to: ViewScroll,
+  { hold = false }: { hold?: boolean } = {},
+): () => void {
   const targets = [
     [main(), to.main],
     [document.scrollingElement, to.document],
@@ -36,7 +44,8 @@ export function restoreViewScroll(to: ViewScroll): () => void {
     }
     return there;
   };
-  if (apply() || typeof ResizeObserver === "undefined") return () => undefined;
+  if ((apply() && !hold) || typeof ResizeObserver === "undefined")
+    return () => undefined;
   const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
   const stop = () => {
     observer.disconnect();
@@ -44,9 +53,9 @@ export function restoreViewScroll(to: ViewScroll): () => void {
     for (const input of inputs) window.removeEventListener(input, stop);
   };
   const observer = new ResizeObserver(() => {
-    if (apply()) stop();
+    if (apply() && !hold) stop();
   });
-  const limit = setTimeout(stop, GROWTH_MS);
+  const limit = setTimeout(stop, hold ? RETURN_MS : GROWTH_MS);
   // Main holds more than the page (an empty nav box comes first), so every part
   // is watched; on phones the document grows with them.
   for (const part of main()?.children ?? [document.body])

@@ -88,7 +88,7 @@ import {
   type Column,
 } from "../workspace/Workspace";
 import { dayKey, dayLabel } from "../workspace/format";
-import { DataSessionControl, SessionNotice } from "./DataNotices";
+import { SessionNotice } from "./DataNotices";
 import { PanelChart, PanelSpark, shortDate } from "./PanelChart";
 import { useDataSession } from "./useDataSession";
 import "./data-workspace.css";
@@ -914,12 +914,7 @@ function LivePanel({
           days && shown && <PanelMeta data={shown} days={days} />
         )
       }
-      actions={
-        <>
-          {(ready || waiting) && menu}
-          <DataSessionControl session={session} />
-        </>
-      }
+      actions={(ready || waiting) && menu}
     >
       {body}
     </Page>

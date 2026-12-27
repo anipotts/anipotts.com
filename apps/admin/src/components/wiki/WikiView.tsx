@@ -163,12 +163,10 @@ const FINDING = new Set<WikiPlace["page"]>(["main", "all", "search"]);
 export function WikiWaiting({
   route,
   badge,
-  actions,
   children,
 }: {
   route: KnowledgeRoute;
   badge?: ReactNode;
-  actions?: ReactNode;
   children: ReactNode;
 }) {
   const place = wikiPlace(route);
@@ -180,7 +178,6 @@ export function WikiWaiting({
         titleContent={isArticle ? <LoadingTitle label="Article" /> : undefined}
         meta={FINDING.has(place.page) ? undefined : <LoadingMeta />}
         badge={badge}
-        actions={actions}
       >
         <div className="wiki-bar">
           <WikiSearchShape />
@@ -199,7 +196,6 @@ export function WikiView({
   route,
   navigate,
   badge,
-  actions,
   failureTitle,
   fallback,
 }: {
@@ -207,7 +203,6 @@ export function WikiView({
   route: KnowledgeRoute;
   navigate: DataNavigate;
   badge?: ReactNode;
-  actions?: ReactNode;
   failureTitle: (error: unknown) => string;
   /** Drawn instead when the reader does not serve articles yet. */
   fallback?: (error: unknown) => ReactNode;
@@ -262,7 +257,7 @@ export function WikiView({
   if (replaced) return replaced;
   if (!wiki)
     return (
-      <WikiWaiting route={route} badge={badge} actions={actions}>
+      <WikiWaiting route={route} badge={badge}>
         {error ? (
           <PartDown
             title={failureTitle(error.cause)}
@@ -295,7 +290,6 @@ export function WikiView({
         countNoun={head.noun}
         meta={head.meta}
         badge={badge}
-        actions={actions}
       >
         <WikiContext.Provider value={wiki}>
           <WikiHeadContext.Provider value={setHead}>

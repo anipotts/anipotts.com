@@ -85,7 +85,7 @@ async function readWiki({ fixture, session, fetch: fetcher }: SearchReaders) {
     return;
   }
   const shared = session ?? sharedPrivateSession();
-  // The owner closed the session, so search does not open it again.
+  // Signed out, or the page was left: search does not open it again.
   if (sessionPolicy(shared).endedByOwner) return;
   if (shared.getState().status !== "ready") await shared.start();
   if (shared.getState().status !== "ready") return;
