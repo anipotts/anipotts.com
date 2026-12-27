@@ -39,14 +39,23 @@ function Lately() {
 /** The wiki's first page: every article, narrowed by kind and by year. */
 export function WikiMain() {
   const { articles, events, index, list } = useWiki();
-  const [{ kinds, year, sort }, setList] = useState<WikiList>(list.current);
+  const [{ kinds, year: picked, sort }, setList] = useState<WikiList>(
+    list.current,
+  );
   const change = (next: Partial<WikiList>) =>
     setList((now) => ({ ...now, ...next }));
   // An article opened from here comes back to the same list.
   useEffect(() => {
-    list.current = { kinds, year, sort };
-  }, [list, kinds, year, sort]);
+    list.current = { kinds, year: picked, sort };
+  }, [list, kinds, picked, sort]);
   const years = useMemo(() => eventYears(events), [events]);
+  // Hiding private articles can take a year's events, and the bar that would
+  // clear it, off the page. The year narrows the list only while it is there.
+  const year =
+    years.length > 1 &&
+    years.some((one) => one.year === picked && one.count > 0)
+      ? picked
+      : null;
   const inYear = useMemo(
     () =>
       year &&

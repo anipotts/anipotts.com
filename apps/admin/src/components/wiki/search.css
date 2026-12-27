@@ -223,18 +223,13 @@
 }
 
 /* The matches, then what they share: beside them where there is room. */
-.wiki-search-answer {
-  display: grid;
-  gap: var(--spacing-6);
-  align-items: start;
+.wiki-search-answer,
+.wiki-search-main {
   min-width: 0;
 }
 
-.wiki-search-main {
-  display: grid;
-  gap: var(--spacing-6);
-  justify-items: start;
-  min-width: 0;
+.wiki-search-main > .astryx-button {
+  align-self: start;
 }
 
 /* Room for a whole date on one line. */
@@ -242,13 +237,17 @@
   --workspace-fact-label: 9.5rem;
 }
 
-.wiki-search-main > :not(.astryx-button) {
-  width: 100%;
-}
-
 @container wiki (min-width: 960px) {
   .wiki-search-answer:has(> :nth-child(2)) {
-    grid-template-columns: minmax(0, 1fr) 19rem;
+    flex-direction: row;
+  }
+
+  .wiki-search-answer > .wiki-search-main {
+    flex: 1;
+  }
+
+  .wiki-search-answer > :not(.wiki-search-main) {
+    flex: 0 0 19rem;
   }
 }
 

@@ -180,6 +180,7 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
+  await act(async () => setHidePrivate(false));
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
@@ -215,6 +216,20 @@ describe("the pages", () => {
     expect(year().getAttribute("aria-pressed")).toBe("true");
     await act(async () => year().click());
     expect(rows()).toHaveLength(fixture.index.articles.length);
+  });
+
+  it("shows every article when hiding private takes the picked year away", async () => {
+    // The one event of 2024 is private.
+    await draw(null);
+    await act(async () =>
+      host
+        .querySelector<HTMLButtonElement>('button[aria-label^="2024,"]')!
+        .click(),
+    );
+    expect(host.textContent).toContain("Articles from 2024");
+    await act(async () => setHidePrivate(true));
+    expect(host.textContent).toContain("All articles");
+    expect(rows().length).toBeGreaterThan(1);
   });
 
   it("lists private articles until Hide private is on", async () => {

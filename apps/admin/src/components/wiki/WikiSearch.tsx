@@ -6,6 +6,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { Button } from "@astryxdesign/core/Button";
+import { VStack } from "@astryxdesign/core/VStack";
 import {
   ArrowClockwiseIcon,
   LockSimpleIcon,
@@ -198,7 +199,7 @@ function Results({
   const { events } = useWiki();
   const spans = useMemo(() => eventSpans(events), [events]);
   return (
-    <div className="wiki-search-results" aria-busy={busy || undefined}>
+    <VStack className="wiki-search-results" aria-busy={busy || undefined}>
       <DataTable
         tableId="wiki-search"
         label="Best matches"
@@ -240,7 +241,7 @@ function Results({
           },
         ]}
       />
-    </div>
+    </VStack>
   );
 }
 
@@ -251,7 +252,7 @@ function Moments({ query }: { query: string }) {
   if (!found.length) return null;
   return (
     <WorkspaceSection title="When it happened">
-      <div className="wiki-panel">
+      <VStack className="wiki-panel">
         <HistoryList
           label="When it happened"
           items={found.map((event, at) => ({
@@ -260,7 +261,7 @@ function Moments({ query }: { query: string }) {
             value: <LineOf text={event.text} slug={event.slug} />,
           }))}
         />
-      </div>
+      </VStack>
     </WorkspaceSection>
   );
 }
@@ -390,8 +391,8 @@ export function WikiSearch() {
         </div>
       )}
       {query && (shown.length > 0 || !busy) && (
-        <div className="wiki-search-answer">
-          <div className="wiki-search-main">
+        <VStack gap={6} className="wiki-search-answer">
+          <VStack gap={6} className="wiki-search-main">
             {shown.length > 0 && (
               <Results
                 results={shown.slice(0, limit)}
@@ -407,9 +408,9 @@ export function WikiSearch() {
               />
             )}
             <Moments query={words} />
-          </div>
+          </VStack>
           <Shared results={shown} />
-        </div>
+        </VStack>
       )}
       {query && !busy && failed && !results.length && (
         <StateNotice
