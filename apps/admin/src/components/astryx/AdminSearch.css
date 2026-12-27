@@ -89,6 +89,9 @@
 .admin-search-none {
   margin: 0;
 }
+.admin-search .admin-search-none:empty {
+  padding: 0;
+}
 
 @media (min-width: 1024px) {
   /* Under the wordmark, where the search button is. */

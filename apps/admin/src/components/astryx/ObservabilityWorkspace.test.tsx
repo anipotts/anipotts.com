@@ -1357,6 +1357,47 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       (item.status ?? 0) < 400,
   ).length;
 
+  it("tells a problem and its fix on one row in Highlights", () => {
+    const state = (
+      seq: number,
+      at: string,
+      from: string,
+      to: string,
+      detail: string | null = null,
+    ) => ({
+      ...access(seq, 0),
+      at,
+      kind: "transition",
+      subject: "pc.inference",
+      from_state: from,
+      to_state: to,
+      status: null,
+      ms: null,
+      detail,
+    });
+    const broke = state(
+      1,
+      "2026-09-21T12:40:00Z",
+      "ok",
+      "degraded",
+      "last pass failed",
+    );
+    const fixed = rows(
+      view(
+        "highlights",
+        null,
+        page([broke, state(2, "2026-09-21T13:05:00Z", "degraded", "ok")]),
+      ),
+    );
+    expect(fixed).toHaveLength(1);
+    expect(fixed[0]).toContain("Fixed");
+    expect(fixed[0]).toContain("Degraded for 25m, working again since 9:05 AM");
+    const open = rows(view("highlights", null, page([broke])));
+    expect(open).toHaveLength(1);
+    expect(open[0]).toContain("Last run failed, since 8:40 AM");
+    expect(open[0]).not.toContain("Fixed");
+  });
+
   it("lists what happened newest first by day, with plumbing folded away", () => {
     const host = view("activity");
     expect(host.querySelector("h1")?.textContent).toBe("Activity");

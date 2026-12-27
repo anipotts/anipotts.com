@@ -38,9 +38,12 @@ import {
   searchEntriesVersion,
   subscribeSearchEntries,
 } from "../../lib/admin-search-index";
+import { staysInDocument } from "../../lib/client-routes";
 import { navigateAdmin } from "../../lib/editorial-navigation";
 import { useHidePrivate } from "../../lib/hide-private";
 import { joinView, moveView } from "../../lib/motion";
+import { handSearch, type SearchPage } from "../../lib/search-handoff";
+import { wikiSpecialHref } from "../../lib/wiki-routes";
 import {
   careerDestination,
   overviewDestination,
@@ -58,7 +61,13 @@ export type SearchAction = {
   run: () => void;
 };
 
-type Row = AdminSearchResult & { icon: Icon; what: string; run?: () => void };
+type Row = AdminSearchResult & {
+  icon: Icon;
+  what: string;
+  run?: () => void;
+  /** The page that carries on with the words, for a search further in. */
+  hand?: SearchPage;
+};
 
 /** Each row leads with the glyph of what it opens: a destination's own
  * sidebar icon, or the kind of Content record. */
@@ -127,6 +136,38 @@ const actionRow = ({
   what: "Action",
   icon,
   run,
+});
+
+const FURTHER: Readonly<
+  Record<SearchPage, { name: string; href: string; icon: Icon }>
+> = {
+  records: {
+    name: "records",
+    href: "/data/records",
+    icon: DESTINATION_GLYPHS.get("/data/records") ?? FileTextIcon,
+  },
+  wiki: {
+    name: "wiki text",
+    href: wikiSpecialHref("search"),
+    icon: wikiDestination.icon,
+  },
+};
+
+/** Carries the words on to a page that reads more than search knows. The row
+ * is no link: another tab would open that page without them. */
+const furtherRow = (page: SearchPage, words: string): Row => ({
+  id: `further:${page}`,
+  label: `Search ${FURTHER[page].name} for “${words}”`,
+  domain: "navigation",
+  kind: "further",
+  currentFact: "",
+  source: "admin",
+  freshness: "current",
+  href: "",
+  keywords: [],
+  what: "",
+  icon: FURTHER[page].icon,
+  hand: page,
 });
 
 /** The label with the starts of its words that were typed marked. */
@@ -310,13 +351,28 @@ function SearchPanel({
     if (words)
       return [
         { name: "Best matches", rows: searchAdminResults(index, words) },
+        // While private content is hidden there is nothing to search there.
+        // From Content those pages load a new document, which the words, kept
+        // only in memory, would not reach.
+        {
+          name: "Search further",
+          rows: (knowledgeEnabled
+            ? (["records", "wiki"] as const)
+            : (["records"] as const)
+          )
+            .filter(
+              (page) => !hidePrivate && staysInDocument(FURTHER[page].href),
+            )
+            .map((page) => furtherRow(page, words)),
+        },
       ].filter(({ rows }) => rows.length);
     return [
       { name: "Go to", rows: pages },
       ...(commands.length ? [{ name: "Actions", rows: commands }] : []),
     ];
-  }, [words, index, pages, commands]);
+  }, [words, index, pages, commands, hidePrivate, knowledgeEnabled]);
   const rows = groups.flatMap((group) => group.rows);
+  const unmatched = Boolean(words) && groups[0]?.name !== "Best matches";
   const chosen = Math.min(at, rows.length - 1);
 
   useEffect(() => {
@@ -347,7 +403,8 @@ function SearchPanel({
     }
     // The page and the sidebar arrive in one motion.
     const finish = joinView(shut);
-    navigateAdmin(row.href);
+    if (row.hand) handSearch(row.hand, words);
+    navigateAdmin(row.hand ? FURTHER[row.hand].href : row.href);
     finish();
   };
   const move = (to: number) => {
@@ -445,6 +502,15 @@ function SearchPanel({
         </button>
       </HStack>
       <VStack ref={list} isScrollable className="admin-search-scroll">
+        <Text
+          as="p"
+          color="secondary"
+          display="block"
+          className="admin-search-none"
+          role="status"
+        >
+          {unmatched ? (reading ? "Looking" : "No matches") : ""}
+        </Text>
         <VStack id={`${id}-list`} role="listbox" aria-label="Results">
           {groups.map((group) => (
             <VStack
@@ -472,7 +538,7 @@ function SearchPanel({
                     className="admin-search-row"
                     role="option"
                     aria-selected={here === chosen}
-                    href={row.run ? undefined : row.href}
+                    href={row.href || undefined}
                     tabIndex={-1}
                     // Focus stays in the field, so typing carries on.
                     onMouseDown={(event) => event.preventDefault()}
@@ -492,9 +558,12 @@ function SearchPanel({
                       <Glyph size={18} aria-hidden="true" />
                     )}
                     <Text maxLines={1} className="admin-search-label">
-                      <Matched label={row.label} typed={words} />
+                      <Matched
+                        label={row.label}
+                        typed={row.hand ? "" : words}
+                      />
                     </Text>
-                    {words && (
+                    {words && row.what && (
                       <Text type="supporting" className="admin-search-what">
                         {row.what}
                       </Text>
@@ -505,15 +574,6 @@ function SearchPanel({
             </VStack>
           ))}
         </VStack>
-        <Text
-          as="p"
-          color="secondary"
-          display="block"
-          className="admin-search-none"
-          role="status"
-        >
-          {words && !rows.length ? (reading ? "Looking" : "No matches") : ""}
-        </Text>
       </VStack>
     </VStack>
   );
