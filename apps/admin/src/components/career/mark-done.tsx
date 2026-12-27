@@ -1,6 +1,5 @@
-/** Done on the next step: ap-mini clears it in the tracker, the card moves on,
+/** Done on the next step, loaded only where a step can be marked: ap-mini clears it in the tracker, the card moves on,
  * and a toast that lies over the page offers it back. */
-import { useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { useToast } from "@astryxdesign/core/Toast";
 import {
@@ -20,8 +19,22 @@ const problem = (error: unknown) =>
     ? "The tracker has changed. Check this step there."
     : "No answer from the tracker. It is safe to try again.";
 
-export function useMarkDone({ drop, reread }: CareerSnapshot) {
-  const [saving, setSaving] = useState(false);
+export default function MarkDone({
+  career: { drop, reread },
+  step,
+  next,
+  isDisabled,
+  saving,
+  setSaving,
+}: {
+  career: CareerSnapshot;
+  step: ActionRow | undefined;
+  /** The step the card moves on to. */
+  next: ActionRow | undefined;
+  isDisabled: boolean;
+  saving: boolean;
+  setSaving: (saving: boolean) => void;
+}) {
   const toast = useToast();
 
   const failed = (error: unknown) => {
@@ -45,7 +58,7 @@ export function useMarkDone({ drop, reread }: CareerSnapshot) {
     }
   };
 
-  const markDone = async (step: ActionRow, next: ActionRow | undefined) => {
+  const markDone = async (step: ActionRow) => {
     setSaving(true);
     try {
       const key = await markStepDone(step);
@@ -70,5 +83,13 @@ export function useMarkDone({ drop, reread }: CareerSnapshot) {
     }
   };
 
-  return { saving, markDone };
+  return (
+    <Button
+      className="next-step-main"
+      label="Done"
+      isDisabled={isDisabled || !step}
+      isLoading={saving}
+      onClick={() => step && void markDone(step)}
+    />
+  );
 }

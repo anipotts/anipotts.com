@@ -107,6 +107,8 @@ const show = async (page: ReactNode = overview, marks = false) => {
       </CareerSnapshotProvider>,
     ),
   );
+  // Done comes in a file of its own, only where it is offered.
+  if (marks) await act(async () => void (await import("./mark-done")));
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 };
 const card = () => host.querySelector<HTMLElement>(".next-step")!;

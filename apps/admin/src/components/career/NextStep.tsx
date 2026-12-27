@@ -1,3 +1,4 @@
+import { Suspense, lazy, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -8,7 +9,6 @@ import { NEXT_STEP_PATH } from "../../lib/admin-routes";
 import { useLiveText } from "../../lib/live-clock";
 import { Withheld } from "../workspace/Workspace";
 import { nextRows, type CareerSnapshot } from "./career-snapshot";
-import { useMarkDone } from "./mark-done";
 import {
   NEXT_STEP_ID,
   chooseStep,
@@ -18,6 +18,8 @@ import {
 } from "./next-step";
 import "../../themes/next-step.css";
 import "./next-step.css";
+
+const MarkDone = lazy(() => import("./mark-done"));
 
 type Words = {
   /** Who it is for. */
@@ -78,7 +80,7 @@ export function NextStep({
   opened?: boolean;
 }) {
   const { snapshot, status, covered, stale, marks, refresh } = career;
-  const { saving, markDone } = useMarkDone(career);
+  const [saving, setSaving] = useState(false);
   const rows = nextRows(snapshot, false);
   const { current, after, place: at, total } = useSteps(rows);
   const due = useLiveText(
@@ -125,6 +127,9 @@ export function NextStep({
         isDisabled={!current || hidden}
       />
     );
+  const idleDone = (
+    <Button className="next-step-main" label="Done" isDisabled />
+  );
   const failed = enabled && !hidden && !current && status === "unavailable";
   return (
     <VStack
@@ -184,13 +189,20 @@ export function NextStep({
             onClick={refresh}
           />
         ) : marks ? (
-          <Button
-            className="next-step-main"
-            label="Done"
-            isDisabled={!current || hidden || !snapshot?.canFinish}
-            isLoading={saving}
-            onClick={() => current && markDone(current, next)}
-          />
+          snapshot?.canFinish ? (
+            <Suspense fallback={idleDone}>
+              <MarkDone
+                career={career}
+                step={current}
+                next={next}
+                isDisabled={hidden}
+                saving={saving}
+                setSaving={setSaving}
+              />
+            </Suspense>
+          ) : (
+            idleDone
+          )
         ) : (
           onward
         )}
