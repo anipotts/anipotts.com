@@ -282,7 +282,7 @@ export function RecentContentTable({
                 icon={glyph}
                 mark={
                   type === "Project" ? (
-                    <ContentRecordMark record={item} preferOfficialArtwork />
+                    <ContentRecordMark record={item} />
                   ) : type === "Page" ? (
                     <PageRouteMark />
                   ) : undefined
