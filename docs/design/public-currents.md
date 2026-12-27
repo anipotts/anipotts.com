@@ -60,7 +60,8 @@ a writing row's ribbon turns into the header's waves on open and back on close.
 Pulling past the top or bottom of a page shows the browser's canvas, the color
 behind everything. `scripts/page-canvas.ts` keeps it on the blue that end
 finishes with: `--tide-1` at the top, `--tide-5` (`data-deep-canvas`) past the
-middle, and paper at the end of a post or project. The browser bar on phones
+middle, and paper at the end of a post or project. A page that fits the window
+does not bounce (`data-fits`). The browser bar on phones
 (`theme-color`) follows the blue under it. `PageCurrent` paints its own first
 blue, so the change behind it is never seen.
 

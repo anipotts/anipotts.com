@@ -230,6 +230,10 @@ html[data-deep-canvas],
 html[data-deep-canvas] body {
   background-color: var(--tide-5);
 }
+/* A page that fits the window has nowhere to scroll, so it does not bounce. */
+html[data-fits] {
+  overscroll-behavior-y: none;
+}
 
 /* The theme toggle crossfades the whole page once. Navigation keeps its own
    motion, so the browser's transition layer stays off everywhere else. */

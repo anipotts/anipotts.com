@@ -33,6 +33,8 @@ export function syncPageCanvas(doc: Document): void {
       root.hasAttribute("data-deep-canvas") !== deep || next !== step;
     if (root.hasAttribute("data-deep-canvas") !== deep)
       root.toggleAttribute("data-deep-canvas", deep);
+    // A page that fits shows both ends at once, and the canvas has one color.
+    root.toggleAttribute("data-fits", on && room <= 1);
     step = next;
     return changed;
   };

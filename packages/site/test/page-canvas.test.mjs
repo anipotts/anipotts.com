@@ -90,6 +90,7 @@ function fixture({ kind = "writing", theme = "light", boundary = 400 } = {}) {
     listeners,
     reading: () => attributes.has("data-reading-canvas"),
     deep: () => attributes.has("data-deep-canvas"),
+    fits: () => attributes.has("data-fits"),
     reads: () => reads,
     boundary: (value) => {
       boundary = value;
@@ -285,6 +286,7 @@ test("the deep canvas clears on a page that fits and on the way to an article", 
   f.win.scrollY = 3200;
   syncPageCanvas(f.doc);
   assert.equal(f.deep(), true);
+  assert.equal(f.fits(), false);
   f.route("writing");
   f.emit("astro:after-swap");
   assert.equal(f.deep(), false);
@@ -293,6 +295,7 @@ test("the deep canvas clears on a page that fits and on the way to an article", 
   f.win.scrollY = 0;
   f.emit("astro:after-swap");
   assert.equal(f.deep(), false);
+  assert.equal(f.fits(), true, "a page that fits does not bounce");
 });
 
 test("scroll/resize frames coalesce, pagehide cancels them and restored position synchronizes", () => {
