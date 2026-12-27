@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { VStack } from "@astryxdesign/core/VStack";
 import { LoadingSkeleton, Still } from "../workspace/Workspace";
 import { BREAKPOINT_MIN } from "../../lib/breakpoints";
 
@@ -39,14 +40,14 @@ export function TrackerFrame({
   const [loaded, setLoaded] = useState<string | null>(null);
   if (covered)
     return (
-      <div className="career-tracker">
+      <VStack className="career-tracker">
         <Still>
           <Rows />
         </Still>
-      </div>
+      </VStack>
     );
   return (
-    <div className="career-tracker">
+    <VStack className="career-tracker">
       {loaded !== tracker || !tracker ? <Rows /> : null}
       {tracker && (
         <iframe
@@ -56,6 +57,6 @@ export function TrackerFrame({
           data-loaded={loaded === tracker}
         />
       )}
-    </div>
+    </VStack>
   );
 }
