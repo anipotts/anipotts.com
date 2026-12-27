@@ -1,0 +1,276 @@
+/** The job tracker's snapshot, read the same way for Career and Overview:
+ * its own short session, a five minute refresh, and nothing kept once the
+ * session ends. */
+import { useEffect, useMemo, useState } from "react";
+import { DayLabel, DetailText } from "../workspace/Workspace";
+import { dayKey } from "../workspace/format";
+import {
+  PRIVATE_READER_CAREER_PATH,
+  PRIVATE_READER_CAREER_SCOPES,
+} from "../../lib/generated/private-reader";
+import { createPrivateReaderSession } from "../../lib/private-reader-client";
+import { readEditorialCsrf } from "../../lib/editorial-client";
+import {
+  releasePrivateSession,
+  sessionPolicy,
+  trackPrivateSession,
+} from "../../lib/private-session-store";
+import {
+  PRIVATE_READER_ROUTES,
+  PrivateReaderError,
+  exactScope,
+  readerGet,
+} from "../../lib/private-reader-fetch";
+import { readBoundedBytes } from "../../lib/bounded-body";
+
+export type Action = {
+  company: string;
+  role: string;
+  action: string;
+  due: string | null;
+  practice: string;
+};
+export type Snapshot = {
+  version: "career_v1";
+  updatedAt: string;
+  day: string;
+  submitted: number;
+  attention: Action[];
+  /** Missed steps, then the ones still ahead, once the reader sends them. */
+  upNext?: { overdue: Action[]; upcoming: Action[] };
+  tracker: string;
+  /** The Today board's address, once the reader sends one. */
+  board?: string;
+};
+
+const timeout = 10_000;
+const boardAddress = /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]{10,60}$/;
+const date = /^\d{4}-\d{2}-\d{2}$/;
+/** Applications to send in a day. */
+export const DAILY_TARGET = 15;
+
+export type ActionRow = Action & { id: string };
+
+/** What the page has while Hide private is on: rows with nothing in them, as
+ * many as the tracker ever sends, whatever it sent. */
+const COVERED_ROWS: ActionRow[] = ["1", "2", "3"].map((id) => ({
+  id,
+  company: "Private application, hidden",
+  role: "",
+  action: "",
+  due: null,
+  practice: "",
+}));
+
+export function DueDay({ day }: { day: string | null }) {
+  if (!day) return <DetailText>No date</DetailText>;
+  const overdue = day < dayKey(Date.now());
+  return (
+    <span className="workspace-due" data-overdue={overdue ? "true" : undefined}>
+      {overdue && <span className="sr-only">Overdue, </span>}
+      <DayLabel day={day} />
+    </span>
+  );
+}
+
+const isAction = (row: Action) =>
+  Boolean(row) &&
+  typeof row.company === "string" &&
+  typeof row.role === "string" &&
+  typeof row.action === "string" &&
+  typeof row.practice === "string" &&
+  (row.due === null || (typeof row.due === "string" && date.test(row.due)));
+
+const isDated = (rows: unknown, limit: number): rows is Action[] =>
+  Array.isArray(rows) &&
+  rows.length <= limit &&
+  rows.every((row) => isAction(row) && row.due !== null);
+
+function parseSnapshot(value: Snapshot): Snapshot {
+  if (
+    value?.version !== "career_v1" ||
+    !Number.isFinite(Date.parse(value.updatedAt)) ||
+    !date.test(value.day) ||
+    !Number.isSafeInteger(value.submitted) ||
+    value.submitted < 0 ||
+    !/^[A-Za-z0-9_-]{20,100}$/.test(value.tracker) ||
+    !Array.isArray(value.attention) ||
+    value.attention.length > 3 ||
+    !value.attention.every(isAction)
+  )
+    throw new Error("Invalid Career snapshot");
+  if (value.board !== undefined && !boardAddress.test(value.board))
+    throw new Error("Invalid Career snapshot");
+  const { upNext, ...rest } = value;
+  // Only Overview reads it, so a bad one never costs Career its tracker.
+  return isDated(upNext?.overdue, 3) && isDated(upNext?.upcoming, 5)
+    ? { ...rest, upNext }
+    : rest;
+}
+
+const withIds = (rows: Action[]): ActionRow[] =>
+  rows.map((row, index) => ({ ...row, id: `${index}:${JSON.stringify(row)}` }));
+
+/** The rows to draw: the tracker's own, or empty ones while Hide private is
+ * on. Undefined until the snapshot is read. */
+export function careerRows(
+  snapshot: Snapshot | null,
+  covered: boolean,
+): ActionRow[] | undefined {
+  if (!snapshot) return undefined;
+  return covered ? COVERED_ROWS : withIds(snapshot.attention);
+}
+
+/** What was missed and what is ahead, or the three earliest steps while the
+ * reader does not send both. */
+export function nextRows(
+  snapshot: Snapshot | null,
+  covered: boolean,
+): ActionRow[] | undefined {
+  if (covered || !snapshot?.upNext) return careerRows(snapshot, covered);
+  return withIds([...snapshot.upNext.overdue, ...snapshot.upNext.upcoming]);
+}
+
+export function useCareerSnapshot(enabled: boolean) {
+  const session = useMemo(
+    () =>
+      createPrivateReaderSession({
+        endpoint: PRIVATE_READER_CAREER_PATH,
+        fetch: (input, init) => {
+          const deadline = AbortSignal.timeout(timeout);
+          return globalThis.fetch(input, {
+            ...init,
+            signal: init?.signal
+              ? AbortSignal.any([init.signal, deadline])
+              : deadline,
+          });
+        },
+        csrf: () => readEditorialCsrf(AbortSignal.timeout(timeout)),
+      }),
+    [],
+  );
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "unavailable">(
+    "loading",
+  );
+  const [attempt, setAttempt] = useState(0);
+  /** Kept apart from the snapshot. Work inside the spreadsheet's frame is
+   * invisible to this page, so the idle rule would otherwise take the sheet
+   * away in the middle of an edit. Google holds that session, not ours. */
+  const [links, setLinks] = useState<Pick<Snapshot, "tracker" | "board">>();
+
+  useEffect(() => {
+    if (!enabled) return;
+    trackPrivateSession(session);
+    const stop = session.subscribe(() => {
+      const state = session.getState();
+      if (state.status !== "cleared") return;
+      setSnapshot(null);
+      if (state.reason === "denied" || sessionPolicy(session).endedByOwner)
+        setLinks(undefined);
+      if (state.reason === "denied" || state.reason === "unavailable")
+        setStatus("unavailable");
+    });
+    return () => {
+      stop();
+      releasePrivateSession(session);
+    };
+  }, [enabled, session]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    let pending = false;
+    const load = async () => {
+      const policy = sessionPolicy(session);
+      const state = session.getState();
+      if (
+        document.hidden ||
+        pending ||
+        policy.endedByOwner ||
+        policy.idle ||
+        (state.status === "cleared" && state.reason === "denied")
+      )
+        return;
+      pending = true;
+      try {
+        if (state.status !== "ready") await session.start();
+        if (controller.signal.aborted) return;
+        const signal = AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(timeout),
+        ]);
+        const response = await readerGet(
+          session,
+          PRIVATE_READER_ROUTES.career,
+          "raw",
+          {
+            beforeSend: exactScope(session, PRIVATE_READER_CAREER_SCOPES[0]),
+            signal,
+          },
+        );
+        const bytes =
+          response.body && (await readBoundedBytes(response.body, 8192));
+        if (!bytes) throw new Error("Career overview unavailable");
+        const loaded = parseSnapshot(
+          JSON.parse(new TextDecoder().decode(bytes)),
+        );
+        if (
+          !controller.signal.aborted &&
+          session.getState().status === "ready"
+        ) {
+          setSnapshot(loaded);
+          setLinks((held) =>
+            held?.tracker === loaded.tracker && held.board === loaded.board
+              ? held
+              : { tracker: loaded.tracker, board: loaded.board },
+          );
+          setStatus("ready");
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (
+          error instanceof PrivateReaderError &&
+          error.failure === "forbidden"
+        ) {
+          session.deny();
+        }
+        setStatus("unavailable");
+      } finally {
+        pending = false;
+      }
+    };
+    let previous = session.getState().status;
+    const stop = session.subscribe(() => {
+      const state = session.getState().status;
+      const reopened = previous === "cleared" && state === "ready";
+      previous = state;
+      if (reopened) void load();
+    });
+    void load();
+    const visible = () => {
+      if (!document.hidden) void load();
+    };
+    const timer = window.setInterval(load, 5 * 60_000);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      controller.abort();
+      stop();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [enabled, session, attempt]);
+
+  const stale =
+    snapshot !== null &&
+    (status !== "ready" ||
+      Date.now() - Date.parse(snapshot.updatedAt) > 15 * 60_000);
+  const refresh = () => {
+    const state = session.getState();
+    if (state.status === "cleared" && state.reason === "denied")
+      void session.start();
+    setStatus("loading");
+    setAttempt((value) => value + 1);
+  };
+  return { snapshot, status, links, stale, refresh };
+}

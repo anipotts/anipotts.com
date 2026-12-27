@@ -25,6 +25,11 @@ const settle = async () => {
 };
 afterEach(() => vi.useRealTimers());
 
+const alertsSection = (host: HTMLElement) =>
+  [...host.querySelectorAll("section[aria-labelledby]")].find(
+    (section) => section.querySelector("h2")?.textContent === "Alerts",
+  );
+
 const transition = (seq: number, from: string, to: string, at: string) => ({
   seq,
   at,
@@ -351,8 +356,7 @@ describe("live alerts on the overview", () => {
       ),
     );
     await settle();
-    const section = host.querySelector("section[aria-labelledby]");
-    expect(section?.querySelector("h2")?.textContent).toBe("Alerts");
+    const section = alertsSection(host);
     // The request failed at once with no reply: a block and a refused
     // connection look the same, so ap-mini is not called unreachable.
     expect(section?.textContent).toContain("No answer from ap-mini");
@@ -407,8 +411,7 @@ describe("live alerts on the overview", () => {
     );
     await settle();
     expect(controller.getState().eventsStale).toBe(true);
-    const section = host.querySelector("section[aria-labelledby]");
-    expect(section?.querySelector("h2")?.textContent).toBe("Alerts");
+    const section = alertsSection(host);
     expect(section?.textContent).toContain("Events not current");
     // System's sample has pc.inference failing: it fires from the snapshot.
     const table = host.querySelector('table[aria-label="Open alerts"]');
@@ -476,8 +479,7 @@ describe("live alerts on the overview", () => {
       ),
     );
     await settle();
-    const section = host.querySelector("section[aria-labelledby]");
-    expect(section?.querySelector("h2")?.textContent).toBe("Alerts");
+    const section = alertsSection(host);
     expect(section?.textContent).toContain("Sampler stopped 2h ago");
     expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
     await act(async () => root.unmount());

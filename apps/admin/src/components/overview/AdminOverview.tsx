@@ -3,6 +3,7 @@ import { AuthReentry } from "../astryx/AuthReentry";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { workspaceReturnPath } from "../../lib/workspace-navigation";
 import { Button } from "@astryxdesign/core/Button";
+import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
   ArrowClockwiseIcon,
@@ -50,6 +51,7 @@ import { useDataSession } from "../data/useDataSession";
 import { ReadNotice, SessionNotice } from "../data/DataNotices";
 import { recordColumns } from "../data/RecordsView";
 import type { EditorialInventoryStatus } from "../../lib/editorial-inventory-projection";
+import { JobSearch } from "./JobSearch";
 import { ContentActivity, PageRouteMark } from "./ContentActivity";
 import type { ActivityRecord } from "./content-activity";
 import {
@@ -268,7 +270,7 @@ export function RecentContentTable({
       loading={loading}
       loadingRows={5}
       rowKey="href"
-      label="Recently updated content"
+      label="Content to finish"
       noun={["record", "records"]}
       columns={[
         {
@@ -313,6 +315,7 @@ export function RecentContentTable({
   );
 }
 
+/** Writing with work left in it. Finished pages stay in Content. */
 function RecentContent({
   records,
   inventory,
@@ -339,7 +342,7 @@ function RecentContent({
         : null,
   ].filter(Boolean);
   return (
-    <WorkspaceSection title="Recent content" href="/content/recent">
+    <WorkspaceSection title="Keep writing" href="/content/recent">
       {issues.length > 0 && (
         <StateNotice
           kind="error"
@@ -350,7 +353,7 @@ function RecentContent({
       {records.length > 0 || loading ? (
         <RecentContentTable records={records} loading={loading} />
       ) : issues.length === 0 ? (
-        <StateNotice kind="empty" title="No content yet" />
+        <StateNotice kind="empty" title="No drafts or unpublished changes" />
       ) : null}
     </WorkspaceSection>
   );
@@ -453,9 +456,9 @@ function RecentRecords({
 }
 
 /**
- * The one overview: firing alerts (only when something fires, or when ops
- * cannot be read), then the most recent Content and Data. Ops keep their own
- * gate; Data opens its private session on its own.
+ * What to do next, in order: the job search, what broke, writing to finish.
+ * Beside it, what came in lately. Ops and Career keep their own gates; Data
+ * opens its private session on its own.
  */
 export function AdminOverview({
   content,
@@ -466,6 +469,7 @@ export function AdminOverview({
   contentFailed,
   retryContent,
   dataEnabled,
+  careerEnabled = false,
   dataFixture,
   session,
   fetch: fetcher,
@@ -479,6 +483,7 @@ export function AdminOverview({
   contentFailed?: boolean;
   retryContent?: () => void;
   dataEnabled: boolean;
+  careerEnabled?: boolean;
   dataFixture?: DataFixture;
   session?: PrivateReaderSession;
   fetch?: typeof fetch;
@@ -497,36 +502,41 @@ export function AdminOverview({
           ) : undefined
         }
       >
-        <VStack gap={8}>
-          <FiringAlerts {...ops} />
-          {contentActivity !== undefined && (
-            <ContentActivity
-              records={contentActivity}
-              now={ops.renderedAt ?? Date.now()}
+        <HStack gap={8} className="overview-columns">
+          <VStack gap={8} className="overview-next">
+            <JobSearch enabled={careerEnabled} />
+            <FiringAlerts {...ops} />
+            <RecentContent
+              records={content}
+              inventory={contentInventory}
               loading={contentLoading}
-              incomplete={
-                activityTruncated ||
-                contentFailed ||
-                (contentInventory &&
-                  (contentInventory.published !== "ready" ||
-                    contentInventory.drafts !== "ready"))
-              }
+              failed={contentFailed}
+              retry={retryContent}
             />
-          )}
-          <RecentContent
-            records={content}
-            inventory={contentInventory}
-            loading={contentLoading}
-            failed={contentFailed}
-            retry={retryContent}
-          />
-          <RecentRecords
-            enabled={dataEnabled}
-            fixture={dataFixture}
-            session={session}
-            fetch={fetcher}
-          />
-        </VStack>
+          </VStack>
+          <VStack gap={8} className="overview-latest">
+            <RecentRecords
+              enabled={dataEnabled}
+              fixture={dataFixture}
+              session={session}
+              fetch={fetcher}
+            />
+            {contentActivity !== undefined && (
+              <ContentActivity
+                records={contentActivity}
+                now={ops.renderedAt ?? Date.now()}
+                loading={contentLoading}
+                incomplete={
+                  activityTruncated ||
+                  contentFailed ||
+                  (contentInventory &&
+                    (contentInventory.published !== "ready" ||
+                      contentInventory.drafts !== "ready"))
+                }
+              />
+            )}
+          </VStack>
+        </HStack>
       </WorkspacePage>
     </div>
   );
