@@ -23,7 +23,7 @@ async function newArticle({ app, browser, screen }: MediaFixtures) {
   await expect(title).toBeVisible({ timeout: 20_000 });
   await title.fill(`Synthetic media acceptance ${randomUUID()}`);
   await screen
-    .getByRole("button", { name: "Create draft", exact: true })
+    .getByRole("button", { name: "Start writing", exact: true })
     .click();
   await expect(
     screen.getByRole("textbox", { name: "Article body", exact: true }),
@@ -33,15 +33,24 @@ async function newArticle({ app, browser, screen }: MediaFixtures) {
     .fill("Synthetic image acceptance only.");
 }
 
-async function openImage({ screen }: MediaFixtures) {
-  await screen
-    .getByRole("textbox", { name: "Article body", exact: true })
-    .click();
-  await screen.getByRole("button", { name: "Insert", exact: true }).click();
-  await screen.getByRole("menuitem", { name: "Image", exact: true }).click();
+/** The article's one photo, once it holds the image with this content. */
+async function expectPhoto(browser: Browser, id: string) {
+  const photos = browser.locator(".ProseMirror img");
+  await expect(photos).toHaveCount(1, { timeout: 20_000 });
+  await expect(photos).toHaveAttribute(
+    "src",
+    new RegExp(id.replace(".", "\\.")),
+    { timeout: 20_000 },
+  );
+}
+/** Selects the photo, which swaps the toolbar for its tools, and crops it. */
+async function openCrop({ browser, screen }: MediaFixtures) {
+  await browser.locator(".ProseMirror img").click();
+  await screen.getByRole("button", { name: "Crop", exact: true }).click();
   await expect(
-    screen.getByRole("textbox", { name: "Image URL", exact: true }),
-  ).toBeVisible();
+    screen.getByRole("button", { name: "Apply crop", exact: true }),
+  ).toBeEnabled({ timeout: 20_000 });
+  await expectCanvasSize(browser, 1886, 1061);
 }
 
 /** The installed runner accepts file paths, not buffers, in setInputFiles.
@@ -50,7 +59,7 @@ async function openImage({ screen }: MediaFixtures) {
 async function selectSyntheticImage(browser: Browser, replacement = false) {
   return browser.evaluate(async (alternate) => {
     const input = document.querySelector<HTMLInputElement>(
-      'input[type="file"][accept*="image/png"]',
+      'input[type="file"][aria-label="Choose a photo"]',
     );
     if (!input || input.disabled)
       throw new Error("The image upload control is not ready");
@@ -231,33 +240,21 @@ test(
       if (route.request.method === "POST") uploads++;
       await route.continue();
     });
-    await openImage(fixtures);
     const original = await selectSyntheticImage(browser);
-    const url = screen.getByRole("textbox", { name: "Image URL", exact: true });
-    await expect(url).toHaveValue(`/images/editorial/${original.id}`, {
-      timeout: 20_000,
-    });
+    await expectPhoto(browser, original.id);
     await screen
-      .getByRole("button", { name: "Crop image", exact: true })
-      .click();
-    await expect(
-      screen.getByRole("button", { name: "Apply crop", exact: true }),
-    ).toBeEnabled();
-    await expectCanvasSize(browser, 1886, 1061);
+      .getByRole("textbox", { name: "What does this photo show?", exact: true })
+      .fill("Synthetic image");
+    await screen.getByRole("button", { name: "Done", exact: true }).click();
+    await openCrop(fixtures);
     await chooseShape(fixtures, "Square (1:1)", 1414, 1414);
     await screen
       .getByRole("button", { name: "Cancel crop", exact: true })
       .click();
-    await expect(url).toHaveValue(`/images/editorial/${original.id}`);
+    await expectPhoto(browser, original.id);
     expect(uploads).toBe(1);
 
-    await screen
-      .getByRole("button", { name: "Crop image", exact: true })
-      .click();
-    await expect(
-      screen.getByRole("button", { name: "Apply crop", exact: true }),
-    ).toBeEnabled();
-    await expectCanvasSize(browser, 1886, 1061);
+    await openCrop(fixtures);
     await chooseShape(fixtures, "Panorama (2.4:1)", 2191, 913);
     await chooseShape(fixtures, "Landscape (3:2)", 1732, 1155);
     await chooseShape(fixtures, "Square (1:1)", 1414, 1414);
@@ -290,9 +287,7 @@ test(
     await screen
       .getByRole("button", { name: "Apply crop", exact: true })
       .click();
-    await expect(url).toHaveValue(`/images/editorial/${expected.id}`, {
-      timeout: 20_000,
-    });
+    await expectPhoto(browser, expected.id);
     expect(uploads).toBe(2);
     expect(expected.id).not.toBe(original.id);
 
@@ -314,28 +309,16 @@ test(
       headerHeight: 1600,
     });
 
-    await screen
-      .getByRole("textbox", { name: "Alt text", exact: true })
-      .fill("Synthetic cropped image");
-    await screen
-      .getByRole("button", { name: "Insert image", exact: true })
-      .click();
-    const inserted = screen.getByRole("img", {
-      name: "Synthetic cropped image",
-      exact: true,
-    });
-    await expect(inserted).toBeVisible();
-    await expect(inserted).toHaveAttribute(
-      "src",
-      new RegExp(expected.id.replace(".", "\\.")),
-    );
-    await expect(browser.locator(".ProseMirror img")).toHaveCount(1);
+    // The crop takes the photo's place and keeps its description.
+    await expect(
+      screen.getByRole("img", { name: "Synthetic image", exact: true }),
+    ).toBeVisible();
     await app.screenshot("synthetic-cropped-image-in-article");
   },
 );
 
 test(
-  "canceling a pending upload cannot overwrite a replacement or insert late media",
+  "a newer photo replaces one still uploading, which can never arrive late",
   { timeout: 90_000 },
   async ({ app, browser, screen }) => {
     const fixtures = { app, browser, screen };
@@ -350,7 +333,7 @@ test(
       if (route.request.method === "POST" && !heldRequest) {
         heldRequest = true;
         await held;
-        // The inspector aborts the original request when canceled. A released
+        // The editor aborts the first request when a newer photo is picked. A released
         // canceled request may reject; either outcome must leave replacement UI alone.
         try {
           await route.continue();
@@ -363,49 +346,18 @@ test(
       await route.continue();
     });
     try {
-      await openImage(fixtures);
       const abandoned = await selectSyntheticImage(browser);
       await expect.poll(() => heldRequest).toBe(true);
-      await screen.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(browser.locator(".ProseMirror img")).toHaveCount(0);
-      await openImage(fixtures);
       const replacement = await selectSyntheticImage(browser, true);
       expect(replacement.id).not.toBe(abandoned.id);
-      const url = screen.getByRole("textbox", {
-        name: "Image URL",
-        exact: true,
-      });
-      await expect(url).toHaveValue(`/images/editorial/${replacement.id}`, {
-        timeout: 20_000,
-      });
+      await expectPhoto(browser, replacement.id);
       release();
       await expect.poll(() => lateRequestSettled).toBe(true);
-      await expect(url).toHaveValue(`/images/editorial/${replacement.id}`);
+      await expectPhoto(browser, replacement.id);
       expect(await storedImage(browser, replacement.id)).toMatchObject(
         replacement,
       );
-      await screen
-        .getByRole("textbox", { name: "Alt text", exact: true })
-        .fill("Synthetic replacement image");
-      await screen
-        .getByRole("button", { name: "Insert image", exact: true })
-        .click();
-      await expect(
-        screen.getByRole("img", {
-          name: "Synthetic replacement image",
-          exact: true,
-        }),
-      ).toHaveAttribute("src", new RegExp(replacement.id.replace(".", "\\.")));
-      await expect(browser.locator(".ProseMirror img")).toHaveCount(1);
-      expect(
-        await browser.evaluate(
-          (id) =>
-            Array.from(document.querySelectorAll(".ProseMirror img")).some(
-              (image) => image.getAttribute("src")?.includes(id),
-            ),
-          abandoned.id,
-        ),
-      ).toBe(false);
     } finally {
       release();
     }

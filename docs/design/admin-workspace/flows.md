@@ -49,7 +49,7 @@ usage tracking, reusable inventory, and deletion semantics before it merits a pa
 | Writing                                      | Keep as filtered library                                           | Find private and published articles                           | New post                                       |
 | Website pages                                | Add explicit filtered view                                         | Edit fixed site sections                                      | Open a page                                    |
 | Projects                                     | Rename navigation from Work; preserve routes                       | Maintain public project records                               | Open a project                                 |
-| New post                                     | Keep creation route, remove sidebar entry                          | Create a private record with stable identity                  | Create draft                                   |
+| New post                                     | Keep creation route, remove sidebar entry                          | Create a private record with stable identity                  | Start writing                                  |
 | Article editor                               | Keep dedicated record page                                         | Write title, subtitle, body                                   | Review changes                                 |
 | Page/project editor                          | Keep same shell, use schema-specific fields                        | Maintain structured copy, links and media                     | Review changes                                 |
 | Preview                                      | Record mode                                                        | Inspect actual draft rendering                                | Back to editor                                 |
@@ -117,7 +117,7 @@ A failed inventory request shows a retry state, never an empty collection.
 
 ### New writing
 
-Writing -> New post -> enter title -> Create draft -> focus document body.
+Writing -> New post -> enter title -> Start writing -> focus document body.
 Create a stable record ID/URL once. Title edits update the heading, breadcrumb,
 browser title and inventory display without silently renaming the URL. Never
 create a public article merely by saving a private draft.

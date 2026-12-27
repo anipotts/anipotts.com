@@ -35,6 +35,7 @@ import {
 // previews. The admin preview does not serve the public site's image paths.
 const publicSiteUrl = "https://anipotts.com/";
 import { inlineDocument, inlineMarkdown } from "../../lib/rich-text";
+import { completeUrl } from "../../lib/typed-text";
 
 export type RichTool = "bold" | "italic" | "underline" | "link" | "image";
 const ALL_TOOLS: readonly RichTool[] = [
@@ -95,6 +96,7 @@ function fieldAttributes(
   label: string,
   description?: string,
   validationError?: string,
+  placeholder?: string,
 ) {
   const describedBy = [
     description ? `${id}-help` : "",
@@ -109,6 +111,7 @@ function fieldAttributes(
     "aria-multiline": "true",
     spellcheck: "true",
     autocapitalize: "off",
+    ...(placeholder ? { "data-placeholder": placeholder } : {}),
     "aria-invalid": validationError ? "true" : "false",
     ...(describedBy ? { "aria-describedby": describedBy } : {}),
   };
@@ -127,6 +130,8 @@ export function RichTextField({
   onDirty,
   limit,
   tools = ALL_TOOLS,
+  placeholder,
+  onEnter,
 }: {
   label: string;
   description?: string;
@@ -142,7 +147,16 @@ export function RichTextField({
   limit?: number;
   /** The formatting this field offers; the rest never shows. */
   tools?: readonly RichTool[];
+  /** Shown while the field is empty. */
+  placeholder?: string;
+  /** Return leaves a one-line field for the next one. */
+  onEnter?: () => void;
 }) {
+  // A field of plain words keeps its few tools on its label's line, out of
+  // sight until it is being written in.
+  const quiet = !tools.includes("image");
+  const enter = useRef(onEnter);
+  enter.current = onEnter;
   const id = useId();
   const panelSelection = useRef(new EditorSelectionBookmark());
   const iconSelection = useRef(new EditorSelectionBookmark());
@@ -196,9 +210,20 @@ export function RichTextField({
           openPanel("link");
           return true;
         }
+        if (event.key === "Enter" && !event.shiftKey && enter.current) {
+          event.preventDefault();
+          enter.current();
+          return true;
+        }
         return false;
       },
-      attributes: fieldAttributes(id, label, description, validationError),
+      attributes: fieldAttributes(
+        id,
+        label,
+        description,
+        validationError,
+        placeholder,
+      ),
     },
     onTransaction: ({ transaction }) => {
       panelSelection.current.map(transaction);
@@ -259,10 +284,16 @@ export function RichTextField({
     editor?.setOptions({
       editorProps: {
         ...editor.options.editorProps,
-        attributes: fieldAttributes(id, label, description, validationError),
+        attributes: fieldAttributes(
+          id,
+          label,
+          description,
+          validationError,
+          placeholder,
+        ),
       },
     });
-  }, [disabled, editor, id, label, description, validationError]);
+  }, [disabled, editor, id, label, description, validationError, placeholder]);
   function openPanel(next: "link" | "image") {
     if (!editor) return;
     panelSelection.current.capture(editor.state.selection);
@@ -298,30 +329,29 @@ export function RichTextField({
   function applyPanel() {
     if (disabled) return;
     if (!editor) return;
-    if (!safeInlineUrl(url, panel === "image") || /[<>"']/u.test(url)) {
-      setUrlError(
-        "Use a relative path or a complete HTTPS URL without spaces.",
-      );
+    const address = panel === "link" ? completeUrl(url) : url;
+    if (!safeInlineUrl(address, panel === "image") || /[<>"']/u.test(address)) {
+      setUrlError("That address doesn’t look right.");
       return;
     }
     const selection = panelSelection.current.resolve(editor.state.doc);
     if (!selection) {
       setUrlError(
-        "This editing target was removed. Cancel and select a new position.",
+        "What this was for is gone. Close this and pick a new place.",
       );
       return;
     }
     editor.view.dispatch(editor.state.tr.setSelection(selection));
     if (panel === "link") {
       if (editor.state.selection.empty && !editor.isActive("link")) {
-        setUrlError("Select the words to link in the writing area first.");
+        setUrlError("Select the words to link first.");
         return;
       }
       editor
         .chain()
         .focus()
         .extendMarkRange("link")
-        .setLink({ href: url })
+        .setLink({ href: address })
         .run();
     } else if (editingImage)
       editor.chain().focus().updateAttributes("image", { src: url, alt }).run();
@@ -331,7 +361,7 @@ export function RichTextField({
   return (
     <VStack
       gap={2}
-      className={`rich-field${compact ? " document-subtitle" : ""}`}
+      className={`rich-field${compact ? " document-subtitle" : ""}${quiet ? " rich-field-quiet" : ""}`}
     >
       <Field
         label={label}
@@ -478,31 +508,33 @@ export function RichTextField({
                     }))}
                   />
                 )}
-                <HStack
-                  gap={1}
-                  className="editor-toolbar-group editor-history-tools"
-                >
-                  <Button
-                    label="Undo"
-                    tooltip="Undo"
-                    icon={<ArrowCounterClockwiseIcon />}
-                    isIconOnly
-                    variant="ghost"
-                    isDisabled={disabled || !toolbarState?.undo}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => editor?.chain().focus().undo().run()}
-                  />
-                  <Button
-                    label="Redo"
-                    tooltip="Redo"
-                    icon={<ArrowClockwiseIcon />}
-                    isIconOnly
-                    variant="ghost"
-                    isDisabled={disabled || !toolbarState?.redo}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => editor?.chain().focus().redo().run()}
-                  />
-                </HStack>
+                {!quiet && (
+                  <HStack
+                    gap={1}
+                    className="editor-toolbar-group editor-history-tools"
+                  >
+                    <Button
+                      label="Undo"
+                      tooltip="Undo"
+                      icon={<ArrowCounterClockwiseIcon />}
+                      isIconOnly
+                      variant="ghost"
+                      isDisabled={disabled || !toolbarState?.undo}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => editor?.chain().focus().undo().run()}
+                    />
+                    <Button
+                      label="Redo"
+                      tooltip="Redo"
+                      icon={<ArrowClockwiseIcon />}
+                      isIconOnly
+                      variant="ghost"
+                      isDisabled={disabled || !toolbarState?.redo}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => editor?.chain().focus().redo().run()}
+                    />
+                  </HStack>
+                )}
               </HStack>
             }
           />
@@ -510,14 +542,11 @@ export function RichTextField({
           {panel && (
             <SelectionOverlay
               editor={editor}
-              enabled={panel === "link"}
+              label={panel === "link" ? "Edit link" : "Edit image"}
               onClose={() => setPanel(null)}
               onApply={applyPanel}
             >
               <VStack gap={3} className="rich-inspector">
-                {panel === "image" && (
-                  <Text weight="semibold">Inline image</Text>
-                )}
                 <FormLayout>
                   <TextInput
                     status={
@@ -526,7 +555,7 @@ export function RichTextField({
                         : undefined
                     }
                     statusVariant="detached"
-                    label={panel === "link" ? "Link URL" : "Image URL"}
+                    label={panel === "link" ? "Link" : "Image URL"}
                     value={url}
                     onChange={(next) => {
                       setUrl(next);
@@ -534,7 +563,7 @@ export function RichTextField({
                     }}
                     placeholder={
                       panel === "link"
-                        ? "https://example.com or /writing/post"
+                        ? "example.com"
                         : "/images/brand/logo.svg"
                     }
                     description={
@@ -556,14 +585,13 @@ export function RichTextField({
                   <Button
                     label={
                       panel === "link"
-                        ? "Apply link"
+                        ? "Done"
                         : editingImage
                           ? "Update image"
                           : "Insert image"
                     }
                     size="sm"
-                    type={panel === "link" ? "submit" : "button"}
-                    onClick={panel === "link" ? undefined : applyPanel}
+                    type="submit"
                   />
                   {panel === "link" && editor?.isActive("link") && (
                     <Button

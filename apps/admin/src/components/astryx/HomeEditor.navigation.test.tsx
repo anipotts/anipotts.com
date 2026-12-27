@@ -795,6 +795,7 @@ it("opening note is multiline and survives saving before breadcrumb navigation",
     }),
   );
   await mount();
+  await menuItem("Properties");
   const label = [...host.querySelectorAll("label")].find((el) =>
     el.textContent?.includes("Opening note"),
   );

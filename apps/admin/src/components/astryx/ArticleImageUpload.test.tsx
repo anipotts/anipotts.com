@@ -42,6 +42,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+/** Picks a file, as the person does. */
+async function pick(file: File) {
+  const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
+  Object.defineProperty(input, "files", { configurable: true, value: [file] });
+  await act(
+    async () =>
+      void input.dispatchEvent(new Event("change", { bubbles: true })),
+  );
+}
 it.each([
   ["image_too_large", "Choose a smaller crop or image."],
   ["unsupported_image", "Choose a valid JPEG, PNG, WebP or GIF image."],
@@ -91,12 +100,12 @@ it.each([false, true])(
       root.render(
         <ArticleImageUpload
           images={editorialImages}
-          initialFile={file}
           onUploaded={uploaded}
           onPendingChange={pending}
         />,
       );
     });
+    await pick(file);
     await act(async () => {
       await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
     });
@@ -282,12 +291,12 @@ it("canceling while decoding prevents any network request", async () => {
     root.render(
       <ArticleImageUpload
         images={editorialImages}
-        initialFile={new File(["x"], "test.png")}
         onUploaded={uploaded}
         onPendingChange={() => {}}
       />,
     ),
   );
+  await pick(new File(["x"], "test.png", { type: "image/png" }));
   act(() => root.unmount());
   mounted = false;
   const close = vi.fn();
@@ -309,6 +318,7 @@ it("canceling during session preparation never starts media upload", async () =>
   const controller = new AbortController();
   const result = uploadEditorialImage(new Blob(["x"]), controller.signal);
   const rejected = expect(result).rejects.toMatchObject({ name: "AbortError" });
+  await vi.waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
   controller.abort();
   finish(jsonResponse(JSON.stringify({ csrf: "test-only" })));
   await rejected;
@@ -407,12 +417,12 @@ it("saves through the images it is given and never calls the server itself", asy
     root.render(
       <ArticleImageUpload
         images={images}
-        initialFile={file}
         onUploaded={uploaded}
         onPendingChange={() => {}}
       />,
     ),
   );
+  await pick(file);
   expect(images.upload).toHaveBeenCalledExactlyOnceWith(
     file,
     expect.any(AbortSignal),

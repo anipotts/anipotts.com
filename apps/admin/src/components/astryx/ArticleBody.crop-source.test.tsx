@@ -28,7 +28,7 @@ const cropped = `${"c".repeat(64)}.png`;
 let host: HTMLDivElement;
 let root: Root;
 function button(label: string) {
-  const node = Array.from(host.querySelectorAll("button")).find(
+  const node = Array.from(document.querySelectorAll("button")).find(
     (candidate) => candidate.textContent?.trim() === label,
   );
   expect(node, label).toBeTruthy();
@@ -61,6 +61,12 @@ function selectImage(alt: string) {
   });
 }
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal ??= function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function () {
+    this.open = false;
+  };
   vi.stubGlobal("React", React);
   vi.stubGlobal(
     "matchMedia",
@@ -141,7 +147,7 @@ async function openCropOnImageA() {
       new FocusEvent("focusin", { bubbles: true }),
     );
   });
-  act(() => button("Crop image").click());
+  act(() => button("Crop").click());
   await settle(() => expect(button("Apply crop").disabled).toBe(false));
 }
 // Each test mounts the real editor and cropper, which is slow on a loaded runner.
@@ -164,12 +170,13 @@ it("keeps cropping the image the panel opened on after the selection moves", asy
   );
   expect(decode.mock.calls.map(([file]) => file.size)).not.toContain(2);
   act(() => button("Apply crop").click());
-  await settle(() => expect(button("Update image").disabled).toBe(false));
-  act(() => button("Update image").click());
-  expect(imageSources()).toEqual({
-    "Image A": `${editorialMediaPrefix}${cropped}`,
-    "Image B": imageB,
-  });
+  await settle(() =>
+    expect(imageSources()).toEqual({
+      "Image A": `${editorialMediaPrefix}${cropped}`,
+      "Image B": imageB,
+    }),
+  );
+  expect(document.body.textContent).not.toContain("Apply crop");
 }, 20_000);
 
 it("a removed crop target still invalidates the update", async () => {
@@ -184,8 +191,10 @@ it("a removed crop target still invalidates the update", async () => {
   await act(async () => selectImage("Image B"));
   await settle(() => expect(button("Apply crop").disabled).toBe(false));
   act(() => button("Apply crop").click());
-  await settle(() => expect(button("Update image").disabled).toBe(false));
-  act(() => button("Update image").click());
-  expect(host.textContent).toContain("This editing target was removed");
+  await settle(() =>
+    expect(document.body.textContent).toContain(
+      "This photo is no longer here.",
+    ),
+  );
   expect(imageSources()).toEqual({ "Image B": imageB });
 }, 20_000);

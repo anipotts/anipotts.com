@@ -319,9 +319,7 @@ function HomeEditorImpl({
   const lastEditingFocus = useRef<HTMLElement | null>(null);
   const previousTab = useRef("edit");
   const fieldElements = useRef(new Map<string, HTMLElement>());
-  const [visitedFields, setVisitedFields] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [askedFields, setAskedFields] = useState<Set<string>>(() => new Set());
   const requestedEditingField = useRef<string | null>(null);
   const fieldFocusFrame = useRef<number | null>(null);
   useEffect(
@@ -936,7 +934,7 @@ function HomeEditorImpl({
   // that field, while retaining immediate feedback for malformed values.
   const inlineFieldError = (key: string) => {
     const message = fieldErrors.get(key);
-    return message === requiredField && !visitedFields.has(key)
+    return message === requiredField && !askedFields.has(key)
       ? undefined
       : message;
   };
@@ -1126,7 +1124,7 @@ function HomeEditorImpl({
   };
   /** Take the author to what needs their attention, wherever it lives. */
   const goToField = (key: string) => {
-    setVisitedFields((current) => new Set([...current, key]));
+    setAskedFields((current) => new Set([...current, key]));
     if (
       record.kind !== "page" &&
       !fieldElements.current.has(key) &&
@@ -1641,11 +1639,6 @@ function HomeEditorImpl({
                   if (element) fieldElements.current.set(key, element);
                   else fieldElements.current.delete(key);
                 }}
-                onVisit={(key) =>
-                  setVisitedFields((current) =>
-                    current.has(key) ? current : new Set([...current, key]),
-                  )
-                }
                 onDraftTitle={(value) => {
                   if (!titled || sessionLocked.current) return;
                   setBarTitle(value || untitled);

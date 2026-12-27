@@ -30,6 +30,8 @@ class DraftCreationError extends Error {}
 /** The address is taken: the field names it and links to the record. */
 class AddressTakenError extends DraftCreationError {}
 
+/** Addresses tried for one title before asking. */
+const LAST_ATTEMPT = 9;
 const unconfirmedCreation = "Couldn’t confirm draft creation";
 
 /** An address as it is typed: lowercase, hyphens for anything else, and a
@@ -71,7 +73,7 @@ export function NewWriting(props: NewWritingProps) {
 }
 /**
  * Create is the editor itself: a large title and, under it, the address it
- * derives with a pencil to change it. Create draft or Return explicitly
+ * derives with a pencil to change it. Start writing or Return explicitly
  * creates the private draft and opens it. Until then, the title stays in
  * this tab and navigation warns before abandoning it.
  */
@@ -247,14 +249,16 @@ function NewWritingForm({
     Boolean(title.trim()) &&
     title.length <= 300 &&
     validWritingId(slug);
-  async function create() {
+  /** A title used before gets a number after its address. An address the
+   * author chose is theirs to change. */
+  async function create(address = slug, attempt = 1): Promise<void> {
     if (!valid || pending.current || !active.current) return;
     pending.current = true;
     setBusy(true);
     setError("");
     const abort = new AbortController();
     createAbort.current = abort;
-    const key = JSON.stringify([title.trim(), slug]);
+    const key = JSON.stringify([title.trim(), address]);
     if (request.current?.key !== key)
       request.current = { key, id: crypto.randomUUID() };
     changed();
@@ -268,7 +272,7 @@ function NewWritingForm({
       });
       if (!active.current || abort.signal.aborted) return;
       const response = await protectedAdminJson(
-        `/api/editorial/create?kind=${recordKind}&id=${encodeURIComponent(slug)}`,
+        `/api/editorial/create?kind=${recordKind}&id=${encodeURIComponent(address)}`,
         {
           method: "POST",
           signal: AbortSignal.any([abort.signal, AbortSignal.timeout(15000)]),
@@ -299,7 +303,7 @@ function NewWritingForm({
       // without a reload.
       if (result.draft)
         dispatchEditorialRecordCreated({
-          record: { kind: recordKind, id: slug },
+          record: { kind: recordKind, id: address },
           title: title.trim(),
           summary: "",
           revision: result.draft.revision,
@@ -309,10 +313,20 @@ function NewWritingForm({
       // losing this form.
       unsaved.current = false;
       pending.current = false;
-      if (onCreated) onCreated({ kind: recordKind, id: slug });
-      else window.location.assign(`/content/${collection}/${slug}`);
+      if (onCreated) onCreated({ kind: recordKind, id: address });
+      else window.location.assign(`/content/${collection}/${address}`);
     } catch (error) {
       if (!active.current || abort.signal.aborted) return;
+      if (
+        error instanceof AddressTakenError &&
+        !customSlug &&
+        attempt < LAST_ATTEMPT
+      ) {
+        const next = `${slug.slice(0, 110).replace(/-+$/u, "")}-${attempt + 1}`;
+        setSlug(next);
+        pending.current = false;
+        return await create(next, attempt + 1);
+      }
       setTaken(error instanceof AddressTakenError);
       if (error instanceof AddressTakenError) setEditingSlug(true);
       setError(
@@ -386,10 +400,6 @@ function NewWritingForm({
             title={project ? "New project" : "New article"}
           />
         )}
-        <p className="editor-create-hint">
-          Your title fills in the editable address. Create draft saves it
-          privately.
-        </p>
         <VStack
           gap={0}
           ref={titleHost}
@@ -462,7 +472,7 @@ function NewWritingForm({
         )}
         <HStack gap={1} wrap="wrap">
           <Button
-            label="Create draft"
+            label="Start writing"
             variant="primary"
             size="sm"
             type="submit"

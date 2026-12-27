@@ -273,7 +273,7 @@ it("does not open a link panel from an IME composition key event", async () => {
     false,
   );
   expect(key.defaultPrevented).toBe(false);
-  expect(host.textContent).not.toContain("Apply link");
+  expect(document.querySelector(".editor-link-overlay")).toBeNull();
 });
 
 it("preserves the link shortcut after validation updates replace field attributes", async () => {
@@ -307,7 +307,7 @@ it("preserves the link shortcut after validation updates replace field attribute
     );
   });
   expect(key.defaultPrevented).toBe(true);
-  expect(document.body.textContent).toContain("Apply link");
+  expect(document.querySelector(".editor-link-overlay")).not.toBeNull();
   expect(changed).not.toHaveBeenCalled();
 });
 it("renders relative inline assets from the public site and retains relative source paths", async () => {
@@ -363,4 +363,28 @@ it("reinserts a site icon at the bookmarked caret and retains its source through
       requestAnimationFrame(() => resolve()),
     );
   });
+});
+
+it("leaves a one-line field on Return, but not while composing", async () => {
+  const next = vi.fn();
+  await act(async () =>
+    root.render(
+      <RichTextField
+        label="Subtitle"
+        value="Original"
+        onChange={changed}
+        onEnter={next}
+      />,
+    ),
+  );
+  const press = (init: KeyboardEventInit) =>
+    editor!.options.editorProps.handleKeyDown?.(
+      editor!.view,
+      new KeyboardEvent("keydown", { key: "Enter", ...init }),
+    );
+  expect(press({ isComposing: true })).toBe(false);
+  expect(press({ shiftKey: true })).toBe(false);
+  expect(next).not.toHaveBeenCalled();
+  expect(press({})).toBe(true);
+  expect(next).toHaveBeenCalledOnce();
 });

@@ -314,11 +314,64 @@ it("keeps project input separate and creates with project identity", async () =>
       .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  expect(calls).toEqual([
-    "/api/editorial/csrf",
+  // Every address the title could have is taken, so the author picks one.
+  await vi.waitFor(() =>
+    expect(host.textContent).toContain("A project already uses this address"),
+  );
+  const tried = calls.filter((url) => url.includes("/create"));
+  expect(tried).toHaveLength(9);
+  expect(tried.slice(0, 2)).toEqual([
     "/api/editorial/create?kind=work&id=new-project",
+    "/api/editorial/create?kind=work&id=new-project-2",
   ]);
-  expect(host.textContent).toContain("A project already uses this address");
+});
+
+it("numbers the address of a title used before, unless the author wrote it", async () => {
+  const onCreated = vi.fn();
+  const taken = new Set(["my-week", "mine"]);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url.includes("csrf"))
+        return jsonResponse(JSON.stringify({ csrf: "test" }));
+      const free = !taken.has(new URL(url, "http://a").searchParams.get("id")!);
+      return jsonResponse(JSON.stringify({ ok: free }), {
+        status: free ? 201 : 409,
+      });
+    }),
+  );
+  await act(async () => root.render(<NewWriting onCreated={onCreated} />));
+  await type("My week");
+  await act(async () => {
+    createButton().click();
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
+  });
+  expect(onCreated).toHaveBeenCalledWith({ kind: "writing", id: "my-week-2" });
+
+  onCreated.mockClear();
+  act(() => root.unmount());
+  root = createRoot(host);
+  await act(async () => root.render(<NewWriting onCreated={onCreated} />));
+  await type("Something");
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>('button[aria-label="Edit address"]')!
+      .click(),
+  );
+  const address = host.querySelector("input")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(address, "mine");
+    address.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => {
+    createButton().click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  expect(onCreated).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("An article already uses this address");
 });
 
 it.each(["network", "malformed"])(
@@ -359,7 +412,7 @@ it.each(["network", "malformed"])(
 
 const createButton = () =>
   Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find(
-    (button) => button.textContent === "Create draft",
+    (button) => button.textContent === "Start writing",
   )!;
 
 it("shows explicit creation while typing and sends nothing on an incidental blur", async () => {

@@ -7,7 +7,7 @@ import {
 import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { Heading } from "@astryxdesign/core/Heading";
 import { VStack } from "@astryxdesign/core/VStack";
-import { type ComponentProps } from "react";
+import { useRef, type ComponentProps } from "react";
 import { fieldKey, type DraftFieldValues } from "../../lib/draft-fields";
 import type { DraftSession } from "../../lib/draft-session";
 import type { EditorialImages } from "../../lib/editorial-images";
@@ -40,7 +40,6 @@ export function DraftFields({
   onTyped,
   images,
   onField,
-  onVisit,
   onDraftTitle,
   onTitleEnter,
   onSectionEdit,
@@ -69,7 +68,6 @@ export function DraftFields({
   /** Saves and reopens images for the article body and project media. */
   images: EditorialImages;
   onField: (key: string, element: HTMLElement | null) => void;
-  onVisit: (key: string) => void;
   onDraftTitle: (title: string) => void;
   onTitleEnter: () => void;
   onSectionEdit: ComponentProps<typeof ProjectSections>["onEdit"];
@@ -79,6 +77,12 @@ export function DraftFields({
 }) {
   const { fields, values, errors, parseable } = draft;
   const home = record.kind === "page" && record.id === "home";
+  // An opening note is rare, so it waits in Properties.
+  const shown =
+    record.kind === "writing"
+      ? fields.filter((field) => fieldKey(field) !== "opening")
+      : fields;
+  const articleBody = useRef<HTMLDivElement>(null);
   return (
     <>
       {home && (
@@ -100,7 +104,7 @@ export function DraftFields({
         />
       )}
       <FormLayout className="editor-fields">
-        {fields.map((field, index) => (
+        {shown.map((field, index) => (
           <VStack
             gap={2}
             key={fieldKey(field)}
@@ -109,15 +113,6 @@ export function DraftFields({
             data-section-start={field.group ? "" : undefined}
             data-short={field.short ? "" : undefined}
             id={home ? `home-field-${fieldKey(field)}` : undefined}
-            onBlurCapture={(event) => {
-              if (
-                event.relatedTarget instanceof Node &&
-                event.currentTarget.contains(event.relatedTarget)
-              )
-                return;
-              const key = fieldKey(field);
-              onVisit(key);
-            }}
             ref={(element) => onField(fieldKey(field), element)}
           >
             {field.group && (
@@ -155,27 +150,6 @@ export function DraftFields({
                   )
                 }
               />
-            ) : fieldKey(field) === "opening" ? (
-              <AutoSizeTextArea
-                key="opening"
-                label={field.label}
-                size="sm"
-                value={values[index] ?? ""}
-                isDisabled={!parseable || disabled}
-                status={
-                  fieldError("opening")
-                    ? {
-                        type: "error",
-                        message: fieldError("opening"),
-                      }
-                    : undefined
-                }
-                onChange={(value) =>
-                  onEdit((source) =>
-                    setEditorialField(source, field.path, value),
-                  )
-                }
-              />
             ) : field.rich ? (
               <RichTextField
                 resetGeneration={replacement}
@@ -188,6 +162,19 @@ export function DraftFields({
                 onDirty={record.kind === "writing" ? onTyped : undefined}
                 key={fieldKey(field)}
                 label={field.label}
+                placeholder={
+                  record.kind === "writing"
+                    ? "What it’s about, in a line"
+                    : undefined
+                }
+                onEnter={
+                  record.kind === "writing"
+                    ? () =>
+                        articleBody.current
+                          ?.querySelector<HTMLElement>('[role="textbox"]')
+                          ?.focus()
+                    : undefined
+                }
                 validationError={fieldError(fieldKey(field))}
                 value={values[index] ?? ""}
                 disabled={!parseable || disabled}
@@ -296,20 +283,22 @@ export function DraftFields({
             />
           ))}
         {record.kind === "writing" && parseable && (
-          <ArticleBody
-            images={images}
-            resetGeneration={replacement}
-            flushRef={buffers.body}
-            onDirty={onTyped}
-            value={draft.body}
-            disabled={disabled}
-            onChange={(body) => {
-              onEdit((source) => {
-                const oldBody = parseEditorialSource(source).body;
-                return source.slice(0, source.length - oldBody.length) + body;
-              });
-            }}
-          />
+          <VStack gap={0} ref={articleBody}>
+            <ArticleBody
+              images={images}
+              resetGeneration={replacement}
+              flushRef={buffers.body}
+              onDirty={onTyped}
+              value={draft.body}
+              disabled={disabled}
+              onChange={(body) => {
+                onEdit((source) => {
+                  const oldBody = parseEditorialSource(source).body;
+                  return source.slice(0, source.length - oldBody.length) + body;
+                });
+              }}
+            />
+          </VStack>
         )}
       </FormLayout>
     </>

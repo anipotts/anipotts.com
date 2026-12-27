@@ -4,13 +4,25 @@ Use `pnpm admin:preview:ensure`, then open `http://localhost:4311/content`.
 Local edits save privately on this Mac. The **Live site** link opens production;
 **Preview** renders the selected saved draft locally.
 
-The Edit tab provides plain title fields and formatted introduction, subtitle,
-and project-copy fields. Select text to apply bold, italic, or underline. Use
-the link control to change a destination; edit its visible wording directly.
-Select an inline image to replace its URL, change its description, or remove it.
-Image descriptions may be blank for decorative logos beside a written name.
-Use existing `/images/…` paths or HTTPS image URLs. Files are not uploaded by this
-editor. Undo and redo remain available while editing, and History retains saved
+**New article** and **New project** are in Search as well as the libraries. Type a
+title and press Return. A title used before gets a number after its address.
+
+One toolbar sits above the article text and scrolls sideways on a phone. Bold,
+italic, headings, lists and quotes each turn on with a tap and off with another.
+**Link** accepts `example.com` and adds `https://`. **Photo** opens the photo picker
+and puts the picture at the cursor, then asks what it shows, which can be skipped.
+Pasting or dropping a picture does the same. Selecting a photo swaps the toolbar
+for **Describe**, **Replace**, **Crop** and **Remove**. Photos are drawn again at up
+to 2560 pixels before upload, which also removes the location a phone saved in
+them; PNG graphics that fit and GIFs stay exact. Pasted Markdown becomes formatting.
+
+Other text fields offer bold, italic and links on their label's line while they are
+being edited. The homepage's fields also take inline images by `/images/…` path or
+HTTPS address; their description may be blank for a decorative logo beside a written
+name. An article's opening note is in Properties. A missing field is only marked on
+the page after choosing it from the publish sheet.
+
+Undo and redo remain available while editing, and History retains saved
 versions across reloads. The **More actions** menu contains **Edit as Markdown**,
 **Download a copy** and **Import a file**, then **Unpublish**, **Discard edits**,
 **Clear** and **Delete** when they apply.

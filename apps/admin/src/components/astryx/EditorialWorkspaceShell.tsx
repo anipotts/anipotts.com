@@ -35,6 +35,8 @@ import {
   ArrowLeftIcon,
   EyeIcon,
   EyeSlashIcon,
+  PencilSimpleLineIcon,
+  PlusIcon,
   SignOutIcon,
 } from "@phosphor-icons/react";
 import { AdminSearch, type SearchAction } from "./AdminSearch";
@@ -425,6 +427,20 @@ export function EditorialWorkspaceShell({
   const hidePrivate = useHidePrivate();
   const actions = useMemo<SearchAction[]>(
     () => [
+      {
+        id: "new-article",
+        label: "New article",
+        icon: PencilSimpleLineIcon,
+        keywords: ["write", "post", "create", "draft"],
+        run: () => navigateAdmin("/content/new"),
+      },
+      {
+        id: "new-project",
+        label: "New project",
+        icon: PlusIcon,
+        keywords: ["create", "add", "work"],
+        run: () => navigateAdmin("/content/new-project"),
+      },
       {
         id: "hide-private",
         label: hidePrivate ? "Show private" : "Hide private",
