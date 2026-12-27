@@ -20,13 +20,20 @@ export function registerClientRoutes(next: Router): () => void {
   };
 }
 
-/** Moves to `href` in this document if a registered island draws it. */
-export function clientNavigate(href: string): boolean {
+/** Whether a move to `href` would stay in this document, and keep its memory. */
+export function staysInDocument(href: string): boolean {
   if (!router || typeof window === "undefined") return false;
   const url = new URL(href, window.location.href);
   // Fragment links use native scrolling, focus, and back/forward behavior.
-  if (url.hash || url.origin !== window.location.origin || !router.handles(url))
-    return false;
+  return (
+    !url.hash && url.origin === window.location.origin && router.handles(url)
+  );
+}
+
+/** Moves to `href` in this document if a registered island draws it. */
+export function clientNavigate(href: string): boolean {
+  if (!router || !staysInDocument(href)) return false;
+  const url = new URL(href, window.location.href);
   if (
     url.pathname + url.search !==
     window.location.pathname + window.location.search

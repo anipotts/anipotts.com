@@ -38,6 +38,7 @@ import {
   searchEntriesVersion,
   subscribeSearchEntries,
 } from "../../lib/admin-search-index";
+import { staysInDocument } from "../../lib/client-routes";
 import { navigateAdmin } from "../../lib/editorial-navigation";
 import { useHidePrivate } from "../../lib/hide-private";
 import { joinView, moveView } from "../../lib/motion";
@@ -350,16 +351,19 @@ function SearchPanel({
     if (words)
       return [
         { name: "Best matches", rows: searchAdminResults(index, words) },
-        // Both pages keep their words to themselves while private content is
-        // hidden, so there is nothing to search there.
+        // While private content is hidden there is nothing to search there.
+        // From Content those pages load a new document, which the words, kept
+        // only in memory, would not reach.
         {
           name: "Search further",
-          rows: hidePrivate
-            ? []
-            : [
-                furtherRow("records", words),
-                ...(knowledgeEnabled ? [furtherRow("wiki", words)] : []),
-              ],
+          rows: (knowledgeEnabled
+            ? (["records", "wiki"] as const)
+            : (["records"] as const)
+          )
+            .filter(
+              (page) => !hidePrivate && staysInDocument(FURTHER[page].href),
+            )
+            .map((page) => furtherRow(page, words)),
         },
       ].filter(({ rows }) => rows.length);
     return [

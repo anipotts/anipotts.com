@@ -14,6 +14,7 @@ let host: HTMLDivElement;
 let opener: HTMLButtonElement;
 let outside: HTMLInputElement;
 let root: Root;
+let stopRoutes: () => void;
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({
@@ -25,6 +26,10 @@ beforeEach(async () => {
     "fetch",
     vi.fn(async () => new Response("{}", { status: 503 })),
   );
+  stopRoutes = clientRoutes.registerClientRoutes({
+    handles: (url) => /^\/(data|wiki)\//.test(url.pathname),
+    show() {},
+  });
   host = document.createElement("div");
   opener = document.createElement("button");
   outside = document.createElement("input");
@@ -35,6 +40,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   setHidePrivate(false);
+  stopRoutes();
   host.remove();
   opener.remove();
   outside.remove();
@@ -352,4 +358,13 @@ it("offers no search further in while private content is hidden", async () => {
   expect(panel()!.querySelector(".admin-search-none")!.textContent).toMatch(
     /Looking|No matches/,
   );
+});
+
+it("offers no search further in where the words would be lost on the way", async () => {
+  // Content draws only its own lists, so Records loads a new document.
+  stopRoutes();
+  await act(async () => root.render(<AdminSearch knowledgeEnabled />));
+  await open();
+  await type("quartz");
+  expect(options()).toEqual([]);
 });
