@@ -340,7 +340,9 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
                               width={
                                 index === 0
                                   ? `${60 - (row % 3) * 12}%`
-                                  : "var(--spacing-12)"
+                                  : column.share
+                                    ? `${72 - ((row * 2) % 5) * 9}%`
+                                    : "var(--spacing-12)"
                               }
                               height="var(--spacing-4)"
                               index={row}

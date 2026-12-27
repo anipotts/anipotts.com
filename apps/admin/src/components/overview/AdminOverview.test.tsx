@@ -248,7 +248,7 @@ describe("the one overview", () => {
     expect(host.textContent).toContain("Seen");
   });
 
-  it("shows each recent record as one row: tile, name, content, source and time", async () => {
+  it("shows each recent record as one row: tile, name, content and time", async () => {
     const { createRoot } = await import("react-dom/client");
     const { act } = await import("react");
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -271,7 +271,7 @@ describe("the one overview", () => {
     const heads = [...table.querySelectorAll("thead th")];
     expect(heads.map((th) => th.textContent)).toEqual([
       "Record",
-      "Source",
+      "What it says",
       "Occurred",
     ]);
     // System's order: newest occurred date first, as stored text.

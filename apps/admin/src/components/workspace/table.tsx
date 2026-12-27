@@ -40,6 +40,8 @@ export const CELL_WIDTHS = {
   time: 116,
   /** Figure and Duration. */
   figure: 80,
+  /** A time of day, "10:48 PM". */
+  clock: 96,
   /** A lone 24px tile, such as a device. */
   tile: 56,
 } as const;

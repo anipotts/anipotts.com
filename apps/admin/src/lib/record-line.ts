@@ -22,6 +22,8 @@ export type Conversation = {
   name: string | null;
   handle: string | null;
   group: boolean;
+  /** Ani's own number: what ani's Macs text them, and notes to self. */
+  self?: boolean;
 };
 
 const MAX_LINE = 240;
@@ -71,6 +73,7 @@ export function parseConversation(item: Item): Conversation | null {
       name: text(served.name),
       handle: text(served.handle),
       group: served.group === true,
+      ...(served.self === true ? { self: true } : {}),
     };
   const metadata = object(item.metadata);
   const chat = text(metadata?.chat_guid);
@@ -86,7 +89,8 @@ export function parseConversation(item: Item): Conversation | null {
 }
 
 /** A conversation as its rows and its panel name it. */
-export function conversationName({ name, handle, group }: Conversation) {
+export function conversationName({ name, handle, group, self }: Conversation) {
+  if (self) return "Texts to yourself";
   return (
     name ?? handleText(handle) ?? (group ? "Group chat" : "Unknown sender")
   );
