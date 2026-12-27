@@ -374,10 +374,10 @@ assert.deepEqual(
   [],
   "Card tokens collapse the accent into the muted ink, so the arrow has no hover or focus gesture",
 );
-// Light writing details read on a paper surface under the blue wave header.
+// Light posts and projects read on a paper surface under the blue wave header.
 // The inks are measured here, so a later colour edit cannot quietly take the
 // article back under 4.5:1, which is where it sat before the paper landed.
-const lightCanvas = "#61abea";
+const lightCanvas = "#2d6cd3";
 function channel(value) {
   const v = value / 255;
   return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -404,7 +404,7 @@ function contrast(foreground, background) {
   );
   return (lighter + 0.05) / (darker + 0.05);
 }
-const readingScope = "html.writing-detail:not([data-theme=dark])";
+const readingScope = "html.editorial-detail:not([data-theme=dark])";
 const readingRules = builtFiles(dist)
   .filter((file) => file.endsWith(".css"))
   .flatMap((file) =>
@@ -425,17 +425,17 @@ const headerRule = readingRules.find(
 );
 assert.ok(
   headerRule,
-  "Light writing details must declare the reading surface tokens",
+  "Light posts and projects must declare the reading surface tokens",
 );
 const paper = declaration(headerRule, "--reading-paper");
 const surfaceRule = readingRules.find(
   (rule) =>
-    rule.selector.includes(".article-body") &&
+    rule.selector.includes("[data-detail-sheet]") &&
     declaration(rule, "background-color"),
 );
 assert.ok(
   surfaceRule,
-  "Light writing details must paint the article on the reading surface",
+  "Light posts and projects must paint the article on the reading surface",
 );
 for (const [rule, property, background, minimum] of [
   [headerRule, "--ink", lightCanvas, 4.5],
@@ -447,7 +447,7 @@ for (const [rule, property, background, minimum] of [
   [surfaceRule, "--focus", paper, 3],
 ]) {
   const colour = declaration(rule, property);
-  assert.ok(colour, `Light writing details must declare ${property}`);
+  assert.ok(colour, `Light posts and projects must declare ${property}`);
   const measured = contrast(colour, background);
   assert.ok(
     measured >= minimum,

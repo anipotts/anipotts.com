@@ -41,6 +41,8 @@ for (const refreshRate of [60, 90, 120, 144])
       setTimeout,
       running: () => true,
       drawBands: () => {},
+      moved: () => false,
+      pointer: { press: 0, want: 0, until: 0 },
       BANDS: 1000 / 15,
     });
     vm.runInContext(
@@ -64,6 +66,7 @@ test("reduced motion settles every card and disconnects pending entrances", () =
     media: { matches: true },
     hosts,
     entered,
+    pointer: { press: 1 },
     stop: () => stopped++,
     arrival: { disconnect: () => disconnected++ },
     stillBands: () => still++,
@@ -95,6 +98,8 @@ test("offscreen scroll keeps bands at 15Hz and cards return at the current push"
     performance: { now: () => 0 },
     pouring: () => true,
     pushed: () => push,
+    moved: () => false,
+    pointer: { press: 0 },
     visible,
     motion: () => ({ activeFps: 60 }),
     BANDS: 1000 / 15,

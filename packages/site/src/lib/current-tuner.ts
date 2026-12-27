@@ -11,16 +11,14 @@ import { currentTuning, replaySharedCurrents } from "./shared-currents";
 type Tier = keyof typeof currentTuning;
 type Field = keyof (typeof currentTuning)["desktop"];
 const FIELDS: [Field, string, number, number, number][] = [
-  ["speed", "swell clock", 0, 5, 0.1],
-  ["amount", "swell px", 0, 60, 1],
-  ["shear", "layer slide", 0, 3, 0.05],
-  ["breathe", "breathe px", 0, 60, 1],
-  ["push", "scroll push px/px", 0, 0.5, 0.01],
-  ["pour", "pour ms", 300, 2400, 50],
-  ["bandDelay", "band stagger ms", 0, 400, 10],
+  ["speed", "drift clock", 0, 4, 0.1],
+  ["swell", "swell height", 0, 2, 0.05],
+  ["push", "scroll push rad/px", 0, 0.003, 0.0001],
+  ["part", "mouse parting", 0, 0.6, 0.02],
+  ["arrive", "arrival ms", 300, 3000, 50],
   ["cardDelay", "card stagger ms", 0, 300, 10],
   ["activeFps", "scroll fps", 30, 60, 30],
-  ["page", "page bands × swell", 0, 2, 0.05],
+  ["tide", "page tide px", 0, 40, 1],
 ];
 const STORE = "current-tuner";
 const defaults = structuredClone(currentTuning);
@@ -52,11 +50,11 @@ function save() {
 
 // Surfaces that carry the moving currents, and the still geometry around them.
 const MOVING: [string, string][] = [
-  [".page-current", "page bands: tide drift"],
+  [".page-current", "page tide: slow drift"],
   [".press-mention", "press feature"],
   [".experience-feature", "featured work"],
   [".work-card", "work card"],
-  [".writing-card", "writing card"],
+  [".writing-sheet", "writing list"],
 ];
 const STILL: [string, string][] = [
   [".detail-waves", "article header waves: still, morph on open"],
@@ -92,7 +90,7 @@ function outline() {
           el,
           selector === ".page-current"
             ? label
-            : `${label}: pours, swells, pushed`,
+            : `${label}: arrives, drifts, pushed`,
           false,
         ),
       );
@@ -110,13 +108,13 @@ function render() {
       .current-tuner{position:fixed;left:12px;bottom:12px;z-index:2147483000;width:min(320px,calc(100vw - 24px));max-height:calc(100svh - 24px);overflow:auto;padding:10px;border-radius:14px;background:rgb(10 22 38/.92);color:#eaf2fd;font:500 12px/1.35 ui-sans-serif,system-ui,-apple-system,sans-serif;box-shadow:0 8px 30px rgb(0 0 0/.25)}
       .current-tuner button{all:unset;cursor:pointer;padding:5px 9px;border-radius:999px;background:rgb(255 255 255/.08)}
       .current-tuner button:hover{background:rgb(255 255 255/.16)}
-      .current-tuner button[aria-pressed=true]{background:#61abea;color:#0a1626}
-      .current-tuner button:focus-visible,.current-tuner input:focus-visible{outline:2px solid #61abea;outline-offset:2px}
+      .current-tuner button[aria-pressed=true]{background:#2d6cd3;color:#fff}
+      .current-tuner button:focus-visible,.current-tuner input:focus-visible{outline:2px solid #2d6cd3;outline-offset:2px}
       .current-tuner [data-row]{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
       .current-tuner [data-tier]{margin-right:auto;color:#b8c5d8}
       .current-tuner label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:8px;color:#b8c5d8}
       .current-tuner output{color:#eaf2fd;font-variant-numeric:tabular-nums}
-      .current-tuner input{grid-column:1/-1;width:100%;accent-color:#61abea}
+      .current-tuner input{grid-column:1/-1;width:100%;accent-color:#2d6cd3}
       .current-tuner[data-folded=true] label{display:none}
       .current-tuner-surfaces{position:absolute;inset:0 auto auto 0;z-index:2147482999;pointer-events:none}
       .current-tuner-surfaces div{position:absolute;box-sizing:border-box;border:2px dashed #ff3d9a;border-radius:16px}

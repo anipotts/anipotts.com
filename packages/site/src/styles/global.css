@@ -85,10 +85,10 @@
   --focus-offset: 4px;
   --paper-surface: #ffffff;
   --paper-surface-hover: #f7faff;
-  --paper-ink: #0b1220;
-  --paper-muted: #53627a;
-  --paper-accent: #1247e6;
-  --paper-shadow: 0 0.9rem 2.25rem rgb(14 55 110 / 10%);
+  --paper-ink: #0a1c33;
+  --paper-muted: #263a53;
+  --paper-accent: #0c3bbd;
+  --paper-shadow: 0 0.9rem 2.25rem rgb(6 28 84 / 16%);
   --astro-code-foreground: var(--ink);
   --astro-code-background: var(--surface);
   --astro-code-token-constant: var(--ink);
@@ -121,11 +121,11 @@ html {
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --paper-surface: #11151d;
-  --paper-surface-hover: #151b26;
-  --paper-ink: #f7faff;
-  --paper-muted: #abb2be;
-  --paper-accent: #61abea;
+  --paper-surface: #0f1630;
+  --paper-surface-hover: #131c3c;
+  --paper-ink: #f1f5ff;
+  --paper-muted: #c6d2ea;
+  --paper-accent: #9cc9f8;
   --paper-shadow: 0 1rem 2.5rem rgb(0 0 0 / 24%);
 }
 
@@ -642,66 +642,53 @@ html.editorial-detail .page {
   padding-top: clamp(1rem, 2vw, 2rem);
 }
 
-html.editorial-detail:not(.writing-detail),
-html.editorial-detail[data-theme="dark"] {
-  --brand-primary-text: #0e2034;
+/* Posts and projects share one page: a blue header that carries on from the
+   listing's tide, then the reading surface. */
+html.editorial-detail:not([data-theme="dark"]) {
+  --ink: #ffffff;
+  --ink-muted: #f1f6ff;
+  --brand-primary-text: var(--ink);
   --brand-display: var(--ink);
-  --focus: #1247e6;
-  --border: color-mix(in srgb, var(--ink) 16%, transparent);
-  --border-strong: color-mix(in srgb, var(--ink) 32%, transparent);
-  --accent: var(--interactive);
-  --accent-soft: color-mix(in srgb, var(--interactive) 12%, transparent);
-  --interactive-ink: #ffffff;
-  --bg: #f7faff;
-  --ink: #0e2034;
-  --ink-muted: #34465b;
-  --paper-surface: #f7faff;
-  --paper-ink: #0e2034;
-  --paper-muted: #34465b;
-  --surface: #e8eff8;
-  --interactive: #1247e6;
+  --interactive: #ffffff;
+  --interactive-ink: #1b54b6;
+  --focus: #ffffff;
+  --bg: var(--tide-4);
+  --surface: #2764c9;
+  --border: color-mix(in srgb, white 24%, transparent);
+  --border-strong: color-mix(in srgb, white 48%, transparent);
+  --accent-soft: color-mix(in srgb, white 14%, transparent);
+  --reading-paper: #f7faff;
+}
+html.editorial-detail:not([data-theme="dark"]) .project-head {
+  --paper-ink: var(--ink);
+  --paper-muted: var(--ink-muted);
+  --card-ui-surface: color-mix(in srgb, white 12%, transparent);
+  --card-ui-border: color-mix(in srgb, white 30%, transparent);
 }
 html.editorial-detail[data-theme="dark"] {
-  --brand-primary-text: #eff4fc;
+  --brand-primary-text: #f1f5ff;
   --brand-display: var(--ink);
-  --focus: #8cc8f5;
-  --interactive-ink: #080b10;
-  --bg: #080b10;
-  --ink: #eff4fc;
-  --ink-muted: #b8c5d8;
-  --paper-surface: #151b26;
-  --paper-ink: #eff4fc;
-  --paper-muted: #b8c5d8;
-  --surface: #151b26;
-  --interactive: #8cc8f5;
+  --focus: #9cc9f8;
+  --interactive: #9cc9f8;
+  --interactive-ink: #07111a;
+  --accent: var(--interactive);
+  --accent-soft: color-mix(in srgb, var(--interactive) 12%, transparent);
+  --border: color-mix(in srgb, var(--ink) 16%, transparent);
+  --border-strong: color-mix(in srgb, var(--ink) 32%, transparent);
+  --bg: #080f26;
+  --ink: #f1f5ff;
+  --ink-muted: #c6d2ea;
+  --surface: #131c3c;
 }
 
 /* iOS reads the page background colour off body to tint the status strip and
    the overscroll canvas, but the first row of a detail page is the DetailWaves
    header, not var(--bg), so the two disagree and draw a band under the clock.
-   Declare the composited wave-top colour on the canvas instead, and give the
-   reading surface back as a solid background layer over it, so nothing on the
-   page changes colour.
-   syncBrowserTheme then carries the same value into theme-color. Each value is
-   the top-most wave layer composited at its tone opacity over var(--bg) and
-   checked against what Safari paints on the device, written as a flat hex so
-   theme-color stays an rgb() every consumer parses; the comment on each rule
-   carries the layers it composites. */
+   Declare the top wave's colour on the canvas instead, and give the ground
+   back as a solid background layer over it, so nothing on the page changes
+   colour. syncBrowserTheme then carries the same value into theme-color. */
 html.editorial-detail {
-  /* work tone: #b6c8f5 at 0.65 over #f7faff */
-  --detail-canvas: #cddaf9;
-}
-html.editorial-detail.writing-detail {
-  /* light writing tone: #2259bf at 0.14 over #61abea */
-  --detail-canvas: #58a0e4;
-}
-html.editorial-detail[data-theme="dark"] {
-  /* dark work tone: #234b7b at 0.65 over #080b10 */
-  --detail-canvas: #1a3556;
-}
-html.editorial-detail.writing-detail[data-theme="dark"] {
-  /* dark writing tone: #234b7b at 0.75 over #080b10 */
-  --detail-canvas: #1c3b60;
+  --detail-canvas: var(--tide-1);
 }
 
 html.editorial-detail,
@@ -869,45 +856,31 @@ a.writing-card[data-pointer-focus]:focus-visible:not(:hover) .affordance {
   color: var(--paper-muted);
 }
 
-/* ---------- m17 light reading surface ----------
-   Light theme only: the blue wave header settles onto a paper reading
-   surface, and the header keeps navy inks so it stays readable on blue.
-   The dark theme is untouched. */
+/* ---------- light reading surface ----------
+   Light theme only: the blue header settles onto a sheet of paper that runs to
+   the bottom of the page. The dark theme reads on its own ground. */
 
-html.writing-detail:not([data-theme="dark"]) {
-  --brand-primary-text: #0a1a2c;
-  --brand-display: #0a1a2c;
-  --ink: #0a1a2c;
-  --ink-muted: #142c46;
-  --interactive: #0a1a2c;
-  --interactive-ink: #61abea;
-  --focus: #0a1a2c;
-  --surface: #58a2e2;
-  --border: color-mix(in srgb, #0a1a2c 22%, transparent);
-  --border-strong: color-mix(in srgb, #0a1a2c 44%, transparent);
-  --accent-soft: color-mix(in srgb, #0a1a2c 8%, transparent);
-  --reading-paper: #f7faff;
-}
-html.writing-detail:not([data-theme="dark"])
-  :is(.article-body, .article-end, body > .foot) {
-  --ink: #0e2034;
-  --ink-muted: #3a4b61;
-  --interactive: #1247e6;
+html.editorial-detail:not([data-theme="dark"])
+  :is([data-detail-sheet], .article-end, body > .foot) {
+  --ink: #0a1c33;
+  --ink-muted: #263a53;
+  --brand-primary-text: #0a1c33;
+  --brand-display: #0a1c33;
+  --interactive: #0c3bbd;
   --interactive-ink: #ffffff;
-  --focus: #1247e6;
-  --surface: #e8eff8;
-  --border: color-mix(in srgb, #0e2034 16%, transparent);
-  --border-strong: color-mix(in srgb, #0e2034 32%, transparent);
-  --accent-soft: color-mix(in srgb, #1247e6 10%, transparent);
-  --brand-display: #0e2034;
+  --focus: #0c3bbd;
+  --surface: #e6effb;
+  --border: color-mix(in srgb, #0a1c33 16%, transparent);
+  --border-strong: color-mix(in srgb, #0a1c33 32%, transparent);
+  --accent-soft: color-mix(in srgb, #0c3bbd 10%, transparent);
   color: var(--ink);
   /* Same paper as the sheet, so contrast tools resolve the real background. */
   background-color: var(--reading-paper);
 }
-html.writing-detail:not([data-theme="dark"]) .topics .pill {
+html.editorial-detail:not([data-theme="dark"]) .topics .pill {
   border-color: #7c8898;
 }
-html.writing-detail:not([data-theme="dark"]) .article-body {
+html.editorial-detail:not([data-theme="dark"]) [data-detail-sheet] {
   position: relative;
   margin-top: clamp(1.5rem, 4vw, 3rem);
   padding-top: clamp(1.5rem, 4vw, 3rem);
@@ -922,30 +895,48 @@ html.writing-detail:not([data-theme="dark"]) .article-body {
     )
     fill 0 / 0 / 0 100vw 400vh 100vw;
 }
+/* The header keeps its own ground, since the canvas behind it turns to paper
+   at the end of a page. */
+html.editorial-detail:not([data-theme="dark"])
+  :is(.article, .project-page)::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  top: -11rem;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  pointer-events: none;
+  background: var(--bg);
+}
 /* The sheet never moves: the reveal runs on the body's children instead. */
-html.writing-detail:not([data-theme="dark"]) .article-body[data-rise] {
+html.editorial-detail:not([data-theme="dark"]) [data-detail-sheet][data-rise] {
   animation: none;
   opacity: 1;
   transform: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html.writing-detail:not([data-theme="dark"]) .article-body[data-rise] > * {
+  html.editorial-detail:not([data-theme="dark"])
+    [data-detail-sheet][data-rise]
+    > * {
     opacity: 0;
     transform: translateY(14px);
     animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.16s forwards;
   }
 }
-html[data-navigation-settled].writing-detail .article-body[data-rise] > * {
+html[data-navigation-settled].editorial-detail
+  [data-detail-sheet][data-rise]
+  > * {
   animation: none !important;
   opacity: 1;
   transform: none;
 }
-/* The article locates the viewport edges for the wave whichever way the
-   left-anchored body sits inside it. */
-html.writing-detail:not([data-theme="dark"]) .article {
+/* The page locates the viewport edges for the wave whichever way the
+   left-anchored sheet sits inside it. */
+html.editorial-detail:not([data-theme="dark"]) :is(.article, .project-page) {
   container-type: inline-size;
 }
-html.writing-detail:not([data-theme="dark"]) .article > .article-body::before {
+html.editorial-detail:not([data-theme="dark"]) [data-detail-sheet]::before {
   content: "";
   position: absolute;
   left: calc(50cqi - 50vw);
@@ -957,11 +948,11 @@ html.writing-detail:not([data-theme="dark"]) .article > .article-body::before {
     bottom / 100% 100% no-repeat;
 }
 /* The sheet paints in the positioned layer, so later siblings join it there. */
-html.writing-detail:not([data-theme="dark"]) .article-end {
+html.editorial-detail:not([data-theme="dark"]) .article-end {
   position: relative;
 }
-html.writing-detail:not([data-theme="dark"]) .article-body :not(pre) > code {
-  color: #0e2034;
+html.editorial-detail:not([data-theme="dark"]) .article-body :not(pre) > code {
+  color: #0a1c33;
 }
 
 /* Shared filled action treatment for press, experience and work cards. */

@@ -18,7 +18,7 @@ const { title, summary, published_at } = item.data;
   data-admin-motion-action
   data-astro-prefetch="viewport"
 >
-  <AmbientFlow kind="writing" seed={slug} />
+  <AmbientFlow kind="writing" seed={slug} quiet ribbons={1} />
   <span class="title">{title}</span>
   {published_at && <time class="date" datetime={published_at.toISOString()}>
     {formatDate(published_at)}

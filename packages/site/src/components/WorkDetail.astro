@@ -43,7 +43,7 @@ const displayTitle =
     </>
   </aside>}
   <article class="project-page">
-    <DetailWaves seed={`work/${slug}`} tone="work" />
+    <DetailWaves seed={`work/${slug}`} />
     <header data-rise class="project-head">
       <div class="project-topline">
         <a href="/work" class="quiet-link back">
@@ -116,88 +116,93 @@ const displayTitle =
       />
     </header>
 
-    {d.preview_media && <section
-      data-rise
-      class="project-visual"
-      aria-label={`${displayTitle} preview`}
-    >
-      <ProjectMediaStage
-        items={[d.preview_media]}
-        label={`${slug}-preview`}
-        eager
-      />
-    </section>}
+    <div class="project-body" data-detail-sheet>
+      {d.preview_media && <section
+        data-rise
+        class="project-visual"
+        aria-label={`${displayTitle} preview`}
+      >
+        <ProjectMediaStage
+          items={[d.preview_media]}
+          label={`${slug}-preview`}
+          eager
+        />
+      </section>}
 
-    {hasBody && <section data-rise class="project-overview">
-      <div class="article-body project-prose">
-        <Fragment set:html={project.rendered?.html ?? ""} />
-      </div>
-    </section>}
-
-    {d.story.length > 0 && <div class="project-story">
-      {d.story.map((section, index) => <section data-rise class="story-section">
-        <div class="story-copy">
-          <span class="story-index" aria-hidden="true">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          <h2>{section.title}</h2>
-          {section.paragraphs.map((paragraph) => <p>
-            <InlineText text={paragraph} />
-          </p>)}
+      {hasBody && <section data-rise class="project-overview">
+        <div class="article-body project-prose">
+          <Fragment set:html={project.rendered?.html ?? ""} />
         </div>
-        {section.media && <div class="story-media">
-          <ProjectMediaStage
-            items={[section.media]}
-            label={`${slug}-section-${index + 1}`}
-          />
-        </div>}
-      </section>)}
-    </div>}
+      </section>}
 
-    {!hasBody && d.story.length === 0 && <section
-      data-rise
-      class="project-overview"
-    >
-      <p class="project-fallback">
-        <InlineText text={d.description} />
-      </p>
-    </section>}
+      {d.story.length > 0 && <div class="project-story">
+        {d.story.map((section, index) => <section
+          data-rise
+          class="story-section"
+        >
+          <div class="story-copy">
+            <span class="story-index" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <h2>{section.title}</h2>
+            {section.paragraphs.map((paragraph) => <p>
+              <InlineText text={paragraph} />
+            </p>)}
+          </div>
+          {section.media && <div class="story-media">
+            <ProjectMediaStage
+              items={[section.media]}
+              label={`${slug}-section-${index + 1}`}
+            />
+          </div>}
+        </section>)}
+      </div>}
 
-    {Boolean(d.technical?.length) && <section
-      data-rise
-      class="project-detail-block"
-    >
-      <h2 class="section-label">under the hood</h2>
-      <div class="project-detail-grid">
-        {d.technical?.map((item) => <article class="project-detail-card">
-          <h3>{item.title}</h3>
-          <p>
-            <InlineText text={item.content} />
-          </p>
-        </article>)}
-      </div>
-    </section>}
+      {!hasBody && d.story.length === 0 && <section
+        data-rise
+        class="project-overview"
+      >
+        <p class="project-fallback">
+          <InlineText text={d.description} />
+        </p>
+      </section>}
 
-    {Boolean(d.roadmap?.length) && <section
-      data-rise
-      class="project-detail-block"
-    >
-      <h2 class="section-label">next</h2>
-      <ul class="project-roadmap">
-        {d.roadmap?.map((item) => <li class={item.status}>
-          <Icon
-            name={
-              item.status === "done"
-                ? "ph:check-circle"
-                : item.status === "in-progress"
-                  ? "ph:circle-half"
-                  : "ph:circle"
-            }
-          />
-          <span>{item.text}</span>
-        </li>)}
-      </ul>
-    </section>}
+      {Boolean(d.technical?.length) && <section
+        data-rise
+        class="project-detail-block"
+      >
+        <h2 class="section-label">under the hood</h2>
+        <div class="project-detail-grid">
+          {d.technical?.map((item) => <article class="project-detail-card">
+            <h3>{item.title}</h3>
+            <p>
+              <InlineText text={item.content} />
+            </p>
+          </article>)}
+        </div>
+      </section>}
+
+      {Boolean(d.roadmap?.length) && <section
+        data-rise
+        class="project-detail-block"
+      >
+        <h2 class="section-label">next</h2>
+        <ul class="project-roadmap">
+          {d.roadmap?.map((item) => <li class={item.status}>
+            <Icon
+              name={
+                item.status === "done"
+                  ? "ph:check-circle"
+                  : item.status === "in-progress"
+                    ? "ph:circle-half"
+                    : "ph:circle"
+              }
+            />
+            <span>{item.text}</span>
+          </li>)}
+        </ul>
+      </section>}
+    </div>
   </article>
 </Shell>
 
@@ -211,8 +216,14 @@ const displayTitle =
     position: relative;
     isolation: isolate;
     display: grid;
-    gap: clamp(3.5rem, 8vw, 6.5rem);
+    gap: clamp(2rem, 4vw, 3rem);
     color: var(--paper-ink);
+  }
+
+  .project-body {
+    display: grid;
+    gap: clamp(3.5rem, 8vw, 6.5rem);
+    min-width: 0;
   }
 
   .project-head {
@@ -433,7 +444,7 @@ const displayTitle =
   }
 
   @media (max-width: 40rem) {
-    .project-page {
+    .project-body {
       gap: 3rem;
     }
 

@@ -101,7 +101,7 @@ export function textFade(travel: number) {
 }
 
 /** Resting opacity of the article header waves per theme. */
-export const WAVES_RESTING: Record<Theme, number> = { dark: 0.75, light: 0.14 };
+export const WAVES_RESTING: Record<Theme, number> = { dark: 1, light: 1 };
 
 const CSS_CURVES: Record<string, readonly number[]> = {
   linear: [0, 0, 1, 1],

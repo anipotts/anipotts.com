@@ -16,11 +16,17 @@ documents and in the components, which win if they disagree with this page.
 
 ## Public site
 
-- `#61abea` is the brand color. Colors, spacing, radius and type sizes come from
+- Light pages run on ocean blue and dark pages on deep navy, both deepening from
+  top to bottom (`--tide-1` to `--tide-5`). `#61abea` stays the brand mark's
+  color. Colors, spacing, radius and type sizes come from
   `packages/brand/src/tokens.css`; fonts from `packages/brand/src/typography.css`.
-- The moving blue bands follow [public currents](design/public-currents.md).
+- The moving blue ribbon follows [public currents](design/public-currents.md).
 - Copy is lowercase where the surrounding page is, direct and specific.
   `pnpm test:public-copy` checks the evergreen pages.
+- The ribbon lives inside cards and lists only. The page behind keeps its own
+  quiet tide, so a card never looks see-through.
+- Posts and projects share one page: a blue header, then a sheet to read on
+  (`data-detail-sheet`).
 
 ## Admin
 

@@ -17,14 +17,8 @@ export function syncPageCanvas(doc: Document): void {
     const root = doc.documentElement;
     let reading = false;
     if (eligible()) {
-      const writing = root.classList.contains("writing-detail");
-      const boundary = doc.querySelector(
-        writing ? ".article-body" : ".project-head",
-      );
-      if (boundary) {
-        const box = boundary.getBoundingClientRect();
-        reading = (writing ? box.top : box.bottom) <= 0;
-      }
+      const sheet = doc.querySelector("[data-detail-sheet]");
+      if (sheet) reading = sheet.getBoundingClientRect().top <= 0;
       // Short project pages reach the footer while the header is still visible.
       // Match paper at the page end, including pages that cannot scroll at all.
       reading ||=

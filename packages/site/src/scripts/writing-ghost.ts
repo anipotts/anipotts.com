@@ -194,6 +194,8 @@ export function captureGhost(main: HTMLElement, hidden: string[]): Ghost {
   for (const part of parts) {
     part.inert = true;
     part.querySelectorAll("script").forEach((el) => el.remove());
+    // The page tide's fills point at gradients inside its own artwork.
+    part.querySelectorAll("linearGradient").forEach((el) => used.add(el.id));
     part
       .querySelectorAll("use")
       .forEach((el) => used.add((el.getAttribute("href") || "").slice(1)));
@@ -616,6 +618,11 @@ export const cardFor = (root: ParentNode, path: string) =>
     (el) => new URL(el.href, location.href).pathname === path,
   );
 
+/** What an article page is painted on. The canvas behind it carries the header
+ * art's colour for the browser's own chrome, so it is not the same value. */
+export const readingGround = () =>
+  getComputedStyle(document.documentElement).getPropertyValue("--bg");
+
 /** Everything read from the outgoing page. It runs as the router starts
  * fetching the destination, so the swap frame does none of this work. */
 export function captureOutgoing(
@@ -651,6 +658,7 @@ export function captureOutgoing(
     oldArt: art(oldWaves),
     oldWaveBox: oldWaves && rect(oldWaves),
     ground: getComputedStyle(document.documentElement).backgroundColor,
+    reading: readingGround(),
     scroll: scrollY,
   };
   // The copy mounts last, after every read. It stands in for the live
@@ -670,53 +678,6 @@ export function captureOutgoing(
 }
 
 export type Outgoing = ReturnType<typeof captureOutgoing>;
-
-const nativeArt = new WeakMap<HTMLElement, Node>();
-const appliedArt = new WeakMap<HTMLElement, wave.Art>();
-/** Shows saved artwork in an article header, or restores its native art. */
-export function applyHeaderArt(host: HTMLElement, saved: wave.Art | undefined) {
-  const native = host.querySelector("svg");
-  if (native && !nativeArt.has(host))
-    nativeArt.set(host, native.cloneNode(true));
-  if (saved && appliedArt.get(host) !== saved) {
-    host.replaceChildren(artSvg(saved).svg);
-    appliedArt.set(host, saved);
-  } else if (!saved && appliedArt.has(host) && nativeArt.has(host)) {
-    host.replaceChildren(nativeArt.get(host)!.cloneNode(true));
-    appliedArt.delete(host);
-  }
-}
-
-/** The colour the header art paints at the page's top edge, over var(--bg):
- * the value iOS needs as the canvas colour so its status strip meets the
- * first row without a seam. Null when the art cannot be read. */
-export function headerTopColor(host: HTMLElement): string | null {
-  const svg = host.querySelector("svg");
-  const ctm = svg?.getScreenCTM();
-  if (!svg || !ctm) return null;
-  const at = new DOMPoint(innerWidth / 2, -scrollY + 1).matrixTransform(
-    ctm.inverse(),
-  );
-  // Every path shares one parent; its ancestors up to the host fade them all.
-  let alpha = 1;
-  for (
-    let el = svg.querySelector("path")?.parentElement ?? null;
-    el;
-    el = el === host ? null : el.parentElement
-  )
-    alpha *= Number(getComputedStyle(el).opacity);
-  const layers = [...svg.querySelectorAll("path")]
-    .filter((path) => path.isPointInFill(at))
-    .map((path) => {
-      const { fill, opacity } = getComputedStyle(path);
-      return { fill, opacity: Number(opacity) };
-    });
-  const probe = host.appendChild(document.createElement("span"));
-  probe.style.color = "var(--bg)";
-  const ground = getComputedStyle(probe).color;
-  probe.remove();
-  return wave.compositeLayers(ground, layers, alpha);
-}
 
 /** Idle preparation: ghost stylesheet copies, the header contours of every
  * card on the page (from its seed, no markup needed) and of the current

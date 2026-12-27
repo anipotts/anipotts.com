@@ -14,8 +14,6 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const phone = matchMedia(timeline.PHONE_MEDIA);
 const { article, header, waves, headerText, cardText } = capture;
 const { rect, onScreen, visibleBox, cardFor, isArticlePath } = capture;
-// Plain data only, a few entries each: artwork is rebuilt from path data.
-const savedArt = new Map<string, wave.Art>();
 const returnScroll = new Map<string, number>();
 let dispose: (focus: boolean) => void = () => {};
 let pending: (() => void) | undefined;
@@ -31,25 +29,6 @@ function remember<T>(map: Map<string, T>, key: string, value: T) {
   map.delete(key);
   map.set(key, value);
   if (map.size > 8) map.delete(map.keys().next().value!);
-}
-function applyArt() {
-  const root = document.documentElement;
-  const host = document.querySelector<HTMLElement>(waves);
-  if (!host) {
-    root.style.removeProperty("--detail-canvas");
-    return;
-  }
-  const dark = theme() === "dark";
-  const saved = dark ? savedArt.get(location.pathname) : undefined;
-  capture.applyHeaderArt(host, saved);
-  if (dark) host.style.opacity = String(timeline.WAVES_RESTING.dark);
-  else host.style.removeProperty("opacity");
-  // global.css declares --detail-canvas for the native header art. Carried
-  // card art composites to a different top colour, so the canvas (and with
-  // it theme-color and the iOS status strip) follows the art actually shown.
-  const canvas = saved && capture.headerTopColor(host);
-  if (canvas) root.style.setProperty("--detail-canvas", canvas);
-  else root.style.removeProperty("--detail-canvas");
 }
 function syncTheme() {
   syncPageCanvas(document);
@@ -189,9 +168,10 @@ function motion(event: TransitionBeforeSwapEvent, out: Outgoing) {
         radius || "12px",
       );
       geometry.set("surface", pair(clip, timeline.FULL_CLIP));
+      const ground = opening ? capture.readingGround() : out.reading;
       const layers = capture.surfaceLayers(
-        out.ground,
-        paperColor || out.ground,
+        ground,
+        paperColor || ground,
         [wrap, card, opening],
         plan!,
         opening ? undefined : out.ghost,
@@ -315,9 +295,6 @@ function motion(event: TransitionBeforeSwapEvent, out: Outgoing) {
         el?.style.removeProperty("position");
         el?.style.removeProperty("z-index");
       }
-      // The article keeps the card current; build it once the motion is over.
-      if (opening) remember(savedArt, out.to, plan!.end());
-      applyArt();
       syncTheme();
       root.removeAttribute("data-writing-transition");
       document.dispatchEvent(new Event("writing:transition-end"));
@@ -438,7 +415,6 @@ document.addEventListener("astro:after-swap", () => {
 const warmUp = () =>
   capture.warmCaptures(document.querySelector(`${waves} svg`), columns());
 document.addEventListener("astro:page-load", () => {
-  applyArt();
   syncTheme();
   document.querySelectorAll<HTMLAnchorElement>(".nav-link").forEach((link) => {
     const path = location.pathname;
@@ -459,7 +435,6 @@ new MutationObserver(() => {
   if (document.documentElement.dataset.theme === observedTheme) return;
   observedTheme = document.documentElement.dataset.theme;
   dispose(true);
-  applyArt();
   syncTheme();
 }).observe(document.documentElement, {
   attributes: true,
@@ -484,6 +459,5 @@ window.addEventListener("pagehide", () => {
   dispose(false);
   dropOutgoing();
 });
-applyArt();
 syncTheme();
 warmUp();

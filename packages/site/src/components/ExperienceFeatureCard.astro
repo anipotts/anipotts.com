@@ -96,11 +96,9 @@ const shotSizes = "(max-width: 640px) 100vw, 27rem";
 
 <style>
   .experience-feature {
-    --feature-blue: #1247e6;
     --feature-shell: var(--paper-surface);
     --feature-ink: var(--paper-ink);
     --feature-muted: var(--paper-muted);
-    --feature-control: #e7f0ff;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -179,10 +177,6 @@ const shotSizes = "(max-width: 640px) 100vw, 27rem";
   .experience-feature:focus-visible {
     outline: var(--focus-width) solid var(--paper-ink);
     outline-offset: var(--focus-offset);
-  }
-
-  :global(html[data-theme="dark"]) .experience-feature {
-    --feature-control: color-mix(in srgb, #61abea 16%, #11151d);
   }
 
   @media (max-width: 640px) {

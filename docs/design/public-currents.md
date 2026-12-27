@@ -1,76 +1,74 @@
 # public currents
 
-The blue flowing geometry on anipotts.com comes from three separate pieces.
-The card currents and the page bands move, on one shared clock. The article
-header waves and social cards stay still.
+The blue on anipotts.com is two things that never mix. The **ribbon** lives
+inside cards and lists. The **tide** is the page behind them, which gets deeper
+from top to bottom. The page never shows the ribbon: when it did, cards looked
+half see-through.
 
 `packages/site/src/lib/shared-currents.ts` draws everything that moves. `Shell`
-installs it on every page, so pages with page bands but no cards move too.
+installs it on every page, so pages with no cards move too.
 
-## card currents
+## the ribbon
 
-Card currents are one document-wide composition. Every card with an
-`AmbientFlow` crops its own window of it, so a band leaving one card continues
-into the next.
+A ribbon is one band of five close blues (`--flow-1` to `--flow-5` in
+`AmbientFlow`). It narrows, turns over and opens again. Every card with an
+`AmbientFlow` crops its own window of one page-wide scene, so a ribbon leaving
+one card carries on in the next.
 
-| surface       | component                            | where it appears                              |
-| ------------- | ------------------------------------ | --------------------------------------------- |
-| press feature | `PressMention` (own 600 by 320 crop) | home                                          |
-| featured work | `ExperienceFeatureCard`              | home                                          |
-| work card     | `WorkCard`                           | home work list, `/work`, editor card preview  |
-| writing list  | `WritingList`                        | home, `/writing`, more writing under articles |
+| surface       | component                         | where it appears                              |
+| ------------- | --------------------------------- | --------------------------------------------- |
+| press feature | `PressMention` (a ribbon its own) | home                                          |
+| featured work | `ExperienceFeatureCard`           | home, `/work`                                 |
+| work card     | `WorkCard`                        | home work list, `/work`, editor card preview  |
+| writing list  | `WritingList`                     | home, `/writing`, more writing under articles |
 
-A writing list takes one crop for the whole sheet, so the waves
-run behind every row unbroken. Each row also keeps a hidden crop of its own,
-which the article's header waves grow from when it opens.
+A writing list takes one crop for the whole sheet, so the ribbon runs behind
+every row unbroken. Each row also keeps a hidden crop of its own (`quiet`),
+which the article's header waves grow from when it opens. Hidden crops are drawn
+only on layout and just before that motion.
 
-Motion on these cards:
+What moves it:
 
-- **pour**: the first time a route is shown in a tab, each card's bands wait
-  just below the card and rise into place as whole, filled flows when the card
-  scrolls into view. Reloads, back and forward, routes already seen in the tab
-  and the writing row morph start settled. There is no fade.
-- **tide**: the idle swell. Bands breathe and their stripes slide past each
-  other, drawn at 30 frames a second.
-- **scroll push**: scrolling moves the large crests, eased so the current
-  coasts to rest. The push is measured in px of edge travel per px scrolled,
-  so a short homepage and a long listing feel the same.
-- **frame cap**: the pour and the scroll push draw at most 60 frames a second,
-  even on 120Hz displays.
+- **arrival**: the first time a route is shown in a tab, each card's ribbon runs
+  in from the left and opens as it goes, when the card scrolls into view.
+  Reloads, back and forward, and routes already seen start settled.
+- **drift**: at rest it travels slowly one way, drawn at 30 frames a second.
+- **scroll**: scrolling carries it along, eased so it coasts to rest, and it
+  stands a little taller while it moves.
+- **mouse**: the ribbon parts around a moving mouse and closes when it rests.
+  Touch does nothing.
 
-## page bands
+## the tide
 
-`PageCurrent` paints three faint bands behind home, `/work`, `/writing`,
-`/systems`, `/business`, `/links` and 404. Its markup stays static; the shared
-scene ripples the authored shapes with the cards' tide drift, at the same
-clock, by screen position. The bands ease in from the authored art over about
-two seconds and redraw at 15 frames a second. They take no pour and no scroll
-push.
+`PageCurrent` paints four horizons over the whole page, each one step deeper
+(`--tide-1` to `--tide-5` in the brand tokens). Its markup is static, so it is
+there before any script. The shared scene drifts the horizons at 15 frames a
+second, easing in from the authored shapes. It appears behind home, `/work`,
+`/writing`, `/systems`, `/business`, `/links` and 404.
 
-## phones, tablets and reduced motion
+Posts and projects open on the same blues. `DetailWaves` paints three still
+waves behind the header. In light, the header lands on a sheet of paper
+(`data-detail-sheet`); in dark, the page itself is the reading ground. In dark,
+a writing row's ribbon turns into the header's waves on open and back on close.
 
-Below 1024px the cards stack into one column, so phones and tablets use a
-calmer tuning: smaller swell, half the push, a shorter pour, and 30 frames a
-second while scrolling. The page bands follow the same smaller swell.
+## colors
 
-`prefers-reduced-motion` turns all of it off. Cards draw one still frame and a
-pour in progress settles at once. The page bands return to their authored
-shapes.
+Light is ocean, dark is deep. White text on the top of the light tide is 5:1,
+and card text stays above 4.5:1 on every blue of the ribbon. Check both before
+changing a value.
 
-## where it stays still
+## small screens, reduced motion and pauses
 
-| surface              | component         | where it appears                                                                                       |
-| -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
-| article header waves | `DetailWaves`     | top of `/work/[slug]` and `/writing/[slug]`; the writing header morphs from its card on open and close |
-| social cards         | `lib/social-card` | generated Open Graph images                                                                            |
-
-Nav, footer, article bodies and Admin carry no currents.
+Below 1024px the scroll push is smaller, the mouse does nothing and scrolling
+draws at 30 frames a second. `prefers-reduced-motion` draws one still frame and
+returns the tide to its authored shapes. Nothing runs in a hidden tab, and cards
+out of view are not redrawn. Social cards, article bodies, nav and Admin carry
+no currents.
 
 ## tuning
 
 Run `pnpm dev:www` and open any page with `?motion`. A dev-only panel edits
-the live desktop and compact values, including the page band share of the
-swell, replays the pour, and outlines every surface: pink for moving currents,
-teal for still geometry. `copy` puts the values on the clipboard for
+the live desktop and compact values, replays the arrival, and outlines every
+surface: pink for moving currents, teal for still geometry. `copy` puts the values on the clipboard for
 `shared-currents.ts`. `?motion=off` closes it for the tab. Production builds do
 not include the panel.

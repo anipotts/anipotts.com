@@ -331,8 +331,6 @@ export interface MorphLayer {
 export interface MorphPlan {
   group: [number, number];
   layers: MorphLayer[];
-  /** The artwork the destination keeps once the morph lands. */
-  end(): Art;
 }
 
 /** Card columns a band misses sit clamped at one height off the canvas, and
@@ -360,10 +358,9 @@ function offCanvas(card: Contour, other: Contour): Contour {
 
 /** Pairs artwork layers for the card and header morph.
  *
- * Open keeps every card layer and condenses it into the header contours at
- * half its card opacity, the bright band production shows after an in-site
- * open. Close pairs header layers with the destination card's; layers only
- * one side has fade in or out. */
+ * The ribbon's first layers become the header's waves on open, and the
+ * header's waves become them again on close. Layers only one side has fade
+ * out or in, so both ends match the artwork the page itself draws. */
 export function planMorph(
   from: ArtShape,
   to: ArtShape,
@@ -371,9 +368,7 @@ export function planMorph(
   fromFrame?: Frame,
   toFrame?: Frame,
 ): MorphPlan {
-  const n = open
-    ? from.layers.length
-    : Math.max(from.layers.length, to.layers.length);
+  const n = Math.max(from.layers.length, to.layers.length);
   const at = <T>(list: T[], i: number) => list[i % list.length];
   const frame = (c: Contour, f?: Frame) =>
     f ? reframeContour(c, f[0], f[1]) : c;
@@ -381,11 +376,7 @@ export function planMorph(
     const a = at(from.layers, i);
     const b = at(to.layers, i);
     const source = i < from.layers.length ? a : { ...b, opacity: 0 };
-    const target = open
-      ? { ...a, opacity: a.opacity * from.group * 0.5 }
-      : i < to.layers.length
-        ? b
-        : { ...b, opacity: 0 };
+    const target = i < to.layers.length ? b : { ...a, opacity: 0 };
     const fromContour = frame(at(from.contours, i), fromFrame);
     const toContour = frame(at(to.contours, i), toFrame);
     // The card is the source on open and the destination on close.
@@ -396,48 +387,11 @@ export function planMorph(
       fill: [source.fill, target.fill],
     };
   });
-  return {
-    group: [from.group, open ? 1 : to.group],
-    layers,
-    end: () => ({
-      box: MORPH_BOX,
-      group: open ? 1 : to.group,
-      layers: layers.map((layer, i) => ({
-        d: contourPath(at(to.contours, i)),
-        fill: layer.fill[1],
-        opacity: layer.opacity[1],
-      })),
-    }),
-  };
+  return { group: [from.group, to.group], layers };
 }
 
 const channels = (color: string) =>
   (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-
-/** The flat colour a stack of wave layers paints over an opaque ground: each
- * layer (bottom first) at its own opacity inside a group faded by `alpha`,
- * the way an SVG group with opacity composites. Returns null when a colour
- * cannot be parsed, so callers keep their declared fallback. */
-export function compositeLayers(
-  ground: string,
-  layers: { fill: string; opacity: number }[],
-  alpha: number,
-) {
-  const base = channels(ground);
-  if (base.length !== 3) return null;
-  let color = [0, 0, 0];
-  let coverage = 0;
-  for (const { fill, opacity } of layers) {
-    const c = channels(fill);
-    if (c.length !== 3) return null;
-    color = color.map((v, k) => c[k] * opacity + v * (1 - opacity));
-    coverage = opacity + coverage * (1 - opacity);
-  }
-  const out = base.map((v, k) =>
-    Math.round(color[k] * alpha + v * (1 - coverage * alpha)),
-  );
-  return `rgb(${out.join(", ")})`;
-}
 
 /** rgb() colors mixed at t; unparsable colors switch at the midpoint. */
 export function mixColor(a: string, b: string, t: number) {
