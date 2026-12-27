@@ -34,6 +34,7 @@ vi.mock("../../src/lib/editorial-inventory-server", () => ({
 Object.assign(workerEnv, {
   EDITORIAL_ENABLED: "true",
   CONTENT_DB: published,
+  DRAFTS_DB: {},
   EDITORIAL: {
     getByName: () => ({
       get: async () => {

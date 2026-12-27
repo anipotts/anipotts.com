@@ -57,6 +57,19 @@ migrations_dir = "migrations/content-publication"
 binding = "CONTENT_MEDIA"
 bucket_name = "anipotts-content-media"
 
+# Private drafts, their history and draft images. Only admin binds these.
+# scripts/ci/private-stores.test.mjs fails if any other Worker names them.
+# Publishing copies approved text and images to the stores above.
+[[d1_databases]]
+binding = "DRAFTS_DB"
+database_name = "anipotts-drafts"
+database_id = "c494229d-cea0-4bec-b4b4-bd7a147e854f"
+migrations_dir = "migrations/drafts"
+
+[[r2_buckets]]
+binding = "DRAFTS_MEDIA"
+bucket_name = "anipotts-drafts-media"
+
 # Workers Logs keep the once-per-isolate runtime contract line (names and
 # states only). Invocation logs stay off: request URLs carry private Data
 # record ids and filters (/data/records/<id>?source=) and search terms (?q=),

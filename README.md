@@ -32,8 +32,8 @@ See [local development](docs/local-development.md).
 
 - [Deploy runs](https://github.com/anipotts/anipotts.com/actions/workflows/deploy.yml)
   record the release SHA and which targets deployed.
-- Private drafts and revision history are stored in D1. New private uploads
-  use R2. Existing Cloudflare Access sign-in covers ordinary authoring.
+- Private drafts, revision history and draft images are in a D1 database and an
+  R2 bucket that only admin binds. Existing Cloudflare Access sign-in covers ordinary authoring.
   The [owner editorial workflow](docs/agent-editorial-workflow.md) covers
   authoring, legacy draft recovery and rollback.
 - [Open pull requests](https://github.com/anipotts/anipotts.com/pulls) track

@@ -15,26 +15,9 @@ import { sha256Hex } from "../lib/crypto";
 import { MAX_HISTORY_PAGE_BYTES } from "../lib/editorial-response-bounds";
 import type { EditorialDirectory } from "@anipotts/content/editorial/layout";
 
-/** Private authoring tables share CONTENT_DB with published snapshots. The
+/** Private authoring tables in DRAFTS_DB, created by migrations/drafts. The
  * existing named object serializes calls; D1 batches commit source, immutable
- * history and retry receipts together. editorial_draft_imports records the one
- * import from the object's own tables, finished in November 2026. */
-export const D1_DRAFT_SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS editorial_drafts (store TEXT NOT NULL,key TEXT NOT NULL,source TEXT NOT NULL,baseCommit TEXT NOT NULL,baseFileHash TEXT,revision INTEGER NOT NULL,updatedAt INTEGER NOT NULL,discardedAt INTEGER,PRIMARY KEY(store,key))`,
-  `CREATE TABLE IF NOT EXISTS editorial_draft_history (store TEXT NOT NULL,key TEXT NOT NULL,revision INTEGER NOT NULL,snapshot TEXT NOT NULL,PRIMARY KEY(store,key,revision))`,
-  `CREATE TRIGGER IF NOT EXISTS editorial_draft_history_no_delete BEFORE DELETE ON editorial_draft_history BEGIN SELECT RAISE(ABORT,'draft history is immutable'); END`,
-  `CREATE TRIGGER IF NOT EXISTS editorial_draft_history_no_update BEFORE UPDATE ON editorial_draft_history BEGIN SELECT RAISE(ABORT,'draft history is immutable'); END`,
-  `CREATE TABLE IF NOT EXISTS editorial_draft_conflicts (store TEXT NOT NULL,id TEXT NOT NULL,key TEXT NOT NULL,source TEXT NOT NULL,expectedRevision INTEGER NOT NULL,createdAt INTEGER NOT NULL,PRIMARY KEY(store,id))`,
-  `CREATE TABLE IF NOT EXISTS editorial_draft_requests (store TEXT NOT NULL,id TEXT NOT NULL,key TEXT NOT NULL,payloadHash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(store,id))`,
-  `CREATE TABLE IF NOT EXISTS editorial_draft_identities (store TEXT NOT NULL,id TEXT NOT NULL,key TEXT NOT NULL,payloadHash TEXT NOT NULL,clientHash TEXT,outcome TEXT NOT NULL,revision INTEGER,legacyResult TEXT,PRIMARY KEY(store,id))`,
-  `CREATE TABLE IF NOT EXISTS editorial_draft_bases (store TEXT NOT NULL,key TEXT NOT NULL,publicationId TEXT NOT NULL,inventoryVersion INTEGER NOT NULL,PRIMARY KEY(store,key))`,
-  `CREATE TABLE IF NOT EXISTS editorial_draft_imports (store TEXT PRIMARY KEY,completedAt INTEGER NOT NULL,counts TEXT NOT NULL)`,
-] as const;
-/** Migration 0005. A migration ledger applies it once. */
-export const D1_DRAFT_BASE_SCHEMA = [
-  `ALTER TABLE editorial_drafts ADD COLUMN basePublicationId TEXT`,
-  `ALTER TABLE editorial_drafts ADD COLUMN baseSourceSha256 TEXT`,
-] as const;
+ * history and retry receipts together. */
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const SHA256 = /^[a-f0-9]{64}$/;
 const columns =
@@ -396,7 +379,7 @@ export class D1DraftRepository {
   }
   async status() {
     return this.stmt(
-      "SELECT completedAt,counts FROM editorial_draft_imports WHERE store=?",
-    ).first<{ completedAt: number; counts: string }>();
+      "SELECT completedAt,summary FROM editorial_draft_moves WHERE store=? AND part='drafts'",
+    ).first<{ completedAt: number; summary: string }>();
   }
 }
