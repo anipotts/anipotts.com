@@ -23,6 +23,7 @@ export function WorkspacePage({
   actions,
   status,
   clock,
+  fill = false,
   children,
 }: {
   title: string;
@@ -43,10 +44,17 @@ export function WorkspacePage({
   /** Live state chips for the whole page, such as Status's counts, right
    * beside the clock. */
   status?: ReactNode;
+  /** The page is exactly the window: its last part takes the height left over
+   * and scrolls itself. For one embedded surface; lists let the page scroll. */
+  fill?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <VStack gap={5} className="workspace-page">
+    <VStack
+      gap={5}
+      className="workspace-page"
+      data-fill={fill ? "true" : undefined}
+    >
       <VStack gap={1} className="workspace-page-header">
         <div className="workspace-page-line">
           <HStack
