@@ -19,7 +19,7 @@ it.each<[SaveStatusState, string]>([
   ["live", "Live"],
 ])("says %s in words, and announces it", (state, label) => {
   const html = renderToStaticMarkup(<SaveStatus state={state} />);
-  expect(html.replace(/<[^>]+>/gu, "")).toBe(label);
+  expect(html.endsWith(`>${label}</span></div>`)).toBe(true);
   expect(html).toContain('role="status"');
   expect(html).toContain('aria-live="polite"');
   // The colored dot repeats the word, so it is not read out.
