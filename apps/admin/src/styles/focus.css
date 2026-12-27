@@ -11,7 +11,15 @@ html[data-astryx-theme] :is(:focus, :focus-visible, :focus-within)::before,
 html[data-astryx-theme] :is(:focus, :focus-visible, :focus-within)::after {
   outline: none !important;
 }
-html[data-astryx-theme] :is(:focus, :focus-visible),
+/* An open menu, list or dialog holds focus itself. Its shadow is its edge
+   against the page, not a halo, so it stays. */
+html[data-astryx-theme]
+  :is(:focus, :focus-visible):not(
+    [role="menu"],
+    [role="listbox"],
+    [role="dialog"],
+    dialog
+  ),
 html[data-astryx-theme] :is(:focus, :focus-visible)::before,
 html[data-astryx-theme] :is(:focus, :focus-visible)::after {
   box-shadow: none !important;

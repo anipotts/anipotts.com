@@ -54,6 +54,8 @@ documents and in the components, which win if they disagree with this page.
   ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list and
   close share its first line. Below 1160px the open item is the page; the
   editor's panel is a drawer there, and a bottom sheet on phones.
+- A page that is one embedded surface fills the window (`WorkspacePage fill`): the
+  surface scrolls and the page does not. Lists keep the page as the scroller.
 - A row opens from anywhere on it. Buttons and links inside it keep their own
   click.
 - A chip marks an exception. The normal state (OK, Published, live) is a quiet
