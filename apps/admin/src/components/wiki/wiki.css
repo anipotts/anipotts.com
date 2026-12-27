@@ -272,10 +272,10 @@
 }
 /* A kind's years and the latest one's events. */
 .wiki-shape-year {
-  min-block-size: 13.625rem;
+  min-block-size: calc(var(--spacing-12) * 4 + var(--spacing-6) + 2px);
 }
 .wiki-shape-years {
-  block-size: 4.375rem;
+  block-size: calc(var(--spacing-12) + var(--spacing-5) + 2px);
   border-radius: var(--radius-element);
   background: var(--color-background-muted);
 }

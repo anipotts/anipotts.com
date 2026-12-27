@@ -16,9 +16,13 @@ const search = {
   source: "synthetic-messages",
 } satisfies DataRead;
 
-type Sent = { url: URL; signal: AbortSignal; answer: () => void };
+type Sent = {
+  url: URL;
+  signal: AbortSignal;
+  answer: (status?: number) => void;
+};
 
-const reply = (url: URL) =>
+const reply = (url: URL, status = 200) =>
   new Response(
     JSON.stringify({
       schema: "personal_context_data_v1",
@@ -30,7 +34,7 @@ const reply = (url: URL) =>
         source: url.searchParams.get("source"),
       },
     }),
-    { headers: { "Content-Type": "application/json" } },
+    { status, headers: { "Content-Type": "application/json" } },
   );
 
 /** A signed-in session whose reader answers only when told to. */
@@ -52,7 +56,11 @@ function slowReader() {
       signal.addEventListener("abort", () =>
         reject(new DOMException("aborted", "AbortError")),
       );
-      sent.push({ url, signal, answer: () => resolve(reply(url)) });
+      sent.push({
+        url,
+        signal,
+        answer: (status) => resolve(reply(url, status)),
+      });
     });
   }) as typeof fetch;
   const session = createPrivateReaderSession({
@@ -178,4 +186,26 @@ it("drops a slow read when the session closes or its time is up", async () => {
   void read(search);
   await vi.advanceTimersByTimeAsync(0);
   expect(sent).toHaveLength(3);
+});
+
+it("holds the waiting try's deadline while admin renews the credential", async () => {
+  const { sent, fetcher, session } = slowReader();
+  await session.start();
+  let renewed = () => {};
+  const renew = session.renew;
+  session.renew = async () => {
+    await new Promise<void>((resolve) => (renewed = resolve));
+    return renew();
+  };
+  const read = createPrivateDataReader(session, { fetch: fetcher });
+  void read(search);
+  await vi.advanceTimersByTimeAsync(5000);
+  const again = read(search);
+  await vi.advanceTimersByTimeAsync(4000);
+  sent[0]!.answer(401);
+  await vi.advanceTimersByTimeAsync(4000);
+  renewed();
+  await vi.advanceTimersByTimeAsync(0);
+  sent[1]!.answer();
+  expect(await again).toMatchObject({ state: "ready" });
 });

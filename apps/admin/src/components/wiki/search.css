@@ -234,7 +234,7 @@
 
 /* Room for a whole date on one line. */
 .wiki-search-main .wiki-panel {
-  --workspace-fact-label: 9.5rem;
+  --workspace-fact-label: calc(var(--spacing-12) * 3 + var(--spacing-2));
 }
 
 @container wiki (min-width: 960px) {
@@ -247,7 +247,7 @@
   }
 
   .wiki-search-answer > :not(.wiki-search-main) {
-    flex: 0 0 19rem;
+    flex: 0 0 calc(var(--spacing-12) * 6 + var(--spacing-4));
   }
 }
 

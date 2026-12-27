@@ -445,12 +445,11 @@ export function createPrivateDataReader(
   options: { fetch?: typeof fetch } = {},
 ): DataReader {
   const read = (path: string, signal: AbortSignal, hold?: DeadlineHold) =>
-    readOnce(session, path, signal, (request) =>
+    readOnce(session, path, { signal, hold }, (request, renewing) =>
       readerFetch(session, path, {
         fetch: options.fetch,
         signal: request,
-        // A read past its deadline has none left to hold.
-        renewing: hold && ((work) => (signal.aborted ? work() : hold(work))),
+        renewing,
       }),
     );
   const data: DataTransport = {
