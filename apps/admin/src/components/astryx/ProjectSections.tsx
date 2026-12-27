@@ -235,7 +235,7 @@ export function ProjectSections({
               onEdit({ type: "roadmap-field", index, field: "text", value })
             }
           />
-          <HStack gap={1} wrap="wrap" vAlign="center">
+          <HStack gap={1} wrap="wrap" vAlign="end">
             <Selector
               label={`Roadmap item ${index + 1} status`}
               value={typeof item?.status === "string" ? item.status : ""}
