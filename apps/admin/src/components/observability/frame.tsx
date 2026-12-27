@@ -6,7 +6,6 @@ import {
 } from "../../lib/protected-admin-json";
 import { workspaceReturnPath } from "../../lib/workspace-navigation";
 import { Button } from "@astryxdesign/core/Button";
-import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
   ArrowClockwiseIcon,
@@ -44,7 +43,7 @@ import { opsHistories, type OpsHistory } from "../../lib/ops-insights";
 import { sentenceCase } from "../../lib/sentence-case";
 import {
   InlineNotice,
-  LoadingSkeleton,
+  LoadingMeta,
   SampleBadge,
   type FixtureOrigin,
   StateBadge,
@@ -394,8 +393,13 @@ function OpsNotice({
   if (data.stopped && data.snapshot)
     return <SamplerStopped at={data.snapshot.generated_at} data={data} />;
   const history = view === "status" ? null : opsEventsGap(data);
-  if (history && state.eventsInitial !== "off") {
-    const action = data.retryHistory && state.eventsInitial !== "pending" && (
+  // Events still on their way are the view's loading rows, not a notice.
+  if (
+    history &&
+    state.eventsInitial !== "off" &&
+    state.eventsInitial !== "pending"
+  ) {
+    const action = data.retryHistory && (
       <Button label="Retry history" size="sm" onClick={data.retryHistory} />
     );
     return retained ? (
@@ -429,20 +433,6 @@ export function opsEventsGap(
   if (!data.fixtureMode && data.state.eventsStale) return "Events not current";
   if (data.events.skipped > 0) return opsUnreadTitle(data.events.skipped);
   return null;
-}
-
-/** Loading, shaped like what replaces it: the host line and the rows. */
-export function OpsSkeleton({ view }: { view: OpsView }) {
-  return (
-    <VStack gap={5}>
-      {view === "status" && (
-        <div className="ops-hosts" aria-hidden="true">
-          <Skeleton width="16rem" height="var(--spacing-12)" radius={2} />
-        </div>
-      )}
-      <LoadingSkeleton label={OPS_VIEW_TITLES[view].toLowerCase()} rows={8} />
-    </VStack>
-  );
 }
 
 /** Field names System sent that this client does not read yet, from the
@@ -509,6 +499,7 @@ export function OpsPage({
   view,
   count,
   retained,
+  loading = false,
   actions,
   status,
   children,
@@ -516,6 +507,8 @@ export function OpsPage({
   data: OpsData;
   view: OpsView;
   count?: number;
+  /** Nothing has been read yet: the view draws its own loading rows. */
+  loading?: boolean;
   retained: boolean;
   actions?: React.ReactNode;
   /** The view's live state chips, beside the clock on the title line. */
@@ -535,7 +528,13 @@ export function OpsPage({
               : ["event", "events"]
         }
         clock={data.fixedNow}
-        meta={retained ? opsMeta(data, view) : undefined}
+        meta={
+          loading && view !== "status" ? (
+            <LoadingMeta />
+          ) : retained ? (
+            opsMeta(data, view)
+          ) : undefined
+        }
         badge={
           <>
             {data.fixtureMode && <SampleBadge from={["snapshot", "events"]} />}

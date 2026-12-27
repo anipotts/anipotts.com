@@ -28,7 +28,7 @@ import {
   RecordDetails,
   EasternClock,
   InlineNotice,
-  LoadingSkeleton,
+  LoadingFacts,
   RelativeTime,
   StateBadge,
   TechnicalSection,
@@ -583,10 +583,10 @@ export function RecordPanel({
       {!record || !mark ? (
         failure ? (
           <ReadNotice result={failure} onRetry={onRetry}>
-            <LoadingSkeleton label="record" rows={3} columns={2} />
+            <LoadingFacts label="record" rows={6} />
           </ReadNotice>
         ) : (
-          busy && <LoadingSkeleton label="record" rows={3} columns={2} />
+          busy && <LoadingFacts label="record" rows={6} />
         )
       ) : covered ? (
         <CoveredBody record={record} mark={mark} />

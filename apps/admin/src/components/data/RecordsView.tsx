@@ -52,6 +52,7 @@ import {
   FilterBar,
   FilterMenu,
   InlineNotice,
+  LOADING_PAGE_ROWS,
   LoadingSkeleton,
   RowTitle,
   StateBadge,
@@ -299,6 +300,25 @@ export function recordColumns({
   return columns;
 }
 
+/** The list before it is read: two-line rows under their day. */
+export function RecordsLoading({
+  hideSource = false,
+  byDay = true,
+}: {
+  hideSource?: boolean;
+  byDay?: boolean;
+}) {
+  return (
+    <LoadingSkeleton
+      label="records"
+      rows={LOADING_PAGE_ROWS}
+      lines={2}
+      grouped={byDay}
+      columns={recordColumns({ href: () => "", hideSource, byDay })}
+    />
+  );
+}
+
 type KindCounts = ReadonlyMap<string, number>;
 
 /** What the store holds per kind, most first. Null until the reader says, or
@@ -447,7 +467,7 @@ export function RecordsToolbar({
             ))}
           </DropdownMenuRadioGroup>
         </FilterMenu>
-        {(source || sourceOptions.length > 0) && (
+        {(source || sourceOptions.length > 0 || disabled) && (
           <FilterMenu
             label="Source"
             value={
@@ -867,10 +887,19 @@ export function RecordsExplorer({
               onReset={filtered ? reset : undefined}
             />
             {!list ? (
-              <LoadingSkeleton label="records" columns={columns} />
+              <LoadingSkeleton
+                label="records"
+                rows={LOADING_PAGE_ROWS}
+                lines={2}
+                grouped={!search.q}
+                columns={columns}
+              />
             ) : list.failure && !list.items.length ? (
               <ReadNotice result={list.failure} onRetry={continueSearch}>
-                <LoadingSkeleton label="records" columns={columns} />
+                <RecordsLoading
+                  hideSource={Boolean(source)}
+                  byDay={!search.q}
+                />
               </ReadNotice>
             ) : list.items.length ? (
               <VStack gap={3} aria-busy={busy}>

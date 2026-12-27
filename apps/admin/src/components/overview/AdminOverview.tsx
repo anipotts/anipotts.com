@@ -410,25 +410,27 @@ function RecentRecords({
             hidePrivate ? { ...coverRecord(row), members: row.members } : row,
           )
       : [];
+  const loading = (
+    <LoadingSkeleton
+      label="recent records"
+      rows={RECENT}
+      lines={2}
+      columns={recordColumns({ href: (item) => dataRecordHref(item.id) })}
+    />
+  );
   return (
     <WorkspaceSection title="Recent records" href="/data/records">
       {session.status === "opening" ||
       (session.status === "ready" &&
         (!result ||
           (result.state === "ready" && catalog.status === "pending"))) ? (
-        <LoadingSkeleton
-          label="recent records"
-          rows={RECENT}
-          columns={recordColumns({
-            href: (item) => dataRecordHref(item.id),
-          })}
-        />
+        loading
       ) : session.status !== "ready" ? (
-        <SessionNotice session={session} label="recent records" />
+        <SessionNotice session={session} label="recent records">
+          {loading}
+        </SessionNotice>
       ) : !result ? null : result.state !== "ready" ? (
-        <ReadNotice result={result}>
-          <LoadingSkeleton label="recent records" rows={RECENT} columns={4} />
-        </ReadNotice>
+        <ReadNotice result={result}>{loading}</ReadNotice>
       ) : items.length ? (
         <SourceNamesContext value={catalog.names}>
           <DataTable
