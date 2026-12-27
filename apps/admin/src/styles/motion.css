@@ -29,6 +29,16 @@
   }
 }
 
+/* Between two pages that both have the next step card, only its words
+   change: it lies still over the sheet that dissolves around it. */
+[data-motion-card] .next-step {
+  view-transition-name: admin-card;
+}
+::view-transition-group(admin-card) {
+  z-index: 2;
+  animation-duration: 0s;
+}
+
 /* The page under the pictures stays live, so a quick second click lands. */
 ::view-transition {
   pointer-events: none;

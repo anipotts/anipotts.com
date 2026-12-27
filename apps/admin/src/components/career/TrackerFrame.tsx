@@ -13,13 +13,13 @@ function subscribe(changed: () => void) {
   return () => query?.removeEventListener("change", changed);
 }
 
-/** Whether the screen has room for a spreadsheet: the sidebar's boundary. The
- * server cannot know, so it draws the desktop page. */
-export function useTrackerRoom(): boolean {
+/** Whether the screen has room for a spreadsheet: the sidebar's boundary. Null
+ * on the server, which cannot know. */
+export function useTrackerRoom(): boolean | null {
   return useSyncExternalStore(
     subscribe,
     () => media()?.matches ?? false,
-    () => true,
+    () => null,
   );
 }
 

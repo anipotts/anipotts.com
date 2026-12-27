@@ -61,7 +61,8 @@ documents and in the components, which win if they disagree with this page.
   (`lib/fold.ts`). Never mount or remove folded content without one of these.
 - Search (`AdminSearch`) opens in the sidebar's place, never as a modal: the
   sidebar widens to 20rem and the sheet slides over. The page beside it stays
-  live. Below 1024px it takes the screen. A result names the thing first, then
+  live. On a phone it is a sheet over the page, with every page as a tile until
+  something is typed; on a tablet it is a box at the top. A result names the thing first, then
   where it lives ("Project in Wiki").
 - The page is one inset sheet beside the sidebar. Whatever a row opens sits in
   one right panel that mirrors the sidebar: full height, 24rem, on the sidebar's
@@ -77,6 +78,15 @@ documents and in the components, which win if they disagree with this page.
   click.
 - A chip marks an exception. The normal state (OK, Published, live) is a quiet
   dot, a plain word or nothing.
+- Overview is a board (`components/overview/Board.tsx`): the next step first, then
+  one tile for each page. Every box has a set size, so loading, hidden, failed and
+  loaded states change only the words inside it. A tile opens its page and shows
+  one fact, never a list to work through.
+- The next step (`NextStep`) keeps the same box on Overview, on Career below the
+  desktop width and on its own page (`/career?step=next`). Moving between them
+  holds it still while the rest fades (`moveView` with `card`).
+- Phones and tablets have one bar, at the bottom: Overview and "Search or go to".
+  A page that edits one article or project has its own top bar instead.
 - A list row is one line on a wide screen and two on a phone. An app's icon names
   its source, so the source gets no column.
 - On a phone a row has no columns: the title with one short fact at the end of its

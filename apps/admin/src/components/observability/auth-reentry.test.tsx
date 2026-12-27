@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 // Transform the shared UI graphs during collection, before timed setup.
 import "../astryx/ObservabilityWorkspace";
 import "../overview/AdminOverview";
+import { tile, tileText } from "../overview/board.fixture";
 import snapshot from "../../fixtures/ops_v1.sample.json";
 import events from "../../fixtures/ops_events_v1.synthetic.json";
 
@@ -104,13 +105,12 @@ it.each([401, 403])(
 );
 
 it.each(["expired", "denied", "logout", "locked"] as const)(
-  "overview alerts withdraw rows and offer root reentry when the document becomes %s",
+  "overview tiles withdraw what they showed when the document becomes %s",
   async (reason) => {
     history.replaceState(null, "", "/?q=private");
     await act(async () =>
       root.render(
         <AdminOverview
-          content={[]}
           dataEnabled={false}
           enabled={false}
           fixture={snapshot}
@@ -119,16 +119,12 @@ it.each(["expired", "denied", "logout", "locked"] as const)(
         />,
       ),
     );
-    expect(
-      host.querySelector('table[aria-label="Open alerts"]'),
-    ).not.toBeNull();
+    expect(tileText(host, "Alerts")).toMatch(/^3 open/);
     await act(async () => auth.lockProtectedSession(reason));
-    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
-    expect(host.textContent).toContain("Session ended");
-    const link = [...host.querySelectorAll<HTMLAnchorElement>("a")].find(
-      (item) => item.textContent === "Sign in again",
-    );
-    expect(link?.getAttribute("href")).toBe("/");
+    // The app replaces the page with the way back in; no tile may outlive it.
+    for (const name of ["Alerts", "Status", "Activity"])
+      expect(tileText(host, name)).toContain("Session ended");
+    expect(tile(host, "Alerts").dataset.tone).toBeUndefined();
     expect(host.textContent).not.toContain("Try again");
   },
 );

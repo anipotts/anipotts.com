@@ -4,12 +4,10 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Text } from "@astryxdesign/core/Text";
 import { DataTable, WorkspaceSection } from "./Workspace";
-import { RecentContentTable } from "../overview/AdminOverview";
 import { AlertsTable, type AlertRow } from "../observability/AlertsView";
 import { recordColumns } from "../data/RecordsView";
 import { parseRecord, type DataRecord } from "../data/data-model";
 import fixture from "../../fixtures/data_v1.synthetic.json";
-import type { CatalogRecord } from "../astryx/EditorialApp";
 
 const now = Date.parse("2026-10-04T22:00:00Z");
 const alerts: AlertRow[] = [
@@ -30,19 +28,6 @@ const alerts: AlertRow[] = [
   detail: null,
   incidents: 1,
 }));
-const content = [
-  "home",
-  "sample project",
-  "sample guide",
-  "sample article",
-  "sample notes",
-].map((title, index) => ({
-  title,
-  href: `/content/writing/synthetic-${index}`,
-  collection: "writing",
-  status: "published",
-  updated: { at: "2026-10-04T20:00:00Z" },
-})) as CatalogRecord[];
 const records = fixture.records
   .slice(0, 5)
   .map((item, index) =>
@@ -59,15 +44,13 @@ const columns = recordColumns({
   href: (record) => `/data/records/${record.id}`,
 });
 
-/** Same overview tables, held pending until clicked. No reader or private data. */
+/** The shared tables, held pending until clicked. No reader or private data. */
 export function DevTableLoadingCatalog() {
   const [loading, setLoading] = useState(true);
   return (
     <VStack gap={6}>
       <HStack gap={4}>
-        <Text color="secondary">
-          Synthetic overview tables. No reader connection.
-        </Text>
+        <Text color="secondary">Synthetic tables. No reader connection.</Text>
         <Button
           label={loading ? "Finish loading" : "Reset loading"}
           size="sm"
@@ -81,12 +64,6 @@ export function DevTableLoadingCatalog() {
           loading={loading}
           loadingRows={3}
           now={now}
-        />
-      </WorkspaceSection>
-      <WorkspaceSection title="Recent content">
-        <RecentContentTable
-          records={loading ? [] : content}
-          loading={loading}
         />
       </WorkspaceSection>
       <WorkspaceSection title="Recent records">

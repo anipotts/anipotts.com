@@ -1,7 +1,14 @@
-/** The job tracker's snapshot, read the same way for Career and Overview:
- * its own short session, a five minute refresh, and nothing kept once the
+/** The job tracker's snapshot, read once for Overview, the next step and
+ * Career: its own short session, a five minute refresh, and nothing kept once the
  * session ends. */
-import { useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useHidePrivate } from "../../lib/hide-private";
 import { DayLabel, DetailText } from "../workspace/Workspace";
 import { dayKey } from "../workspace/format";
@@ -132,7 +139,35 @@ export function nextRows(
   return withIds([...snapshot.upNext.overdue, ...snapshot.upNext.upcoming]);
 }
 
-export function useCareerSnapshot(enabled: boolean) {
+export type CareerSnapshot = ReturnType<typeof useOwnSnapshot>;
+
+const Shared = createContext<CareerSnapshot | null>(null);
+
+/** One read for every page that shows the next step, so going from one to
+ * another never loads it again. It starts once `wanted` and then stays. */
+export function CareerSnapshotProvider({
+  enabled,
+  wanted,
+  children,
+}: {
+  enabled: boolean;
+  wanted: boolean;
+  children: ReactNode;
+}) {
+  const [started, setStarted] = useState(wanted);
+  if (wanted && !started) setStarted(true);
+  const snapshot = useOwnSnapshot(enabled && started);
+  return <Shared value={snapshot}>{children}</Shared>;
+}
+
+/** The app's shared read, or the view's own where it stands alone. */
+export function useCareerSnapshot(enabled: boolean): CareerSnapshot {
+  const shared = useContext(Shared);
+  const own = useOwnSnapshot(enabled && !shared);
+  return shared ?? own;
+}
+
+function useOwnSnapshot(enabled: boolean) {
   const session = useMemo(
     () =>
       createPrivateReaderSession({

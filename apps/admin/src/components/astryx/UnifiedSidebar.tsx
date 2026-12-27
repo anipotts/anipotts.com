@@ -149,6 +149,14 @@ export const sidebarGroups: ReadonlyArray<{
   },
 ];
 
+/** A page of a group by its id, for a place outside the sidebar that links to
+ * it under the same name and icon. */
+export function sidebarDestination(id: string): Destination {
+  for (const group of sidebarGroups)
+    for (const item of group.items) if (item.id === id) return item;
+  throw new Error(`No sidebar page ${id}`);
+}
+
 /** Words for what a page holds, so "sleep" finds Health. */
 const DESTINATION_WORDS: Readonly<Record<string, readonly string[]>> = {
   overview: ["home page", "today"],

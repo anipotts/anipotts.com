@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setHidePrivate } from "../../lib/hide-private";
+import { tile } from "../overview/board.fixture";
 import { CareerWorkspace } from "./CareerWorkspace";
 
 const csrf = "/api/editorial/csrf";
@@ -93,9 +95,9 @@ async function render() {
   await act(async () => root.render(<CareerWorkspace enabled />));
 }
 
-async function refresh() {
+async function retry() {
   await act(async () =>
-    host.querySelector<HTMLButtonElement>("button")!.click(),
+    host.querySelector<HTMLButtonElement>(".next-step-main")!.click(),
   );
 }
 
@@ -103,19 +105,21 @@ it("clears due items after access is refused", async () => {
   await render();
   expect(host.textContent).toContain("Check the invite");
   rejected = true;
-  await refresh();
+  await act(async () => vi.advanceTimersByTimeAsync(5 * 60 * 1000));
   expect(host.textContent).not.toContain("Check the invite");
-  expect(host.textContent).not.toContain("Open tracker");
+  expect(host.innerHTML).not.toContain("synthetic-career-tracker");
   expect(host.textContent).toContain("The tracker is unavailable");
 });
 
-it("opens a step's whole note with a tap on a phone", async () => {
+it("leads with the next step on a phone, then today's count", async () => {
   await render();
-  const note = host.querySelector<HTMLButtonElement>(".career-note")!;
-  expect(note.textContent).toBe("Engineer, Check the invite");
-  expect(note.getAttribute("aria-expanded")).toBe("false");
-  await act(async () => note.click());
-  expect(note.getAttribute("aria-expanded")).toBe("true");
+  const card = host.querySelector(".board-cell")!;
+  expect(card.querySelector("h2")?.textContent).toBe("Check the invite");
+  expect(card.textContent).toContain("Example, Engineer");
+  expect(tile(host, "Applications").getAttribute("href")).toMatch(
+    /synthetic-career-tracker\/edit$/,
+  );
+  expect(host.textContent).toContain("Nothing else is due");
 });
 
 it("retries after credential issuance reaches its deadline", async () => {
@@ -124,7 +128,7 @@ it("retries after credential issuance reaches its deadline", async () => {
   await act(async () => vi.advanceTimersByTimeAsync(10_001));
   expect(host.textContent).toContain("The tracker is unavailable");
   stall = false;
-  await refresh();
+  await retry();
   expect(host.textContent).toContain("Check the invite");
 });
 
@@ -209,4 +213,14 @@ describe("with room for the spreadsheet", () => {
     expect(frame()).toBeNull();
     expect(host.textContent).toContain("The tracker is unavailable");
   });
+});
+
+it("draws both sizes on the server, so a phone never starts on the spreadsheet", () => {
+  const page = new DOMParser().parseFromString(
+    renderToString(<CareerWorkspace enabled />),
+    "text/html",
+  );
+  expect(page.querySelector(".career-wide .career-tracker")).not.toBeNull();
+  expect(page.querySelector(".career-narrow .next-step")).not.toBeNull();
+  expect(page.querySelector(".career-narrow .career-tracker")).toBeNull();
 });

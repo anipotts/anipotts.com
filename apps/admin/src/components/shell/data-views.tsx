@@ -23,23 +23,18 @@ const list = (props: ViewProps<ListRoute>) => (
 );
 
 export const dataViews: DataViews = {
-  overview: ({ inventory, content, contentInventoryUrl, ...props }) => (
+  overview: ({ inventory, ...props }) => (
     <AdminOverview
-      content={inventory.snapshot?.content ?? content ?? []}
-      contentInventory={inventory.snapshot?.contentInventory}
-      contentActivity={
-        contentInventoryUrl
-          ? (inventory.snapshot?.contentActivity ?? [])
-          : undefined
-      }
-      activityTruncated={inventory.snapshot?.activityTruncated}
+      content={inventory.snapshot}
       contentLoading={inventory.loading}
       contentFailed={inventory.failed}
-      retryContent={contentInventoryUrl ? inventory.retry : undefined}
       dataEnabled={props.dataEnabled}
       careerEnabled={props.careerEnabled}
+      panelsEnabled={props.panelsEnabled}
+      knowledgeEnabled={props.knowledgeEnabled}
       dataFixture={props.dataFixture}
       session={props.session}
+      panelSession={props.panelSession}
       fetch={props.fetch}
       {...props.ops}
     />

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { tile } from "../overview/board.fixture";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -143,32 +144,23 @@ describe("the overview and Data shell", () => {
     expect(route("/content/pages")).toBeNull();
   });
 
-  it("opens a record from the overview without opening the session again", async () => {
+  it("goes from the overview to a record without opening the session again", async () => {
     vi.stubGlobal("fetch", network());
     await act(async () =>
-      root.render(
-        <PrivateShell
-          initialPath="/"
-          content={[]}
-          dataEnabled
-          enabled={false}
-        />,
-      ),
+      root.render(<PrivateShell initialPath="/" dataEnabled enabled={false} />),
     );
     await settle();
     expect(issued).toBe(1);
-    const link = host.querySelector<HTMLAnchorElement>(
-      `a[href="/data/records/${recordId}"]`,
-    )!;
-    expect(link.textContent).toBe("Synthetic note");
-    // The row leads with the kind tile alone and names its source in its label.
-    const row = link.closest("tr")!;
-    expect(row.querySelectorAll(".workspace-kind")).toHaveLength(0);
-    expect(row.querySelector(".workspace-row-mark")!.textContent).toBe(
-      "Record, Synthetic",
-    );
-    await act(async () => link.click());
-    await settle();
+    const open = async (href: string) => {
+      await act(async () =>
+        host.querySelector<HTMLAnchorElement>(`a[href="${href}"]`)!.click(),
+      );
+      await settle();
+    };
+    const records = tile(host, "Records");
+    expect(records.textContent).toContain("Synthetic note");
+    await open("/data/records");
+    await open(`/data/records/${recordId}`);
     expect(window.location.pathname).toBe(`/data/records/${recordId}`);
     expect(
       host.querySelector('[aria-label="Synthetic note details"] h1')
@@ -698,7 +690,6 @@ describe("Health and Knowledge", () => {
     });
     // Exactly the index page's props, with the panels flag on.
     await render("/", {
-      content: [],
       panelSession,
       ...privateShellFlags({
         PRIVATE_READER_ENABLED: "true",
