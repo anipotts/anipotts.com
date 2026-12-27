@@ -8,6 +8,7 @@ import { NEXT_STEP_PATH } from "../../lib/admin-routes";
 import { useLiveText } from "../../lib/live-clock";
 import { Withheld } from "../workspace/Workspace";
 import { nextRows, type CareerSnapshot } from "./career-snapshot";
+import { useMarkDone } from "./mark-done";
 import {
   NEXT_STEP_ID,
   chooseStep,
@@ -76,9 +77,10 @@ export function NextStep({
   career: CareerSnapshot;
   opened?: boolean;
 }) {
-  const { snapshot, status, covered, stale, refresh } = career;
+  const { snapshot, status, covered, stale, marks, refresh } = career;
+  const { saving, markDone } = useMarkDone(career);
   const rows = nextRows(snapshot, false);
-  const { current, after, place, total } = useSteps(rows);
+  const { current, after, place: at, total } = useSteps(rows);
   const due = useLiveText(
     (now) => (current ? stepDue(current.due, now) : ""),
     Date.now(),
@@ -101,6 +103,28 @@ export function NextStep({
       : restingWords(enabled, status, rows?.length === 0);
   const waiting = !words && !hidden;
   const tracker = trackerHref(career);
+  // Where Done can be shown it leads, and the way onward follows it.
+  const lead = marks ? "next-step-onward" : "next-step-main";
+  const onward =
+    opened || (words && !current) ? (
+      <Button
+        className={lead}
+        label="Open tracker"
+        href={tracker ?? undefined}
+        isDisabled={!tracker}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {marks ? "Tracker" : "Open tracker"}
+      </Button>
+    ) : (
+      <Button
+        className={lead}
+        label="Open"
+        href={current && !hidden ? NEXT_STEP_PATH : undefined}
+        isDisabled={!current || hidden}
+      />
+    );
   const failed = enabled && !hidden && !current && status === "unavailable";
   return (
     <VStack
@@ -126,7 +150,7 @@ export function NextStep({
         ) : (
           current && (
             <span>
-              {place} of {total}
+              {at} of {total}
             </span>
           )
         )}
@@ -159,26 +183,21 @@ export function NextStep({
             label="Try again"
             onClick={refresh}
           />
-        ) : opened || (words && !current) ? (
+        ) : marks ? (
           <Button
             className="next-step-main"
-            label="Open tracker"
-            href={tracker ?? undefined}
-            isDisabled={!tracker}
-            target="_blank"
-            rel="noopener noreferrer"
+            label="Done"
+            isDisabled={!current || hidden || !snapshot?.canFinish}
+            isLoading={saving}
+            onClick={() => current && markDone(current, next)}
           />
         ) : (
-          <Button
-            className="next-step-main"
-            label="Open"
-            href={current && !hidden ? NEXT_STEP_PATH : undefined}
-            isDisabled={!current || hidden}
-          />
+          onward
         )}
+        {marks && onward}
         <Button
           label="Later"
-          isDisabled={!next || hidden}
+          isDisabled={!next || hidden || saving}
           onClick={() => next && chooseStep(next)}
         />
       </HStack>

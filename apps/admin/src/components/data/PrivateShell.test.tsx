@@ -673,8 +673,19 @@ describe("Health and Knowledge", () => {
       panelsEnabled: true,
       knowledgeEnabled: true,
       careerEnabled: false,
+      careerWriteEnabled: false,
       enabled: false,
     });
+    // Marking a step done needs the tracker read too.
+    const write = {
+      PRIVATE_READER_ENABLED: "true",
+      PRIVATE_READER_CAREER_WRITE_ENABLED: "true",
+    };
+    expect(privateShellFlags(write).careerWriteEnabled).toBe(false);
+    expect(
+      privateShellFlags({ ...write, PRIVATE_READER_CAREER_ENABLED: "true" })
+        .careerWriteEnabled,
+    ).toBe(true);
     expect(
       privateShellFlags({ PRIVATE_READER_KNOWLEDGE_ENABLED: "true" }),
     ).toMatchObject({ dataEnabled: false, knowledgeEnabled: false });

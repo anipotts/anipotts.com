@@ -4,13 +4,14 @@
     "contract_version": "1",
     "owner": "system",
     "definition": "contracts/private-reader.schema.json",
-    "source_revision": "git-blob:e9c3d55ef4d56d6d5a8144dbb6b60fd1bd73c4fd",
-    "sha256": "45d5f4315e72b49197599ddd6cc9635f292e8f0c558127f5092765e13c06e853"
+    "source_revision": "git-blob:a74a1daee9ebbb084032795d3de23754decd014d",
+    "sha256": "8c4dbb4074eeba1f4ce9e9c54a1c1025fa4ebc03981c0d7b4041d289d13f86d9"
   },
   "exports": {
     "PRIVATE_READER_PATH": "/api/private-reader/credential",
     "PRIVATE_READER_OPS_PATH": "/api/private-reader/ops-credential",
     "PRIVATE_READER_CAREER_PATH": "/api/private-reader/career-credential",
+    "PRIVATE_READER_CAREER_WRITE_PATH": "/api/private-reader/career-write-credential",
     "PRIVATE_READER_PANEL_PATH": "/api/private-reader/panel-credential",
     "PRIVATE_READER_ISSUER": "https://admin.anipotts.com",
     "PRIVATE_READER_AUDIENCE": "https://ap-mini.tail060490.ts.net",
@@ -24,6 +25,9 @@
     "PRIVATE_READER_CAREER_SCOPES": [
       "career:read"
     ],
+    "PRIVATE_READER_CAREER_WRITE_SCOPES": [
+      "career:write"
+    ],
     "PRIVATE_READER_PANEL_SCOPES": [
       "panel:read"
     ],
@@ -36,12 +40,14 @@
     "PRIVATE_READER_PATH": "/$defs/data_path/const",
     "PRIVATE_READER_OPS_PATH": "/$defs/ops_path/const",
     "PRIVATE_READER_CAREER_PATH": "/$defs/career_path/const",
+    "PRIVATE_READER_CAREER_WRITE_PATH": "/$defs/career_write_path/const",
     "PRIVATE_READER_PANEL_PATH": "/$defs/panel_path/const",
     "PRIVATE_READER_ISSUER": "/$defs/issuer/const",
     "PRIVATE_READER_AUDIENCE": "/$defs/audience/const",
     "PRIVATE_READER_SCOPES": "/$defs/data_scopes/const",
     "PRIVATE_READER_OPS_SCOPES": "/$defs/ops_scopes/const",
     "PRIVATE_READER_CAREER_SCOPES": "/$defs/career_scopes/const",
+    "PRIVATE_READER_CAREER_WRITE_SCOPES": "/$defs/career_write_scopes/const",
     "PRIVATE_READER_PANEL_SCOPES": "/$defs/panel_scopes/const",
     "PRIVATE_READER_MAX_LIFETIME_SECONDS": "/$defs/max_lifetime_seconds/const",
     "PRIVATE_READER_ALGORITHM": "/$defs/algorithm/const",
@@ -78,6 +84,9 @@
       "career_scopes": {
         "$ref": "#/$defs/career_scopes"
       },
+      "career_write_scopes": {
+        "$ref": "#/$defs/career_write_scopes"
+      },
       "panel_scopes": {
         "$ref": "#/$defs/panel_scopes"
       }
@@ -95,6 +104,14 @@
       "career_scopes": {
         "const": [
           "career:read"
+        ]
+      },
+      "career_write_path": {
+        "const": "/api/private-reader/career-write-credential"
+      },
+      "career_write_scopes": {
+        "const": [
+          "career:write"
         ]
       },
       "panel_path": {
@@ -169,5 +186,5 @@
       }
     }
   },
-  "source_text": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://anipotts.com/schemas/private-reader-v1.json\",\n  \"title\": \"Private reader delegation protocol constants\",\n  \"description\": \"Protocol metadata only, never key material. Issuance modes keep distinct fixed scopes and require existing feature flags; this contract does not enable a transport or grant access.\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"issuer\": {\"$ref\": \"#/$defs/issuer\"},\n    \"audience\": {\"$ref\": \"#/$defs/audience\"},\n    \"algorithm\": {\"$ref\": \"#/$defs/algorithm\"},\n    \"max_lifetime_seconds\": {\"$ref\": \"#/$defs/max_lifetime_seconds\"},\n    \"data_scopes\": {\"$ref\": \"#/$defs/data_scopes\"},\n    \"ops_scopes\": {\"$ref\": \"#/$defs/ops_scopes\"},\n    \"career_scopes\": {\"$ref\": \"#/$defs/career_scopes\"},\n    \"panel_scopes\": {\"$ref\": \"#/$defs/panel_scopes\"}\n  },\n  \"$defs\": {\n    \"data_path\": {\"const\": \"/api/private-reader/credential\"},\n    \"ops_path\": {\"const\": \"/api/private-reader/ops-credential\"},\n    \"career_path\": {\"const\": \"/api/private-reader/career-credential\"},\n    \"career_scopes\": {\"const\": [\"career:read\"]},\n    \"panel_path\": {\"const\": \"/api/private-reader/panel-credential\"},\n    \"panel_scopes\": {\"const\": [\"panel:read\"]},\n    \"issuer\": {\"const\": \"https://admin.anipotts.com\"},\n    \"audience\": {\"const\": \"https://ap-mini.tail060490.ts.net\"},\n    \"data_scopes\": {\"const\": [\"data:read\", \"activity:read\"]},\n    \"ops_scopes\": {\"const\": [\"ops:read\"]},\n    \"algorithm\": {\"const\": \"ES256\"},\n    \"token_type\": {\"const\": \"JWT\"},\n    \"max_lifetime_seconds\": {\"const\": 60},\n    \"max_clock_skew_seconds\": {\"const\": 5},\n    \"max_authorization_header_chars\": {\"const\": 4096},\n    \"max_body_bytes\": {\"const\": 1024},\n    \"serve_login_header\": {\"const\": \"tailscale-user-login\"},\n    \"required_claims\": {\"const\": [\"iss\", \"aud\", \"sub\", \"email\", \"iat\", \"nbf\", \"exp\", \"scope\"]},\n    \"optional_claims\": {\"const\": [\"jti\"]},\n    \"allowed_header_fields\": {\"const\": [\"alg\", \"typ\", \"kid\"]}\n  }\n}\n"
+  "source_text": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://anipotts.com/schemas/private-reader-v1.json\",\n  \"title\": \"Private reader delegation protocol constants\",\n  \"description\": \"Protocol metadata only, never key material. Issuance modes keep distinct fixed scopes and require existing feature flags; this contract does not enable a transport or grant access.\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"issuer\": {\"$ref\": \"#/$defs/issuer\"},\n    \"audience\": {\"$ref\": \"#/$defs/audience\"},\n    \"algorithm\": {\"$ref\": \"#/$defs/algorithm\"},\n    \"max_lifetime_seconds\": {\"$ref\": \"#/$defs/max_lifetime_seconds\"},\n    \"data_scopes\": {\"$ref\": \"#/$defs/data_scopes\"},\n    \"ops_scopes\": {\"$ref\": \"#/$defs/ops_scopes\"},\n    \"career_scopes\": {\"$ref\": \"#/$defs/career_scopes\"},\n    \"career_write_scopes\": {\"$ref\": \"#/$defs/career_write_scopes\"},\n    \"panel_scopes\": {\"$ref\": \"#/$defs/panel_scopes\"}\n  },\n  \"$defs\": {\n    \"data_path\": {\"const\": \"/api/private-reader/credential\"},\n    \"ops_path\": {\"const\": \"/api/private-reader/ops-credential\"},\n    \"career_path\": {\"const\": \"/api/private-reader/career-credential\"},\n    \"career_scopes\": {\"const\": [\"career:read\"]},\n    \"career_write_path\": {\"const\": \"/api/private-reader/career-write-credential\"},\n    \"career_write_scopes\": {\"const\": [\"career:write\"]},\n    \"panel_path\": {\"const\": \"/api/private-reader/panel-credential\"},\n    \"panel_scopes\": {\"const\": [\"panel:read\"]},\n    \"issuer\": {\"const\": \"https://admin.anipotts.com\"},\n    \"audience\": {\"const\": \"https://ap-mini.tail060490.ts.net\"},\n    \"data_scopes\": {\"const\": [\"data:read\", \"activity:read\"]},\n    \"ops_scopes\": {\"const\": [\"ops:read\"]},\n    \"algorithm\": {\"const\": \"ES256\"},\n    \"token_type\": {\"const\": \"JWT\"},\n    \"max_lifetime_seconds\": {\"const\": 60},\n    \"max_clock_skew_seconds\": {\"const\": 5},\n    \"max_authorization_header_chars\": {\"const\": 4096},\n    \"max_body_bytes\": {\"const\": 1024},\n    \"serve_login_header\": {\"const\": \"tailscale-user-login\"},\n    \"required_claims\": {\"const\": [\"iss\", \"aud\", \"sub\", \"email\", \"iat\", \"nbf\", \"exp\", \"scope\"]},\n    \"optional_claims\": {\"const\": [\"jti\"]},\n    \"allowed_header_fields\": {\"const\": [\"alg\", \"typ\", \"kid\"]}\n  }\n}\n"
 }
