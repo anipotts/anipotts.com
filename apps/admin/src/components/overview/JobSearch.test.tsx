@@ -81,12 +81,16 @@ it("leads with the step, whose it is, when it is due and today's count", async (
   expect(host.textContent).toContain("4 of 15 applications sent today");
 });
 
-it("shows no step, company or count while private content is hidden", async () => {
+it("reads nothing and shows no step, company or count while private content is hidden", async () => {
   setHidePrivate(true);
   await render();
+  expect(fetch).not.toHaveBeenCalled();
   expect(host.querySelectorAll("tbody tr")).toHaveLength(3);
   for (const words of ["follow-up", "Example Labs", "of 15"])
     expect(host.innerHTML).not.toContain(words);
+  await act(async () => setHidePrivate(false));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(host.textContent).toContain("Send the follow-up");
 });
 
 it("tells an empty tracker from one it could not read", async () => {

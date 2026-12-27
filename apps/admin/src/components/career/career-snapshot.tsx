@@ -2,6 +2,7 @@
  * its own short session, a five minute refresh, and nothing kept once the
  * session ends. */
 import { useEffect, useMemo, useState } from "react";
+import { useHidePrivate } from "../../lib/hide-private";
 import { DayLabel, DetailText } from "../workspace/Workspace";
 import { dayKey } from "../workspace/format";
 import {
@@ -112,13 +113,13 @@ const withIds = (rows: Action[]): ActionRow[] =>
   rows.map((row, index) => ({ ...row, id: `${index}:${JSON.stringify(row)}` }));
 
 /** The rows to draw: the tracker's own, or empty ones while Hide private is
- * on. Undefined until the snapshot is read. */
+ * on, when nothing is read. Undefined until the snapshot is read. */
 export function careerRows(
   snapshot: Snapshot | null,
   covered: boolean,
 ): ActionRow[] | undefined {
-  if (!snapshot) return undefined;
-  return covered ? COVERED_ROWS : withIds(snapshot.attention);
+  if (covered) return COVERED_ROWS;
+  return snapshot ? withIds(snapshot.attention) : undefined;
 }
 
 /** What was missed and what is ahead, or the three earliest steps while the
@@ -154,6 +155,9 @@ export function useCareerSnapshot(enabled: boolean) {
     "loading",
   );
   const [attempt, setAttempt] = useState(0);
+  // Hidden, the tracker is not read and nothing read before is kept.
+  const covered = useHidePrivate();
+  const live = enabled && !covered;
   /** Kept apart from the snapshot. Work inside the spreadsheet's frame is
    * invisible to this page, so the idle rule would otherwise take the sheet
    * away in the middle of an edit. Google holds that session, not ours. */
@@ -178,7 +182,12 @@ export function useCareerSnapshot(enabled: boolean) {
   }, [enabled, session]);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!live) {
+      setSnapshot(null);
+      setLinks(undefined);
+      setStatus("loading");
+      return;
+    }
     const controller = new AbortController();
     let pending = false;
     const load = async () => {
@@ -259,7 +268,7 @@ export function useCareerSnapshot(enabled: boolean) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [enabled, session, attempt]);
+  }, [live, session, attempt]);
 
   const stale =
     snapshot !== null &&
@@ -272,5 +281,5 @@ export function useCareerSnapshot(enabled: boolean) {
     setStatus("loading");
     setAttempt((value) => value + 1);
   };
-  return { snapshot, status, links, stale, refresh };
+  return { snapshot, status, links, stale, live, covered, refresh };
 }

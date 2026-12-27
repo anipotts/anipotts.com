@@ -1,5 +1,4 @@
 import { ClockIcon, BuildingsIcon } from "@phosphor-icons/react";
-import { useHidePrivate } from "../../lib/hide-private";
 import {
   DAILY_TARGET,
   DueDay,
@@ -72,9 +71,8 @@ const columns = (covered: boolean): Column<ActionRow>[] => [
 
 /** The job tracker's next steps and today's count, first on Overview. */
 export function JobSearch({ enabled }: { enabled: boolean }) {
-  const { snapshot, status, stale } = useCareerSnapshot(enabled);
-  const covered = useHidePrivate();
-  const rows = nextRows(snapshot, covered);
+  const { snapshot, status, stale, covered } = useCareerSnapshot(enabled);
+  const rows = nextRows(snapshot, covered && enabled);
   const loading = (
     <LoadingSkeleton
       rows={3}

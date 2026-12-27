@@ -110,7 +110,7 @@ describe("admin access policy", () => {
     "/@vite/client",
     "/@id/react",
     "/@react-refresh",
-    "/src/components/astryx/AdminCommandPalette.tsx",
+    "/src/components/astryx/AdminSearch.tsx",
   ])("allows a read-only Vite development asset %s", (path) => {
     expect(
       isDevLoopbackPreviewRequest({
@@ -145,7 +145,7 @@ describe("admin access policy", () => {
       isDev: true,
       method: "POST",
       url: local(
-        "/src/components/astryx/AdminCommandPalette.tsx",
+        "/src/components/astryx/AdminSearch.tsx",
         "http://127.0.0.1:4401",
       ),
     },

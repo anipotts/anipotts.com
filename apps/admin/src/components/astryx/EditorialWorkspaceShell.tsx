@@ -40,7 +40,7 @@ import {
   EyeSlashIcon,
   SignOutIcon,
 } from "@phosphor-icons/react";
-import { AdminCommandPalette, type PaletteAction } from "./AdminCommandPalette";
+import { AdminSearch, type SearchAction } from "./AdminSearch";
 import type { AdminSearchResult } from "../../data/admin-search";
 import { provideSearchEntries } from "../../lib/admin-search-index";
 import {
@@ -357,7 +357,7 @@ export function EditorialWorkspaceShell({
   localPreview: boolean;
   /** Request resolved to the synthetic owner of a local owner build. */
   localOwner?: boolean;
-  /** Content this page read, for the palette to search. */
+  /** Content this page read, for search to find. */
   searchEntries?: AdminSearchResult[];
   knowledgeEnabled?: boolean;
   /** The group the current page belongs to; null on the overview. */
@@ -494,7 +494,7 @@ export function EditorialWorkspaceShell({
   const theme = useRef(changeTheme);
   theme.current = changeTheme;
   const hidePrivate = useHidePrivate();
-  const actions = useMemo<PaletteAction[]>(
+  const actions = useMemo<SearchAction[]>(
     () => [
       {
         id: "hide-private",
@@ -531,7 +531,7 @@ export function EditorialWorkspaceShell({
   const showLocalOwner = __LOCAL_OWNER_BUILD__ && localOwner;
   return (
     <AdminThemeControls.Provider value={{ mode, changeTheme }}>
-      <AdminCommandPalette
+      <AdminSearch
         actions={actions}
         siteUrl={siteUrl}
         knowledgeEnabled={knowledgeEnabled}

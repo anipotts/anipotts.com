@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DataWorkspace } from "../components/data/DataWorkspace";
 import type { DataRead } from "../data/personal-context";
 import { createPrivateDataReader } from "./private-reader-fetch";
+import { setHidePrivate } from "./hide-private";
 import { createPrivateReaderSession } from "./private-reader-client";
 import { SLOW_READ_LIFE_MS } from "./slow-reads";
 
@@ -186,6 +187,22 @@ it("drops a slow read when the session closes or its time is up", async () => {
   void read(search);
   await vi.advanceTimersByTimeAsync(0);
   expect(sent).toHaveLength(3);
+});
+
+it("drops a slow read when private content is hidden", async () => {
+  const { sent, fetcher, session } = slowReader();
+  await session.start();
+  void createPrivateDataReader(session, { fetch: fetcher })(search);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(sent[0]!.signal.aborted).toBe(false);
+  setHidePrivate(true);
+  expect(sent[0]!.signal.aborted).toBe(true);
+  void createPrivateDataReader(session, { fetch: fetcher, covered: true })(
+    search,
+  );
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sent[1]!.url.searchParams.get("covered")).toBe("1");
+  setHidePrivate(false);
 });
 
 it("holds the waiting try's deadline while admin renews the credential", async () => {

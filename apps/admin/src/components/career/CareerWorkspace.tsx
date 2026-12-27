@@ -25,7 +25,6 @@ import {
   type ActionRow,
 } from "./career-snapshot";
 import { TrackerFrame, useTrackerRoom } from "./TrackerFrame";
-import { useHidePrivate } from "../../lib/hide-private";
 import { dayKey } from "../workspace/format";
 const actionColumns = (covered: boolean): Column<ActionRow>[] => [
   {
@@ -85,9 +84,8 @@ const actionColumns = (covered: boolean): Column<ActionRow>[] => [
 ];
 
 export function CareerWorkspace({ enabled }: { enabled: boolean }) {
-  const { snapshot, status, links, stale, refresh } =
+  const { snapshot, status, links, stale, live, covered, refresh } =
     useCareerSnapshot(enabled);
-  const covered = useHidePrivate();
   const room = useTrackerRoom();
   const columns = actionColumns(covered);
   const tracker =
@@ -130,7 +128,7 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
       </WorkspacePage>
     );
 
-  const rows = careerRows(snapshot, covered);
+  const rows = careerRows(snapshot, covered && enabled);
 
   return (
     <WorkspacePage
@@ -144,7 +142,7 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
         )
       }
       actions={
-        enabled && (
+        live && (
           <>
             <Button label="Refresh" onClick={refresh} />
             {tracker && (

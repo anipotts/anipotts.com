@@ -52,11 +52,11 @@ export const overviewDestination: Destination = {
 /**
  * Every sidebar group and page, in the order shown: Content, then Data, then
  * Observability. This list is the one place to change the sidebar, the phone
- * top bar and page chips, the command palette's page list and the selection
+ * top bar and page chips, search's page list and the selection
  * rules below. Content ids are library group names, so the library can keep
  * its filters per destination.
  */
-const careerDestination: Destination = {
+export const careerDestination: Destination = {
   id: "career",
   label: "Career",
   href: "/career",
@@ -165,7 +165,7 @@ const DESTINATION_WORDS: Readonly<Record<string, readonly string[]>> = {
   alerts: ["problems", "failures", "incidents"],
 };
 
-/** Every sidebar destination, for the one command palette, so search
+/** Every sidebar destination, so search
  * reaches the whole app from any page. */
 export const sidebarSearchEntries: AdminSearchResult[] = [
   { ...overviewDestination, group: "Admin" },

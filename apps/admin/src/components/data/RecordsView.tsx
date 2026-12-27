@@ -408,6 +408,7 @@ export function RecordsToolbar({
       { replace: true },
     );
   };
+  const hidden = useHidePrivate();
   const source = useNamedSource(route.source);
   const sources = useContext(SourceNamesContext);
   const registeredSources = [...sources.entries()];
@@ -430,12 +431,12 @@ export function RecordsToolbar({
     <FilterBar
       key={searchKey}
       search={{
-        label: "Search records",
+        label: hidden ? "Search is off while hidden" : "Search records",
         value: query,
         onChange: (value) => onSearch(value.slice(0, 2048)),
         onClear,
         isBusy: busy,
-        isDisabled: disabled,
+        isDisabled: disabled || hidden,
       }}
     >
       <HStack inert={disabled || undefined} gap={1} wrap="wrap">
@@ -641,7 +642,7 @@ export function RecordsExplorer({
     }
     return choices;
   }, [items, sourceCatalog.names]);
-  // The records this session has listed are what the palette finds under
+  // The records this session has listed are what search finds under
   // Data. They go with the list: a locked or ended session remounts it.
   useEffect(
     () =>
