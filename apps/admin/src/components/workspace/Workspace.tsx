@@ -76,6 +76,7 @@ export {
   CELL_WIDTHS,
   type DataTableProps,
   DataTable,
+  LOADING_PAGE_ROWS,
   LoadingSkeleton,
 } from "./table";
 export { TitleText, RowTitle } from "./row";
@@ -95,6 +96,10 @@ export { StateNotice, InlineNotice } from "./notice";
 export {
   CoverProvider,
   HiddenBadge,
+  Loading,
+  LoadingFacts,
+  LoadingMeta,
+  LoadingTitle,
   PartDown,
   Private,
   Still,

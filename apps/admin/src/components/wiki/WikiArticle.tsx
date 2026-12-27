@@ -24,9 +24,10 @@ import {
 import { parseWikiBody, wikiSlug, type WikiSection } from "../../lib/wiki-text";
 import {
   HistoryList,
-  LoadingSkeleton,
+  Loading,
   PartDown,
   StateNotice,
+  WithheldText,
   WorkspaceSection,
 } from "../workspace/Workspace";
 import { ArticleContents, type ContentsEntry } from "./ArticleContents";
@@ -48,6 +49,7 @@ import {
 import { counted, readingTime, wikiDay } from "./article-format";
 import { useWiki, useWikiHead } from "./context";
 import { WIKI_KIND_ICONS } from "./kinds";
+import { ArticleShape } from "./WikiShapes";
 import { ArticleTable, Delta, LinkChips } from "./WikiTable";
 import { WikiLine } from "./WikiText";
 import "./article.css";
@@ -485,9 +487,16 @@ export function WikiArticle({ slug }: { slug: string }) {
   const article = page ?? summary;
   const covered = hidden || (page ? !shows(page.tier) : false);
   const links = page?.backlinks.length ?? 0;
+  const header = <Header slug={slug} article={article} covered={covered} />;
+  if (page === undefined && !covered && !failed)
+    return (
+      <Loading label="article">
+        <ArticleShape header={header} tabs />
+      </Loading>
+    );
   return (
-    <div className="wiki-article" data-missing={page === null || undefined}>
-      <Header slug={slug} article={article} covered={covered} />
+    <div className="wiki-article" data-missing={!page || undefined}>
+      {header}
       {covered ? (
         <Cover what="article" />
       ) : failed ? (
@@ -503,13 +512,11 @@ export function WikiArticle({ slug }: { slug: string }) {
             />
           }
         >
-          <LoadingSkeleton label="article" rows={6} columns={1} />
+          <WithheldText lines={5} />
+          <WithheldText lines={4} />
+          <WithheldText lines={5} />
         </PartDown>
-      ) : page === undefined ? (
-        <div className="wiki-article-loading">
-          <LoadingSkeleton label="article" rows={6} columns={1} />
-        </div>
-      ) : page === null ? (
+      ) : !page ? (
         <Missing slug={slug} />
       ) : (
         <>

@@ -38,11 +38,14 @@ import {
   CELL_WIDTHS,
   DataTable,
   DetailText,
+  LOADING_PAGE_ROWS,
+  Loading,
   RelativeTime,
   RowTitle,
   StateBadge,
   StateNotice,
   TitleText,
+  Withheld,
   WorkspaceSection,
   badgeFor,
   type Column,
@@ -495,6 +498,32 @@ function Machines({
   );
 }
 
+/** The machines on their way: two cards, each with a few checks. */
+function MachinesLoading() {
+  return (
+    <WorkspaceSection title="Machines">
+      <Loading>
+        <ul className="ops-cards ops-hosts">
+          {[0, 1].map((card) => (
+            <li key={card} className="ops-card">
+              <div className="ops-card-link">
+                <span className="ops-card-body">
+                  <span className="ops-card-line">
+                    <Withheld size="title" />
+                  </span>
+                  <span className="ops-card-line ops-card-meta">
+                    <Withheld size="line" />
+                  </span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Loading>
+    </WorkspaceSection>
+  );
+}
+
 /** A link into Status lands on its row: scrolled to, tinted for a moment
  * and focused. The rows draw only once the snapshot arrives, so the browser
  * cannot do this on load. */
@@ -573,6 +602,7 @@ export function statusRows(
 }
 
 function StatusList({
+  loading,
   past,
   stopped,
   services,
@@ -581,6 +611,7 @@ function StatusList({
   panelOpen,
   names,
 }: {
+  loading: boolean;
   past: StatusPast;
   /** The sampler stopped, so nothing is judged and nothing is sorted out. */
   stopped: boolean;
@@ -605,10 +636,16 @@ function StatusList({
   useAnchorLanding(services.length > 0);
   return (
     <VStack gap={6}>
-      <Machines machines={machines} now={now} select={select} />
-      {rows.length ? (
+      {loading ? (
+        <MachinesLoading />
+      ) : (
+        <Machines machines={machines} now={now} select={select} />
+      )}
+      {loading || rows.length ? (
         <DataTable
           tableId="ops-status"
+          loading={loading}
+          loadingRows={LOADING_PAGE_ROWS}
           phoneDetails
           rows={rows}
           columns={columns}
@@ -627,9 +664,12 @@ function StatusList({
 
 export function StatusView({
   data,
+  loading = false,
   initial,
 }: {
   data: OpsData;
+  /** No snapshot has been read yet. */
+  loading?: boolean;
   initial: string | null;
 }) {
   const services = useMemo(
@@ -660,11 +700,18 @@ export function StatusView({
     : null;
   const select = { selected: current ? selected : null, open };
   return (
-    <OpsPage data={data} view="status" count={services.length} retained>
+    <OpsPage
+      data={data}
+      view="status"
+      count={loading ? undefined : services.length}
+      loading={loading}
+      retained={!loading}
+    >
       <SplitView
         className="ops-split"
         list={
           <StatusList
+            loading={loading}
             past={past}
             stopped={data.stopped}
             services={services}

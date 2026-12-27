@@ -14,7 +14,6 @@ import {
 } from "../workspace/Workspace";
 import {
   OpsPage,
-  OpsSkeleton,
   useOpsData,
   type OpsData,
   type OpsView,
@@ -151,21 +150,25 @@ function ObservabilityPage({
       data.state.checkedAt !== null ||
       (data.events?.cursor ?? 0) > 0);
   const hasData = view === "status" ? Boolean(data.snapshot) : eventsRead;
-  if (hasData && view === "status")
-    return <StatusView data={data} initial={entry} />;
-  if (hasData && view === "activity") return <ActivityView data={data} />;
-  if (hasData && view === "alerts")
-    return <AlertsView data={data} initial={alert} />;
   const waiting =
+    !hasData &&
     !data.fixtureMode &&
+    !data.sessionLocked &&
     (data.state.connection === "idle" ||
       data.state.connection === "connecting" ||
       (view !== "status" &&
         data.state.connection === "connected" &&
         !data.state.eventsStale));
+  // A view draws its own loading rows, so the page keeps one layout, and a
+  // search typed early, from first paint to data.
+  if (hasData || waiting) {
+    const shared = { data, loading: waiting };
+    if (view === "status") return <StatusView {...shared} initial={entry} />;
+    if (view === "activity") return <ActivityView {...shared} />;
+    return <AlertsView {...shared} initial={alert} />;
+  }
   return (
     <OpsPage data={data} view={view} retained={false}>
-      {waiting && <OpsSkeleton view={view} />}
       {data.fixtureMode && (
         <StateNotice
           kind="error"

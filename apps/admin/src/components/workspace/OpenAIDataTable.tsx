@@ -86,6 +86,7 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
   groupTotals,
   loading = false,
   loadingRows = 6,
+  loadingLines = 1,
   error,
   onRetry,
   emptyMessage,
@@ -288,7 +289,24 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
               </tr>
             </thead>
             {loading && !rows.length && (
-              <tbody aria-hidden="true" data-loading-rows="">
+              <tbody
+                aria-hidden="true"
+                data-loading-rows=""
+                data-lines={loadingLines}
+              >
+                {groupBy && (
+                  <tr className="openai-group-row" data-group-row="">
+                    <th colSpan={columns.length + Number(selection)}>
+                      <span className="admin-table-group-label admin-table-loading-group">
+                        <Skeleton
+                          width="var(--spacing-12)"
+                          height="var(--spacing-3)"
+                          radius={1}
+                        />
+                      </span>
+                    </th>
+                  </tr>
+                )}
                 {Array.from({ length: Math.max(0, loadingRows) }, (_, row) => (
                   <tr
                     key={row}
@@ -317,15 +335,26 @@ export function OpenAIDataTable<T extends Record<string, unknown>>({
                               index={row}
                             />
                           )}
-                          <Skeleton
-                            width={
-                              index === 0
-                                ? `${60 - (row % 3) * 12}%`
-                                : "var(--spacing-12)"
-                            }
-                            height="var(--spacing-4)"
-                            index={row}
-                          />
+                          <span className="admin-table-loading-lines">
+                            <Skeleton
+                              width={
+                                index === 0
+                                  ? `${60 - (row % 3) * 12}%`
+                                  : "var(--spacing-12)"
+                              }
+                              height="var(--spacing-4)"
+                              index={row}
+                            />
+                            {index === 0 && loadingLines !== 1 && (
+                              <Skeleton
+                                width={`${80 - (row % 3) * 10}%`}
+                                height="var(--spacing-3)"
+                                radius={1}
+                                index={row}
+                                className="admin-table-loading-second"
+                              />
+                            )}
+                          </span>
                         </span>
                       </td>
                     ))}

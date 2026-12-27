@@ -206,8 +206,7 @@
    The tile tokens are the contract a BrandTile in the `mark` slot reads. The
    corner is 0.3 of the side, BrandTile's badge-scaled radius, so the slot and
    a tile inside it share one corner at every size. */
-.workspace-row,
-.workspace-skeleton-row {
+.workspace-row {
   --row-mark-size: var(--spacing-6);
   --row-mark-glyph: var(--spacing-4);
   --row-mark-radius: calc(var(--row-mark-size) * 0.3);
@@ -506,23 +505,32 @@
 
 /* Skeleton rows keep the table's row height, tile and gutters, so nothing
    moves when the rows arrive. */
-.workspace-skeleton {
-  padding-block: var(--spacing-1);
-  background: var(--color-background-surface);
-  border-radius: var(--radius-container);
-}
-.workspace-skeleton-row {
-  min-height: var(--spacing-9);
-  padding-inline: var(--spacing-4);
-}
-.workspace-skeleton-lead {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 /* A layout whose values never arrived: the loading rows, without the wait. */
 .workspace-still * {
   animation: none !important;
+}
+
+/* The same layout while it is read: its bars pulse as a table's loading rows
+   do (Astryx Skeleton), so a page waits in one rhythm. */
+.workspace-loading {
+  min-width: 0;
+}
+.workspace-loading .workspace-withheld {
+  opacity: 0.35;
+}
+@keyframes workspace-loading {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-loading .workspace-withheld {
+    animation: workspace-loading var(--duration-medium-max) steps(10, end) 1s
+      infinite alternate;
+  }
 }
 
 /* A private value's place. Its size is one of these, never the value's. */
@@ -670,13 +678,6 @@
     white-space: nowrap;
   }
   /* The id-free :not(#\#) outranks the page frame's max-width on stacks. */
-  .workspace-skeleton:not(#\#) {
-    width: calc(100% + 2 * var(--admin-gutter, 0px));
-    max-width: none;
-    margin-inline: calc(-1 * var(--admin-gutter, 0px));
-    background: transparent;
-    border-radius: 0;
-  }
   /* The search fills its line and stands as tall as the menus. */
   .workspace-filter-bar > :is(.astryx-field, .openai-search) {
     max-width: none;
@@ -684,8 +685,7 @@
   .workspace-filter-bar .workspace-search:not(#\#) {
     min-height: var(--spacing-11);
   }
-  .workspace-row,
-  .workspace-skeleton-row {
+  .workspace-row {
     --row-mark-size: var(--spacing-7);
     --row-mark-glyph: calc(var(--spacing-4) + 2px);
   }
@@ -700,13 +700,6 @@
   }
   .workspace-row-meta {
     overflow: hidden;
-  }
-  .workspace-skeleton-row {
-    min-height: calc(var(--spacing-9) + var(--spacing-2));
-    padding-inline: var(--admin-gutter, var(--spacing-3));
-  }
-  .workspace-skeleton-cell {
-    display: none;
   }
   .workspace-notice {
     background: transparent;

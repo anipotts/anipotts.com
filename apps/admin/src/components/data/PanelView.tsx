@@ -66,6 +66,8 @@ import {
   EasternClock,
   FactSection,
   FilterMenu,
+  Loading,
+  LoadingMeta,
   LoadingSkeleton,
   RecordHeader,
   RelativeTime,
@@ -572,24 +574,59 @@ function PanelBody({
   );
 }
 
-/** Something is down: the name of what failed, above the page's own shape.
- * Only the reply names readings, so here the tiles and rows have no labels. */
+/** The page's own shape, before or without a reply. Only the reply names
+ * readings, so here the tiles, the chart and the day table have no labels. */
+function PanelShape() {
+  return (
+    <div className="panel-list">
+      <div className="panel-body">
+        <div className="panel-tiles">
+          {Array.from({ length: 8 }, (_, tile) => (
+            <div key={tile} className="panel-tile panel-tile-still">
+              <span className="panel-tile-name">
+                <Withheld size="date" />
+              </span>
+              <span className="panel-tile-value">
+                <Withheld />
+              </span>
+              <span className="panel-tile-note">
+                <Withheld size="date" />
+              </span>
+              <span className="panel-spark" />
+            </div>
+          ))}
+        </div>
+        <WorkspaceSection title="Readings">
+          <div className="panel-chart-still" />
+          <dl className="panel-facts">
+            {Array.from({ length: 4 }, (_, fact) => (
+              <div key={fact}>
+                <dt>
+                  <Withheld size="date" />
+                </dt>
+                <dd>
+                  <Withheld />
+                  <span>
+                    <Withheld size="date" />
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </WorkspaceSection>
+        <WorkspaceSection title="Days">
+          <LoadingSkeleton label="days" rows={DEFAULT_RANGE} columns={6} />
+        </WorkspaceSection>
+      </div>
+    </div>
+  );
+}
+
+/** Something is down: the name of what failed, above the page's own shape. */
 function PanelDown({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <PartDown title={title} action={action}>
-      <VStack className="panel-body">
-        <VStack className="panel-tiles">
-          {Array.from({ length: 8 }, (_, tile) => (
-            <VStack key={tile} className="panel-tile panel-tile-still">
-              <Withheld size="date" />
-              <Withheld />
-              <Withheld size="date" />
-            </VStack>
-          ))}
-        </VStack>
-        <VStack className="panel-chart-still" />
-        <LoadingSkeleton label="days" columns={4} />
-      </VStack>
+      <PanelShape />
     </PartDown>
   );
 }
@@ -761,11 +798,21 @@ function LivePanel({
   // Readings never outlive the session that read them.
   const shown = useShown(ready && read.status === "ready" ? read.data : null);
   const { days, menu } = useRange(shown);
+  const waiting =
+    session.status === "opening" || (ready && read.status === "loading");
   let body: React.ReactNode;
   if (!ready)
-    body = <SessionNotice session={session} label={title.toLowerCase()} />;
+    body = (
+      <SessionNotice session={session} label={title.toLowerCase()}>
+        <PanelShape />
+      </SessionNotice>
+    );
   else if (read.status === "loading")
-    body = <LoadingSkeleton label={title.toLowerCase()} columns={4} />;
+    body = (
+      <Loading label={title.toLowerCase()}>
+        <PanelShape />
+      </Loading>
+    );
   else if (read.status === "failed")
     body = (
       <PanelDown
@@ -791,10 +838,16 @@ function LivePanel({
   return (
     <Page
       place={place}
-      meta={days && shown && <PanelMeta data={shown} days={days} />}
+      meta={
+        waiting ? (
+          <LoadingMeta />
+        ) : (
+          days && shown && <PanelMeta data={shown} days={days} />
+        )
+      }
       actions={
         <>
-          {ready && menu}
+          {(ready || waiting) && menu}
           <DataSessionControl session={session} />
         </>
       }

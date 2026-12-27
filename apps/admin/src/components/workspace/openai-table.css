@@ -253,6 +253,37 @@
   gap: var(--spacing-3);
   min-width: 0;
 }
+.admin-table-loading-lines {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--spacing-1-5);
+  min-width: 0;
+}
+[data-numeric] .admin-table-loading-lines,
+[data-align="end"] .admin-table-loading-lines {
+  justify-items: end;
+}
+.admin-table-loading-group {
+  display: flex;
+  align-items: center;
+  min-height: var(--spacing-9);
+  padding-inline: var(--spacing-3);
+}
+/* Rows with a second line are 64px, whichever width they have it at. */
+[data-loading-rows][data-lines="2"] .admin-table-loading-primary {
+  min-height: calc(var(--spacing-12) + var(--spacing-2));
+}
+[data-loading-rows][data-lines="phone"] .admin-table-loading-second {
+  display: none;
+}
+@media (max-width: 640px) {
+  [data-loading-rows][data-lines="phone"] .admin-table-loading-primary {
+    min-height: calc(var(--spacing-12) + var(--spacing-2));
+  }
+  [data-loading-rows][data-lines="phone"] .admin-table-loading-second {
+    display: block;
+  }
+}
 .admin-data-table [data-loading-row] .admin-table-value {
   display: flex;
   align-items: center;
