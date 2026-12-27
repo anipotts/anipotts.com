@@ -560,6 +560,12 @@
 .workspace-still * {
   animation: none !important;
 }
+/* Astryx draws its bars faint and lets the pulse bring them up. Without the
+   pulse they take the colour of every other still bar. */
+.workspace-still .astryx-skeleton {
+  background: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
+  opacity: 1 !important;
+}
 
 /* The same layout while it is read: its bars pulse as a table's loading rows
    do (Astryx Skeleton), so a page waits in one rhythm. */
