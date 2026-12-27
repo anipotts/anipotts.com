@@ -6,8 +6,6 @@ import { Button } from "@astryxdesign/core/Button";
 import {
   ArrowClockwiseIcon,
   LockKeyIcon,
-  LockKeyOpenIcon,
-  LockSimpleIcon,
   PlugsIcon,
   ShieldWarningIcon,
   type Icon,
@@ -37,29 +35,15 @@ type Notice = {
   actionIcon: Icon;
 };
 
-/** Two kinds of closed session: one the owner or the clock closed, which
- * opens again, and one the reader refused, which can be retried. */
+/** Why a session is closed and stays so: it was ended, or it was refused or
+ * not issued, which can be retried. */
 const CLOSED: Record<NonNullable<DataSession["reason"]>, Notice> = {
-  idle: {
-    kind: "not-connected",
-    icon: LockKeyIcon,
-    title: "Session locked",
-    action: "Unlock",
-    actionIcon: LockKeyOpenIcon,
-  },
   logout: {
     kind: "not-connected",
     icon: LockKeyIcon,
-    title: "Session locked",
-    action: "Unlock",
-    actionIcon: LockKeyOpenIcon,
-  },
-  expired: {
-    kind: "not-connected",
-    icon: LockKeyIcon,
-    title: "Session expired",
-    action: "Unlock",
-    actionIcon: LockKeyOpenIcon,
+    title: "Session ended",
+    action: "Try again",
+    actionIcon: ArrowClockwiseIcon,
   },
   denied: {
     kind: "error",
@@ -101,7 +85,7 @@ export function SessionNotice({
       <StateNotice
         kind="not-connected"
         icon={LockKeyIcon}
-        title="Session locked"
+        title="Session ended"
         action={<AuthReentry href={path} size="sm" />}
       />
     );
@@ -138,26 +122,6 @@ export function SessionNotice({
     >
       {children ?? <LoadingSkeleton label={label} columns={4} />}
     </PartDown>
-  );
-}
-
-/** Locks an open session. The slot keeps its size in every state, so the
- * header never moves as the session opens and closes. */
-export function DataSessionControl({ session }: { session: DataSession }) {
-  return (
-    <span className="data-session-slot">
-      {session.status === "ready" && (
-        <Button
-          label="Lock session"
-          tooltip="Lock the private data session"
-          isIconOnly
-          size="sm"
-          variant="ghost"
-          icon={<LockSimpleIcon weight="regular" aria-hidden="true" />}
-          onClick={session.end}
-        />
-      )}
-    </span>
   );
 }
 

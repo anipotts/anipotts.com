@@ -158,6 +158,22 @@ export function AdminApp({
     stopRestoring.current = restoreViewScroll(to);
   }, [route]);
   useEffect(() => () => stopRestoring.current?.(), []);
+  // A page left for a while reads again on return, from its loading layout,
+  // and comes back to where it was. Safari would otherwise start at the top.
+  useEffect(() => {
+    let left: ViewScroll | null = null;
+    const change = () => {
+      if (document.hidden) {
+        stopRestoring.current?.();
+        left = readViewScroll();
+      } else if (left && !inactive.current) {
+        stopRestoring.current = restoreViewScroll(left, { hold: true });
+        left = null;
+      }
+    };
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, []);
   const previousView = useRef(route.view);
   useLayoutEffect(() => {
     if (previousView.current === route.view) return;

@@ -11,19 +11,25 @@ import { readEditorialCsrf } from "./editorial-client";
  * shares it across in-app navigation. Nothing is stored: a real document load
  * starts with no session, and logout, expiry, denial and page hide clear it.
  *
- * Idle rule: after 15 minutes without interaction, or 15 minutes hidden, the
- * session closes; the next interaction opens it again. Credential issuance is
- * unchanged: every open and renewal passes the live Access gate. The ops
- * session (components/hooks/useOpsStatus.ts) is its own session under the
- * same rule, through `trackPrivateSession`.
+ * Return rule: the session never asks to be unlocked. A credential lasts about
+ * a minute and a phone stops the page's timers, so one that ran out while the
+ * page was away is issued again when the owner comes back, and one that ran
+ * out on screen at once. Every issue passes the live Access gate, so an ended
+ * sign-in still stops here. The ops session (components/hooks/useOpsStatus.ts)
+ * is its own session under the same rule, through `trackPrivateSession`.
  */
-export const PRIVATE_SESSION_IDLE_MS = 15 * 60 * 1000;
+
+/** A phone's network can be a moment behind its screen, so a session that was
+ * open tries again after these waits before a page says it cannot be. */
+export const REOPEN_WAITS_MS = [1_000, 3_000] as const;
 
 export type SessionPolicy = {
-  /** The owner ended the session; it stays closed until they open it. */
+  /** Signing out or leaving the page ended the session; only an explicit
+   * open starts it again. */
   endedByOwner: boolean;
-  /** The idle rule closed it; the next interaction opens it. */
-  idle: boolean;
+  /** An open session lapsed and is being opened again, now or once the page
+   * is back on screen: pages show their loading layout, never a notice. */
+  reopening: boolean;
 };
 
 type Tracked = {
@@ -36,14 +42,13 @@ const tracked = new WeakMap<PrivateReaderSession, Tracked>();
 let shared: PrivateReaderSession | null = null;
 
 type Clock = {
-  now?: () => number;
   setTimer?: (callback: () => void, ms: number) => unknown;
   clearTimer?: (timer: unknown) => void;
 };
 
 /**
- * Applies the idle rule and page hide to a session, once. Returns its policy
- * flags. Tests pass their own session and clock.
+ * Applies the return rule and page hide to a session, once. Returns its
+ * policy flags. Tests pass their own session and clock.
  */
 export function trackPrivateSession(
   session: PrivateReaderSession,
@@ -51,71 +56,95 @@ export function trackPrivateSession(
 ): SessionPolicy {
   const existing = tracked.get(session);
   if (existing) return existing.policy;
-  const now = clock.now ?? Date.now;
   const setTimer =
     clock.setTimer ?? ((callback, ms) => setTimeout(callback, ms));
   const clearTimer =
     clock.clearTimer ??
     ((timer) => clearTimeout(timer as ReturnType<typeof setTimeout>));
-  const policy: SessionPolicy = { endedByOwner: false, idle: false };
+  const policy: SessionPolicy = { endedByOwner: false, reopening: false };
   let timer: unknown = null;
-  const idleClose = () => {
-    timer = null;
-    if (session.getState().status !== "ready") return;
-    policy.idle = true;
-    session.logout();
-  };
-  const arm = () => {
+  let tries = 0;
+  let wasOpen = session.getState().status === "ready";
+  const cancel = () => {
     if (timer !== null) clearTimer(timer);
-    timer = setTimer(idleClose, PRIVATE_SESSION_IDLE_MS);
+    timer = null;
   };
-  let hiddenAt: number | null = null;
-  const interact = () => {
-    if (policy.endedByOwner) return;
-    arm();
-    if (policy.idle && !policy.endedByOwner) {
-      policy.idle = false;
-      void session.start();
-    }
+  const reopen = () => {
+    cancel();
+    if (policy.endedByOwner || !policy.reopening || document.hidden) return;
+    void session.start();
   };
-  const visibility = () => {
-    if (document.hidden) {
-      hiddenAt = now();
+  const unsubscribe = session.subscribe(() => {
+    const state = session.getState();
+    if (state.status === "ready") {
+      cancel();
+      wasOpen = true;
+      policy.reopening = false;
       return;
     }
-    if (hiddenAt !== null && now() - hiddenAt >= PRIVATE_SESSION_IDLE_MS)
-      idleClose();
-    hiddenAt = null;
-    interact();
+    if (state.status !== "cleared") return;
+    const lapsed = state.reason === "expired" || state.reason === "unavailable";
+    if (policy.endedByOwner || !lapsed) {
+      cancel();
+      wasOpen = false;
+      policy.reopening = false;
+      return;
+    }
+    if (wasOpen) {
+      wasOpen = false;
+      policy.reopening = true;
+      tries = 0;
+    }
+    if (!policy.reopening || document.hidden) return;
+    if (state.reason === "expired") return reopen();
+    const wait = REOPEN_WAITS_MS[tries++];
+    if (wait === undefined) {
+      policy.reopening = false;
+      return;
+    }
+    cancel();
+    timer = setTimer(reopen, wait);
+  });
+  /** Back on screen, or back online. */
+  const back = () => {
+    if (policy.endedByOwner || document.hidden) return;
+    // A phone's timers were stopped, so nothing has noticed the expiry yet.
+    session.bearer();
+    const state = session.getState();
+    if (
+      state.status !== "cleared" ||
+      (state.reason !== "expired" && state.reason !== "unavailable")
+    )
+      return;
+    policy.reopening = true;
+    tries = 0;
+    reopen();
   };
-  // bfcache would otherwise keep private records in a restored page.
+  // bfcache would otherwise keep private records in a restored page. The
+  // document reloads when it is restored (lib/admin-document-bootstrap.ts).
   const hide = () => {
     policy.endedByOwner = true;
-    policy.idle = false;
     session.logout();
   };
   const stopWatching = watchProtectedSession(hide);
-  const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
-  for (const name of events)
-    window.addEventListener(name, interact, { passive: true });
-  document.addEventListener("visibilitychange", visibility);
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("online", back);
   window.addEventListener("pagehide", hide);
-  arm();
   const stop = () => {
     policy.endedByOwner = true;
-    policy.idle = false;
+    policy.reopening = false;
+    cancel();
+    unsubscribe();
     stopWatching();
-    for (const name of events) window.removeEventListener(name, interact);
-    document.removeEventListener("visibilitychange", visibility);
+    document.removeEventListener("visibilitychange", back);
+    window.removeEventListener("online", back);
     window.removeEventListener("pagehide", hide);
-    if (timer !== null) clearTimer(timer);
-    timer = null;
   };
   tracked.set(session, { session, policy, stop });
   return policy;
 }
 
-/** Retires an owned session; abandoned idle policies cannot reopen it. */
+/** Retires an owned session; an abandoned policy cannot reopen it. */
 export function releasePrivateSession(session: PrivateReaderSession): void {
   const entry = tracked.get(session);
   if (entry) {

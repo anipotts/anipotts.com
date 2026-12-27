@@ -155,7 +155,7 @@ function FiringAlerts(props: OpsViewProps) {
       <WorkspaceSection title="Alerts" href="/observability/alerts">
         <StateNotice
           kind="not-connected"
-          title="Session locked"
+          title="Session ended"
           action={
             <AuthReentry
               href={

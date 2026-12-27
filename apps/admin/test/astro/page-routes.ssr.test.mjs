@@ -353,10 +353,12 @@ it.each(["storage", "pagehide", "pageshow"])(
       ).toBe(true);
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(dom.window.document.querySelector("iframe")).toBeNull();
-      expect(
-        dom.window.document.querySelector("[data-admin-session-reentry]")
-          ?.textContent,
-      ).toContain("Sign in again");
+      // A page that was only left loads again on return, so it asks nothing.
+      const reentry = dom.window.document.querySelector(
+        "[data-admin-session-reentry]",
+      );
+      if (event === "pagehide") expect(reentry).toBeNull();
+      else expect(reentry?.textContent).toContain("Sign in again");
     } finally {
       dom.window.close();
     }
