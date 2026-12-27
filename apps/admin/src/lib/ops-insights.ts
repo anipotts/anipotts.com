@@ -453,3 +453,163 @@ export function opsDigest(rows: readonly OpsActivityRow[]): OpsActivityRow[] {
     ];
   });
 }
+
+/** One problem told once: what it was, how long it held, and how it ended. */
+export type OpsStory = {
+  /** The worst state it reached. */
+  worst: OpsState;
+  /** Where it is now, or what it ended in. */
+  state: OpsState;
+  /** Still a problem as far as the events say. */
+  open: boolean;
+  /** Times it broke; more than one when it kept coming back that day. */
+  times: number;
+  /** Start of the last time. Null when it was already broken when first seen
+   * or began before the events held. */
+  since: string | null;
+  /** When it ended. Null while open. */
+  until: string | null;
+  /** Problem time in all, null while open or when a start is unknown. */
+  ms: number | null;
+  /** The newest reason given while it was a problem. */
+  reason: string | null;
+};
+export type OpsStoryRow = OpsActivityRow & { story: OpsStory };
+
+type Episode = { since: string | null; events: OpsTransitionEvent[] };
+
+/** A state is read a little after the run that caused it. */
+const RUN_LEAD_MS = 15 * 60_000;
+
+const isBroken = (state: OpsState | null) =>
+  state !== null && OPS_PROBLEM_STATES.includes(state);
+
+/**
+ * Every problem in the events as one row with its fix inside, at the time of
+ * its last change. An entry that broke and came back several times in one day
+ * is one row too. The failed runs behind a problem fold into it. What is left
+ * over is not in any row, so `used` says which events are.
+ */
+export function opsStories(events: readonly OpsEvent[]): {
+  rows: OpsStoryRow[];
+  used: ReadonlySet<number>;
+} {
+  const at = (event: OpsEvent) => Date.parse(event.at);
+  const ordered = [...events].sort((a, b) => at(a) - at(b) || a.seq - b.seq);
+  const episodes = new Map<string, Episode[]>();
+  const seen = new Set<string>();
+  for (const event of ordered) {
+    if (event.kind !== "transition") continue;
+    // The start was seen only if it left OK, or an earlier event is held
+    // (the same rule as opsIncidentsBySubject).
+    const startSeen =
+      event.from === "ok" || (event.from !== null && seen.has(event.subject));
+    seen.add(event.subject);
+    const list = episodes.get(event.subject) ?? [];
+    episodes.set(event.subject, list);
+    const last = list.at(-1);
+    // Going quiet ends nothing: only OK does, however much later it is seen.
+    if (last && last.events.at(-1)!.to !== "ok") last.events.push(event);
+    else if (isBroken(event.to) || isBroken(event.from))
+      list.push({
+        since: startSeen && !isBroken(event.from) ? event.at : null,
+        events: [event],
+      });
+  }
+  const runs = new Map<string, OpsRunEvent[]>();
+  for (const event of ordered)
+    if (event.kind === "run")
+      runs.set(event.subject, [...(runs.get(event.subject) ?? []), event]);
+  /** The failed runs while it was broken, and the one just before that broke
+   * it. Any other failure is its own row. */
+  const failedIn = ({ events: held }: Episode, subject: string) => {
+    const all = runs.get(subject) ?? [];
+    const from = at(held[0]!);
+    const last = held.at(-1)!;
+    const until = isBroken(last.to) ? Infinity : at(last);
+    const cause = all.findLast((run) => at(run) < from);
+    return all.filter(
+      (run) =>
+        Boolean(run.exit) &&
+        ((at(run) >= from && at(run) <= until) ||
+          (run === cause && from - at(run) <= RUN_LEAD_MS)),
+    );
+  };
+  const used = new Set<number>();
+  const rows: OpsStoryRow[] = [];
+  for (const [subject, list] of episodes) {
+    const days = new Map<string, Episode[]>();
+    for (const episode of list) {
+      const day = dayKey(episode.events.at(-1)!.at);
+      days.set(day, [...(days.get(day) ?? []), episode]);
+    }
+    for (const [day, told] of days) {
+      const changes = told.flatMap((episode) => episode.events);
+      const latest = changes.at(-1)!;
+      const open = isBroken(latest.to);
+      const failed = told
+        .flatMap((episode) => failedIn(episode, subject))
+        // One run can be inside a problem and just before the next.
+        .filter((run) => !used.has(run.seq) && used.add(run.seq));
+      const all: OpsEvent[] = [...changes, ...failed].sort(
+        (a, b) => at(b) - at(a) || b.seq - a.seq,
+      );
+      for (const event of all) used.add(event.seq);
+      const states = changes.flatMap((event) =>
+        [event.from, event.to].filter((state): state is OpsState =>
+          isBroken(state),
+        ),
+      );
+      // Nobody saw how it was while quiet, so that time is not counted.
+      const known = told.every(
+        ({ since, events: held }) =>
+          since !== null && held.slice(0, -1).every(({ to }) => isBroken(to)),
+      );
+      rows.push({
+        key: `story:${latest.seq}`,
+        events: all,
+        latest: all[0]!,
+        earliest: all.at(-1)!,
+        count: all.length,
+        runs: 0,
+        via: null,
+        flaps: 0,
+        day: dayKey(all[0]!.at),
+        story: {
+          worst: states.reduce(worse),
+          state: latest.to,
+          open,
+          times: told.length,
+          since: told.at(-1)!.since,
+          until: open ? null : latest.at,
+          ms:
+            open || !known
+              ? null
+              : told.reduce(
+                  (sum, { since, events: held }) =>
+                    sum + at(held.at(-1)!) - Date.parse(since!),
+                  0,
+                ),
+          reason:
+            told
+              .at(-1)!
+              .events.findLast((event) => isBroken(event.to) && event.detail)
+              ?.detail ?? null,
+        },
+      });
+    }
+  }
+  return { rows: rows.sort((a, b) => at(b.latest) - at(a.latest)), used };
+}
+
+/** The stories that touched one day, told on that day: each row sits under it
+ * at its last event there, while its words still say how the problem ended. */
+export function opsStoriesOn(
+  rows: readonly OpsStoryRow[],
+  day: string,
+): OpsStoryRow[] {
+  return rows.flatMap((row) => {
+    const latest = row.events.find((event) => dayKey(event.at) === day);
+    return latest ? [{ ...row, day, latest }] : [];
+  });
+}

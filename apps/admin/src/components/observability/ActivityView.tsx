@@ -33,8 +33,11 @@ import {
   opsDayCounts,
   opsDigest,
   opsRoutine,
+  opsStories,
+  opsStoriesOn,
   OPS_STRIP_DAYS,
   type OpsDayCount,
+  type OpsStory,
 } from "../../lib/ops-insights";
 import { opsMark } from "../../lib/marks";
 import { deviceName } from "../../lib/naming";
@@ -51,7 +54,9 @@ import {
   LOADING_PAGE_ROWS,
   Loading,
   RelativeTime,
+  StickyBar,
   RowTitle,
+  StateBadge,
   StateNotice,
   StateTransition,
   Withheld,
@@ -78,7 +83,8 @@ import {
 } from "./frame";
 import { opsEntryHref } from "./StatusView";
 import { BrandTile } from "../BrandTile";
-import { dayKey } from "../workspace/format";
+import { clockText, dayKey, durationText, hourText } from "../workspace/format";
+import { badgeFor } from "../workspace/state";
 import { shortDay } from "./HealthStrip";
 
 /** Rows per step of Activity; "Show more" adds another step. */
@@ -93,7 +99,7 @@ const MODES: readonly (readonly [Mode, string])[] = [
   ["all", "Everything"],
 ];
 
-type Row = OpsActivityRow;
+type Row = OpsActivityRow & { story?: OpsStory };
 
 /** The entry an event is about, when the catalog holds it. */
 function entryOf(event: OpsEvent, catalog: OpsCatalog) {
@@ -185,12 +191,69 @@ function TookInline({ row }: { row: Row }) {
   );
 }
 
+/** A moment as a row under `day` says it: the clock, with the date when it
+ * was another day. */
+function moment(at: string, day: string, now?: number) {
+  const ms = Date.parse(at);
+  return dayKey(at) === day ? hourText(ms) : clockText(ms, now);
+}
+
+/** A problem in one line: how it ended, or since when it has been broken. */
+function storyText(row: Row & { story: OpsStory }, now?: number) {
+  const { story, day } = row;
+  const times = story.times > 1 ? ` ${story.times} times` : "";
+  if (story.open) {
+    const since = story.since
+      ? `since ${moment(story.since, day, now)}`
+      : "since before these events";
+    const reason = story.reason ? opsPlainDetail(story.reason) : null;
+    const broke = times ? `, broke${times} that day` : "";
+    return reason
+      ? `${reason}, ${since}${broke}`
+      : `${since[0]!.toUpperCase()}${since.slice(1)}${broke}`;
+  }
+  const label = badgeFor("ops", story.worst).label;
+  const held = durationText(story.ms);
+  const was = `${label}${times}${held ? ` for ${held}${times ? " in all" : ""}` : ""}`;
+  return story.state === "ok" && story.until
+    ? `${was}, working again since ${moment(story.until, day, now)}`
+    : `${was}, then ${badgeFor("ops", story.state).label.toLowerCase()}`;
+}
+
+/** One problem and its fix: the state it is in now, then what happened. */
+function Story({ row, now }: { row: Row & { story: OpsStory }; now?: number }) {
+  const { story } = row;
+  return (
+    <HStack as="span" className="ops-change">
+      {story.state === "ok" ? (
+        // Only an exception gets a chip, so a fixed problem reads quietly.
+        <span className="workspace-transition-word">Fixed</span>
+      ) : (
+        <StateBadge domain="ops" state={story.state} />
+      )}
+      <DetailText lines={1}>{storyText(row, now)}</DetailText>
+    </HStack>
+  );
+}
+
+const hasStory = (row: Row): row is Row & { story: OpsStory } =>
+  row.story !== undefined;
+
 /** What changed: the two states of a transition (a burst of one pair, or a
  * burst that came back, through the worst state it reached), a run's
  * result, a read's status code, each with the burst's count. A detail that
  * has no room left is dropped rather than shown as a sliver
  * (observability-workspace.css). */
-function Change({ row, catalog }: { row: Row; catalog: OpsCatalog }) {
+function Change({
+  row,
+  catalog,
+  now,
+}: {
+  row: Row;
+  catalog: OpsCatalog;
+  now?: number;
+}) {
+  if (hasStory(row)) return <Story row={row} now={now} />;
   const { latest, earliest } = row;
   if (latest.kind === "transition" && earliest.kind === "transition")
     return (
@@ -241,6 +304,7 @@ function Change({ row, catalog }: { row: Row; catalog: OpsCatalog }) {
  * duration. */
 function Took({ row }: { row: Row }) {
   const { latest } = row;
+  if (hasStory(row)) return null;
   if (latest.kind === "access") {
     const values = row.events.flatMap((event) =>
       event.kind === "access" ? [event.ms] : [],
@@ -303,6 +367,7 @@ function activityColumns(
         // A phone row's second line says only what adds information: a
         // change of state, a failed run or read, or a burst's count.
         const informative =
+          hasStory(row) ||
           latest.kind === "transition" ||
           latest.kind === "other" ||
           row.count > 1 ||
@@ -317,7 +382,7 @@ function activityColumns(
               ? `${latest.subject}${latest.device ? `\n${deviceName(latest.device)}` : ""}`
               : latest.subject,
           mobile: informative ? (
-            <Change row={row} catalog={catalog} />
+            <Change row={row} catalog={catalog} now={now} />
           ) : undefined,
           secondary:
             row.count > 1 ? (
@@ -393,7 +458,7 @@ function activityColumns(
       // A change of state through its worst state is three chips (230px);
       // they stay whole and the name gives way, keeping its host.
       min: 256,
-      render: (row) => <Change row={row} catalog={catalog} />,
+      render: (row) => <Change row={row} catalog={catalog} now={now} />,
     },
     {
       key: "took",
@@ -657,35 +722,51 @@ export function ActivityView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [events, today],
   );
-  const rows = useMemo(() => {
+  const stories = useMemo(() => opsStories(events ?? []), [events]);
+  const rows = useMemo<Row[]>(() => {
     const term = query.trim().toLowerCase();
-    const listed = opsActivityRows(
-      (events ?? []).filter((event) => {
-        if (picked && dayKey(event.at) !== picked) return false;
-        if (mode === "problems" && !isProblem(event)) return false;
-        if (mode === "highlights" && opsRoutine(event)) return false;
-        return (
-          !term ||
-          [
-            event.subject,
-            entryOf(event, catalog)?.name,
-            eventOutcome(event),
-            "detail" in event && event.detail
-              ? opsPlainDetail(event.detail)
-              : null,
-          ].some((value) => value?.toLowerCase().includes(term))
-        );
-      }),
-      { plumbing: mode === "all" && plumbing },
+    const matches = (event: OpsEvent) =>
+      (!picked || dayKey(event.at) === picked) &&
+      (!term ||
+        [
+          event.subject,
+          entryOf(event, catalog)?.name,
+          eventOutcome(event),
+          "detail" in event && event.detail
+            ? opsPlainDetail(event.detail)
+            : null,
+        ].some((value) => value?.toLowerCase().includes(term)));
+    if (mode === "all")
+      return opsActivityRows((events ?? []).filter(matches), { plumbing });
+    // A problem and its fix are one row, so only what no problem holds is
+    // still listed on its own.
+    const rest = opsDigest(
+      opsActivityRows(
+        (events ?? []).filter(
+          (event) =>
+            !stories.used.has(event.seq) &&
+            matches(event) &&
+            (mode === "problems" ? isProblem(event) : !opsRoutine(event)),
+        ),
+      ),
     );
-    return mode === "all" ? listed : opsDigest(listed);
-  }, [events, plumbing, picked, mode, query, catalog]);
+    const told = (
+      picked ? opsStoriesOn(stories.rows, picked) : stories.rows
+    ).filter((row) => row.events.some(matches));
+    return [...told, ...rest].sort(
+      (a, b) => Date.parse(b.latest.at) - Date.parse(a.latest.at),
+    );
+  }, [events, stories, plumbing, picked, mode, query, catalog]);
   const sourceOf = useMemo(() => {
     const cache = new Map<Row, { id: string; label: string }>();
     return (row: Row) => {
       let value = cache.get(row);
       if (!value) {
-        value = opsActivitySource(row.latest, catalog);
+        // A failed run inside a problem doesn't move it to another source.
+        const event = hasStory(row)
+          ? row.events.find(({ kind }) => kind === "transition")
+          : row.latest;
+        value = opsActivitySource(event ?? row.latest, catalog);
         cache.set(row, value);
       }
       return value;
@@ -752,72 +833,74 @@ export function ActivityView({
           }}
         />
       )}
-      <FilterBar
-        search={{
-          label: "Search activity",
-          value: query,
-          onChange: (value) => {
-            setQuery(value);
-            setLimit(ACTIVITY_STEP);
-          },
-        }}
-      >
-        <ToggleButtonGroup
-          label="Show"
-          size="sm"
-          value={mode}
-          onChange={(next) => {
-            // One is always on; pressing it again keeps it.
-            if (!next) return;
-            setMode(next as Mode);
-            choose("all");
+      <StickyBar>
+        <FilterBar
+          search={{
+            label: "Search activity",
+            value: query,
+            onChange: (value) => {
+              setQuery(value);
+              setLimit(ACTIVITY_STEP);
+            },
           }}
         >
-          {MODES.map(([value, label]) => (
-            <ToggleButton key={value} value={value} label={label} />
-          ))}
-        </ToggleButtonGroup>
-        <FilterMenu
-          label="Source"
-          icon={BroadcastIcon}
-          value={
-            source === "all"
-              ? "All"
-              : (sources.find(([id]) => id === source)?.[1].label ?? "Source")
-          }
-          isActive={source !== "all"}
-        >
-          <DropdownMenuRadioGroup
-            label="Event source"
-            value={source}
-            onChange={choose}
-          >
-            <DropdownMenuRadioItem
-              value="all"
-              label="All sources"
-              endContent={<MenuCount value={rows.length} />}
-            />
-            {sources.map(([id, { label, count }]) => (
-              <DropdownMenuRadioItem
-                key={id}
-                value={id}
-                label={label}
-                endContent={<MenuCount value={count} />}
-              />
-            ))}
-          </DropdownMenuRadioGroup>
-        </FilterMenu>
-        {filtered && (
-          <IconButton
-            label="Reset filters"
-            tooltip="Reset filters"
-            variant="ghost"
+          <ToggleButtonGroup
+            label="Show"
             size="sm"
-            icon={<XIcon weight="regular" aria-hidden="true" />}
-            onClick={reset}
-          />
-        )}
-      </FilterBar>
+            value={mode}
+            onChange={(next) => {
+              // One is always on; pressing it again keeps it.
+              if (!next) return;
+              setMode(next as Mode);
+              choose("all");
+            }}
+          >
+            {MODES.map(([value, label]) => (
+              <ToggleButton key={value} value={value} label={label} />
+            ))}
+          </ToggleButtonGroup>
+          <FilterMenu
+            label="Source"
+            icon={BroadcastIcon}
+            value={
+              source === "all"
+                ? "All"
+                : (sources.find(([id]) => id === source)?.[1].label ?? "Source")
+            }
+            isActive={source !== "all"}
+          >
+            <DropdownMenuRadioGroup
+              label="Event source"
+              value={source}
+              onChange={choose}
+            >
+              <DropdownMenuRadioItem
+                value="all"
+                label="All sources"
+                endContent={<MenuCount value={rows.length} />}
+              />
+              {sources.map(([id, { label, count }]) => (
+                <DropdownMenuRadioItem
+                  key={id}
+                  value={id}
+                  label={label}
+                  endContent={<MenuCount value={count} />}
+                />
+              ))}
+            </DropdownMenuRadioGroup>
+          </FilterMenu>
+          {filtered && (
+            <IconButton
+              label="Reset filters"
+              tooltip="Reset filters"
+              variant="ghost"
+              size="sm"
+              icon={<XIcon weight="regular" aria-hidden="true" />}
+              onClick={reset}
+            />
+          )}
+        </FilterBar>
+      </StickyBar>
       {loading || visible.length ? (
         <VStack gap={4}>
           <DataTable

@@ -6,30 +6,39 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { Button } from "@astryxdesign/core/Button";
+import { VStack } from "@astryxdesign/core/VStack";
 import {
   ArrowClockwiseIcon,
   LockSimpleIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
-import {
-  WIKI_KINDS,
-  type WikiHit,
-  type WikiKind,
-} from "../../lib/private-reader-wiki";
+import { type WikiHit, type WikiKind } from "../../lib/private-reader-wiki";
+import { eventSpans } from "../../lib/wiki-front";
+import { onHandedSearch, takeSearch } from "../../lib/search-handoff";
 import { wikiHref, wikiSpecialHref } from "../../lib/wiki-routes";
 import {
+  connectWikiResults,
   countWikiKinds,
+  matchWikiEvents,
   matchWikiTitles,
   mergeWikiResults,
+  wikiKeywords,
   wikiTitleIndex,
   type WikiResult,
 } from "../../lib/wiki-search";
-import { wikiSlug } from "../../lib/wiki-text";
-import { StateNotice } from "../workspace/Workspace";
+import { wikiDate, wikiSlug } from "../../lib/wiki-text";
+import {
+  CELL_WIDTHS,
+  DataTable,
+  HistoryList,
+  StateNotice,
+  WorkspaceSection,
+} from "../workspace/Workspace";
 import { useWiki, useWikiHead } from "./context";
-import { WIKI_KIND_ICONS } from "./kinds";
 import { WikiCombobox, WikiMarks } from "./WikiCombobox";
+import { LineOf } from "./WikiDirectory";
 import { WikiKindChips } from "./WikiKindChips";
+import { ArticleTitle, yearsOf } from "./WikiTable";
 import { WikiLink } from "./WikiText";
 import "./search.css";
 
@@ -59,7 +68,7 @@ const TYPES =
   'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"]';
 
 /** The search field in the bar of every page. */
-export function WikiSearchBox() {
+export function WikiSearchBox({ wide = false }: { wide?: boolean }) {
   const { articles, navigate } = useWiki();
   const { text, onPage } = useSearch();
   const index = useMemo(() => wikiTitleIndex(articles), [articles]);
@@ -90,7 +99,11 @@ export function WikiSearchBox() {
     <div className="wiki-search-slot" role="search" aria-label="Wiki">
       <WikiCombobox
         label="Search the wiki"
-        placeholder="Search the wiki"
+        placeholder={
+          wide
+            ? "Search people, places, projects or anything that happened"
+            : "Search the wiki"
+        }
         shortcut="/"
         index={index}
         value={text}
@@ -148,55 +161,148 @@ function useHits(query: string, attempt: number) {
   return found;
 }
 
-function Result({
-  result: { article, alias, passages },
-  query,
-}: {
-  result: WikiResult;
-  query: string;
-}) {
-  const Glyph = WIKI_KIND_ICONS[article.kind];
+/** Why an article is here: the line that matched, else what it is. */
+function Why({ result, query }: { result: WikiResult; query: string }) {
+  const { article, alias, passages } = result;
+  const [passage] = passages;
   return (
-    <li className="wiki-search-result">
-      <h2>
-        <WikiLink slug={article.slug} preview={false}>
-          <WikiMarks text={article.title} query={query} />
-        </WikiLink>
-      </h2>
-      <p className="wiki-search-meta">
-        <Glyph weight="regular" aria-hidden="true" />
-        {WIKI_KINDS[article.kind].one}
-        <span>{article.words.toLocaleString("en-US")} words</span>
-        {alias && (
-          <span>
-            Also called <WikiMarks text={alias} query={query} />
-          </span>
-        )}
-      </p>
-      <p className="wiki-search-about">
-        <WikiMarks text={article.description} query={query} />
-      </p>
-      {passages.length > 0 && (
-        <ul className="wiki-search-passages">
-          {passages.map(({ section, snippet }) => (
-            <li key={snippet}>
-              {section && (
-                <WikiLink
-                  slug={article.slug}
-                  anchor={wikiSlug(section) || null}
-                  preview={false}
-                >
-                  {section}
-                </WikiLink>
-              )}
-              <p>
-                <WikiMarks text={snippet} query={query} />
-              </p>
-            </li>
-          ))}
-        </ul>
+    <span className="wiki-search-why">
+      {passage?.section && (
+        <>
+          <WikiLink
+            slug={article.slug}
+            anchor={wikiSlug(passage.section) || null}
+            preview={false}
+          >
+            {passage.section}
+          </WikiLink>{" "}
+        </>
       )}
-    </li>
+      {!passage && alias && (
+        <>
+          Also called <WikiMarks text={alias} query={query} />.{" "}
+        </>
+      )}
+      <WikiMarks text={passage?.snippet ?? article.description} query={query} />
+    </span>
+  );
+}
+
+function Results({
+  results,
+  query,
+  busy,
+}: {
+  results: readonly WikiResult[];
+  query: string;
+  busy: boolean;
+}) {
+  const { events } = useWiki();
+  const spans = useMemo(() => eventSpans(events), [events]);
+  return (
+    <VStack className="wiki-search-results" aria-busy={busy || undefined}>
+      <DataTable
+        tableId="wiki-search"
+        label="Best matches"
+        noun={["article", "articles"]}
+        rows={results.map((result) => ({
+          ...result,
+          slug: result.article.slug,
+        }))}
+        rowKey="slug"
+        phoneDetails
+        columns={[
+          {
+            key: "article",
+            header: "Article",
+            render: (result) => (
+              <ArticleTitle
+                article={result.article}
+                mobile={<Why result={result} query={query} />}
+              />
+            ),
+          },
+          {
+            key: "why",
+            header: "Why it matches",
+            share: 0.68,
+            min: 280,
+            offPhone: true,
+            priority: 2,
+            render: (result) => <Why result={result} query={query} />,
+          },
+          {
+            key: "when",
+            header: "When",
+            width: CELL_WIDTHS.time,
+            priority: 3,
+            render: ({ slug }) => (
+              <span className="wiki-cell-line">{yearsOf(spans.get(slug))}</span>
+            ),
+          },
+        ]}
+      />
+    </VStack>
+  );
+}
+
+/** Dated events that name what was asked. */
+function Moments({ query }: { query: string }) {
+  const { events } = useWiki();
+  const found = useMemo(() => matchWikiEvents(events, query), [events, query]);
+  if (!found.length) return null;
+  return (
+    <WorkspaceSection title="When it happened">
+      <VStack className="wiki-panel">
+        <HistoryList
+          label="When it happened"
+          items={found.map((event, at) => ({
+            key: at,
+            at: <time dateTime={event.at}>{wikiDate(event.at)}</time>,
+            value: <LineOf text={event.text} slug={event.slug} />,
+          }))}
+        />
+      </VStack>
+    </WorkspaceSection>
+  );
+}
+
+/** How many of the first results the connections are read from. */
+const CONNECTED = 12;
+
+/** The people, places and projects the results share. */
+function Shared({ results }: { results: readonly WikiResult[] }) {
+  const { articles } = useWiki();
+  const top = results.slice(0, CONNECTED);
+  const shared = connectWikiResults(
+    top.map(({ article }) => article),
+    articles,
+  );
+  if (!shared.length) return null;
+  return (
+    <WorkspaceSection title="What connects them">
+      <DataTable
+        tableId="wiki-shared"
+        label="What connects them"
+        noun={["article", "articles"]}
+        rows={shared.map((one) => ({ ...one, slug: one.article.slug }))}
+        rowKey="slug"
+        columns={[
+          {
+            key: "article",
+            header: "Article",
+            render: ({ article }) => <ArticleTitle article={article} />,
+          },
+          {
+            key: "count",
+            header: "In",
+            width: CELL_WIDTHS.figure,
+            numeric: true,
+            render: ({ count }) => `${count} of ${top.length}`,
+          },
+        ]}
+      />
+    </WorkspaceSection>
   );
 }
 
@@ -211,16 +317,23 @@ export function WikiSearch() {
   const [picked, setPicked] = useState<ReadonlySet<WikiKind>>(new Set());
   const [limit, setLimit] = useState(PAGE);
   useEffect(() => {
-    setSearch({ onPage: true, text: search.query });
+    // Words from global search win over the wiki's own last search.
+    setSearch({ onPage: true, text: takeSearch("wiki") || search.query });
+    const stop = onHandedSearch("wiki", (text) => setSearch({ text }));
     return () => {
+      stop();
       search = { ...search, onPage: false };
       setSearch({ text: "" });
     };
   }, []);
   useEffect(() => setLimit(PAGE), [query, picked]);
-  const found = useHits(query, attempt);
+  const words = useMemo(() => wikiKeywords(query), [query]);
+  const found = useHits(words, attempt);
   const index = useMemo(() => wikiTitleIndex(articles), [articles]);
-  const titles = useMemo(() => matchWikiTitles(index, query), [index, query]);
+  const titles = useMemo(() => {
+    const typed = matchWikiTitles(index, query);
+    return typed.length ? typed : matchWikiTitles(index, words);
+  }, [index, query, words]);
   const { results, hidden } = useMemo(
     () => mergeWikiResults(titles, found?.hits ?? [], bySlug, revealed),
     [titles, found, bySlug, revealed],
@@ -232,7 +345,7 @@ export function WikiSearch() {
   const shown = picked.size
     ? results.filter(({ article }) => picked.has(article.kind))
     : results;
-  const busy = Boolean(query) && found?.query !== query;
+  const busy = Boolean(query) && found?.query !== words;
   const failed = !busy && Boolean(found?.failed);
   const retry = (
     <Button
@@ -247,7 +360,6 @@ export function WikiSearch() {
   useWikiHead({
     title: "Search",
     count: answered ? shown.length : undefined,
-    meta: query ? `Results for ${query}` : undefined,
   });
   return (
     <div className="wiki-search-page">
@@ -282,21 +394,27 @@ export function WikiSearch() {
           <p>{plural(hidden, "match", "matches")} in private text hidden</p>
         </div>
       )}
-      {query && shown.length > 0 && (
-        <ol className="wiki-search-results" aria-busy={busy || undefined}>
-          {shown.slice(0, limit).map((result) => (
-            <Result key={result.article.slug} result={result} query={query} />
-          ))}
-        </ol>
-      )}
-      {shown.length > limit && (
-        <div>
-          <Button
-            label={`Show ${Math.min(PAGE, shown.length - limit)} more`}
-            variant="secondary"
-            onClick={() => setLimit(limit + PAGE)}
-          />
-        </div>
+      {query && (shown.length > 0 || !busy) && (
+        <VStack gap={6} className="wiki-search-answer">
+          <VStack gap={6} className="wiki-search-main">
+            {shown.length > 0 && (
+              <Results
+                results={shown.slice(0, limit)}
+                query={words}
+                busy={busy}
+              />
+            )}
+            {shown.length > limit && (
+              <Button
+                label={`Show ${Math.min(PAGE, shown.length - limit)} more`}
+                variant="secondary"
+                onClick={() => setLimit(limit + PAGE)}
+              />
+            )}
+            <Moments query={words} />
+          </VStack>
+          <Shared results={shown} />
+        </VStack>
       )}
       {query && !busy && failed && !results.length && (
         <StateNotice

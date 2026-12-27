@@ -5,8 +5,8 @@ import React, { type ReactNode } from "react";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { VStack } from "@astryxdesign/core/VStack";
-import { WIKI_KIND_LIST, WIKI_KINDS } from "../../lib/private-reader-wiki";
-import type { WikiPlace } from "../../lib/wiki-routes";
+import { WIKI_KINDS } from "../../lib/private-reader-wiki";
+import { wikiSpecialHref, type WikiPlace } from "../../lib/wiki-routes";
 import {
   LOADING_PAGE_ROWS,
   LoadingSkeleton,
@@ -16,6 +16,7 @@ import {
   WithheldText,
   WorkspaceSection,
 } from "../workspace/Workspace";
+import { ArticleTableShape } from "./WikiTable";
 import "./wiki.css";
 import "./main.css";
 import "./article.css";
@@ -26,21 +27,31 @@ import "./timeline.css";
 
 const Rows = ({
   rows = LOADING_PAGE_ROWS,
-  columns = 3,
   grouped = false,
 }: {
   rows?: number;
-  columns?: number;
   grouped?: boolean;
 }) => {
   const table = (
     <LoadingSkeleton
       label="articles"
       rows={rows}
-      columns={columns}
+      columns={3}
+      lines="phone"
       grouped={grouped}
     />
   );
+  return useCovered() ? <Still>{table}</Still> : table;
+};
+
+const Articles = ({
+  rows = LOADING_PAGE_ROWS,
+  grouped = false,
+}: {
+  rows?: number;
+  grouped?: boolean;
+}) => {
+  const table = <ArticleTableShape rows={rows} grouped={grouped} />;
   return useCovered() ? <Still>{table}</Still> : table;
 };
 
@@ -128,37 +139,17 @@ export function ArticleShape({
   );
 }
 
+/** The first page: kinds, years, what changed lately, then every article. */
 function Main() {
   return (
-    <VStack className="wiki-main">
-      <VStack className="wiki-main-opening">
-        <WorkspaceSection title="Today's article">
-          <VStack className="wiki-panel">
-            <WithheldText lines={9} />
-          </VStack>
-        </WorkspaceSection>
-        <WorkspaceSection title="On this day">
-          <VStack className="wiki-panel">
-            <WithheldText lines={9} />
-          </VStack>
-        </WorkspaceSection>
-      </VStack>
-      <WorkspaceSection title="Did you know">
-        <VStack className="wiki-panel">
-          <WithheldText lines={5} />
-        </VStack>
+    <VStack className="wiki-dir wiki-main">
+      <Kinds />
+      <VStack className="wiki-shape-years" />
+      <WorkspaceSection title="Changed lately" href={wikiSpecialHref("recent")}>
+        <Articles rows={5} />
       </WorkspaceSection>
-      <WorkspaceSection title="Browse by kind">
-        <Rows rows={WIKI_KIND_LIST.length} />
-      </WorkspaceSection>
-      <WorkspaceSection title="Year by year">
-        <VStack className="wiki-panel wiki-shape-years" />
-      </WorkspaceSection>
-      <WorkspaceSection title="Most connected">
-        <Rows rows={8} />
-      </WorkspaceSection>
-      <WorkspaceSection title="Recently changed">
-        <Rows rows={8} grouped />
+      <WorkspaceSection title="All articles">
+        <Articles grouped />
       </WorkspaceSection>
     </VStack>
   );
@@ -202,11 +193,10 @@ export const isWikiArticle = ({ page }: WikiPlace) =>
   page === "article" || page === "record";
 
 const TITLES: Partial<Record<WikiPlace["page"], string>> = {
-  all: "All articles",
+  all: "Wiki",
   categories: "Categories",
   category: "Category",
   map: "Map",
-  random: "Random article",
   recent: "Recent changes",
   search: "Search",
   timeline: "Timeline",
@@ -227,6 +217,7 @@ export function WikiShape({ place }: { place: WikiPlace }) {
     case "record":
       return <ArticleShape tabs={!covered} />;
     case "main":
+    case "all":
       return <Main />;
     case "map":
       return (
@@ -237,17 +228,21 @@ export function WikiShape({ place }: { place: WikiPlace }) {
       );
     case "timeline":
       return <Timeline />;
-    case "all":
     case "portal":
       return (
         <VStack className="wiki-dir">
           <Kinds />
-          <VStack className="wiki-dir-index">
-            {place.page === "all" && <VStack className="wiki-shape-letters" />}
-            <Rows columns={5} grouped />
-          </VStack>
+          <WorkspaceSection title="Year by year">
+            <VStack className="wiki-panel wiki-shape-year" />
+          </WorkspaceSection>
+          <WorkspaceSection title="A to Z">
+            <Articles grouped />
+          </WorkspaceSection>
         </VStack>
       );
+    // Nothing is listed until something is asked.
+    case "search":
+      return null;
     case "recent":
       return <Rows grouped />;
     default:

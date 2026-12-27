@@ -65,7 +65,7 @@ export function opsEntryParam(search: string): string | null {
   return opsSelectionParam(search, "entry");
 }
 
-/** The services this page has read, for the one command palette, withdrawn
+/** The services this page has read, for search to find, withdrawn
  * when the page goes. One row per entry: a firing entry opens its alert's
  * detail, any other its Status panel. */
 function useOpsSearchEntries(data: OpsData) {

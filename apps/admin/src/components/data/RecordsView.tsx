@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { onHandedSearch, takeSearch } from "../../lib/search-handoff";
 import { Button } from "@astryxdesign/core/Button";
 import {
   DropdownMenuRadioGroup,
@@ -59,6 +60,7 @@ import {
   LOADING_PAGE_ROWS,
   LoadingSkeleton,
   RowTitle,
+  StickyBar,
   StateBadge,
   StateNotice,
   Withheld,
@@ -265,7 +267,7 @@ export function recordColumns({
       header: "What it says",
       share: 0.68,
       min: 200,
-      phoneLine: true,
+      offPhone: true,
       render: (record) => <RecordWords record={record} />,
     },
     byDay
@@ -407,6 +409,7 @@ export function RecordsToolbar({
       { replace: true },
     );
   };
+  const hidden = useHidePrivate();
   const source = useNamedSource(route.source);
   const sources = useContext(SourceNamesContext);
   const registeredSources = [...sources.entries()];
@@ -429,12 +432,12 @@ export function RecordsToolbar({
     <FilterBar
       key={searchKey}
       search={{
-        label: "Search records",
+        label: hidden ? "Search is off while hidden" : "Search records",
         value: query,
         onChange: (value) => onSearch(value.slice(0, 2048)),
         onClear,
         isBusy: busy,
-        isDisabled: disabled,
+        isDisabled: disabled || hidden,
       }}
     >
       <HStack inert={disabled || undefined} gap={1} wrap="wrap">
@@ -494,7 +497,7 @@ export function RecordsToolbar({
   );
   const shortcut = TYPE_BUTTONS.some((type) => type === route.kind);
   return (
-    <VStack gap={2}>
+    <StickyBar gap={2}>
       {bar}
       <HStack inert={disabled || undefined} gap={1} vAlign="center">
         <HStack className="records-type-buttons">
@@ -544,7 +547,7 @@ export function RecordsToolbar({
           </DropdownMenuRadioGroup>
         </FilterMenu>
       </HStack>
-    </VStack>
+    </StickyBar>
   );
 }
 
@@ -594,7 +597,20 @@ export function RecordsExplorer({
 }) {
   const { id, kind, source } = route;
   const detailId = useId();
-  const [search, setSearch] = useState({ q: "", n: 0 });
+  const hidePrivate = useHidePrivate();
+  // Opened from global search, the first read is already that search. Hidden,
+  // records can't be searched, so the words are dropped.
+  const [search, setSearch] = useState(() => {
+    const words = takeSearch("records");
+    return { q: hidePrivate ? "" : words, n: 0 };
+  });
+  useEffect(
+    () =>
+      onHandedSearch("records", (q) => {
+        if (!hidePrivate) setSearch(({ n }) => ({ q, n: n + 1 }));
+      }),
+    [hidePrivate],
+  );
   const [searchKey, setSearchKey] = useState(0);
   const [grouping, setGrouping] = useState<RecordsGrouping>("day");
   // Only messages have a person, so any other type lists by day.
@@ -605,7 +621,6 @@ export function RecordsExplorer({
   const list =
     resultList?.key === key && resultList.reader === reader ? resultList : null;
   const sourceCatalog = useSourceNamesState(reader);
-  const hidePrivate = useHidePrivate();
   const listShown = !id || split;
   const counts = useKindCounts(reader, listShown);
   // A search lists each match, a day of one chat is one row, and by person
@@ -640,7 +655,7 @@ export function RecordsExplorer({
     }
     return choices;
   }, [items, sourceCatalog.names]);
-  // The records this session has listed are what the palette finds under
+  // The records this session has listed are what search finds under
   // Data. They go with the list: a locked or ended session remounts it.
   useEffect(
     () =>

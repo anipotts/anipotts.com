@@ -1,26 +1,14 @@
-import type {
-  WikiEvent,
-  WikiFact,
-  WikiKind,
-  WikiSummary,
-} from "./private-reader-wiki";
-import {
-  parseWikiBody,
-  wikiDate,
-  wikiPlain,
-  wikiSlug,
-  type WikiInline,
-} from "./wiki-text";
+import type { WikiEvent, WikiKind, WikiSummary } from "./private-reader-wiki";
+import { wikiDate, wikiSlug } from "./wiki-text";
 
 /**
  * What the encyclopedia's front page and directories work out from the index:
- * the day's picks, who links to whom, and the orders things are listed in.
- * Every function takes the articles, events or facts that may show, so a
+ * who links to whom and the orders things are listed in.
+ * Every function takes the articles or events that may show, so a
  * covered article never counts toward anything here.
  */
 
 const ZONE = "America/New_York";
-const DAY_MS = 86_400_000;
 const isoDay = new Intl.DateTimeFormat("en-CA", {
   timeZone: ZONE,
   year: "numeric",
@@ -36,98 +24,10 @@ const weekday = new Intl.DateTimeFormat("en-US", {
 export const easternDay = (at: Date | string) => isoDay.format(new Date(at));
 
 const dayStart = (day: string) => Date.parse(`${day}T00:00:00Z`);
-const dayNumber = (day: string) => Math.floor(dayStart(day) / DAY_MS);
 
 export const weekdayOf = (day: string) => weekday.format(dayStart(day));
-/** "2026-12-25" as "Friday, December 25, 2026". */
 /** "2026-12-25" as "December 25". */
 export const monthDay = (day: string) => wikiDate(day).replace(/, \d+$/, "");
-
-/** A stable order that looks shuffled, so neighbors in a list rotate apart. */
-function scramble(text: string): number {
-  let hash = 2166136261;
-  for (let at = 0; at < text.length; at += 1)
-    hash = Math.imul(hash ^ text.charCodeAt(at), 16777619);
-  return hash >>> 0;
-}
-const scrambled = <T>(items: readonly T[], key: (item: T) => string): T[] =>
-  items
-    .map((item) => [scramble(key(item)), key(item), item] as const)
-    .sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1))
-    .map(([, , item]) => item);
-
-/**
- * The day's article: featured ones in turn, or the longest when none is
- * featured. Private articles stay out, so showing private text never swaps
- * the article on the page.
- */
-export function featuredFor(
-  articles: readonly WikiSummary[],
-  day: string,
-): WikiSummary | null {
-  const open = articles.filter(({ tier }) => tier !== "intimate");
-  const chosen = open.filter(({ featured }) => featured);
-  const pool = chosen.length
-    ? chosen
-    : [...open].sort((a, b) => b.words - a.words).slice(0, 30);
-  if (!pool.length) return null;
-  return scrambled(pool, ({ slug }) => slug)[dayNumber(day) % pool.length]!;
-}
-
-/** The day's facts, from different articles where there are enough. */
-export function factsFor(
-  facts: readonly WikiFact[],
-  day: string,
-  size: number,
-): WikiFact[] {
-  const order = scrambled(facts, ({ slug, text }) => `${text} ${slug}`);
-  const start = order.length ? (dayNumber(day) * size) % order.length : 0;
-  const turn = [...order.slice(start), ...order.slice(0, start)];
-  const seen = new Set<string>();
-  const first = turn.filter(
-    ({ slug }) => !seen.has(slug) && Boolean(seen.add(slug)),
-  );
-  return [...first, ...turn.filter((fact) => !first.includes(fact))].slice(
-    0,
-    size,
-  );
-}
-
-/** Days from one month and day to another, around the year's end. */
-function daysApart(from: string, to: string): number {
-  // A leap year, so February 29 has a place.
-  const at = (day: string) => Date.parse(`2024-${day.slice(5)}T00:00:00Z`);
-  const apart = Math.round((at(to) - at(from)) / DAY_MS);
-  if (apart > 183) return apart - 366;
-  return apart < -183 ? apart + 366 : apart;
-}
-
-/** Events on this month and day, newest first. When there are only a few,
- * `near` adds the closest ones within a week, in calendar order. */
-export function onThisDay(
-  events: readonly WikiEvent[],
-  day: string,
-  enough = 4,
-): { today: WikiEvent[]; near: WikiEvent[] } {
-  const dated = events
-    .filter(({ at }) => at.length === 10)
-    .map((event) => ({ event, apart: daysApart(day, event.at) }));
-  const newest = (a: WikiEvent, b: WikiEvent) => (a.at < b.at ? 1 : -1);
-  const today = dated
-    .filter(({ apart }) => apart === 0)
-    .map(({ event }) => event)
-    .sort(newest);
-  const near = dated
-    .filter(({ apart }) => apart !== 0 && Math.abs(apart) <= 7)
-    .sort(
-      (a, b) =>
-        Math.abs(a.apart) - Math.abs(b.apart) || newest(a.event, b.event),
-    )
-    .slice(0, Math.max(0, enough - today.length))
-    .sort((a, b) => a.apart - b.apart || newest(a.event, b.event))
-    .map(({ event }) => event);
-  return { today, near };
-}
 
 /** A line about an article, with the article's own name linked. `named` is
  * false when the line does not say which article it is about. */
@@ -144,20 +44,6 @@ export function linkedLine(
     text: `${text.slice(0, at)}[[${slug}|${title}]]${text.slice(at + title.length)}`,
     named: true,
   };
-}
-
-/** The first paragraphs of an article's lead, up to about `most` characters. */
-export function leadOf(body: string, most = 900): WikiInline[][] {
-  const lead: WikiInline[][] = [];
-  let size = 0;
-  for (const block of parseWikiBody(body).lead) {
-    if (block.type !== "paragraph") continue;
-    const length = wikiPlain(block.content).length;
-    if (lead.length && size + length > most) break;
-    lead.push(block.content);
-    size += length;
-  }
-  return lead;
 }
 
 /** How many other articles link to each one. */

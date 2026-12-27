@@ -6,14 +6,14 @@ const PHONE = "@media (max-width: 640px)";
 /** Keep semantic rows inside their container. State remains alongside the
  * lead, with a stable shared width. Secondary facts yield before either.
  * Fixed cells retain their declared room; flexible details share spare room
- * with the lead. On a phone a `phoneLine` column gives its place to line 2. */
+ * with the lead. An `offPhone` column is left out on a phone. */
 export function tableFitRules<T>(
   columns: readonly Column<T>[],
   scope: string,
   selectionWidth = 0,
 ): string {
   const rules = fitRules(columns, scope, selectionWidth);
-  return columns.some(({ phoneLine }) => phoneLine)
+  return columns.some(({ offPhone }) => offPhone)
     ? `${rules}\n${PHONE} { ${fitRules(columns, scope, selectionWidth, true)} }`
     : rules;
 }
@@ -43,7 +43,7 @@ function fitRules<T>(
           : 0) + (column.priority ?? 1);
   const remaining = columns
     .map((column, index) => ({ column, index }))
-    .filter(({ column }) => !phone || !column.phoneLine);
+    .filter(({ column }) => !phone || !column.offPhone);
   const candidates = remaining
     .slice(1)
     .filter(({ column }) => !isState(column))

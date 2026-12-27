@@ -46,6 +46,7 @@ import {
   LOADING_PAGE_ROWS,
   FilterMenu,
   RelativeTime,
+  StickyBar,
   RowTitle,
   StateCell,
   StateNotice,
@@ -579,91 +580,93 @@ export function AlertsView({
           className="ops-split"
           list={
             <VStack gap={6}>
-              <FilterBar
-                search={{
-                  label: "Search alerts",
-                  value: query,
-                  onChange: setQuery,
-                }}
-              >
-                <FilterMenu
-                  label="Host"
-                  icon={DesktopIcon}
-                  value={host ? deviceName(host) : "All"}
-                  isActive={Boolean(host)}
+              <StickyBar>
+                <FilterBar
+                  search={{
+                    label: "Search alerts",
+                    value: query,
+                    onChange: setQuery,
+                  }}
                 >
-                  <DropdownMenuRadioGroup
+                  <FilterMenu
                     label="Host"
-                    value={host}
-                    onChange={setHost}
+                    icon={DesktopIcon}
+                    value={host ? deviceName(host) : "All"}
+                    isActive={Boolean(host)}
                   >
-                    <DropdownMenuRadioItem value="" label="All hosts" />
-                    {hosts.map((item) => (
-                      <DropdownMenuRadioItem
-                        key={item}
-                        value={item}
-                        label={deviceName(item)}
-                      />
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </FilterMenu>
-                <FilterMenu
-                  label="State"
-                  icon={FunnelSimpleIcon}
-                  value={severity ? badgeFor("ops", severity).label : "All"}
-                  isActive={Boolean(severity)}
-                >
-                  <DropdownMenuRadioGroup
+                    <DropdownMenuRadioGroup
+                      label="Host"
+                      value={host}
+                      onChange={setHost}
+                    >
+                      <DropdownMenuRadioItem value="" label="All hosts" />
+                      {hosts.map((item) => (
+                        <DropdownMenuRadioItem
+                          key={item}
+                          value={item}
+                          label={deviceName(item)}
+                        />
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </FilterMenu>
+                  <FilterMenu
                     label="State"
-                    value={severity}
-                    onChange={setSeverity}
+                    icon={FunnelSimpleIcon}
+                    value={severity ? badgeFor("ops", severity).label : "All"}
+                    isActive={Boolean(severity)}
                   >
-                    <DropdownMenuRadioItem value="" label="All states" />
-                    {ranks.map((state) => (
-                      <DropdownMenuRadioItem
-                        key={state}
-                        value={state}
-                        label={badgeFor("ops", state).label}
-                      />
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </FilterMenu>
-                <FilterMenu
-                  label="Sort"
-                  icon={SortAscendingIcon}
-                  value={SORTS[sort]!}
-                  isActive={sort !== "severity"}
-                >
-                  <DropdownMenuRadioGroup
+                    <DropdownMenuRadioGroup
+                      label="State"
+                      value={severity}
+                      onChange={setSeverity}
+                    >
+                      <DropdownMenuRadioItem value="" label="All states" />
+                      {ranks.map((state) => (
+                        <DropdownMenuRadioItem
+                          key={state}
+                          value={state}
+                          label={badgeFor("ops", state).label}
+                        />
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </FilterMenu>
+                  <FilterMenu
                     label="Sort"
-                    value={sort}
-                    onChange={setSort}
+                    icon={SortAscendingIcon}
+                    value={SORTS[sort]!}
+                    isActive={sort !== "severity"}
                   >
-                    {Object.entries(SORTS).map(([value, label]) => (
-                      <DropdownMenuRadioItem
-                        key={value}
-                        value={value}
-                        label={label}
-                      />
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </FilterMenu>
-                {filtered && (
-                  <IconButton
-                    label="Reset filters"
-                    tooltip="Reset filters"
-                    variant="ghost"
-                    size="sm"
-                    icon={<XIcon weight="regular" aria-hidden="true" />}
-                    onClick={() => {
-                      setQuery("");
-                      setHost("");
-                      setSeverity("");
-                      setSort("severity");
-                    }}
-                  />
-                )}
-              </FilterBar>
+                    <DropdownMenuRadioGroup
+                      label="Sort"
+                      value={sort}
+                      onChange={setSort}
+                    >
+                      {Object.entries(SORTS).map(([value, label]) => (
+                        <DropdownMenuRadioItem
+                          key={value}
+                          value={value}
+                          label={label}
+                        />
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </FilterMenu>
+                  {filtered && (
+                    <IconButton
+                      label="Reset filters"
+                      tooltip="Reset filters"
+                      variant="ghost"
+                      size="sm"
+                      icon={<XIcon weight="regular" aria-hidden="true" />}
+                      onClick={() => {
+                        setQuery("");
+                        setHost("");
+                        setSeverity("");
+                        setSort("severity");
+                      }}
+                    />
+                  )}
+                </FilterBar>
+              </StickyBar>
               <WorkspaceSection
                 title="Open"
                 meta={firing.length ? String(firing.length) : undefined}

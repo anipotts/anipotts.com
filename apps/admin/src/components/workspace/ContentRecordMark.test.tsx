@@ -46,10 +46,10 @@ it("retains responsive palette sizing for mapped and fallback projects", () => {
     const html = renderToStaticMarkup(
       <ContentRecordMark
         record={{ id, href: `/content/projects/${id}` }}
-        className="admin-palette-tile"
+        className="admin-search-mark"
       />,
     );
-    expect(html).toContain("brand-tile admin-palette-tile");
+    expect(html).toContain("brand-tile admin-search-mark");
   }
 });
 

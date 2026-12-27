@@ -29,6 +29,7 @@ import {
   FilterBar,
   FilterMenu,
   RelativeTime,
+  StickyBar,
   RowTitle,
   StateBadge,
   StateNotice,
@@ -411,74 +412,78 @@ export function ContentLibrary({
       actions={actions}
     >
       <VStack gap={5} className="editorial-library">
-        <FilterBar
-          search={{
-            label: `Search ${library.title.toLocaleLowerCase()}`,
-            value: query,
-            onChange: (q) => change({ q }, true),
-          }}
-        >
-          {statusOptions.length > 1 && (
+        <StickyBar>
+          <FilterBar
+            search={{
+              label: `Search ${library.title.toLocaleLowerCase()}`,
+              value: query,
+              onChange: (q) => change({ q }, true),
+            }}
+          >
+            {statusOptions.length > 1 && (
+              <FilterMenu
+                label="Status"
+                icon={FunnelSimpleIcon}
+                value={statusLabel(status)}
+                isActive={status !== "all"}
+              >
+                <DropdownMenuRadioGroup
+                  label="Status"
+                  value={status}
+                  onChange={(next) => change({ status: next })}
+                >
+                  {["all", ...statusOptions].map((item) => (
+                    <DropdownMenuRadioItem
+                      key={item}
+                      value={item}
+                      label={statusLabel(item)}
+                    />
+                  ))}
+                </DropdownMenuRadioGroup>
+              </FilterMenu>
+            )}
             <FilterMenu
-              label="Status"
-              icon={FunnelSimpleIcon}
-              value={statusLabel(status)}
-              isActive={status !== "all"}
+              label="Sort"
+              icon={SortAscendingIcon}
+              value={SORT_LABELS[sort]}
+              isActive={sort !== defaultSort}
             >
               <DropdownMenuRadioGroup
-                label="Status"
-                value={status}
-                onChange={(next) => change({ status: next })}
+                label="Sort"
+                value={sort}
+                onChange={(next) =>
+                  change({
+                    sort:
+                      next === "title" || next === "updated"
+                        ? next
+                        : "attention",
+                  })
+                }
               >
-                {["all", ...statusOptions].map((item) => (
+                {(attentionSorts
+                  ? (["attention", "updated", "title"] as const)
+                  : (["updated", "title"] as const)
+                ).map((item) => (
                   <DropdownMenuRadioItem
                     key={item}
                     value={item}
-                    label={statusLabel(item)}
+                    label={SORT_LABELS[item]}
                   />
                 ))}
               </DropdownMenuRadioGroup>
             </FilterMenu>
-          )}
-          <FilterMenu
-            label="Sort"
-            icon={SortAscendingIcon}
-            value={SORT_LABELS[sort]}
-            isActive={sort !== defaultSort}
-          >
-            <DropdownMenuRadioGroup
-              label="Sort"
-              value={sort}
-              onChange={(next) =>
-                change({
-                  sort:
-                    next === "title" || next === "updated" ? next : "attention",
-                })
-              }
-            >
-              {(attentionSorts
-                ? (["attention", "updated", "title"] as const)
-                : (["updated", "title"] as const)
-              ).map((item) => (
-                <DropdownMenuRadioItem
-                  key={item}
-                  value={item}
-                  label={SORT_LABELS[item]}
-                />
-              ))}
-            </DropdownMenuRadioGroup>
-          </FilterMenu>
-          {filtered && (
-            <IconButton
-              label="Reset filters"
-              tooltip="Reset filters"
-              variant="ghost"
-              size="sm"
-              icon={<XIcon weight="regular" aria-hidden="true" />}
-              onClick={reset}
-            />
-          )}
-        </FilterBar>
+            {filtered && (
+              <IconButton
+                label="Reset filters"
+                tooltip="Reset filters"
+                variant="ghost"
+                size="sm"
+                icon={<XIcon weight="regular" aria-hidden="true" />}
+                onClick={reset}
+              />
+            )}
+          </FilterBar>
+        </StickyBar>
         {records.length ? (
           <DataTable
             tableId={`content-${group.name}`}
