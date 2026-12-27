@@ -85,7 +85,7 @@ it.each([401, 403])(
         ),
       ).rejects.toMatchObject({ kind: status === 401 ? "expired" : "denied" });
     });
-    expect(host.textContent).toContain("Session locked");
+    expect(host.textContent).toContain("Session ended");
     expect(host.textContent).not.toContain("Try again");
     expect(host.textContent).not.toContain("Open again");
     const link = host.querySelector<HTMLAnchorElement>(
@@ -124,7 +124,7 @@ it.each(["expired", "denied", "logout", "locked"] as const)(
     ).not.toBeNull();
     await act(async () => auth.lockProtectedSession(reason));
     expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
-    expect(host.textContent).toContain("Session locked");
+    expect(host.textContent).toContain("Session ended");
     const link = [...host.querySelectorAll<HTMLAnchorElement>("a")].find(
       (item) => item.textContent === "Sign in again",
     );
@@ -168,7 +168,7 @@ it("pagehide clears live ops records and requires fresh-document reentry", async
     ),
   );
   expect(host.querySelector("table")).toBeNull();
-  expect(host.textContent).toContain("Session locked");
+  expect(host.textContent).toContain("Session ended");
   expect(
     [...host.querySelectorAll("a")].some(
       (link) => link.textContent === "Sign in again",

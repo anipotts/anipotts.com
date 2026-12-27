@@ -1,4 +1,4 @@
-import { JSDOM } from "jsdom";
+import { JSDOM, VirtualConsole } from "jsdom";
 import { afterEach, expect, it, vi } from "vitest";
 import { adminDocumentBootstrap } from "../../src/lib/admin-document-bootstrap";
 import { adminDocumentSessionKey } from "../../src/lib/admin-document-session";
@@ -7,6 +7,8 @@ import {
   logoutIntentKey,
 } from "../../src/lib/editorial-logout";
 let dom;
+/** jsdom cannot navigate, and reports each try: here, a reload. */
+let reloads = 0;
 const key = logoutGenerationKey;
 const marker = "Synthetic private SSR sentinel";
 function html({
@@ -15,11 +17,18 @@ function html({
   failStorage = false,
   between = "",
 } = {}) {
+  reloads = 0;
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on("jsdomError", (error) => {
+    if (/navigation/.test(error.message)) reloads++;
+    else throw error;
+  });
   dom = new JSDOM(
     `<!doctype html><html><head><script>${adminDocumentBootstrap("/data/records?kind=note")}<\/script>${between}</head><body><div data-admin-private-document style="display:contents"><astro-island props='{"private":"${marker}"}'><div>${marker}</div></astro-island></div></body></html>`,
     {
       url: "https://admin.anipotts.com/data/records",
       runScripts: "dangerously",
+      virtualConsole,
       beforeParse(window) {
         if (baseline !== null) window.localStorage.setItem(key, baseline);
         if (intent !== null)
@@ -401,5 +410,44 @@ it("intent events latch an already parsed document even after another tab finish
   );
   await settle();
   expect(state.locked).toBe(true);
+  expect(dom.window.document.body.textContent).not.toContain(marker);
+});
+
+const leave = () =>
+  dom.window.dispatchEvent(
+    new dom.window.PageTransitionEvent("pagehide", { persisted: true }),
+  );
+const comeBack = () =>
+  dom.window.dispatchEvent(
+    new dom.window.PageTransitionEvent("pageshow", { persisted: true }),
+  );
+const reentry = () =>
+  dom.window.document.querySelector("[data-admin-session-reentry]");
+it("empties a page that is left, and loads it again on return without asking", async () => {
+  const state = html();
+  await settle();
+  leave();
+  await settle();
+  expect(dom.window.document.body.textContent).not.toContain(marker);
+  expect(reentry()).toBeNull();
+  expect(reloads).toBe(0);
+  comeBack();
+  await settle();
+  expect(reloads).toBe(1);
+  // The emptied copy never becomes usable: only the fresh load is.
+  expect(state.locked).toBe(true);
+  expect(reentry()).toBeNull();
+  expect(dom.window.document.body.textContent).not.toContain(marker);
+});
+it("asks to sign in again when the owner signed out while it was left", async () => {
+  html();
+  await settle();
+  leave();
+  await settle();
+  dom.window.localStorage.setItem(key, "new");
+  comeBack();
+  await settle();
+  expect(reloads).toBe(0);
+  expect(reentry()?.textContent).toContain("Session ended");
   expect(dom.window.document.body.textContent).not.toContain(marker);
 });

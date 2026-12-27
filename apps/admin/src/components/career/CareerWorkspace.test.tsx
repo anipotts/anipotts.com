@@ -128,13 +128,23 @@ it("retries after credential issuance reaches its deadline", async () => {
   expect(host.textContent).toContain("Check the invite");
 });
 
-it("loads again immediately when interaction reopens the idle session", async () => {
+it("stays open without interaction, and loads again after time away", async () => {
   await render();
-  await act(async () => vi.advanceTimersByTimeAsync(15 * 60 * 1000));
-  expect(host.textContent).not.toContain("Check the invite");
+  await act(async () => vi.advanceTimersByTimeAsync(20 * 60 * 1000));
+  expect(host.textContent).toContain("Check the invite");
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  const change = () =>
+    act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  await change();
+  // A phone stops the page's timers while it is away.
+  vi.setSystemTime(Date.now() + 8 * 60 * 60 * 1000);
+  hidden.mockReturnValue(false);
   const before = reads;
-  await act(async () => window.dispatchEvent(new Event("keydown")));
-  expect(reads).toBe(before + 1);
+  await change();
+  expect(reads).toBeGreaterThan(before);
   expect(host.textContent).toContain("Check the invite");
 });
 
@@ -165,7 +175,7 @@ describe("with room for the spreadsheet", () => {
     expect(host.textContent).not.toContain("Check the invite");
   });
 
-  it("keeps the same frame when the page goes idle during an edit", async () => {
+  it("keeps the same frame through a long edit", async () => {
     await render();
     const before = frame();
     await act(async () => vi.advanceTimersByTimeAsync(20 * 60 * 1000));
