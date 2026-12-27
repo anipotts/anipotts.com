@@ -365,3 +365,20 @@ it("moves a record deleted in another tab out of search, and back when restored"
   expect(restored.searchEntries).toHaveLength(1);
   expect(restored.searchEntries![0]!.label).toBe("New");
 });
+
+it("lists a restored record in search on a page opened while it was deleted", () => {
+  const opened = createInventoryView(
+    [
+      {
+        name: "writing",
+        href: "/content?group=writing",
+        records: [{ ...row, status: "deleted", changesPending: false }],
+      },
+    ],
+    [],
+  );
+  const restored = applyEditorialRecordSaved(opened, event);
+  expect(restored.searchEntries).toMatchObject([
+    { label: "New", href: row.href, currentFact: "draft; changes pending" },
+  ]);
+});

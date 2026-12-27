@@ -172,6 +172,27 @@ function matchesHref(href: string, record: EditorialRecord) {
     return false;
   }
 }
+/** A record's search entry, the way the server lists a private draft. */
+function draftSearchEntry(
+  saved: Pick<
+    EditorialRecordSaved,
+    "record" | "title" | "summary" | "updatedAt"
+  >,
+  href: string,
+): AdminSearchResult {
+  const collection = saved.record.kind === "work" ? "projects" : "writing";
+  return {
+    id: `content:${collection}:${saved.record.id}`,
+    label: saved.title,
+    domain: "content",
+    kind: collection,
+    currentFact: "draft; changes pending",
+    source: "private and published content inventory",
+    freshness: saved.updatedAt,
+    href,
+    keywords: [saved.record.id, collection, saved.summary, "draft"],
+  };
+}
 export function applyEditorialRecordSaved(
   current: InventoryView,
   value: unknown,
@@ -179,7 +200,7 @@ export function applyEditorialRecordSaved(
   const saved = parseEditorialRecordSaved(value);
   if (!saved) return current;
   const matched = new Set<string>();
-  const entries = [
+  const entries: AdminSearchResult[] = [
     ...(current.searchEntries ?? []),
     ...(current.deletedEntries ?? []),
   ];
@@ -200,6 +221,15 @@ export function applyEditorialRecordSaved(
     })
   )
     return current;
+  // A page opened while this was deleted never had its search entry.
+  if (current.searchEntries && !saved.deleted)
+    for (const row of current.groups?.flatMap((group) => group.records) ?? [])
+      if (
+        row.status === "deleted" &&
+        matched.has(row.href) &&
+        !entries.some((item) => item.href === row.href)
+      )
+        entries.push(draftSearchEntry(saved, row.href));
   const publicVisibility =
     saved.publishedVisibility ?? saved.intendedVisibility;
   const visibilityIsStatus =
@@ -338,17 +368,7 @@ export function applyEditorialRecordCreated(
     ),
     searchEntries: current.searchEntries && [
       ...current.searchEntries,
-      {
-        id: `content:${collection}:${created.record.id}`,
-        label: created.title,
-        domain: "content",
-        kind: collection,
-        currentFact: "draft; changes pending",
-        source: "private and published content inventory",
-        freshness: created.updatedAt,
-        href,
-        keywords: [created.record.id, collection, created.summary, "draft"],
-      },
+      draftSearchEntry(created, href),
     ],
   };
 }
