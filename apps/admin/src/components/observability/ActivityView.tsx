@@ -34,6 +34,7 @@ import {
   opsDigest,
   opsRoutine,
   opsStories,
+  opsStoriesOn,
   OPS_STRIP_DAYS,
   type OpsDayCount,
   type OpsStory,
@@ -199,7 +200,7 @@ function moment(at: string, day: string, now?: number) {
 
 /** A problem in one line: how it ended, or since when it has been broken. */
 function storyText(row: Row & { story: OpsStory }, now?: number) {
-  const { story, latest, day } = row;
+  const { story, day } = row;
   const times = story.times > 1 ? ` ${story.times} times` : "";
   if (story.open) {
     const since = story.since
@@ -214,8 +215,8 @@ function storyText(row: Row & { story: OpsStory }, now?: number) {
   const label = badgeFor("ops", story.worst).label;
   const held = durationText(story.ms);
   const was = `${label}${times}${held ? ` for ${held}${times ? " in all" : ""}` : ""}`;
-  return story.state === "ok"
-    ? `${was}, working again since ${moment(latest.at, day, now)}`
+  return story.state === "ok" && story.until
+    ? `${was}, working again since ${moment(story.until, day, now)}`
     : `${was}, then ${badgeFor("ops", story.state).label.toLowerCase()}`;
 }
 
@@ -749,7 +750,9 @@ export function ActivityView({
         ),
       ),
     );
-    const told = stories.rows.filter((row) => row.events.some(matches));
+    const told = (
+      picked ? opsStoriesOn(stories.rows, picked) : stories.rows
+    ).filter((row) => row.events.some(matches));
     return [...told, ...rest].sort(
       (a, b) => Date.parse(b.latest.at) - Date.parse(a.latest.at),
     );
