@@ -43,6 +43,10 @@ documents and in the components, which win if they disagree with this page.
   that same speed and curve. A section uses `Collapsible`, `details`, or
   `.admin-fold` with `hidden`. Rows in a table or a list use `fold`
   (`lib/fold.ts`). Never mount or remove folded content without one of these.
+- Search (`AdminSearch`) opens in the sidebar's place, never as a modal: the
+  sidebar widens to 20rem and the sheet slides over. The page beside it stays
+  live. Below 1024px it takes the screen. A result names the thing first, then
+  where it lives ("Project in Wiki").
 - The page is one inset sheet beside the sidebar. Whatever a row opens sits in
   one right panel that mirrors the sidebar: full height, 24rem, on the sidebar's
   ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list and
@@ -50,10 +54,6 @@ documents and in the components, which win if they disagree with this page.
   editor's panel is a drawer there, and a bottom sheet on phones.
 - A page that is one embedded surface fills the window (`WorkspacePage fill`): the
   surface scrolls and the page does not. Lists keep the page as the scroller.
-- Search (`AdminSearch`) opens in the sidebar's place, never as a modal: the
-  sidebar widens to 20rem and the sheet slides over. The page beside it stays
-  live. Below 1024px it takes the screen. A result names the thing first, then
-  where it lives ("Project in Wiki").
 - A row opens from anywhere on it. Buttons and links inside it keep their own
   click.
 - A chip marks an exception. The normal state (OK, Published, live) is a quiet
