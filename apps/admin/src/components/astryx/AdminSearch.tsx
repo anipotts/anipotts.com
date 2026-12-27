@@ -12,6 +12,9 @@ import React, {
 } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@astryxdesign/core/Button";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import {
   ArticleIcon,
   BriefcaseIcon,
@@ -159,7 +162,7 @@ export function AdminSearch({
   actions?: readonly SearchAction[];
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const returnFocus = useRef(false);
@@ -252,7 +255,7 @@ function SearchPanel({
   close,
   shut,
 }: {
-  panel: React.RefObject<HTMLDivElement | null>;
+  panel: React.RefObject<HTMLElement | null>;
   field: React.RefObject<HTMLInputElement | null>;
   knowledgeEnabled: boolean;
   siteUrl?: string;
@@ -267,7 +270,7 @@ function SearchPanel({
   // The row Return opens. Nothing is chosen until something is typed.
   const [at, setAt] = useState(-1);
   const [reading, setReading] = useState(true);
-  const list = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLElement>(null);
   const hidePrivate = useHidePrivate();
   const version = useSyncExternalStore(
     subscribeSearchEntries,
@@ -379,15 +382,15 @@ function SearchPanel({
 
   let position = -1;
   return (
-    <div
+    <VStack
       ref={panel}
       className="admin-search"
       role="search"
       aria-label="Search admin"
       onKeyDown={onKeyDown}
     >
-      <div className="admin-search-bar">
-        <div className="admin-search-field">
+      <HStack vAlign="center" className="admin-search-bar">
+        <HStack vAlign="center" className="admin-search-field">
           <MagnifyingGlassIcon size={18} aria-hidden="true" />
           <input
             ref={field}
@@ -423,28 +426,38 @@ function SearchPanel({
               }}
             />
           )}
-        </div>
+        </HStack>
         <button
           type="button"
           className="admin-search-close"
           aria-label="Close search"
           onClick={close}
         >
-          <span className="admin-search-esc">esc</span>
-          <span className="admin-search-cancel">Cancel</span>
+          <Text type="supporting" className="admin-search-esc">
+            esc
+          </Text>
+          <Text color="secondary" className="admin-search-cancel">
+            Cancel
+          </Text>
         </button>
-      </div>
-      <div ref={list} className="admin-search-scroll">
-        <div id={`${id}-list`} role="listbox" aria-label="Results">
+      </HStack>
+      <VStack ref={list} isScrollable className="admin-search-scroll">
+        <VStack id={`${id}-list`} role="listbox" aria-label="Results">
           {groups.map((group) => (
-            <div
+            <VStack
               key={group.name}
               role="group"
               aria-labelledby={`${id}-${group.name}`}
             >
-              <div id={`${id}-${group.name}`} className="admin-search-heading">
+              <Text
+                id={`${id}-${group.name}`}
+                type="supporting"
+                weight="semibold"
+                display="block"
+                className="admin-search-heading"
+              >
                 {group.name}
-              </div>
+              </Text>
               {group.rows.map((row) => {
                 position += 1;
                 const here = position;
@@ -475,22 +488,30 @@ function SearchPanel({
                     ) : (
                       <Glyph size={18} aria-hidden="true" />
                     )}
-                    <span className="admin-search-label">
+                    <Text maxLines={1} className="admin-search-label">
                       <Matched label={row.label} typed={words} />
-                    </span>
+                    </Text>
                     {words && (
-                      <span className="admin-search-what">{row.what}</span>
+                      <Text type="supporting" className="admin-search-what">
+                        {row.what}
+                      </Text>
                     )}
                   </a>
                 );
               })}
-            </div>
+            </VStack>
           ))}
-        </div>
-        <p className="admin-search-none" role="status">
+        </VStack>
+        <Text
+          as="p"
+          color="secondary"
+          display="block"
+          className="admin-search-none"
+          role="status"
+        >
           {words && !rows.length ? (reading ? "Looking" : "No matches") : ""}
-        </p>
-      </div>
-    </div>
+        </Text>
+      </VStack>
+    </VStack>
   );
 }

@@ -5,6 +5,7 @@ import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import { XIcon } from "@phosphor-icons/react";
 import { AdminSearch } from "./AdminSearch";
 import { provideSearchEntries } from "../../lib/admin-search-index";
+import { setHidePrivate } from "../../lib/hide-private";
 import * as clientRoutes from "../../lib/client-routes";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -32,6 +33,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  setHidePrivate(false);
   host.remove();
   opener.remove();
   outside.remove();
@@ -266,4 +268,35 @@ it("leaves a modified click to the browser", async () => {
   expect(prevented).toBe(false);
   expect(navigate).not.toHaveBeenCalled();
   expect(panel()).not.toBeNull();
+});
+
+it("finds no record or article while private content is hidden, whoever provided it", async () => {
+  const row = (domain: "data" | "wiki" | "content", href: string) => ({
+    id: `${domain}:one`,
+    label: `Quartz ${domain}`,
+    domain,
+    kind: "Project",
+    currentFact: "",
+    source: domain,
+    freshness: "current" as const,
+    href,
+    keywords: [],
+  });
+  const withdraw = [
+    provideSearchEntries("data", [row("data", "/data/records?record=one")]),
+    provideSearchEntries("wiki", [row("wiki", "/wiki/one")]),
+    provideSearchEntries("content", [row("content", "/content/writing/one")]),
+  ];
+  await open();
+  await type("quartz");
+  expect(options()).toHaveLength(3);
+  // The switch works on a search that is already open.
+  await act(async () => setHidePrivate(true));
+  expect(options().map((option) => option.getAttribute("href"))).toEqual([
+    "/content/writing/one",
+  ]);
+  expect(panel()!.textContent).not.toMatch(/Quartz (data|wiki)/);
+  await act(async () => setHidePrivate(false));
+  expect(options()).toHaveLength(3);
+  for (const stop of withdraw) stop();
 });
