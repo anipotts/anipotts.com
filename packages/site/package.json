@@ -40,7 +40,7 @@
     "@anipotts/content": "workspace:*",
     "@fontsource-variable/instrument-sans": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
-    "astro": "7.4.13",
+    "astro": "7.5.3",
     "astro-icon": "^1.2.0",
     "github-slugger": "^2.0.0"
   },
