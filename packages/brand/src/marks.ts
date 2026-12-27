@@ -189,8 +189,15 @@ export type MarkId = keyof typeof ENTRIES;
 export type MarkArt =
   /** A flat glyph in the shared sprite, painted in `color`. */
   | { type: "symbol"; href: string }
-  /** Raster artwork: WebP at 2x and 4x of the 28px tile, PNG fallback. */
-  | { type: "raster"; webp56: string; webp112: string; png: string }
+  /** Raster artwork: WebP at 2x of the 20px and 28px tiles and 4x of the
+   * 28px one, so a common tile never resamples; PNG fallback. */
+  | {
+      type: "raster";
+      webp40: string;
+      webp56: string;
+      webp112: string;
+      png: string;
+    }
   /** One standalone vector that needs its own document. */
   | { type: "vector"; src: string };
 
@@ -200,7 +207,13 @@ const GLYPHS: ReadonlySet<string> = new Set(MARK_GLYPHS);
 const FILES: Readonly<
   Record<
     string,
-    { webp56?: string; webp112?: string; png?: string; svg?: string }
+    {
+      webp40?: string;
+      webp56?: string;
+      webp112?: string;
+      png?: string;
+      svg?: string;
+    }
   >
 > = MARK_FILES;
 
@@ -208,9 +221,10 @@ function art(id: MarkId): MarkArt {
   if (GLYPHS.has(id)) return { type: "symbol", href: `${MARK_SPRITE}#${id}` };
   const file = FILES[id];
   if (file?.svg) return { type: "vector", src: file.svg };
-  if (file?.webp56 && file.webp112 && file.png)
+  if (file?.webp40 && file.webp56 && file.webp112 && file.png)
     return {
       type: "raster",
+      webp40: file.webp40,
       webp56: file.webp56,
       webp112: file.webp112,
       png: file.png,
