@@ -231,6 +231,14 @@
   .wiki-chips a {
     min-height: var(--spacing-11);
   }
+
+  /* Words alone, so every place fits without scrolling sideways. */
+  .wiki-nav a {
+    padding-inline: var(--spacing-2);
+  }
+  .wiki-nav a > svg {
+    display: none;
+  }
 }
 
 /* The wiki while private content is hidden (CoveredWiki.tsx). */

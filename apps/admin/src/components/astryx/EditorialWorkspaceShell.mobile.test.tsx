@@ -48,7 +48,7 @@ describe("responsive workspace navigation", () => {
     mediaCleanup();
     vi.unstubAllGlobals();
   });
-  function render(changeTheme = vi.fn(), key = "shell") {
+  function render(changeTheme = vi.fn(), key = "shell", recordPage = false) {
     act(() =>
       root.render(
         <EditorialWorkspaceShell
@@ -57,6 +57,7 @@ describe("responsive workspace navigation", () => {
           changeTheme={changeTheme}
           localPreview
           localOwner
+          recordPage={recordPage}
         >
           <p>Record</p>
         </EditorialWorkspaceShell>,
@@ -120,14 +121,14 @@ describe("responsive workspace navigation", () => {
   );
 
   it.each([390, 640, 641, 768, 930, 1023])(
-    "shares appbar search, theme and unified drawer at %ipx",
+    "gives a record the top bar with search, theme and drawer at %ipx",
     (width) => {
       Object.defineProperty(window, "innerWidth", {
         configurable: true,
         value: width,
       });
       const change = vi.fn();
-      render(change);
+      render(change, "shell", true);
       const bar = host.querySelector(".admin-phone-bar")!;
       expect(bar.closest('[role="banner"]')).not.toBeNull();
       expect(host.querySelector(".admin-phone-pages")).toBeNull();
@@ -179,12 +180,30 @@ describe("responsive workspace navigation", () => {
       expect(menu.getAttribute("aria-expanded")).toBe("false");
     },
   );
+  it.each([390, 640, 768, 1023])(
+    "keeps Overview and search at the bottom of every other page at %ipx",
+    (width) => {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        value: width,
+      });
+      render();
+      const bar = host.querySelector(".admin-bottom-bar")!;
+      expect(host.querySelector(".admin-phone-bar")).toBeNull();
+      expect(bar.querySelector("a")?.getAttribute("href")).toBe("/");
+      const announce = vi.fn();
+      document.addEventListener("admin:search", announce);
+      act(() => bar.querySelector<HTMLButtonElement>("button")!.click());
+      document.removeEventListener("admin:search", announce);
+      expect(announce).toHaveBeenCalledOnce();
+    },
+  );
   it("crosses the inclusive 1023/1024 boundary without remounting main or leaving a drawer open", async () => {
     Object.defineProperty(window, "innerWidth", {
       configurable: true,
       value: 1023,
     });
-    render();
+    render(vi.fn(), "shell", true);
     const main = host.querySelector<HTMLElement>("#astryx-app-shell-main")!;
     const toggle = host.querySelector<HTMLButtonElement>(
       '.admin-phone-bar [aria-label="Open navigation"]',
@@ -250,10 +269,6 @@ describe("responsive workspace navigation", () => {
       render();
       const shell = () => host.querySelector(".editorial-workspace-shell")!;
       const collapsed = () => shell().getAttribute("data-sidebar-collapsed");
-      const drawer = () =>
-        host.querySelector<HTMLDialogElement>(
-          "dialog.admin-navigation-drawer",
-        )!;
       expect(collapsed()).toBe("true");
       act(() =>
         host
@@ -263,7 +278,6 @@ describe("responsive workspace navigation", () => {
           .click(),
       );
       expect(collapsed()).toBe("false");
-      expect(drawer().open).toBe(false);
       expect(host.querySelector(".admin-tablet-sidebar")).toBeNull();
       expect(localStorage.getItem("admin:sidebar-collapsed")).toBe("false");
       const nav = shell().querySelector(".astryx-app-shell-sidenav")!;
@@ -280,7 +294,6 @@ describe("responsive workspace navigation", () => {
           .click(),
       );
       expect(collapsed()).toBe("true");
-      expect(drawer().open).toBe(false);
       expect(localStorage.getItem("admin:sidebar-collapsed")).toBe("true");
     },
   );

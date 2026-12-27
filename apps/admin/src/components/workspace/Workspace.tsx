@@ -35,6 +35,7 @@
  * | StateNotice     | stands in for an empty, unconnected or failed table    |
  * | PartDown        | names what failed above the page's still layout        |
  * | Withheld        | a private value's place while Hide private is on       |
+ * | Board, Tile     | one box per page or fact, each a set size              |
  * | TierMark        | a tier as a globe, shield or lock glyph                |
  * | Chart           | bars for a day's total, a line for a reading, with the |
  * |                 | chosen point read out above; ChartSpark for a row      |
@@ -77,6 +78,17 @@ export { WorkspacePage, WorkspaceSection } from "./page";
 export { easternClockText, easternClockTitle, EasternClock } from "./clock";
 export { StickyBar } from "./sticky";
 export { SEARCH_DEBOUNCE_MS, FilterBar, FilterMenu } from "./filters";
+export {
+  Board,
+  BoardCell,
+  Tile,
+  TileBars,
+  TileDots,
+  TileDown,
+  TileFigure,
+  TileLines,
+  type DotTone,
+} from "./Board";
 export {
   type Column,
   CELL_WIDTHS,

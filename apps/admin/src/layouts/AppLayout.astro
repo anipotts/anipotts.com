@@ -51,7 +51,7 @@ const ops = view === "status" || view === "activity" || view === "alerts";
 <AdminLayout title={ADMIN_TITLES[view]}>
   {ops ? (
     <ObservabilityShell {...props} client:load />
-  ) : view === "career" ? (
+  ) : view === "career" || view === "step" ? (
     <CareerShell {...props} client:load />
   ) : (
     <PrivateShell {...props} client:load />

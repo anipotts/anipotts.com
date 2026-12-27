@@ -12,24 +12,35 @@ export type OpsRoute = {
   search: string;
 };
 export type AdminRoute =
-  { view: "overview" } | { view: "career" } | DataRoute | OpsRoute;
+  | { view: "overview" }
+  | { view: "career" }
+  | { view: "step" }
+  | DataRoute
+  | OpsRoute;
 export type AdminView = AdminRoute["view"];
 
 export const ADMIN_TITLES: Record<AdminView, string> = {
   overview: "Overview",
   career: "Career",
+  step: "Next step",
   status: "Status",
   activity: "Activity",
   alerts: "Alerts",
   ...DATA_VIEW_TITLES,
 };
 
+/** The job search's next step, opened. */
+export const NEXT_STEP_PATH = "/career?step=next";
+
 /** The page a URL names among those the app draws in place, or null for one
  * that needs a document of its own, such as Content. */
 export function adminRoute(url: URL): AdminRoute | null {
   const path = url.pathname.replace(/\/$/, "") || "/";
   if (path === "/") return { view: "overview" };
-  if (path === "/career") return { view: "career" };
+  if (path === "/career")
+    return {
+      view: url.searchParams.get("step") === "next" ? "step" : "career",
+    };
   if (Object.hasOwn(OPS_PATHS, path))
     return {
       view: OPS_PATHS[path as keyof typeof OPS_PATHS],

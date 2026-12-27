@@ -1,0 +1,254 @@
+/* The board (Board.tsx): the next step and one tile for every page. Every box
+   has a set size that no value changes, whether it is loading, hidden, down or
+   full, so nothing on the board ever moves. */
+.board {
+  container: board / inline-size;
+}
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 18.5rem;
+  grid-auto-rows: 8.25rem;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.board-cell {
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.board-cell[data-span="next"],
+.board-cell[data-span="wide"],
+.board-cell[data-span="phone"] {
+  grid-column: span 2;
+}
+/* What stands beside the card on its own page follows it on a phone. */
+.board-cell[data-span="beside"] {
+  grid-column: span 2;
+  grid-row: auto / span 2;
+}
+/* The note is as long as the step's text: its rows grow, the card does not. */
+.board-grid:has(> [data-span="beside"]) {
+  grid-auto-rows: minmax(8.25rem, auto);
+}
+@container board (min-width: 37.5rem) {
+  .board-grid:has(> [data-span="beside"]) {
+    grid-auto-rows: minmax(11.375rem, auto);
+  }
+  .board-grid:has(> [data-span="beside"]) > [data-span="next"] {
+    block-size: calc(11.375rem * 2 + var(--spacing-4));
+  }
+  .board-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: 11.375rem;
+    gap: var(--spacing-4);
+  }
+  .board-cell[data-span="next"],
+  .board-cell[data-span="beside"] {
+    grid-row: span 2;
+  }
+  .board-cell[data-span="phone"] {
+    grid-column: auto;
+  }
+}
+
+.board-tile {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-container);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+a.board-tile {
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  a.board-tile:hover {
+    background: color-mix(
+      in srgb,
+      var(--color-text-secondary) 8%,
+      var(--color-background-surface)
+    );
+  }
+}
+.board-tile[data-tone="bad"] {
+  background: color-mix(
+    in srgb,
+    var(--chart-bad) 14%,
+    var(--color-background-surface)
+  );
+}
+.board-name {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spacing-2);
+  block-size: var(--spacing-5);
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  font-weight: var(--font-weight-medium);
+}
+.board-name > svg {
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+.board-tile[data-tone="bad"] :is(.board-name, .board-caption) {
+  color: var(--color-text-primary);
+}
+/* Values sit on the tile's floor and fade in where their bars were. */
+.board-value {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board-value {
+    animation: board-in var(--duration-fast-max) linear;
+  }
+}
+@keyframes board-in {
+  from {
+    opacity: 0;
+  }
+}
+.board-figure {
+  flex: none;
+  block-size: var(--spacing-8);
+  overflow: hidden;
+  font-size: var(--font-size-2xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--spacing-8);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-caption {
+  flex: none;
+  block-size: var(--spacing-5);
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  line-height: var(--spacing-5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-lines {
+  display: grid;
+  gap: var(--spacing-1);
+}
+.board-line {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  block-size: var(--spacing-6);
+  min-inline-size: 0;
+  font-size: var(--text-body-size);
+  line-height: var(--spacing-6);
+}
+.board-line > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-line > :last-child:not(:first-child) {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+}
+.board-line .workspace-withheld {
+  flex: none;
+}
+.board-line > .workspace-withheld:first-child {
+  flex: 0 1 34ch;
+}
+
+/* Bars: one for each day, all on one floor. */
+.board-bars {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: var(--spacing-0-5);
+  block-size: 2.75rem;
+  margin-block-end: var(--spacing-1-5);
+}
+.board-bars > span {
+  flex: 1;
+  min-block-size: var(--spacing-0-5);
+  border-start-start-radius: var(--spacing-0-5);
+  border-start-end-radius: var(--spacing-0-5);
+  background: var(--chart-mark);
+}
+/* A day with nothing recorded is not a day of nothing. */
+.board-bars > span[data-empty] {
+  background: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
+}
+/* Today is still filling up. */
+.board-bars > span:last-child:not([data-empty]) {
+  background: var(--chart-part);
+}
+.board-dots {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: var(--spacing-1);
+  align-content: end;
+  block-size: 2.75rem;
+  margin-block-end: var(--spacing-1-5);
+}
+.board-dots > span {
+  aspect-ratio: 1;
+  max-inline-size: 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--chart-good);
+}
+.board-dots > span[data-tone="bad"] {
+  background: var(--chart-bad);
+}
+.board-dots > span[data-tone="rest"],
+.board-tile[data-still] :is(.board-bars, .board-dots) > span {
+  background: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
+}
+.board-wide-only {
+  display: none;
+}
+@container board (min-width: 37.5rem) {
+  .board-tile {
+    padding-block: var(--spacing-4);
+  }
+  .board-bars {
+    block-size: 4.5rem;
+  }
+  .board-phone-only {
+    display: none;
+  }
+  .board-wide-only {
+    display: revert;
+  }
+}
+
+/* The whole note, beside the card on its page. */
+.board-note {
+  gap: var(--spacing-4);
+  block-size: auto;
+  min-block-size: 100%;
+  padding: var(--spacing-4);
+  overflow-wrap: anywhere;
+}
+.board-note-text {
+  white-space: pre-line;
+}

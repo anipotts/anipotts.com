@@ -3,47 +3,71 @@ import type { Column } from "./table";
 /** The widths a phone's rows are drawn at (openai-table.css). */
 const PHONE = "@media (max-width: 640px)";
 
+/** What a phone's row holds: the lead, then one short column that ends its
+ * title line. A state wins, then the column that would give way last. Anything
+ * else belongs on the lead's second line, which has the row's width. */
+export function phoneEnd<T>(
+  columns: readonly Column<T>[],
+): Column<T> | undefined {
+  const rest = columns
+    .slice(1)
+    .filter(
+      ({ offPhone, share, width, key }) =>
+        !offPhone && (isStateKey(key) || (width !== undefined && !share)),
+    );
+  return (
+    rest.find(({ key }) => isStateKey(key)) ??
+    rest.sort((a, b) => rank(a) - rank(b))[0]
+  );
+}
+
+const isStateKey = (key: string) => key === "state" || key === "status";
+
+/** The higher it is, the sooner the column gives way. */
+const rank = <T>(column: Column<T>) =>
+  (column.hideBelow === "wide"
+    ? 40
+    : column.hideBelow === "large"
+      ? 30
+      : column.hideBelow
+        ? 20
+        : 0) + (column.priority ?? 1);
+
 /** Keep semantic rows inside their container. State remains alongside the
  * lead, with a stable shared width. Secondary facts yield before either.
  * Fixed cells retain their declared room; flexible details share spare room
- * with the lead. An `offPhone` column is left out on a phone. */
+ * with the lead. A phone draws no columns (openai-table.css): its row keeps
+ * the lead and `phoneEnd`. */
 export function tableFitRules<T>(
   columns: readonly Column<T>[],
   scope: string,
   selectionWidth = 0,
 ): string {
-  const rules = fitRules(columns, scope, selectionWidth);
-  return columns.some(({ offPhone }) => offPhone)
-    ? `${rules}\n${PHONE} { ${fitRules(columns, scope, selectionWidth, true)} }`
-    : rules;
+  const at = `.openai-table-frame[data-table-scope="${scope}"]`;
+  const end = phoneEnd(columns);
+  const phone = columns
+    .map(
+      (column, index) =>
+        `${at} [data-column="${column.key}"] { display: ${index === 0 || column === end ? "block" : "none"} !important; width: auto !important; }`,
+    )
+    .join("\n");
+  return `${fitRules(columns, scope, selectionWidth)}\n${PHONE} { ${phone} }`;
 }
 
 function fitRules<T>(
   columns: readonly Column<T>[],
   scope: string,
   selectionWidth: number,
-  phone = false,
 ): string {
   const at = `.openai-table-frame[data-table-scope="${scope}"]`;
-  const isState = (column: Column<T>) =>
-    column.key === "state" || column.key === "status";
+  const isState = (column: Column<T>) => isStateKey(column.key);
   const size = (column: Column<T>, index: number) =>
     index === 0
       ? 160
       : isState(column)
         ? Math.max(144, column.width ?? 0)
         : Math.max(72, column.width ?? column.min ?? 160);
-  const rank = (column: Column<T>) =>
-    (column.hideBelow === "wide"
-      ? 40
-      : column.hideBelow === "large"
-        ? 30
-        : column.hideBelow
-          ? 20
-          : 0) + (column.priority ?? 1);
-  const remaining = columns
-    .map((column, index) => ({ column, index }))
-    .filter(({ column }) => !phone || !column.offPhone);
+  const remaining = columns.map((column, index) => ({ column, index }));
   const candidates = remaining
     .slice(1)
     .filter(({ column }) => !isState(column))

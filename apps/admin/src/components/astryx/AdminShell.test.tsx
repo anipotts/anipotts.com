@@ -12,35 +12,29 @@ const shell = (route: string) => (
 );
 
 describe("shared Data and Observability shell", () => {
-  it("renders the shared appbar identity and unified sidebar and drawer navigation", () => {
+  it("renders the wordmark and unified sidebar and bottom bar", () => {
     const host = document.createElement("div");
     host.innerHTML = renderToStaticMarkup(shell("/observability/status"));
     expect(
       host.querySelector('[data-workspace="observability"]'),
     ).not.toBeNull();
-    // The home link stays in the desktop sidebar; the appbar keeps one identity.
     const wordmarks = host.querySelectorAll<HTMLAnchorElement>(
       "a.admin-bracket-wordmark",
     );
     expect([...wordmarks].map((wordmark) => wordmark.textContent)).toEqual([
       "[admin]",
     ]);
-    expect(host.querySelector(".admin-phone-identity")?.textContent).toBe(
-      "[admin]",
-    );
-    expect(
-      host.querySelector('.admin-phone-bar [aria-label="Open navigation"]'),
-    ).not.toBeNull();
+    const bar = host.querySelector(".admin-bottom-bar")!;
+    expect(bar.querySelector("a")?.getAttribute("href")).toBe("/");
+    expect(bar.textContent).toContain("Search or go to");
+    expect(host.querySelector(".admin-phone-bar")).toBeNull();
     for (const wordmark of wordmarks) {
       expect(wordmark.getAttribute("href")).toBe("/");
       expect(wordmark.getAttribute("aria-label")).toBe("Overview");
     }
-    expect(host.querySelector(".admin-phone-identity")?.textContent).toBe(
-      "[admin]",
-    );
     expect(
       host.querySelector('dialog[aria-label="Admin navigation"]'),
-    ).not.toBeNull();
+    ).toBeNull();
     const navigation = host.querySelector(".admin-unified-nav")!;
     expect(
       [...navigation.querySelectorAll("[data-sidebar-group]")].map(
@@ -78,7 +72,7 @@ describe("shared Data and Observability shell", () => {
     const host = document.createElement("div");
     host.innerHTML = renderToStaticMarkup(shell(route));
     const navigations = host.querySelectorAll(".admin-unified-nav");
-    expect(navigations).toHaveLength(2); // Desktop sidebar and controlled drawer.
+    expect(navigations).toHaveLength(1);
     for (const navigation of navigations) {
       const selected = navigation.querySelectorAll('a[aria-current="page"]');
       expect(selected).toHaveLength(1);
@@ -104,7 +98,7 @@ describe("shared Data and Observability shell", () => {
     const current = host.querySelectorAll(
       '.admin-unified-nav a[href="/data/sources"][aria-current="page"]',
     );
-    expect(current).toHaveLength(2); // Inline navigation and the controlled drawer.
+    expect(current).toHaveLength(1);
     expect([...current].every((link) => link.textContent === "Sources")).toBe(
       true,
     );
