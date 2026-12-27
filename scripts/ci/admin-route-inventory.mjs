@@ -217,7 +217,7 @@ export const ADMIN_ROUTES = [
     smoke: false,
   },
   {
-    route: "/api/private-reader/health-credential",
+    route: "/api/private-reader/panel-credential",
     file: "apps/admin/src/pages/api/private-reader/[mode].ts",
     nav: false,
     smoke: false,
