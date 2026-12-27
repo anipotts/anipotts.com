@@ -224,7 +224,7 @@ function storyText(row: Row & { story: OpsStory }, now?: number) {
 function Story({ row, now }: { row: Row & { story: OpsStory }; now?: number }) {
   const { story } = row;
   return (
-    <span className="ops-change">
+    <HStack as="span" className="ops-change">
       {story.state === "ok" ? (
         // Only an exception gets a chip, so a fixed problem reads quietly.
         <span className="workspace-transition-word">Fixed</span>
@@ -232,7 +232,7 @@ function Story({ row, now }: { row: Row & { story: OpsStory }; now?: number }) {
         <StateBadge domain="ops" state={story.state} />
       )}
       <DetailText lines={1}>{storyText(row, now)}</DetailText>
-    </span>
+    </HStack>
   );
 }
 
@@ -762,7 +762,11 @@ export function ActivityView({
     return (row: Row) => {
       let value = cache.get(row);
       if (!value) {
-        value = opsActivitySource(row.latest, catalog);
+        // A failed run inside a problem doesn't move it to another source.
+        const event = hasStory(row)
+          ? row.events.find(({ kind }) => kind === "transition")
+          : row.latest;
+        value = opsActivitySource(event ?? row.latest, catalog);
         cache.set(row, value);
       }
       return value;

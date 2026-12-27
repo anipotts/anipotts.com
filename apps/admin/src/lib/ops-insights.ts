@@ -497,8 +497,14 @@ export function opsStories(events: readonly OpsEvent[]): {
   const at = (event: OpsEvent) => Date.parse(event.at);
   const ordered = [...events].sort((a, b) => at(a) - at(b) || a.seq - b.seq);
   const episodes = new Map<string, Episode[]>();
+  const seen = new Set<string>();
   for (const event of ordered) {
     if (event.kind !== "transition") continue;
+    // The start was seen only if it left OK, or an earlier event is held
+    // (the same rule as opsIncidentsBySubject).
+    const startSeen =
+      event.from === "ok" || (event.from !== null && seen.has(event.subject));
+    seen.add(event.subject);
     const list = episodes.get(event.subject) ?? [];
     episodes.set(event.subject, list);
     const last = list.at(-1);
@@ -506,8 +512,7 @@ export function opsStories(events: readonly OpsEvent[]): {
     if (last && last.events.at(-1)!.to !== "ok") last.events.push(event);
     else if (isBroken(event.to) || isBroken(event.from))
       list.push({
-        // From nothing is a first sight: it may have been broken for days.
-        since: event.from === null || isBroken(event.from) ? null : event.at,
+        since: startSeen && !isBroken(event.from) ? event.at : null,
         events: [event],
       });
   }

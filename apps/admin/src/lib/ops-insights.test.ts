@@ -531,6 +531,11 @@ describe("a problem and its fix as one row", () => {
       change(2, "2026-09-21T12:25:00Z", "failing", "ok"),
     ]).rows;
     expect(fixed!.story).toMatchObject({ since: null, ms: null, state: "ok" });
+    const [quietFirst] = opsStories([
+      change(1, "2026-09-21T12:00:00Z", "unknown", "failing"),
+      change(2, "2026-09-21T12:25:00Z", "failing", "ok"),
+    ]).rows;
+    expect(quietFirst!.story).toMatchObject({ since: null, ms: null });
     const [open] = opsStories([
       change(1, "2026-09-21T12:00:00Z", null, "failing"),
     ]).rows;
