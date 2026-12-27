@@ -707,6 +707,30 @@ describe("Health and Knowledge", () => {
     expect(host.textContent).toContain("8,412");
   });
 
+  it("shows Health on Overview when the records session cannot open", async () => {
+    const panels = panelNetwork(panelReply([steps(["2026-09-20", 8412])]));
+    const fetcher = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) =>
+        String(input) === "/api/private-reader/credential"
+          ? json({ error: "fixture" }, 503)
+          : panels(input, init),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const panelSession = createPrivateReaderSession({
+      fetch: fetcher as unknown as typeof fetch,
+      csrf: async () => "c".repeat(64),
+      endpoint: PANEL_CREDENTIAL_ENDPOINT,
+    });
+    const session = createPrivateReaderSession({
+      fetch: fetcher as unknown as typeof fetch,
+      csrf: async () => "c".repeat(64),
+    });
+    await render("/", { session, panelSession, panelsEnabled: true });
+    await settle();
+    expect(tile(host, "Records").textContent).toContain("Can’t be reached");
+    expect(tile(host, "Health").textContent).toContain("8,412");
+  });
+
   it("keeps a metric's decimals in Overview's daily average", async () => {
     const fetcher = panelNetwork(
       panelReply([

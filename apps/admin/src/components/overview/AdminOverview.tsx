@@ -295,6 +295,8 @@ function AlertsTile({ ops, data }: { ops: OpsTiles; data: OpsData }) {
 }
 
 function dot(service: OpsServiceView): DotTone {
+  // Asleep needs nothing from anyone, and is not running either.
+  if (service.status.state === "asleep") return "rest";
   switch (opsNeed(service)) {
     case "attention":
       return "bad";
@@ -572,7 +574,10 @@ export function AdminOverview({
     if (result.state !== "ready") throw new Error("records_unavailable");
     return foldConversations(parseItems(result.data, parseRecord));
   });
-  const settled = records.status !== "loading";
+  const down = sessionDown(data);
+  // Health has a session of its own, so records that can never be asked for
+  // do not hold it.
+  const settled = down !== null || records.status !== "loading";
   const turn = settled ? open : null;
   const sources = useBoardRead<DataSourceRow[]>(turn, "sources", async () => {
     const catalog = await readSourceCatalog(reader!, new DataReadSession());
@@ -610,14 +615,15 @@ export function AdminOverview({
         : readPanel(panels!, "health", { fetch: fetcher, signal }),
   );
 
-  const down = sessionDown(data);
   const sourceTile = readTile(sources, down, covered, (rows) => {
     if (!rows) return <TileFigure figure={null} caption={null} />;
-    const jobs = opsData.snapshot
-      ? new Map(
-          opsServices(opsData.snapshot).map(({ id, status }) => [id, status]),
-        )
-      : null;
+    // A stopped sampler's states are only last known, so nothing is judged.
+    const jobs =
+      opsData.snapshot && !opsData.stopped
+        ? new Map(
+            opsServices(opsData.snapshot).map(({ id, status }) => [id, status]),
+          )
+        : null;
     const now = opsProps.now ?? opsData.fixedNow ?? Date.now();
     const groups = sourceRows(rows, jobs, now).map(({ group }) => group);
     const held = groups.filter(holdsRecords).length;

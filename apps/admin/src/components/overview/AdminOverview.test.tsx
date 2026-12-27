@@ -173,6 +173,21 @@ describe("the board", () => {
 });
 
 describe("the library tiles", () => {
+  it("does not count a sleeping service as running", () => {
+    const running = (value: unknown) =>
+      Number(
+        /(\d+) of/.exec(
+          tileText(
+            render({ fixture: value, eventsFixture: events }),
+            "Status",
+          )!,
+        )![1],
+      );
+    const value = structuredClone(snapshot) as Record<string, any>;
+    value.status.find((row: any) => row.state === "ok").state = "asleep";
+    expect(running(value)).toBe(running(snapshot) - 1);
+  });
+
   it("shows drafts first, else how many are live", () => {
     expect(tileText(render(), "Writing")).toMatch(/^1 postEdited/);
     const draft = { ...post, status: "draft" };
