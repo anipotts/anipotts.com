@@ -1008,6 +1008,9 @@ export function RecordsExplorer({
     controls: id ? detailId : undefined,
     byDay,
   });
+  const unplaced =
+    list?.chats?.unplaced &&
+    `${countText(list.chats.unplaced, ["message has", "messages have"])} no conversation saved. By day lists every message.`;
   const continueSearch = () => {
     if (busy) return;
     // Texts to yourself stay last, so the new rows start before them.
@@ -1078,14 +1081,8 @@ export function RecordsExplorer({
                   }
                   noun={list.chats ? CONVERSATIONS : RECORDS}
                 />
-                {list.next === null && Boolean(list.chats?.unplaced) && (
-                  <Text color="secondary">
-                    {countText(list.chats!.unplaced)} more{" "}
-                    {list.chats!.unplaced === 1
-                      ? "message has"
-                      : "messages have"}{" "}
-                    no conversation saved. By day lists every message.
-                  </Text>
+                {list.next === null && unplaced && (
+                  <Text color="secondary">{unplaced}</Text>
                 )}
                 {list.failure && (
                   <InlineNotice
@@ -1123,7 +1120,14 @@ export function RecordsExplorer({
             ) : (
               <StateNotice
                 kind="empty"
-                title={filtered ? "No matching records" : "No records yet"}
+                title={
+                  list.chats
+                    ? "No conversations"
+                    : filtered
+                      ? "No matching records"
+                      : "No records yet"
+                }
+                description={unplaced || undefined}
                 action={
                   filtered ? (
                     <Button label="Clear filters" size="sm" onClick={reset} />

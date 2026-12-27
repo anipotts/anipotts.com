@@ -445,8 +445,20 @@ it("lists every conversation by person, texts to yourself last", async () => {
     "Fixture friend 3",
     "Texts to yourself",
   ]);
-  expect(host.textContent).toContain("5 more messages have no conversation");
+  expect(host.textContent).toContain("5 messages have no conversation");
   expect(document.activeElement?.textContent).toContain("Fixture friend 3");
+});
+
+it("says where the messages are when none has a conversation", async () => {
+  await showByPerson(async () => {
+    const page = ready([], null);
+    if (page.state === "ready") page.data.unplaced = 1;
+    return page;
+  });
+  expect(host.textContent).toContain("No conversations");
+  expect(host.textContent).toContain(
+    "1 message has no conversation saved. By day lists every message.",
+  );
 });
 
 it("folds loaded messages by person when an older reader lists none", async () => {
