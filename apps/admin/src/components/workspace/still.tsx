@@ -101,12 +101,12 @@ export function Loading({
   children: ReactNode;
 }) {
   return (
-    <div className="workspace-loading" role={label ? "status" : undefined}>
+    <VStack className="workspace-loading" role={label ? "status" : undefined}>
       {label && <span className="sr-only">Loading {label}</span>}
-      <div aria-hidden="true" inert>
+      <VStack aria-hidden="true" inert>
         {children}
-      </div>
-    </div>
+      </VStack>
+    </VStack>
   );
 }
 
