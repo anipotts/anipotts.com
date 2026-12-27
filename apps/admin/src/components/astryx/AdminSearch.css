@@ -1,8 +1,11 @@
 /* Admin's search (AdminSearch.tsx). From 1024px it takes the sidebar's place:
    the sidebar's ground grows to --admin-search-size and the sheet slides over
    with lib/motion.ts, like every other change of shape. Smaller screens have
-   no sidebar, so it takes the whole screen there. Nothing dims, floats or is
-   ruled off. */
+   no sidebar, so there it lies over the dimmed page, from the bottom edge on
+   a phone, and takes the whole screen once the field is used. */
+.admin-search-dim {
+  display: none;
+}
 .admin-search {
   --admin-search-size: 20rem;
   /* Marks and glyphs are one size, so every label starts on one line. */
@@ -170,18 +173,65 @@
 
 @media (max-width: 1023px) {
   .admin-search {
-    inset-block-start: 0;
+    inset-block-end: 0;
     inset-inline: 0;
-    height: var(--admin-search-height, 100dvh);
-    padding-block-start: calc(env(safe-area-inset-top) + var(--spacing-2));
+    max-block-size: calc(100dvh - env(safe-area-inset-top) - var(--spacing-8));
+    padding-block-start: var(--spacing-3);
     padding-inline: max(var(--spacing-3), env(safe-area-inset-left))
       max(var(--spacing-3), env(safe-area-inset-right));
+    border-start-start-radius: var(--radius-container);
+    border-start-end-radius: var(--radius-container);
     background: var(--color-background-body);
-    /* It opens at once, so the tap can raise the keyboard, and fades in. */
+  }
+  .admin-search:focus:not(#\#) {
+    outline: none;
+  }
+  .admin-search-dim {
+    display: block;
+    position: fixed;
+    z-index: 39;
+    inset: 0;
+    background: var(--color-overlay);
+  }
+  /* It opens at once, so a tap on the field can raise the keyboard. */
+  .admin-search,
+  .admin-search-dim {
     transition: opacity var(--duration-fast) var(--ease-standard);
     @starting-style {
       opacity: 0;
     }
+  }
+  .admin-search[data-typing] {
+    inset-block: 0 auto;
+    block-size: var(--admin-search-height, 100dvh);
+    max-block-size: none;
+    padding-block-start: calc(env(safe-area-inset-top) + var(--spacing-2));
+    border-radius: 0;
+  }
+  /* Every page at once, each a target of its own. */
+  .admin-search-pages {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-2);
+  }
+  .admin-search-pages > .admin-search-heading {
+    grid-column: 1 / -1;
+    padding-block-end: 0;
+  }
+  .admin-search-pages > .admin-search-row:not(#\#) {
+    flex-direction: column;
+    justify-content: center;
+    block-size: calc(var(--spacing-10) + var(--spacing-8));
+    gap: var(--spacing-1);
+    padding-inline: var(--spacing-1);
+    background: var(--color-background-card);
+  }
+  .admin-search-pages > .admin-search-row[aria-current]:not(#\#) {
+    background: var(--color-accent-muted);
+  }
+  .admin-search-pages .admin-search-label {
+    flex: none;
+    max-inline-size: 100%;
   }
   .admin-search-bar {
     gap: var(--spacing-1);
@@ -218,16 +268,32 @@
   .admin-search-none {
     padding: var(--spacing-3);
   }
-  /* The page behind keeps its place, out of sight and out of reach. */
+  /* The page behind keeps its place, out of reach. */
   html:has(.admin-search) {
     overflow: hidden;
   }
-  body:has(.admin-search) .editorial-workspace-shell {
-    visibility: hidden;
+}
+/* A tablet has room to leave the page in sight all round. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .admin-search:not(#\#) {
+    inset-block: calc(env(safe-area-inset-top) + var(--spacing-12)) auto;
+    inset-inline: 0;
+    block-size: auto;
+    max-block-size: calc(
+      var(--admin-search-height, 100dvh) - var(--spacing-12) * 2
+    );
+    inline-size: calc(var(--spacing-12) * 12);
+    margin-inline: auto;
+    padding-block-start: var(--spacing-3);
+    border-radius: var(--radius-container);
+  }
+  .admin-search-pages {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .admin-search {
+  .admin-search,
+  .admin-search-dim {
     transition: none;
   }
 }

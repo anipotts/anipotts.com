@@ -483,7 +483,7 @@ describe("the one admin document", () => {
     ).toEqual(["var(--color-background-body)"]);
   });
 
-  it("scrolls the document on phones under a sticky top bar and paints no bottom bar", () => {
+  it("scrolls the document on phones with one bar, at the bottom except on a record", () => {
     const compact = blocks(shell).filter((block) =>
       block.preludes.includes("@media (max-width: 1023px)"),
     );
@@ -517,20 +517,29 @@ describe("the one admin document", () => {
       ownSelectors(block).includes("html:has(.editorial-workspace-shell)"),
     );
     expect(lock?.preludes[0]).toBe("@media (min-width: 1024px)");
-    // Nothing is fixed to the bottom edge. The one fixed part is the right
-    // panel, which exists only where the sidebar does (PANEL_MIN_WIDTH).
-    const small = blocks(shell).filter(
-      (block) => !block.preludes.includes("@media (min-width: 1160px)"),
+    // One thing is fixed to the bottom edge, the bar, and the page leaves it
+    // room. The other fixed part is the right panel, which exists only where
+    // the sidebar does (PANEL_MIN_WIDTH).
+    const fixed = blocks(shell).filter(
+      (block) =>
+        !block.preludes.includes("@media (min-width: 1160px)") &&
+        block.declarations.some(([name, value]) =>
+          /^(?:inset-block|inset-block-end|bottom):|^position:\s*fixed/.test(
+            `${name}: ${value}`,
+          ),
+        ),
     );
+    expect(fixed.flatMap(ownSelectors)).toEqual([
+      ".admin-bottom-bar:not(#\\#)",
+    ]);
     expect(
-      small.flatMap((block) =>
-        block.declarations.map(([name, value]) => `${name}: ${value}`),
+      declarations(
+        ".editorial-workspace-shell:not([data-record-page]) #astryx-app-shell-main",
       ),
-    ).not.toContainEqual(
-      expect.stringMatching(
-        /^(?:inset-block|inset-block-end|bottom):|^position:\s*fixed/,
-      ),
-    );
+    ).toMatchObject({
+      "padding-block":
+        "env(safe-area-inset-top) var(--admin-bottom-bar-height)",
+    });
   });
 
   it("declares the gutter once per range and applies it once, on main", () => {

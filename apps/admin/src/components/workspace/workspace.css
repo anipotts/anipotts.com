@@ -64,20 +64,17 @@
 .career-tracker > iframe[data-loaded="false"] {
   opacity: 0;
 }
-/* A step's note on a phone (CareerWorkspace.tsx). */
-.career-note:not(#\#) {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
+/* Career before the browser takes over: the drawing that fits the screen. */
+.career-wide {
+  display: none;
 }
-.career-note[aria-expanded="true"] > .workspace-detail-text:not(#\#) {
-  display: block;
-  max-block-size: none;
+@media (min-width: 1024px) {
+  .career-wide {
+    display: block;
+  }
+  .career-narrow {
+    display: none;
+  }
 }
 /* The title line is as tall as its largest action (36px, 44px on touch and
    phones), whether the page has one or not, and the actions and the clock
