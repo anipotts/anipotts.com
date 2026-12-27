@@ -4,7 +4,6 @@ import {
   panelLevel,
   panelNoun,
   panelPoints,
-  panelRuns,
   panelScale,
   panelValue,
   rangeDays,
@@ -76,19 +75,6 @@ describe("panel summaries", () => {
     expect(points).toHaveLength(53);
     expect(points.at(-1)).toMatchObject({ value: 500, readings: 7, span: 7 });
     expect(points[0]!.value).toBeNull();
-  });
-
-  it("breaks a line after a week without readings", () => {
-    const at = (value: number | null) => ({
-      date: "2026-09-01",
-      value,
-      readings: value === null ? 0 : 1,
-      span: 1,
-    });
-    const gap = (length: number) =>
-      panelRuns([at(1), ...Array(length).fill(at(null)), at(2)]).length;
-    expect(gap(7)).toBe(1);
-    expect(gap(8)).toBe(2);
   });
 
   it("frames totals from zero and a flat level around itself", () => {

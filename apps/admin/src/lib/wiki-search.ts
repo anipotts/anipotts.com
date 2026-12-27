@@ -66,7 +66,7 @@ function edits(a: string, b: string, max: number): number {
 
 /** Whether `typed` reads as `word`, or as its start, with a typo or two. The
  * first letter has to be right, or short words match nearly everything. */
-function near(typed: string, word: string): boolean {
+export function near(typed: string, word: string): boolean {
   if (typed.length < 4 || typed[0] !== word[0]) return false;
   const max = typed.length < 8 ? 1 : 2;
   if (edits(typed, word, max) <= max) return true;

@@ -12,6 +12,7 @@ import {
   watchProtectedSession,
 } from "../../lib/protected-admin-json";
 import { workspaceReturnPath } from "../../lib/workspace-navigation";
+import { setSearchReaders } from "../../lib/admin-search-index";
 import { moveView, pageTop, settleView } from "../../lib/motion";
 import { useOverviewInventory } from "../../lib/use-overview-inventory";
 import {
@@ -125,6 +126,10 @@ export function AdminApp({
         source: null,
       },
   );
+  useEffect(() => {
+    setSearchReaders({ fixture: dataFixture, session, fetch: fetcher });
+    return () => setSearchReaders({});
+  }, [dataFixture, session, fetcher]);
   // Content is read once the overview is first shown, then kept.
   const [overviewShown, setOverviewShown] = useState(route.view === "overview");
   if (route.view === "overview" && !overviewShown) setOverviewShown(true);
