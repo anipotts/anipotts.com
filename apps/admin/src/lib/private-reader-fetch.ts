@@ -12,6 +12,7 @@ import {
 import { dataSource, ENTITY_ID } from "./data-routes";
 import { discardBody } from "./response-body";
 import { fetchReader } from "./reader-reach";
+import { readOnce } from "./slow-reads";
 import { PRIVATE_READER_AUDIENCE } from "./generated/private-reader";
 import { OPS_EVENTS_PATH } from "./generated/ops";
 import type { DataReader } from "./data-read-session";
@@ -330,7 +331,8 @@ export type DeadlineHold = <T>(work: () => Promise<T>) => Promise<T>;
 export type BearerSource = Pick<
   PrivateReaderSession,
   "bearer" | "renew" | "deny" | "getState"
->;
+> &
+  Partial<Pick<PrivateReaderSession, "subscribe">>;
 
 /**
  * A beforeSend for a mode with its own credential (health, ops): a ready
@@ -443,11 +445,14 @@ export function createPrivateDataReader(
   options: { fetch?: typeof fetch } = {},
 ): DataReader {
   const read = (path: string, signal: AbortSignal, hold?: DeadlineHold) =>
-    readerFetch(session, path, {
-      fetch: options.fetch,
-      signal,
-      renewing: hold,
-    });
+    readOnce(session, path, signal, (request) =>
+      readerFetch(session, path, {
+        fetch: options.fetch,
+        signal: request,
+        // A read past its deadline has none left to hold.
+        renewing: hold && ((work) => (signal.aborted ? work() : hold(work))),
+      }),
+    );
   const data: DataTransport = {
     protocol: "personal_context_data_v1",
     scope: "owner",
