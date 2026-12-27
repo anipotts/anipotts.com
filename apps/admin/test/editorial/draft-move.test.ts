@@ -250,6 +250,24 @@ it("moves private images and leaves published ones where they are", async () => 
   ]);
 });
 
+it("copies an image a rolled back release saved to the old store", async () => {
+  const store = crypto.randomUUID();
+  const move = () =>
+    moveImages(env.CONTENT_MEDIA, env.DRAFTS_MEDIA, env.DRAFTS_DB, store);
+  await move();
+  const before = await moves(store);
+  // A different frame delay makes this another image.
+  const later = gif.slice();
+  later[24] = 5;
+  const saved = await new EditorialMediaStore(env.CONTENT_MEDIA).save(later);
+  if (!saved.ok) throw new Error("fixture");
+  const target = new EditorialMediaStore(env.DRAFTS_MEDIA);
+  expect(await target.read(saved.media.id)).toBeNull();
+  await move();
+  expect((await target.read(saved.media.id))?.bytes).toEqual(later);
+  expect(await moves(store)).toEqual(before);
+});
+
 it("stops when a private image does not match its name", async () => {
   const store = crypto.randomUUID();
   const wrong = `${PRIVATE_MEDIA_PREFIX}${"0".repeat(64)}.gif`;

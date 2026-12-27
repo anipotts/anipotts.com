@@ -61,7 +61,8 @@ D1 is the only draft store, so no rollback moves drafts back to the object.
   fail with `draft_move_stale` instead of hiding it. Compare both databases
   first. When only the old one has new drafts, delete this store's rows in
   `editorial_draft_moves` and the copy runs again. When both do, bring the text
-  across by hand.
+  across by hand. Images need no step: any that the private bucket lacks are
+  copied when the object starts.
 - Bad draft data: publishing can be switched off with
   `EDITORIAL_PUBLISH_ENABLED = "false"` while drafts are repaired. Use D1 Time
   Travel on `anipotts-drafts`, or its nightly System export, and compare before

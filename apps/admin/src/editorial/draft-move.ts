@@ -198,14 +198,16 @@ export async function moveDrafts(
   await record(to, store, "drafts", summary);
 }
 
-/** Images are named by their own hash, so a copy proves itself on read. */
+/** Images are named by their own hash, so a copy proves itself on read. They
+ * never change, so every start also copies any the target lacks: a rolled back
+ * release may have saved new ones to the source. */
 export async function moveImages(
   from: R2Bucket,
   to: R2Bucket,
   db: D1Database,
   store: string,
 ): Promise<void> {
-  if (await recorded(db, store, "images")) return;
+  const done = await recorded(db, store, "images");
   const target = new EditorialMediaStore(to);
   const ids: string[] = [];
   let cursor: string | undefined;
@@ -213,7 +215,7 @@ export async function moveImages(
     const page = await from.list({ prefix: PRIVATE_MEDIA_PREFIX, cursor });
     for (const { key } of page.objects) {
       const id = key.slice(PRIVATE_MEDIA_PREFIX.length);
-      if (!(await target.read(id))) {
+      if (!(done ? await to.head(key) : await target.read(id))) {
         const object = await from.get(key);
         const bytes = object && new Uint8Array(await object.arrayBuffer());
         const admission = bytes && inspectEditorialMediaAdmission(bytes);
@@ -226,5 +228,6 @@ export async function moveImages(
     }
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
-  await record(db, store, "images", { objects: ids.length, ids: ids.sort() });
+  if (!done)
+    await record(db, store, "images", { objects: ids.length, ids: ids.sort() });
 }
