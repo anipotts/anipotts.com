@@ -8,6 +8,7 @@ import {
   type WikiHit,
   type WikiReader,
 } from "../../lib/private-reader-wiki";
+import { handSearch } from "../../lib/search-handoff";
 import { WikiContext, type Wiki } from "./context";
 import { WikiSearch, WikiSearchBox } from "./WikiSearch";
 import { timelineYears } from "./WikiTimeline";
@@ -217,5 +218,22 @@ describe("timeline order", () => {
     expect(flat("oldest")[0]).toBe("2018-01-02");
     const [year] = timelineYears(events, wiki.bySlug, new Set(), "newest");
     expect(year!.months.at(-1)!.moments.at(-1)!.articles).toHaveLength(2);
+  });
+});
+
+describe("words from global search", () => {
+  it("are searched when the page opens and while it is open", async () => {
+    handSearch("wiki", "glazes");
+    await draw(true);
+    await wait(300);
+    expect(input().value).toBe("glazes");
+    expect(search.mock.calls.map(([words]) => words)).toEqual(["glazes"]);
+    await act(async () => handSearch("wiki", "weather"));
+    await wait(300);
+    expect(input().value).toBe("weather");
+    expect(search.mock.calls.map(([words]) => words)).toEqual([
+      "glazes",
+      "weather",
+    ]);
   });
 });

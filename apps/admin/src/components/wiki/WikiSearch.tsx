@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { type WikiHit, type WikiKind } from "../../lib/private-reader-wiki";
 import { eventSpans } from "../../lib/wiki-front";
+import { onHandedSearch, takeSearch } from "../../lib/search-handoff";
 import { wikiHref, wikiSpecialHref } from "../../lib/wiki-routes";
 import {
   connectWikiResults,
@@ -316,8 +317,11 @@ export function WikiSearch() {
   const [picked, setPicked] = useState<ReadonlySet<WikiKind>>(new Set());
   const [limit, setLimit] = useState(PAGE);
   useEffect(() => {
-    setSearch({ onPage: true, text: search.query });
+    // Words from global search win over the wiki's own last search.
+    setSearch({ onPage: true, text: takeSearch("wiki") || search.query });
+    const stop = onHandedSearch("wiki", (text) => setSearch({ text }));
     return () => {
+      stop();
       search = { ...search, onPage: false };
       setSearch({ text: "" });
     };

@@ -6,10 +6,25 @@
  */
 export type SearchPage = "wiki" | "records";
 let waiting: { page: SearchPage; words: string } | null = null;
+const listening = new Map<SearchPage, (words: string) => void>();
 
 export function handSearch(page: SearchPage, words: string): void {
   const kept = words.trim().slice(0, 200);
-  waiting = kept ? { page, words: kept } : null;
+  const here = listening.get(page);
+  waiting = kept && !here ? { page, words: kept } : null;
+  if (kept) here?.(kept);
+}
+
+/** While `page` is open, words handed to it arrive at once. Returns the way
+ * to stop. */
+export function onHandedSearch(
+  page: SearchPage,
+  take: (words: string) => void,
+): () => void {
+  listening.set(page, take);
+  return () => {
+    if (listening.get(page) === take) listening.delete(page);
+  };
 }
 
 /** The words left for `page`, once. Another page's words are dropped. */
