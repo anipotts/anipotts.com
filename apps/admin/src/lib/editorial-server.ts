@@ -10,7 +10,8 @@ export function productionEditor(env: unknown) {
   const binding = values.EDITORIAL as
     { getByName(name: string): EditorialDraftStore } | undefined;
   if (!binding || typeof binding.getByName !== "function") return null;
-  if (!values.CONTENT_DB) throw new Error("content_database_unavailable");
+  if (!values.CONTENT_DB || !values.DRAFTS_DB)
+    throw new Error("content_database_unavailable");
   const db = values.CONTENT_DB as PublicationDatabase;
   return {
     storage: binding.getByName("production"),
@@ -19,6 +20,7 @@ export function productionEditor(env: unknown) {
     publishing:
       values.EDITORIAL_PUBLISH_ENABLED === "true" &&
       Boolean(values.CONTENT_MEDIA) &&
+      Boolean(values.DRAFTS_MEDIA) &&
       GIT_SHA.test(import.meta.env.PUBLIC_RELEASE_SHA || ""),
     readBase: (record: Parameters<typeof readPublishedBase>[1]) =>
       readPublishedBase(db, record),

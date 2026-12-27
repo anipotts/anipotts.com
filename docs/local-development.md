@@ -72,11 +72,14 @@ through `src/lib/runtime-env.ts`, never `locals.runtime`.
   database is missing, unmigrated or unseeded. The log says either
   `local content database ready` or `local content database: bootstrapping`.
   Every command passes `--local`; `scripts/dev/local-content-db.mjs` refuses
-  `--remote`.
+  `--remote`. Admin also gets its local `DRAFTS_DB` from
+  `apps/admin/migrations/drafts`.
 - **Local drafts use the production path.** Admin in `astro dev` edits
   through the same `productionEditor(env)` as the deployed Worker: the
   `EditorialDraftStore` Durable Object exported by `src/worker.ts`, the local
-  `CONTENT_DB` for published bases, and the local `CONTENT_MEDIA` bucket.
+  `CONTENT_DB` for published bases, and the local `DRAFTS_DB` and
+  `DRAFTS_MEDIA` for drafts and images. Local drafts from before the split are
+  copied over on first use.
   Drafts, autosave, history, restore, discard, previews and image uploads all
   persist in `apps/admin/.wrangler/state`, which `pnpm preview:admin:owner`
   shares. Publishing stays off locally because `PUBLIC_RELEASE_SHA` is not a

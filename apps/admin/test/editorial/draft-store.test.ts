@@ -25,6 +25,11 @@ function store() {
 type Store = ReturnType<typeof store>;
 /** Runs one statement against this store's rows. `?1` is the store id. */
 const d1 = (instance: Store, sql: string, ...values: unknown[]) =>
+  env.DRAFTS_DB.prepare(sql)
+    .bind(instance.id.toString(), ...values)
+    .all();
+/** The same against CONTENT_DB, where releases before the move kept drafts. */
+const oldD1 = (instance: Store, sql: string, ...values: unknown[]) =>
   env.CONTENT_DB.prepare(sql)
     .bind(instance.id.toString(), ...values)
     .all();
@@ -49,7 +54,7 @@ async function savedBeforeChange(instance: Store, input: SaveDraft) {
     updatedAt: 1,
     discardedAt: null,
   };
-  await d1(
+  await oldD1(
     instance,
     "INSERT INTO editorial_drafts (store,key,source,baseCommit,baseFileHash,revision,updatedAt) VALUES (?1,?2,?3,?4,?5,1,1)",
     key,
@@ -57,13 +62,13 @@ async function savedBeforeChange(instance: Store, input: SaveDraft) {
     old.baseCommit,
     old.baseFileHash,
   );
-  await d1(
+  await oldD1(
     instance,
     "INSERT INTO editorial_draft_history VALUES (?1,?2,1,?3)",
     key,
     JSON.stringify({ ...saved, ...old }),
   );
-  await d1(
+  await oldD1(
     instance,
     "INSERT INTO editorial_draft_identities VALUES (?1,?2,?3,?4,NULL,'saved',1,NULL)",
     input.requestId,
@@ -416,12 +421,13 @@ describe("private D1 drafts", () => {
   it("opens history from before the new base fields without rewriting it", async () => {
     const instance = store();
     const draft = await savedBeforeChange(instance, request("old entry"));
-    const entries = () =>
-      d1(
+    const entries = (from = d1) =>
+      from(
         instance,
         "SELECT snapshot FROM editorial_draft_history WHERE store = ?1 AND revision = 1",
       );
-    const before = (await entries()).results;
+    const before = (await entries(oldD1)).results;
+    expect(before).toHaveLength(1);
     await instance.save({ ...request("new entry"), expectedRevision: 1 });
     const history = await instance.history(record);
     expect(history.map((entry) => entry.source)).toEqual([

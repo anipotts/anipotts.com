@@ -31,8 +31,11 @@ const draftBaseMigration = readFileSync(
   ),
   "utf8",
 );
-const privateDraftRepository = readFileSync(
-  new URL("../../apps/admin/src/editorial/d1-drafts.ts", import.meta.url),
+const draftsDatabaseMigration = readFileSync(
+  new URL(
+    "../../apps/admin/migrations/drafts/0001_private_drafts.sql",
+    import.meta.url,
+  ),
   "utf8",
 );
 const repository = readFileSync(
@@ -70,20 +73,36 @@ assert.equal(
   ),
   "additive migration must match repository contract schema",
 );
-for (const [name, sql] of [
-  ["D1_DRAFT_SCHEMA", privateDraftMigration],
-  ["D1_DRAFT_BASE_SCHEMA", draftBaseMigration],
-]) {
-  const block = privateDraftRepository
-    .split(`export const ${name} = [`)[1]
-    .split("] as const;")[0];
-  assert.equal(
-    normalize(sql),
-    normalize(
-      [...block.matchAll(/`([^`]+)`/g)].map((match) => match[1]).join(";\n") +
-        ";",
-    ),
-    `the draft migration must match ${name}`,
+// The private database starts with the tables CONTENT_DB ended with, so the one
+// move between them (apps/admin/src/editorial/draft-move.ts) loses no column.
+{
+  const draftTables = (...migrations) => {
+    const database = new DatabaseSync(":memory:");
+    try {
+      for (const sql of migrations) database.exec(sql);
+      const objects = database
+        .prepare(
+          "SELECT type,name,CASE type WHEN 'trigger' THEN sql END AS sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name",
+        )
+        .all();
+      return objects.map((object) => ({
+        ...object,
+        columns: database
+          .prepare(
+            'SELECT name,type,"notnull",dflt_value,pk FROM pragma_table_info(?)',
+          )
+          .all(object.name)
+          .map((column) => ({ ...column })),
+      }));
+    } finally {
+      database.close();
+    }
+  };
+  const moved = draftTables(draftsDatabaseMigration, draftsDatabaseMigration);
+  assert.deepEqual(
+    moved.filter(({ name }) => name !== "editorial_draft_moves"),
+    draftTables(privateDraftMigration, draftBaseMigration),
+    "the private draft tables must match the ones they replace",
   );
 }
 const empty = new DatabaseSync(":memory:");

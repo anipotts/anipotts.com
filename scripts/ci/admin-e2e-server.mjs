@@ -2,7 +2,10 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { ensureLocalContentDatabase } from "../dev/local-content-db.mjs";
+import {
+  ensureLocalContentDatabase,
+  ensureLocalDraftsDatabase,
+} from "../dev/local-content-db.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const appDir = resolve(root, "apps/admin");
@@ -32,6 +35,7 @@ for (const signal of ["SIGINT", "SIGTERM"])
 
 try {
   ensureLocalContentDatabase({ appDir, persistTo });
+  ensureLocalDraftsDatabase({ appDir, persistTo });
   child = spawn(
     resolve(appDir, "node_modules/.bin/astro"),
     ["dev", "--host", "127.0.0.1", "--port", String(port), "--ignore-lock"],
