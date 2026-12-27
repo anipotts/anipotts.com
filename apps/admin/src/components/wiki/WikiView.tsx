@@ -12,9 +12,7 @@ import {
   ClockCounterClockwiseIcon,
   EyeSlashIcon,
   GraphIcon,
-  HouseIcon,
   ListBulletsIcon,
-  ShuffleIcon,
   TimerIcon,
   type Icon,
 } from "@phosphor-icons/react";
@@ -26,7 +24,6 @@ import {
   type WikiTier,
 } from "../../lib/private-reader-wiki";
 import {
-  wikiHref,
   wikiPlace,
   wikiSpecialHref,
   type WikiPlace,
@@ -35,7 +32,6 @@ import type { DataNavigate } from "../data/DataNotices";
 import {
   Loading,
   LoadingMeta,
-  LoadingSkeleton,
   LoadingTitle,
   PartDown,
   StateNotice,
@@ -47,11 +43,11 @@ import {
   WikiHeadContext,
   type Wiki,
   type WikiHead,
+  type WikiList,
 } from "./context";
 import { WikiArticle } from "./WikiArticle";
 import {
   showCurrent,
-  WikiAll,
   WikiCategories,
   WikiCategory,
   WikiPortal,
@@ -70,12 +66,11 @@ import { WikiTimeline } from "./WikiTimeline";
 import "./wiki.css";
 
 const NAV: { href: string; label: string; icon: Icon; page: string }[] = [
-  { href: WIKI_PATH, label: "Main page", icon: HouseIcon, page: "main" },
   {
-    href: wikiSpecialHref("all"),
-    label: "All articles",
+    href: WIKI_PATH,
+    label: "Articles",
     icon: ListBulletsIcon,
-    page: "all",
+    page: "main",
   },
   {
     href: wikiSpecialHref("timeline"),
@@ -91,15 +86,9 @@ const NAV: { href: string; label: string; icon: Icon; page: string }[] = [
   },
   {
     href: wikiSpecialHref("recent"),
-    label: "Recent changes",
+    label: "Changes",
     icon: ClockCounterClockwiseIcon,
     page: "recent",
-  },
-  {
-    href: wikiSpecialHref("random"),
-    label: "Random article",
-    icon: ShuffleIcon,
-    page: "random",
   },
 ];
 
@@ -113,7 +102,11 @@ export function WikiNav({ page: current }: { page: WikiPlace["page"] }) {
         <a
           key={href}
           href={href}
-          aria-current={current === page ? "page" : undefined}
+          aria-current={
+            current === page || (current === "all" && page === "main")
+              ? "page"
+              : undefined
+          }
         >
           <Glyph weight="regular" aria-hidden="true" />
           <span>{label}</span>
@@ -123,32 +116,21 @@ export function WikiNav({ page: current }: { page: WikiPlace["page"] }) {
   );
 }
 
-function Random({ wiki }: { wiki: Wiki }) {
-  const { articles, navigate } = wiki;
-  useWikiHead({ title: "Random article" });
-  useEffect(() => {
-    const pick = articles[Math.floor(Math.random() * articles.length)];
-    navigate(pick ? wikiHref(pick.slug) : WIKI_PATH, { replace: true });
-    // One pick for each visit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return <LoadingSkeleton label="random article" rows={3} columns={2} />;
-}
-
 function Nowhere() {
   useWikiHead({ title: "Wiki" });
   return (
     <StateNotice
       kind="empty"
       title="No page at this address"
-      action={<a href={WIKI_PATH}>Main page</a>}
+      action={<a href={WIKI_PATH}>All articles</a>}
     />
   );
 }
 
-function Place({ place, wiki }: { place: WikiPlace; wiki: Wiki }) {
+function Place({ place }: { place: WikiPlace }) {
   switch (place.page) {
     case "main":
+    case "all":
       return <WikiMain />;
     case "article":
       return <WikiArticle key={place.slug} slug={place.slug} />;
@@ -156,8 +138,6 @@ function Place({ place, wiki }: { place: WikiPlace; wiki: Wiki }) {
       return <WikiCategory key={place.id} id={place.id} />;
     case "portal":
       return <WikiPortal key={place.kind} kind={place.kind} />;
-    case "all":
-      return <WikiAll />;
     case "categories":
       return <WikiCategories />;
     case "recent":
@@ -168,12 +148,14 @@ function Place({ place, wiki }: { place: WikiPlace; wiki: Wiki }) {
       return <WikiTimeline />;
     case "map":
       return <WikiMap />;
-    case "random":
-      return <Random wiki={wiki} />;
     default:
       return <Nowhere />;
   }
 }
+
+/** The pages to find things from: a field as wide as the page, and no line
+ * under the title. */
+const FINDING = new Set<WikiPlace["page"]>(["main", "all", "search"]);
 
 /** A wiki page before its index is read, or when it cannot be: the title,
  * the bar and the page's shape in `children`. */
@@ -195,7 +177,7 @@ export function WikiWaiting({
       <WorkspacePage
         title={isArticle ? "Article" : wikiPlaceTitle(place)}
         titleContent={isArticle ? <LoadingTitle label="Article" /> : undefined}
-        meta={<LoadingMeta />}
+        meta={FINDING.has(place.page) ? undefined : <LoadingMeta />}
         badge={badge}
         actions={actions}
       >
@@ -237,6 +219,11 @@ export function WikiView({
   });
   const revealed = !useHidePrivate();
   const pendingAnchor = useRef<string | null>(null);
+  const list = useRef<WikiList>({
+    kinds: new Set(),
+    year: null,
+    sort: { key: "title", direction: "asc" },
+  });
   useEffect(() => {
     const abort = new AbortController();
     setError(null);
@@ -265,8 +252,8 @@ export function WikiView({
       events: index.events.filter(
         ({ tier, slug }) => shows(tier) && open(slug),
       ),
-      facts: index.facts.filter(({ tier, slug }) => shows(tier) && open(slug)),
       pendingAnchor,
+      list,
     };
   }, [index, reader, navigate, revealed, shows]);
   const place = wikiPlace(route);
@@ -312,10 +299,10 @@ export function WikiView({
         <WikiContext.Provider value={wiki}>
           <WikiHeadContext.Provider value={setHead}>
             <div className="wiki-bar">
-              <WikiSearchBox />
+              <WikiSearchBox wide={FINDING.has(place.page)} />
               <WikiNav page={place.page} />
             </div>
-            <Place place={place} wiki={wiki} />
+            <Place place={place} />
           </WikiHeadContext.Provider>
         </WikiContext.Provider>
       </WorkspacePage>

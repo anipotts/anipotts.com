@@ -15,11 +15,8 @@ import {
   easternDay,
   erasInOrder,
   eventYears,
-  factsFor,
-  featuredFor,
   linkCounts,
   linkedLine,
-  onThisDay,
   relatedCategories,
 } from "../../lib/wiki-front";
 import type { KnowledgeRoute } from "../../lib/data-routes";
@@ -50,66 +47,10 @@ const event = (at: string, slug = "one") => ({
   slug,
 });
 
-describe("the day's picks", () => {
+describe("the day", () => {
   it("changes the day at midnight in New York", () => {
     expect(easternDay("2026-12-26T04:59:00Z")).toBe("2026-12-25");
     expect(easternDay("2026-12-26T05:00:00Z")).toBe("2026-12-26");
-  });
-
-  it("takes every featured article in turn and never a private one", () => {
-    const all = [
-      article("a", { featured: true }),
-      article("b", { featured: true }),
-      article("c", { featured: true, tier: "intimate" }),
-      article("d", { words: 900 }),
-    ];
-    const days = ["2026-05-01", "2026-05-02"].map(
-      (day) => featuredFor(all, day)!.slug,
-    );
-    expect([...days].sort()).toEqual(["a", "b"]);
-    expect(featuredFor(all, "2026-05-01")!.slug).toBe(days[0]);
-    expect(featuredFor([all[3]!], "2026-05-01")!.slug).toBe("d");
-    expect(featuredFor([all[2]!], "2026-05-01")).toBeNull();
-  });
-
-  it("adds near days only when the day has few events, across a new year", () => {
-    const found = onThisDay(
-      [
-        event("2020-12-30"),
-        event("2024-12-30"),
-        event("2022-01-02"),
-        event("2022-01-20"),
-        event("2022-12"),
-      ],
-      "2026-12-30",
-    );
-    expect(found.today.map(({ at }) => at)).toEqual([
-      "2024-12-30",
-      "2020-12-30",
-    ]);
-    expect(found.near.map(({ at }) => at)).toEqual(["2022-01-02"]);
-    expect(onThisDay([event("2020-12-30")], "2026-06-01")).toEqual({
-      today: [],
-      near: [],
-    });
-  });
-
-  it("prefers facts from different articles", () => {
-    const fact = (slug: string, text: string) => ({
-      slug,
-      text,
-      tier: "open" as const,
-    });
-    const facts = [
-      fact("a", "that 1?"),
-      fact("a", "that 2?"),
-      fact("a", "that 3?"),
-      fact("b", "that 4?"),
-    ];
-    const picked = factsFor(facts, "2026-05-01", 2).map(({ slug }) => slug);
-    expect(picked.sort()).toEqual(["a", "b"]);
-    expect(factsFor(facts, "2026-05-01", 9)).toHaveLength(4);
-    expect(factsFor([], "2026-05-01", 3)).toEqual([]);
   });
 });
 
@@ -245,15 +186,35 @@ afterEach(async () => {
 });
 
 describe("the pages", () => {
-  it("draws the front page with the day's article read in full", async () => {
+  const rows = () =>
+    [...host.querySelectorAll(".wiki-dir-index [data-row-link]")].map(
+      (link) => link.textContent,
+    );
+
+  it("opens on every article, with what changed lately above them", async () => {
     await draw(null);
     expect(host.querySelectorAll("h1")).toHaveLength(1);
-    expect(host.querySelector(".wiki-main-lead p")?.textContent).toMatch(
-      /^(Garden planner|Robin Example) /,
-    );
-    expect(host.querySelector(".wiki-main-lead")!.textContent).not.toContain(
-      "[^",
-    );
+    expect(
+      [...host.querySelectorAll("h2")].map((title) => title.textContent),
+    ).toEqual(["Changed lately", "All articles"]);
+    expect(rows()).toHaveLength(fixture.index.articles.length);
+  });
+
+  it("narrows the list to a year, and keeps it on the way back", async () => {
+    await draw(null);
+    const year = () =>
+      host.querySelector<HTMLButtonElement>('button[aria-label^="2019,"]')!;
+    await act(async () => year().click());
+    expect(year().getAttribute("aria-pressed")).toBe("true");
+    expect(rows()).toContain("Harbor College");
+    expect(rows()).not.toContain("Garden planner");
+    expect(host.textContent).toContain("Articles from 2019");
+    expect(host.textContent).not.toContain("Changed lately");
+    await draw("harbor-college");
+    await draw(null);
+    expect(year().getAttribute("aria-pressed")).toBe("true");
+    await act(async () => year().click());
+    expect(rows()).toHaveLength(fixture.index.articles.length);
   });
 
   it("lists private articles until Hide private is on", async () => {
@@ -284,9 +245,7 @@ describe("the pages", () => {
         wanted: [],
       },
     });
-    expect(
-      host.querySelector(".wiki-main")!.querySelectorAll("section"),
-    ).toHaveLength(0);
+    expect(host.querySelectorAll(".wiki-dir section")).toHaveLength(0);
     expect(host.textContent).toContain("No articles yet");
   });
 

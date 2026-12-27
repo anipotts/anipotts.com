@@ -71,9 +71,15 @@ beforeEach(async () => {
     revealed: false,
     articles: open,
     events: index.events,
-    facts: [],
     shows: (tier) => tier !== "intimate",
     pendingAnchor: { current: null },
+    list: {
+      current: {
+        kinds: new Set(),
+        year: null,
+        sort: { key: "title", direction: "asc" },
+      },
+    },
   };
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
@@ -147,6 +153,16 @@ describe("wiki search page", () => {
       host.querySelector('a[href="/wiki/pottery#glazes-and-kilns"]'),
     ).not.toBeNull();
     expect(window.location.href).not.toContain("planner");
+  });
+
+  it("reads a question by the words it is about", async () => {
+    await draw(true);
+    await type("what was the garden planner");
+    await wait(300);
+    expect(search.mock.calls[0]![0]).toBe("garden planner");
+    expect(host.querySelector("[data-row-link]")!.textContent).toBe(
+      "Garden planner",
+    );
   });
 
   it("keeps the page's words for the way back, and forgets them on leaving", async () => {

@@ -1,5 +1,10 @@
-import type { WikiHit, WikiKind, WikiSummary } from "./private-reader-wiki";
-import { parseWikiInline, wikiPlain } from "./wiki-text";
+import type {
+  WikiEvent,
+  WikiHit,
+  WikiKind,
+  WikiSummary,
+} from "./private-reader-wiki";
+import { parseWikiInline, wikiDate, wikiPlain } from "./wiki-text";
 
 /** Letters NFKD leaves whole. */
 const LETTERS: Record<string, string> = {
@@ -289,4 +294,77 @@ export function countWikiKinds(
   for (const { kind } of articles)
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
   return counts;
+}
+
+/** Words a question is built from, which no article is about. */
+const FILLER = new Set(
+  (
+    "a about all am an and any are at be been by did do does for from had has " +
+    "have how i in is it its me my of on or our that the their them they this " +
+    "to was we were what when where which who whom whose why with you your"
+  ).split(" "),
+);
+
+/** What a question is about: "who helped with the garden" asks for "helped
+ * garden". Words with nothing else in them stay as typed. */
+export function wikiKeywords(typed: string): string {
+  const words = typed.trim().split(/\s+/);
+  const kept = words.filter((word) => !FILLER.has(foldWiki(word)));
+  return (kept.length ? kept : words).join(" ");
+}
+
+export type WikiConnection = { article: WikiSummary; count: number };
+
+/** What the results have in common: articles outside them that at least two
+ * link to or are linked from. A year links to all of its articles, so years
+ * say nothing here. */
+export function connectWikiResults(
+  results: readonly WikiSummary[],
+  articles: readonly WikiSummary[],
+  limit = 6,
+): WikiConnection[] {
+  const inside = new Map(
+    results.map(({ slug, links }) => [slug, new Set(links)]),
+  );
+  return articles
+    .filter(({ slug, kind }) => !inside.has(slug) && kind !== "era")
+    .map((article) => {
+      const out = new Set(article.links);
+      const count = [...inside].filter(
+        ([slug, links]) => links.has(article.slug) || out.has(slug),
+      ).length;
+      return { article, count };
+    })
+    .filter(({ count }) => count > 1)
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        // The one tied to little else says more about these results.
+        a.article.links.length - b.article.links.length ||
+        a.article.title.localeCompare(b.article.title),
+    )
+    .slice(0, limit);
+}
+
+/** Dated events that name every word, newest first. A year or a month in the
+ * query matches the event's date. */
+export function matchWikiEvents(
+  events: readonly WikiEvent[],
+  typed: string,
+  limit = 6,
+): WikiEvent[] {
+  const tokens = foldWiki(typed).split(" ").filter(Boolean);
+  if (!tokens.length) return [];
+  const seen = new Set<string>();
+  return events
+    .filter((event) => {
+      const said = foldWiki(`${plain(event.text)} ${wikiDate(event.at)}`);
+      const key = `${event.at} ${said}`;
+      if (seen.has(key) || !tokens.every((token) => startsWord(said, token)))
+        return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+    .slice(0, limit);
 }

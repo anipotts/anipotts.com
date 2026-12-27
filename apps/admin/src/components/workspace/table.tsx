@@ -26,9 +26,9 @@ export type Column<T> = {
   hideBelow?: "large" | "wide";
   /** The highest number gives way first where the table is too narrow. */
   priority?: number;
-  /** Line 2 of the lead says this on a phone (`phoneDetails`), so the column
-   * is not drawn there too. */
-  phoneLine?: boolean;
+  /** Not drawn on a phone: line 2 of the lead says it there
+   * (`phoneDetails`), or the names need its room. */
+  offPhone?: boolean;
   render: (row: T) => ReactNode;
 };
 

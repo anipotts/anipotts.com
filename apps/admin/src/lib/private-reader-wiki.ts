@@ -426,7 +426,8 @@ export function createFixtureWikiReader(fixture: WikiFixture): WikiReader {
         );
         const at = `${found.title} ${prose}`.toLowerCase().indexOf(needle);
         if (at < 0) continue;
-        const start = Math.max(0, at - found.title.length - 60);
+        const from = Math.max(0, at - found.title.length - 60);
+        const start = from && prose.indexOf(" ", from) + 1;
         hits.push({
           slug: found.slug,
           title: found.title,

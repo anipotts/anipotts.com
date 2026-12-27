@@ -33,7 +33,13 @@
   color: var(--color-text-secondary);
 }
 .admin-data-table .openai-record-table thead th {
+  height: var(--spacing-10);
   white-space: nowrap;
+}
+/* A sorting header stands where a plain one does: its padding reaches into
+   the cell's. */
+.admin-data-table .openai-record-table thead th > button {
+  margin: calc(-1 * var(--spacing-2));
 }
 .admin-data-table .openai-record-table [data-align="end"] {
   text-align: end;
