@@ -12,7 +12,7 @@ let host: HTMLDivElement;
 const searchEntries: AdminSearchResult[] = [
   {
     id: "content:private",
-    label: "Synthetic private palette sentinel",
+    label: "Synthetic private search sentinel",
     domain: "content",
     kind: "writing",
     currentFact: "draft",
@@ -73,7 +73,7 @@ const mount = async (path: string) => {
   );
 };
 it.each(["logout", "bfcache", "expired"])(
-  "withdraws actual open palette and private children after %s",
+  "withdraws actual open search and private children after %s",
   async (reason) => {
     await mount("/observability/status?entry=private&q=private&sort=name");
     expect(host.textContent).toContain("Synthetic private child sentinel");
@@ -81,21 +81,20 @@ it.each(["logout", "bfcache", "expired"])(
       document.dispatchEvent(new CustomEvent("admin:search")),
     );
     const input = document.querySelector<HTMLInputElement>(
-      ".admin-command-palette-centered input",
+      ".admin-search input",
     )!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(
         HTMLInputElement.prototype,
         "value",
-      )!.set!.call(input, "Synthetic private palette");
+      )!.set!.call(input, "Synthetic private search");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await act(async () => {
       await vi.waitFor(() =>
-        expect(
-          document.querySelector(".admin-command-palette-centered")
-            ?.textContent,
-        ).toContain(searchEntries[0]!.label),
+        expect(document.querySelector(".admin-search")?.textContent).toContain(
+          searchEntries[0]!.label,
+        ),
       );
     });
     const remove = vi.spyOn(window, "removeEventListener");
@@ -121,7 +120,7 @@ it.each(["logout", "bfcache", "expired"])(
     expect(host.textContent).toContain("Session ended");
     expect(host.textContent).not.toContain("Synthetic private child sentinel");
     expect(host.textContent).not.toContain(searchEntries[0]!.label);
-    expect(document.querySelector("dialog")).toBeNull();
+    expect(document.querySelector(".admin-search")).toBeNull();
     expect(
       host.querySelector('a[href="/observability/status?sort=name"]')
         ?.textContent,
@@ -135,7 +134,7 @@ it.each(["logout", "bfcache", "expired"])(
       );
       document.dispatchEvent(new CustomEvent("admin:search"));
     });
-    expect(document.querySelector("dialog")).toBeNull();
+    expect(document.querySelector(".admin-search")).toBeNull();
     expect(host.textContent).not.toContain("Synthetic private child sentinel");
   },
 );
@@ -145,5 +144,5 @@ it("initially locked overview never exposes supplied search records or children"
   expect(host.querySelector('a[href="/"]')?.textContent).toBe("Sign in again");
   expect(host.textContent).not.toContain(searchEntries[0]!.label);
   expect(host.textContent).not.toContain("Synthetic private child sentinel");
-  expect(document.querySelector("dialog")).toBeNull();
+  expect(document.querySelector(".admin-search")).toBeNull();
 });

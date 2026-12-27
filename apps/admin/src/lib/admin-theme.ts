@@ -173,7 +173,7 @@ let followed: ThemePreference = "system";
 let systemScheme: MediaQueryList | null = null;
 let modals: MutationObserver | null = null;
 /** In system mode the status bar follows the OS between light and dark, and
- * in every mode it dims while a modal dialog (the palette, a sheet) is open
+ * in every mode it dims while a modal dialog (a sheet) is open
  * and returns when it closes. */
 function followCanvas(preference: ThemePreference) {
   followed = preference;

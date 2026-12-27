@@ -164,8 +164,8 @@ it("hides the rule Astryx draws under every table header", () => {
 });
 
 // The sidebar's pane edge is space in the full sidebar and in the rail, and
-// the palette separates its input, results and key hints with space.
-it("keeps the rail edge and the palette free of rules", () => {
+// search separates its field and results with space.
+it("keeps the rail edge and search free of rules", () => {
   const header = readFileSync(
     join(root, "components/astryx/WorkspaceHeader.css"),
     "utf8",
@@ -173,17 +173,12 @@ it("keeps the rail edge and the palette free of rules", () => {
   expect(sideBorders(header, false)).toContain(
     ".editorial-workspace-shell .astryx-app-shell-sidenav border-inline-end",
   );
-  const palette = readFileSync(
-    join(root, "components/astryx/CommandPalette.css"),
+  const search = readFileSync(
+    join(root, "components/astryx/AdminSearch.css"),
     "utf8",
-  ).replace(/\s+/g, " ");
-  expect(palette).toContain(
-    "dialog.admin-command-palette-centered [data-divider] { border-block-width: 0; }",
   );
-  expect(palette).toMatch(
-    /dialog\.admin-command-palette-centered \{[^}]*border: 0;[^}]*box-shadow: var\(--shadow-high\);/,
-  );
-  expect(palette).not.toMatch(/box-shadow: inset/);
+  expect(search).not.toMatch(/border(-[a-z]+)*:\s*(?!0;)[^;]*(solid|dashed)/);
+  expect(search).not.toMatch(/box-shadow:\s*(?!none)/);
 });
 
 it("separates admin rows, columns and sections without border rules", () => {

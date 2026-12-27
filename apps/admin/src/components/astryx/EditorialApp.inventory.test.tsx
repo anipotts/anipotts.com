@@ -206,7 +206,9 @@ it("follows a save and a create made in another open tab", async () => {
   await act(async () =>
     document.dispatchEvent(new CustomEvent("admin:search")),
   );
-  const input = document.querySelector<HTMLInputElement>("dialog input")!;
+  const input = document.querySelector<HTMLInputElement>(
+    ".admin-search input",
+  )!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
@@ -216,7 +218,7 @@ it("follows a save and a create made in another open tab", async () => {
   });
   await act(async () => {
     await vi.waitFor(() =>
-      expect(document.querySelector("dialog")?.textContent).toContain(
+      expect(document.querySelector(".admin-search")?.textContent).toContain(
         "Made in the other tab",
       ),
     );
@@ -309,7 +311,7 @@ it("moves between libraries in place and back again with history", () => {
 });
 
 it.each(["logout", "bfcache"])(
-  "clears private library and open palette after %s, stopping late inventory and routes",
+  "clears private library and open search after %s, stopping late inventory and routes",
   async (reason) => {
     Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
       configurable: true,
@@ -361,7 +363,9 @@ it.each(["logout", "bfcache"])(
     await act(async () =>
       document.dispatchEvent(new CustomEvent("admin:search")),
     );
-    const input = document.querySelector("dialog input") as HTMLInputElement;
+    const input = document.querySelector(
+      ".admin-search input",
+    ) as HTMLInputElement;
     await act(async () => {
       Object.getOwnPropertyDescriptor(
         HTMLInputElement.prototype,
@@ -371,7 +375,9 @@ it.each(["logout", "bfcache"])(
     });
     await act(async () => {
       await vi.waitFor(() =>
-        expect(document.querySelector("dialog")?.textContent).toContain(title),
+        expect(document.querySelector(".admin-search")?.textContent).toContain(
+          title,
+        ),
       );
     });
     const { logoutGenerationKey } = await import("../../lib/editorial-logout");

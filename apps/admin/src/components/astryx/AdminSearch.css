@@ -1,0 +1,248 @@
+/* Admin's search (AdminSearch.tsx). From 1024px it takes the sidebar's place:
+   the sidebar's ground grows to --admin-search-size and the sheet slides over
+   with lib/motion.ts, like every other change of shape. Smaller screens have
+   no sidebar, so it takes the whole screen there. Nothing dims, floats or is
+   ruled off. */
+.admin-search {
+  --admin-search-size: 20rem;
+  /* Marks and glyphs are one size, so every label starts on one line. */
+  --row-mark-size: 18px;
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+}
+.admin-search-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--radius-element);
+}
+.admin-search-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+.admin-search-field > svg {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.admin-search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-body-size);
+}
+.admin-search-field input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+/* The caret says where typing goes; the field is the only one here. */
+.admin-search-field input:focus-visible:not(#\#) {
+  outline: none;
+}
+.admin-search-close {
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-element);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.admin-search-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.admin-search-heading {
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  font-weight: var(--font-weight-semibold);
+}
+.admin-search-row {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  border-radius: var(--radius-element);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.admin-search-row[aria-selected="true"] {
+  background: var(--color-neutral);
+}
+.admin-search-row > svg {
+  flex: none;
+}
+.admin-search-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.admin-search-label mark {
+  background: none;
+  color: var(--color-text-accent);
+  font-weight: var(--font-weight-semibold);
+}
+.admin-search-what {
+  flex: none;
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  white-space: nowrap;
+}
+.admin-search-none {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+@media (min-width: 1024px) {
+  /* Under the wordmark, where the search button is. */
+  .admin-search {
+    inset-block: calc(var(--spacing-2) + var(--spacing-9) + var(--spacing-0-5))
+      0;
+    inset-inline-start: env(safe-area-inset-left);
+    inline-size: var(--admin-search-size);
+    font-size: var(--text-body-size);
+    padding-inline: var(--spacing-2);
+  }
+  .admin-search-bar {
+    height: var(--spacing-9);
+    background: var(--color-background-card);
+  }
+  .admin-search-field {
+    height: 100%;
+    gap: calc(var(--spacing-9) / 4);
+    padding-inline-start: calc(var(--spacing-9) / 4);
+  }
+  .admin-search-close {
+    height: var(--spacing-9);
+    padding-inline: var(--spacing-2);
+    font-size: var(--text-supporting-size);
+  }
+  .admin-search-cancel {
+    display: none;
+  }
+  .admin-search-scroll {
+    padding-block-end: var(--spacing-3);
+  }
+  .admin-search-heading {
+    padding: var(--spacing-3) calc(var(--spacing-9) / 4) var(--spacing-1);
+  }
+  .admin-search-row {
+    height: var(--spacing-9);
+    gap: calc(var(--spacing-9) / 4);
+    padding-inline: calc(var(--spacing-9) / 4);
+  }
+  .admin-search-none {
+    padding: var(--spacing-3) calc(var(--spacing-9) / 4);
+  }
+
+  /* The sidebar gives its width and steps out of sight, keeping its place,
+     its open groups and its scroll. The wordmark's row stays where it is. */
+  body:has(.admin-search)
+    .editorial-workspace-shell[data-sidebar-collapsed]
+    .astryx-app-shell-sidenav {
+    width: 20rem;
+  }
+  body:has(.admin-search)
+    .editorial-workspace-nav
+    > :not(:has(> .approved-workspace-header)),
+  body:has(.admin-search) .editorial-workspace-nav .editorial-header-search {
+    visibility: hidden;
+  }
+  body:has(.admin-search)
+    .editorial-workspace-shell[data-sidebar-collapsed="false"]
+    .editorial-workspace-identity {
+    width: calc(var(--spacing-10) * 5 - var(--spacing-2) * 2);
+    align-self: flex-start;
+  }
+}
+@media (min-width: 1024px) and (pointer: coarse) {
+  .admin-search {
+    inset-block-start: calc(
+      var(--spacing-2) + var(--spacing-11) + var(--spacing-0-5)
+    );
+  }
+  .admin-search-bar,
+  .admin-search-close,
+  .admin-search-row {
+    height: var(--spacing-11);
+  }
+}
+
+@media (max-width: 1023px) {
+  .admin-search {
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: var(--admin-search-height, 100dvh);
+    padding-block-start: calc(env(safe-area-inset-top) + var(--spacing-2));
+    padding-inline: max(var(--spacing-3), env(safe-area-inset-left))
+      max(var(--spacing-3), env(safe-area-inset-right));
+    background: var(--color-background-body);
+    /* It opens at once, so the tap can raise the keyboard, and fades in. */
+    transition: opacity var(--duration-fast) var(--ease-standard);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  .admin-search-bar {
+    gap: var(--spacing-1);
+  }
+  .admin-search-field {
+    height: var(--spacing-11);
+    gap: var(--spacing-3);
+    padding-inline-start: var(--spacing-3);
+    border-radius: var(--radius-element);
+    background: var(--color-background-card);
+  }
+  /* Safari zooms into any field with smaller text. */
+  .admin-search-field input {
+    font-size: 1rem;
+  }
+  .admin-search-close {
+    height: var(--spacing-11);
+    padding-inline: var(--spacing-2);
+  }
+  .admin-search-esc {
+    display: none;
+  }
+  .admin-search-scroll {
+    padding-block-end: calc(env(safe-area-inset-bottom) + var(--spacing-3));
+  }
+  .admin-search-heading {
+    padding: var(--spacing-4) var(--spacing-3) var(--spacing-1);
+  }
+  .admin-search-row {
+    height: calc(var(--spacing-11) + var(--spacing-0-5));
+    gap: var(--spacing-3);
+    padding-inline: var(--spacing-3);
+  }
+  .admin-search-none {
+    padding: var(--spacing-3);
+  }
+  /* The page behind keeps its place, out of sight and out of reach. */
+  html:has(.admin-search) {
+    overflow: hidden;
+  }
+  body:has(.admin-search) .editorial-workspace-shell {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-search {
+    transition: none;
+  }
+}

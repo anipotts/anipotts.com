@@ -640,7 +640,7 @@ export function RecordsExplorer({
     }
     return choices;
   }, [items, sourceCatalog.names]);
-  // The records this session has listed are what the palette finds under
+  // The records this session has listed are what search finds under
   // Data. They go with the list: a locked or ended session remounts it.
   useEffect(
     () =>

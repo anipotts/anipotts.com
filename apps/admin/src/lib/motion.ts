@@ -19,13 +19,15 @@ export function moveView(
 ): void {
   settleView();
   settleFold();
-  if (!canMove(event)) return update();
+  const change = joined ? both(joined, update) : update;
+  joined = null;
+  if (!canMove(event)) return change();
   let done = false;
   const apply = () => {
     if (done) return;
     done = true;
     if (waiting === apply) waiting = null;
-    update();
+    change();
   };
   waiting = apply;
   const root = document.documentElement;
@@ -45,6 +47,19 @@ export function moveView(
     });
 }
 
+/** Leaves a change for the next move to carry, so two changes from one act (a
+ * result that opens a page and closes search) make one motion. Call what it
+ * returns once that move had its chance: a change nothing carried moves then,
+ * on its own. */
+export function joinView(update: () => void): () => void {
+  joined = update;
+  return () => {
+    if (joined !== update) return;
+    joined = null;
+    moveView(update);
+  };
+}
+
 /** A page drawn in place starts at the top the way a loaded page does: main's
  * own scroller beside the sidebar, the document on phones. Call it inside the
  * change, so the old picture keeps its place. Back and forward, and a panel
@@ -60,6 +75,12 @@ export function settleView(): void {
   waiting?.();
 }
 
+const both = (first: () => void, then: () => void) => () => {
+  first();
+  then();
+};
+
+let joined: (() => void) | null = null;
 let waiting: (() => void) | null = null;
 let latest: ViewTransition | null = null;
 

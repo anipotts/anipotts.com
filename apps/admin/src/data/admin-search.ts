@@ -13,7 +13,7 @@ export type AdminSearchResult = {
   href: string;
   keywords: string[];
   projectIdentity?: import("../lib/project-identity").ProjectRecordIdentity;
-  /** The glyph a provider leads its row with, over the palette's default. */
+  /** The glyph a provider leads its row with, over search's default. */
   icon?: import("@phosphor-icons/react").Icon;
 };
 
