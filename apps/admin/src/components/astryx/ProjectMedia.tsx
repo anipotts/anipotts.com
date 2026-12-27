@@ -47,7 +47,7 @@ export function ProjectMedia({
           Record<string, unknown> | undefined);
   const expectedSection = JSON.stringify(section);
   const mediaLabel =
-    storyIndex === undefined ? "Preview" : `Story ${storyIndex + 1} image`;
+    storyIndex === undefined ? "Cover image" : `Story ${storyIndex + 1} image`;
   const emit = (edit: ProjectBaseMediaEdit) => {
     if (storyIndex === undefined) onEdit(edit);
     else if (section)
@@ -99,10 +99,10 @@ export function ProjectMedia({
       {storyIndex === undefined && (
         <VStack gap={4}>
           <Heading level={2} className="editor-sections-title">
-            Project logo
+            Logo
           </Heading>
           <Selector
-            label="Fallback icon"
+            label="Icon when there’s no logo"
             value={String(identity.icon ?? "")}
             options={[
               ...projectIconOptions,
@@ -155,12 +155,12 @@ export function ProjectMedia({
           />
           {Boolean(identity.logo_src) && (
             <Selector
-              label="Logo theme treatment"
+              label="Logo colors"
               value={String(identity.logo_tone ?? "default")}
               options={[
                 { value: "default", label: "Original colors" },
-                { value: "light", label: "Light mark" },
-                { value: "adaptive", label: "Adapt to theme" },
+                { value: "light", label: "Light logo" },
+                { value: "adaptive", label: "Match light and dark" },
               ]}
               isDisabled={disabled}
               status={status("identity.logo_tone")}
@@ -172,21 +172,23 @@ export function ProjectMedia({
               }
             />
           )}
-          <TextInput
-            label="Logo alt text"
-            value={String(identity.logo_alt ?? "")}
-            isDisabled={disabled}
-            status={status("identity.logo_alt")}
-            onChange={(value) => emit({ type: "logo-alt", value })}
-          />
+          {Boolean(identity.logo_src || identity.logo_alt) && (
+            <TextInput
+              label="What the logo shows"
+              value={String(identity.logo_alt ?? "")}
+              isDisabled={disabled}
+              status={status("identity.logo_alt")}
+              onChange={(value) => emit({ type: "logo-alt", value })}
+            />
+          )}
         </VStack>
       )}
       <VStack gap={2}>
-        <Heading level={2} className="editor-sections-title">
-          {storyIndex === undefined
-            ? "Preview media"
-            : `Story ${storyIndex + 1} media`}
-        </Heading>
+        {storyIndex === undefined && (
+          <Heading level={2} className="editor-sections-title">
+            Cover image
+          </Heading>
+        )}
         {preview && (
           <HStack gap={2} vAlign="center" className="editor-media-row">
             {previewSrc && preview.kind !== "video" ? (
@@ -208,8 +210,8 @@ export function ProjectMedia({
             <IconButton
               label={
                 storyIndex === undefined
-                  ? "Remove preview"
-                  : "Remove story media"
+                  ? "Remove cover image"
+                  : `Remove story ${storyIndex + 1} image`
               }
               tooltip="Remove"
               variant="ghost"
@@ -237,7 +239,11 @@ export function ProjectMedia({
         {preview && (
           <>
             <TextInput
-              label={`${mediaLabel} alt text`}
+              label={
+                storyIndex === undefined
+                  ? "What the cover image shows"
+                  : `What the story ${storyIndex + 1} image shows`
+              }
               value={String(preview.alt ?? "")}
               isDisabled={disabled}
               status={status("preview_media.alt")}
@@ -254,8 +260,8 @@ export function ProjectMedia({
               label={`${mediaLabel} fit`}
               value={preview.fit === "contain" ? "contain" : "cover"}
               options={[
-                { value: "cover", label: "Cover" },
-                { value: "contain", label: "Contain" },
+                { value: "cover", label: "Fill the frame" },
+                { value: "contain", label: "Show all of it" },
               ]}
               isDisabled={disabled}
               status={status("preview_media.fit")}

@@ -27,14 +27,15 @@ describe("article properties", () => {
         disabled
       />,
     );
-    expect(html).toContain("Visibility after publication");
+    // Publish decides this, so there is nothing to choose.
+    expect(html).not.toContain("Draft, hidden from the website");
     expect(html).toContain("stable-address");
     expect(html).toContain("Too many tags");
     expect(html).toContain("disabled");
     expect(html).not.toContain("astryx-collapsible");
     expect(html).not.toContain("Body stays here.");
   });
-  it("keeps the direct publisher's limits in the options, not in helper copy", () => {
+  it("shows the address and leaves the source alone", () => {
     const html = renderToStaticMarkup(
       <ArticleSettings
         source={source}
@@ -45,8 +46,6 @@ describe("article properties", () => {
         }}
       />,
     );
-    expect(html).not.toContain("use Unpublish in the document actions");
-    expect(html).toContain("Draft, hidden from the website");
     expect(html).toContain("/writing/stable-address");
   });
   it("retains disclosure by default for existing callers", () => {

@@ -93,7 +93,7 @@ it("makes reference removal explicit and unavailable during image processing", a
   );
   const remove = () =>
     [...host.querySelectorAll("button")].find(
-      (button) => button.getAttribute("aria-label") === "Remove preview",
+      (button) => button.getAttribute("aria-label") === "Remove cover image",
     )!;
   expect(remove()).toBeTruthy();
   act(() => uploads.props[0].onPendingChange(true));
@@ -131,8 +131,7 @@ it("captures story identity for an upload and reuses preview controls without a 
       />,
     ),
   );
-  expect(host.textContent).toContain("Story 1 media");
-  expect(host.textContent).not.toContain("Project logo");
+  expect(host.textContent).not.toContain("Logo");
   expect(uploads.props).toHaveLength(1);
   const upload = uploads.props[0];
   const current = setEditorialField(

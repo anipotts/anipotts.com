@@ -222,7 +222,7 @@ export function ProjectSections({
         ? (data.roadmap as Array<{ text?: string; status?: string }>)
         : []
       ).map((item, index, items) => (
-        <VStack key={index} gap={1}>
+        <VStack key={index} gap={1} id={`roadmap.${index}`}>
           {(!item || typeof item !== "object") && (
             <Text color="secondary">Malformed item</Text>
           )}

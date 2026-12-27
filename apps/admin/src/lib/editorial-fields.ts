@@ -18,6 +18,10 @@ export type EditorialField = {
   formatPath?: string[];
   /** Legacy homepage mentions belong only to the field that opts into them. */
   mentionKeysPath?: string[];
+  /** A web address, completed when it is typed without its scheme. */
+  link?: boolean;
+  /** Shown while the field is empty. */
+  placeholder?: string;
   /** Visible characters the field allows; its counter shows near the end. */
   limit?: number;
 };
@@ -28,22 +32,30 @@ export function editorialFields(
   if (record.kind === "writing")
     return [
       { label: "Title", path: ["title"] },
-      { label: "Subtitle", path: ["summary"], rich: true },
+      {
+        label: "Subtitle",
+        path: ["summary"],
+        rich: true,
+        placeholder: "What it’s about, in a line",
+      },
       { label: "Opening note", path: ["opening"] },
     ];
   if (record.kind === "work") {
     const fields: EditorialField[] = [
       { label: "Title", path: ["title"] },
-      { label: "Card title", path: ["card_title"] },
       {
-        label: "Compact card copy",
-        path: ["card_copy_compact"],
+        label: "Summary",
+        path: ["card_copy"],
         rich: true,
         limit: 180,
+        placeholder: "What it is, in a line",
       },
-      { label: "Subtitle", path: ["subtitle"], rich: true },
-      { label: "Card copy", path: ["card_copy"], rich: true, limit: 180 },
-      { label: "Description", path: ["description"], rich: true },
+      {
+        label: "Description",
+        path: ["description"],
+        rich: true,
+        placeholder: "A few sentences, also shown in search results",
+      },
     ];
     const content =
       data && typeof data === "object" ? (data as Record<string, unknown>) : {};
@@ -140,6 +152,7 @@ export function editorialFields(
           path: ["site_settings", "footer", "profiles", key, "href"],
           defaultValue: link.href,
           short: true,
+          link: true,
         },
       ]),
       {

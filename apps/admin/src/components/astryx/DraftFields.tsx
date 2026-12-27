@@ -15,6 +15,7 @@ import { ArticleBody } from "./ArticleBody";
 import { AutoSizeTextArea } from "./AutoSizeTextArea";
 import { DocumentTitle } from "./DocumentTitle";
 import { EditorOutline } from "./EditorOutline";
+import { LinkInput } from "./LinkInput";
 import { HomepageWritingSelection } from "./HomepageWritingSelection";
 import { ProjectMedia } from "./ProjectMedia";
 import { ProjectFieldControls, ProjectSections } from "./ProjectSections";
@@ -83,6 +84,32 @@ export function DraftFields({
       ? fields.filter((field) => fieldKey(field) !== "opening")
       : fields;
   const articleBody = useRef<HTMLDivElement>(null);
+  const media = (storyIndex?: number) => {
+    const slot = storyIndex === undefined ? "project" : `story-${storyIndex}`;
+    return (
+      <ProjectMedia
+        images={images}
+        key={slot}
+        storyIndex={storyIndex}
+        source={source}
+        errors={errors}
+        disabled={disabled}
+        siteUrl={siteConfig.url}
+        onEdit={onMediaEdit}
+        onPendingChange={(pending) => onMediaPending(slot, pending)}
+      />
+    );
+  };
+  /** The story whose last field this is: its photo goes right after it. */
+  const storyEnding = (index: number) => {
+    const [kind, section] = shown[index]!.path;
+    const next = shown[index + 1]?.path;
+    return record.kind === "work" &&
+      kind === "story" &&
+      !(next?.[0] === "story" && next[1] === section)
+      ? Number(section)
+      : undefined;
+  };
   return (
     <>
       {home && (
@@ -162,11 +189,7 @@ export function DraftFields({
                 onDirty={record.kind === "writing" ? onTyped : undefined}
                 key={fieldKey(field)}
                 label={field.label}
-                placeholder={
-                  record.kind === "writing"
-                    ? "What it’s about, in a line"
-                    : undefined
-                }
+                placeholder={field.placeholder}
                 onEnter={
                   record.kind === "writing"
                     ? () =>
@@ -186,6 +209,23 @@ export function DraftFields({
                       : next;
                   });
                 }}
+              />
+            ) : field.link ? (
+              <LinkInput
+                key={fieldKey(field)}
+                label={field.label}
+                status={
+                  fieldError(fieldKey(field))
+                    ? { type: "error", message: fieldError(fieldKey(field)) }
+                    : undefined
+                }
+                value={values[index] ?? ""}
+                isDisabled={!parseable || disabled}
+                onChange={(value) =>
+                  onEdit((source) =>
+                    setEditorialField(source, field.path, value),
+                  )
+                }
               />
             ) : (
               <AutoSizeTextArea
@@ -217,6 +257,9 @@ export function DraftFields({
                 onEdit={onSectionEdit}
               />
             )}
+            {parseable &&
+              storyEnding(index) !== undefined &&
+              media(storyEnding(index))}
           </VStack>
         ))}
         {home && parseable && (
@@ -262,26 +305,7 @@ export function DraftFields({
             onEdit={onSectionEdit}
           />
         )}
-        {record.kind === "work" &&
-          parseable &&
-          [undefined, ...draft.storyMediaIndexes].map((storyIndex) => (
-            <ProjectMedia
-              images={images}
-              key={storyIndex === undefined ? "project" : `story-${storyIndex}`}
-              storyIndex={storyIndex}
-              source={source}
-              errors={errors}
-              disabled={disabled}
-              siteUrl={siteConfig.url}
-              onEdit={onMediaEdit}
-              onPendingChange={(pending) =>
-                onMediaPending(
-                  storyIndex === undefined ? "project" : `story-${storyIndex}`,
-                  pending,
-                )
-              }
-            />
-          ))}
+        {record.kind === "work" && parseable && media()}
         {record.kind === "writing" && parseable && (
           <VStack gap={0} ref={articleBody}>
             <ArticleBody

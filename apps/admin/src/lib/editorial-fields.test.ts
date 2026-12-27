@@ -15,19 +15,12 @@ it("describes home rich fields with independent markdown markers", () => {
     ],
   ]);
 });
-it("keeps compact copy optional alongside default copy and separate card title", () => {
+it("asks a project for a title, one summary and a description", () => {
   expect(
     editorialFields({ kind: "work", id: "synthetic" }).map((field) =>
       field.path.join("."),
     ),
-  ).toEqual(
-    expect.arrayContaining([
-      "title",
-      "card_title",
-      "card_copy",
-      "card_copy_compact",
-    ]),
-  );
+  ).toEqual(["title", "card_copy", "description"]);
   expect(
     editorialFields({ kind: "page", id: "writing" }).map((field) =>
       field.path.join("."),

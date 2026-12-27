@@ -13,6 +13,24 @@ export type ProjectSectionEdit =
   | { type: "paragraph"; index: number }
   | { type: "remove-paragraph"; index: number; paragraph: number };
 
+/** The key of the field that an added part starts with. */
+export function addedProjectPart(
+  before: string,
+  edit: ProjectSectionEdit,
+): string | null {
+  const data = parseEditorialSource(before).data as Record<string, unknown>;
+  const count = (value: unknown) => (Array.isArray(value) ? value.length : 0);
+  if (edit.type === "add") {
+    const index = count(data[edit.kind]);
+    return `${edit.kind}.${index}${edit.kind === "roadmap" ? "" : ".title"}`;
+  }
+  if (edit.type === "paragraph") {
+    const section = (data.story as { paragraphs?: unknown }[])[edit.index];
+    return `story.${edit.index}.paragraphs.${count(section?.paragraphs)}`;
+  }
+  return null;
+}
+
 /** Move existing YAML nodes so section comments and media stay attached. */
 export function editProjectSections(
   source: string,

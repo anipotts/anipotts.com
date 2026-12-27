@@ -48,3 +48,31 @@ it("lists a hidden project and leaves everything else as it is", () => {
   ] as const)
     expect(publicationSource(record, text)).toBe(text);
 });
+
+it("leaves out project parts nobody wrote in, and keeps the rest", () => {
+  const project = { kind: "work", id: "example" } as const;
+  const text = `---
+public_state: listed
+story:
+  - { title: "", paragraphs: [""] }
+  - { title: Kept, paragraphs: ["", "Written", " "] }
+  - { title: Needs words, paragraphs: [""] }
+  - { title: "", paragraphs: [""], media: { kind: image, src: /a.png, alt: a } }
+technical:
+  - { title: "", content: "" }
+roadmap:
+  - { text: "", status: planned }
+  - { text: Ship, status: done }
+---
+`;
+  const data = parseEditorialSource(publicationSource(project, text)).data;
+  expect(data).toMatchObject({
+    story: [
+      { title: "Kept", paragraphs: ["Written"] },
+      { title: "Needs words", paragraphs: [""] },
+      { title: "", paragraphs: [""], media: { src: "/a.png" } },
+    ],
+    technical: [],
+    roadmap: [{ text: "Ship", status: "done" }],
+  });
+});

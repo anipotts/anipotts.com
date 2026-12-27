@@ -40,6 +40,7 @@ import {
 } from "../../lib/draft-session";
 import { recordChanges } from "../../lib/record-changes";
 import {
+  addedProjectPart,
   editProjectSections,
   type ProjectSectionEdit,
 } from "../../lib/project-sections";
@@ -110,7 +111,8 @@ import {
   PublishError,
   RecordPublisher,
 } from "../../lib/record-publisher";
-import { publicationSource } from "../../lib/publication-source";
+import { emptyProjectParts } from "../../lib/empty-project-parts";
+import { visibleSource } from "../../lib/publication-source";
 import { publicationGaps } from "../../lib/publication-gaps";
 import { clearedSource } from "../../lib/clear-record";
 import { rememberDeleted } from "../../lib/deleted-record";
@@ -1285,9 +1287,15 @@ function HomeEditorImpl({
           onClick: () => setTab("source"),
         },
       ];
-    const source = publicationSource(record, state.source);
+    const source = visibleSource(record, state.source);
     const parsed = parseEditorialSource(source);
     const ready = readDraftFields(record, source, parsed);
+    // Publishing leaves these out, so nothing in them needs fixing.
+    if (record.kind === "work")
+      for (const path of emptyProjectParts(ready.metadata))
+        for (const key of ready.errors.keys())
+          if (`${key}.`.startsWith(`${path.join(".")}.`))
+            ready.errors.delete(key);
     const missing = new Set(publicationGaps(record, parsed.data));
     const label = (key: string) =>
       record.kind === "work" && key === "status"
@@ -1365,7 +1373,29 @@ function HomeEditorImpl({
   const onProjectSectionEdit = (edit: ProjectSectionEdit) => {
     if (mediaPending.current || discarded) return;
     session.handOver();
+    const before = session.current?.source;
+    if (before === undefined) return;
     session.edit((source) => editProjectSections(source, edit));
+    const after = session.current!.source;
+    if (after === before) return;
+    if (edit.type === "remove" || edit.type === "remove-paragraph")
+      done(
+        edit.type === "remove-paragraph"
+          ? "Paragraph removed"
+          : edit.kind === "roadmap"
+            ? "Roadmap item removed"
+            : "Section removed",
+        () => putBack(before, after, "The old version is in History."),
+      );
+    const added = addedProjectPart(before, edit);
+    if (added)
+      requestAnimationFrame(() =>
+        (document.getElementById(added) ?? fieldElements.current.get(added))
+          ?.querySelector<HTMLElement>(
+            'input, textarea, [contenteditable="true"]',
+          )
+          ?.focus(),
+      );
   };
   const menu: EditorMenuSection[] = [
     siteHref
@@ -1757,6 +1787,7 @@ function HomeEditorImpl({
                 source={state.source}
                 errors={fieldErrors}
                 disabled={discarded}
+                resetGeneration={replacement}
                 onChange={(source) => {
                   session.edit(source);
                 }}

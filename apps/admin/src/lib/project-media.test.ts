@@ -6,9 +6,11 @@ import {
   validateEditorialSource,
 } from "@anipotts/content/editorial/source";
 import { publicIcons } from "../../../../config/astro/public-icons.mjs";
-import { newProjectSource } from "./project-draft";
+import { newProjectSource as newProject } from "./project-draft";
 import { editProjectMedia, projectIconOptions } from "./project-media";
 import { projectMediaPreview } from "./project-media-preview";
+const newProjectSource = (...input: Parameters<typeof newProject>) =>
+  setEditorialField(newProject(...input), ["card_copy"], "What it is");
 const src = `/images/editorial/${"a".repeat(64)}.png`;
 const record = { kind: "work", id: "test-project" } as const;
 const data = (source: string) =>
@@ -73,19 +75,25 @@ it.each(["gif", "video"])(
     expect(data(source).preview_media.caption).toBeUndefined();
   },
 );
-it("requires alt text on a new preview and rejects non-upload source mutations", () => {
-  const source = editProjectMedia(newProjectSource(record.id), {
+it("starts a photo with the title it belongs to and rejects non-upload source mutations", () => {
+  const source = editProjectMedia(newProjectSource(record.id, "Kiln log"), {
     type: "upload",
     slot: "preview",
     src,
   });
-  expect(validateEditorialSource(record, source).success).toBe(false);
+  expect(data(source).preview_media.alt).toBe("Kiln log");
+  expect(validateEditorialSource(record, source).success).toBe(true);
+  const section = { title: "Firing", paragraphs: ["Text"] };
   expect(
-    validateEditorialSource(
-      record,
-      editProjectMedia(source, { type: "preview-alt", value: "Screenshot" }),
-    ).success,
-  ).toBe(true);
+    data(
+      editProjectMedia(setEditorialField(source, ["story"], [section]), {
+        type: "story-media",
+        index: 0,
+        expectedSection: JSON.stringify(section),
+        edit: { type: "upload", slot: "preview", src },
+      }),
+    ).story[0].media.alt,
+  ).toBe("Firing");
   for (const unsafe of [
     "https://external.example/a.png",
     "//external.example/a.png",

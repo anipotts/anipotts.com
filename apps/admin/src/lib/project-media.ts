@@ -4,7 +4,7 @@ import { editorialMediaId, editorialMediaPrefix } from "./editorial-media";
 
 /** Existing public renderer assets, not arbitrary icon names. */
 export const projectIconOptions = [
-  { value: "", label: "No fallback icon" },
+  { value: "", label: "None" },
   { value: "briefcase", label: "Briefcase" },
   { value: "chart-line-up", label: "Chart" },
   { value: "desktop-tower", label: "Computer" },
@@ -39,6 +39,7 @@ export function editProjectMedia(
 ): string {
   const parsed = parseEditorialSource(source);
   const data = parsed.data as Record<string, unknown>;
+  const title = typeof data.title === "string" ? data.title : "";
   if (edit.type === "story-media") {
     const story = data.story;
     if (
@@ -58,7 +59,7 @@ export function editProjectMedia(
       throw new Error("invalid_story_media_edit");
     const section = story[edit.index] as Record<string, unknown>;
     // Reuse the same validated media mutation without serializing unrelated fields.
-    const temporary = `---\npreview_media: ${JSON.stringify(section.media ?? null)}\n---\n`;
+    const temporary = `---\ntitle: ${JSON.stringify(section.title || title)}\npreview_media: ${JSON.stringify(section.media ?? null)}\n---\n`;
     const updated = parseEditorialSource(editProjectMedia(temporary, edit.edit))
       .data as Record<string, unknown>;
     if (updated.preview_media === null)
@@ -91,7 +92,9 @@ export function editProjectMedia(
           parsed.document.createNode({
             kind: "image",
             src: edit.src,
-            alt: "",
+            // A start the author can better, so a photo alone never blocks
+            // publishing.
+            alt: title,
             fit: "cover",
           }),
         );
