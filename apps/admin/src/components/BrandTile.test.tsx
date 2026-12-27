@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -39,12 +41,33 @@ describe("BrandTile", () => {
 
     expect(markup).toContain('data-fit="fill"');
     expect(markup).toMatch(
-      /<source type="image\/webp" srcSet="[^"]*messages-56\.webp[^"]* 56w, [^"]*messages-112\.webp[^"]* 112w" sizes="28px"/,
+      /<source type="image\/webp" srcSet="[^"]*messages-40\.webp[^"]* 40w, [^"]*messages-56\.webp[^"]* 56w, [^"]*messages-112\.webp[^"]* 112w" sizes="28px"/,
     );
     expect(markup).toMatch(/<img[^>]*src="[^"]*messages-112\.png[^"]*"/);
     expect(markup).toContain('loading="lazy"');
     expect(markup).toContain('alt=""');
     expect(markup).not.toContain("data:image");
+  });
+
+  it("lets the browser pick the exact file when the row sets the size", () => {
+    expect(render(<BrandTile id="messages" />)).toContain('sizes="auto, 28px"');
+  });
+
+  it("draws free artwork whole, with no plate behind it", () => {
+    const free = render(<BrandTile artwork="/mark.svg" artworkFit="free" />);
+    expect(free).toContain('data-fit="free"');
+    expect(free).not.toContain("background-color");
+    const plate = render(<BrandTile artwork="/mark.svg" />);
+    expect(plate).toContain('data-fit="fill"');
+    expect(plate).toContain("background-color");
+  });
+
+  it("never draws a rim over artwork", () => {
+    const css = readFileSync(
+      fileURLToPath(new URL("./brand-tile.css", import.meta.url)),
+      "utf8",
+    );
+    expect(css).not.toMatch(/::(?:before|after)|box-shadow|^\s*border:/m);
   });
 
   it("draws devices from their renders", () => {
