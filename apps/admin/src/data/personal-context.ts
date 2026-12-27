@@ -453,6 +453,21 @@ export async function readPersonalContext(
       data: data as Record<string, unknown>,
     };
   } catch (error) {
+    // An older reader refuses the browser's preflight for a route it does not
+    // know, and the browser reports that as no answer at all. A reader that is
+    // really away fails the message read the caller falls back to.
+    if (
+      request.method === "conversations" &&
+      (error instanceof ReaderNoReplyError
+        ? error.hop === "unanswered"
+        : error instanceof PersonalContextHttpError &&
+          (error.status === 404 || error.status === 400))
+    )
+      return {
+        state: "invalid",
+        message: "This reader does not list conversations.",
+        unsupported: "conversations",
+      };
     if (error instanceof PersonalContextHttpError) {
       if (error.status === 401 || error.status === 403)
         return {
@@ -468,15 +483,6 @@ export async function readPersonalContext(
         return {
           state: "not_found",
           message: "This record was not found in the authorized source.",
-        };
-      if (
-        (error.status === 404 || error.status === 400) &&
-        request.method === "conversations"
-      )
-        return {
-          state: "invalid",
-          message: "This reader does not list conversations.",
-          unsupported: "conversations",
         };
       if (error.status === 400)
         return {
