@@ -33,7 +33,10 @@ import {
 } from "../../lib/wiki-routes";
 import type { DataNavigate } from "../data/DataNotices";
 import {
+  Loading,
+  LoadingMeta,
   LoadingSkeleton,
+  LoadingTitle,
   PartDown,
   StateNotice,
   WorkspacePage,
@@ -57,6 +60,12 @@ import {
 import { WikiMain } from "./WikiMain";
 import { WikiMap } from "./WikiMap";
 import { WikiSearch, WikiSearchBox } from "./WikiSearch";
+import {
+  isWikiArticle,
+  wikiPlaceTitle,
+  WikiSearchShape,
+  WikiShape,
+} from "./WikiShapes";
 import { WikiTimeline } from "./WikiTimeline";
 import "./wiki.css";
 
@@ -166,6 +175,40 @@ function Place({ place, wiki }: { place: WikiPlace; wiki: Wiki }) {
   }
 }
 
+/** A wiki page before its index is read, or when it cannot be: the title,
+ * the bar and the page's shape in `children`. */
+export function WikiWaiting({
+  route,
+  badge,
+  actions,
+  children,
+}: {
+  route: KnowledgeRoute;
+  badge?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const place = wikiPlace(route);
+  const isArticle = isWikiArticle(place);
+  return (
+    <div className="wiki" data-page={place.page}>
+      <WorkspacePage
+        title={isArticle ? "Article" : wikiPlaceTitle(place)}
+        titleContent={isArticle ? <LoadingTitle label="Article" /> : undefined}
+        meta={<LoadingMeta />}
+        badge={badge}
+        actions={actions}
+      >
+        <div className="wiki-bar">
+          <WikiSearchShape />
+          <WikiNav page={place.page} />
+        </div>
+        {children}
+      </WorkspacePage>
+    </div>
+  );
+}
+
 /** The encyclopedia. It holds the index in memory for as long as it is
  * mounted, and every page below reads from it. */
 export function WikiView({
@@ -189,7 +232,9 @@ export function WikiView({
   const [index, setIndex] = useState<WikiIndex | null>(null);
   const [error, setError] = useState<{ cause: unknown } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [head, setHead] = useState<WikiHead>({ title: "Wiki" });
+  const [head, setHead] = useState<WikiHead>({
+    title: wikiPlaceTitle(wikiPlace(route)),
+  });
   const revealed = !useHidePrivate();
   const pendingAnchor = useRef<string | null>(null);
   useEffect(() => {
@@ -227,37 +272,33 @@ export function WikiView({
   const place = wikiPlace(route);
   const replaced = error && fallback?.(error.cause);
   if (replaced) return replaced;
-  let body: ReactNode;
-  if (wiki)
-    body = (
-      <WikiContext.Provider value={wiki}>
-        <WikiHeadContext.Provider value={setHead}>
-          <div className="wiki-bar">
-            <WikiSearchBox />
-            <WikiNav page={place.page} />
-          </div>
-          <Place place={place} wiki={wiki} />
-        </WikiHeadContext.Provider>
-      </WikiContext.Provider>
+  if (!wiki)
+    return (
+      <WikiWaiting route={route} badge={badge} actions={actions}>
+        {error ? (
+          <PartDown
+            title={failureTitle(error.cause)}
+            action={
+              <Button
+                label="Try again"
+                size="sm"
+                variant="secondary"
+                icon={
+                  <ArrowClockwiseIcon weight="regular" aria-hidden="true" />
+                }
+                onClick={() => setAttempt((n) => n + 1)}
+              />
+            }
+          >
+            <WikiShape place={place} />
+          </PartDown>
+        ) : (
+          <Loading label="wiki">
+            <WikiShape place={place} />
+          </Loading>
+        )}
+      </WikiWaiting>
     );
-  else if (error)
-    body = (
-      <PartDown
-        title={failureTitle(error.cause)}
-        action={
-          <Button
-            label="Try again"
-            size="sm"
-            variant="secondary"
-            icon={<ArrowClockwiseIcon weight="regular" aria-hidden="true" />}
-            onClick={() => setAttempt((n) => n + 1)}
-          />
-        }
-      >
-        <LoadingSkeleton label="wiki" columns={3} />
-      </PartDown>
-    );
-  else body = <LoadingSkeleton label="wiki" columns={3} />;
   return (
     <div className="wiki" data-page={place.page}>
       <WorkspacePage
@@ -268,7 +309,15 @@ export function WikiView({
         badge={badge}
         actions={actions}
       >
-        {body}
+        <WikiContext.Provider value={wiki}>
+          <WikiHeadContext.Provider value={setHead}>
+            <div className="wiki-bar">
+              <WikiSearchBox />
+              <WikiNav page={place.page} />
+            </div>
+            <Place place={place} wiki={wiki} />
+          </WikiHeadContext.Provider>
+        </WikiContext.Provider>
       </WorkspacePage>
     </div>
   );

@@ -553,7 +553,8 @@ describe("Health and Knowledge", () => {
   it("rejects a panel reply with a wrong value", async () => {
     await openPanel([metric("Steps", [], { digits: "97" })]);
     expect(host.textContent).toContain("Unreadable response");
-    expect(host.querySelector("table")).toBeNull();
+    // The page keeps its shape, with no reading in it.
+    expect(host.querySelector("tbody tr:not([data-loading-row])")).toBeNull();
     expect(host.textContent).not.toContain("97");
   });
 

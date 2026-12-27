@@ -1012,14 +1012,56 @@ describe("Status connection states", () => {
   }
 
   it("draws a skeleton shaped like the page while it connects", async () => {
-    const controller = live(() => new Promise<Response>(() => {}));
+    const shape = () => ({
+      sections: [...host.querySelectorAll("h2")].map((h2) => h2.textContent),
+      columns: [...host.querySelectorAll("thead th")].map(
+        (th) => th.textContent,
+      ),
+    });
+    let answer = (_: Response) => {};
+    const controller = live(
+      () => new Promise<Response>((resolve) => (answer = resolve)),
+    );
     await act(async () =>
       root.render(<ObservabilityWorkspace enabled controller={controller} />),
     );
     await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(host.querySelector('[aria-label="Loading status"]')).not.toBeNull();
+    expect(
+      host.querySelector('[aria-label="Loading status entries"]'),
+    ).not.toBeNull();
     expect(host.textContent).not.toMatch(/Connecting/);
+    const loading = shape();
+    await act(async () =>
+      answer(
+        jsonResponse(JSON.stringify(sample), {
+          headers: { "content-type": "application/json", etag: '"a"' },
+        }),
+      ),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(host.querySelector("[data-loading-row]")).toBeNull();
+    expect(shape()).toEqual(loading);
   });
+
+  it.each(["activity", "alerts"] as const)(
+    "waits for events as %s's own rows, not as a notice",
+    async (view) => {
+      const controller = live(() => new Promise<Response>(() => {}));
+      await act(async () =>
+        root.render(
+          <ObservabilityWorkspace
+            enabled
+            view={view}
+            controller={controller}
+          />,
+        ),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(host.querySelector("[data-loading-row]")).not.toBeNull();
+      expect(host.querySelector('input, [role="searchbox"]')).not.toBeNull();
+      expect(host.textContent).not.toContain("Loading event history");
+    },
+  );
 
   it("renders a live snapshot, then marks it not current when the reader drops", async () => {
     let up = true;

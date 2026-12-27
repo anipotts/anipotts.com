@@ -23,8 +23,7 @@
   line-height: inherit;
 }
 
-.wiki-article-view,
-.wiki-article-loading {
+.wiki-article-view {
   min-width: 0;
 }
 

@@ -42,6 +42,8 @@ import { sharedPrivateSession } from "../../lib/private-session-store";
 import { wikiPlace } from "../../lib/wiki-routes";
 import {
   FilterBar,
+  LOADING_PAGE_ROWS,
+  LoadingFacts,
   LoadingSkeleton,
   RowTitle,
   SampleBadge,
@@ -58,7 +60,8 @@ import {
 } from "./DataNotices";
 import { useDataSession } from "./useDataSession";
 import { CoveredWiki } from "../wiki/CoveredWiki";
-import { WikiNav, WikiView } from "../wiki/WikiView";
+import { WikiShape } from "../wiki/WikiShapes";
+import { WikiNav, WikiView, WikiWaiting } from "../wiki/WikiView";
 import { useHidePrivate } from "../../lib/hide-private";
 import "./data-workspace.css";
 import "./knowledge.css";
@@ -204,7 +207,14 @@ function EntityList({
             ] as const,
         );
   let body: React.ReactNode;
-  if (!items) body = <LoadingSkeleton label="wiki pages" columns={2} />;
+  if (!items)
+    body = (
+      <LoadingSkeleton
+        label="wiki pages"
+        rows={LOADING_PAGE_ROWS}
+        columns={2}
+      />
+    );
   else if (failure && !items.length)
     body = (
       <StateNotice
@@ -591,7 +601,7 @@ function EntityArticle({
           }
         />
       ) : entity === undefined ? (
-        <LoadingSkeleton label="wiki page" rows={3} columns={2} />
+        <LoadingFacts label="wiki page" />
       ) : entity === null ? (
         <StateNotice kind="empty" title="Page unavailable" />
       ) : (
@@ -730,11 +740,11 @@ function LiveKnowledge({
   const actions = <DataSessionControl session={session} />;
   if (!reader || !wiki)
     return (
-      <div className="data-workspace knowledge-view" data-view="knowledge">
-        <Page actions={actions}>
-          <SessionNotice session={session} label="wiki pages" />
-        </Page>
-      </div>
+      <WikiWaiting route={route} actions={actions}>
+        <SessionNotice session={session} label="wiki">
+          <WikiShape place={wikiPlace(route)} />
+        </SessionNotice>
+      </WikiWaiting>
     );
   const directory = (
     <KnowledgeWorkspace

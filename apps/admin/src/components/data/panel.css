@@ -271,11 +271,15 @@
   stroke: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
 }
 .panel-tile-still {
-  gap: var(--spacing-3);
   cursor: default;
 }
+/* A note such as "Down 14% on the 30 days before" takes two lines. */
+.panel-tile-still > .panel-tile-note {
+  min-block-size: 2lh;
+}
 .panel-chart-still {
-  block-size: calc(var(--spacing-12) * 5);
+  /* The plot, its headroom and its dates (.panel-chart). */
+  block-size: calc(15rem + var(--spacing-3) + var(--spacing-6));
   border-radius: var(--radius-container);
   background: var(--color-background-muted);
 }
