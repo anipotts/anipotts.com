@@ -125,6 +125,13 @@
 .chart-dates > [data-edge="end"] {
   transform: translateX(-100%);
 }
+/* The last date ends at the edge, so the smallest phones have no room for the
+   one before it. */
+@media (max-width: 360px) {
+  .chart-dates > span:nth-last-child(2) {
+    visibility: hidden;
+  }
+}
 .chart-bar[data-tone="part"]::before {
   background: var(--chart-part);
 }

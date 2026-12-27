@@ -536,11 +536,12 @@ function useAnchorLanding(ready: boolean) {
     const still = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    target.scrollIntoView?.({
+    // The row, since on a phone its lead has no box of its own.
+    const landed = target.closest("tr") ?? target;
+    landed.scrollIntoView?.({
       block: "center",
       behavior: still ? "auto" : "smooth",
     });
-    const landed = target.closest("tr") ?? target;
     landed.setAttribute("data-landed", "");
     target
       .querySelector<HTMLElement>(
