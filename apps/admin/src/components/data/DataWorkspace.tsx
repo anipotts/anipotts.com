@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
   DATA_VIEW_TITLES,
@@ -20,7 +20,12 @@ import {
   SessionNotice,
   type DataNavigate,
 } from "./DataNotices";
-import { RecordsExplorer, RecordsLoading, RecordsToolbar } from "./RecordsView";
+import {
+  RECORDS,
+  RecordsExplorer,
+  RecordsLoading,
+  RecordsToolbar,
+} from "./RecordsView";
 import { SourcesExplorer, SourcesLoading } from "./SourcesView";
 import "./data-workspace.css";
 
@@ -57,6 +62,11 @@ export function DataWorkspace({
     fetch: fetcher,
   });
   const [count, setCount] = useState<number | undefined>(undefined);
+  const [noun, setNoun] = useState(RECORDS);
+  const countRecords = useCallback((next: number | undefined, of = RECORDS) => {
+    setCount(next);
+    setNoun(of);
+  }, []);
   const split = usePanelBeside();
   const ready = session.status === "ready" && session.reader;
   const recordOpen = route.id !== null;
@@ -91,7 +101,7 @@ export function DataWorkspace({
         route={route}
         navigate={navigate}
         split={split}
-        onCount={setCount}
+        onCount={countRecords}
       />
     );
   } else {
@@ -115,11 +125,7 @@ export function DataWorkspace({
       <WorkspacePage
         title={DATA_VIEW_TITLES[route.view]}
         count={ready ? count : undefined}
-        countNoun={
-          route.view === "sources"
-            ? ["source", "sources"]
-            : ["record", "records"]
-        }
+        countNoun={route.view === "sources" ? ["source", "sources"] : noun}
         badge={
           <>
             {session.fixture && (

@@ -28,6 +28,8 @@ export type DataRead =
   | { method: "get"; id: string; body_offset?: number }
   /** The messages around one message. */
   | { method: "conversation"; id: string }
+  /** Every conversation, latest first. */
+  | { method: "conversations"; limit?: number; offset?: number }
   | { method: "preview"; q: string }
   | { method: "activity"; after?: number };
 export type DataResult =
@@ -46,8 +48,8 @@ export type DataResult =
        * (lib/reader-reach.ts). `unissued` is a renewal admin could not
        * issue in time. */
       hop?: ReaderHop;
-      /** An older owner reader rejected the new, locally validated parameter. */
-      unsupported?: "source-filter";
+      /** An older owner reader does not know this parameter or route. */
+      unsupported?: "source-filter" | "conversations";
     };
 export type DataTransport = {
   protocol?: "personal_context_data_v1" | "personal_context_observability_v1";
@@ -200,6 +202,8 @@ function validResponse(
       return (
         Array.isArray(data.items) &&
         data.items.every(isObject) &&
+        (request.method !== "conversations" ||
+          data.items.length <= (request.limit ?? DATA_READ_DEFAULTS.limit)) &&
         (request.method !== "search" ||
           (data.items.length <= (request.limit ?? DATA_READ_DEFAULTS.limit) &&
             (request.source === undefined ||
@@ -265,6 +269,11 @@ export function dataReadPath(request: DataRead): string {
         throw new Error("Invalid record ID");
       path = `records/${encodeURIComponent(request.id)}/conversation`;
       break;
+    case "conversations":
+      path = "conversations";
+      params.set("limit", String(request.limit ?? DATA_READ_DEFAULTS.limit));
+      params.set("offset", String(integer(request.offset)));
+      break;
     case "preview":
       params.set("q", query(request.q));
       params.set("mode", DATA_READ_DEFAULTS.mode);
@@ -309,9 +318,14 @@ export async function readPersonalContext(
   if (
     (transport.protocol === "personal_context_data_v1" &&
       (transport.scope !== "owner" ||
-        !["status", "sources", "search", "get", "conversation"].includes(
-          request.method,
-        ))) ||
+        ![
+          "status",
+          "sources",
+          "search",
+          "get",
+          "conversation",
+          "conversations",
+        ].includes(request.method))) ||
     (transport.protocol === "personal_context_observability_v1" &&
       (transport.scope !== "agent" || request.method !== "activity"))
   )
@@ -454,6 +468,15 @@ export async function readPersonalContext(
         return {
           state: "not_found",
           message: "This record was not found in the authorized source.",
+        };
+      if (
+        (error.status === 404 || error.status === 400) &&
+        request.method === "conversations"
+      )
+        return {
+          state: "invalid",
+          message: "This reader does not list conversations.",
+          unsupported: "conversations",
         };
       if (error.status === 400)
         return {

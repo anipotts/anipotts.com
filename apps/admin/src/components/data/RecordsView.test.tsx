@@ -376,3 +376,117 @@ it("drops handed over words while private content is hidden", async () => {
   expect(host.innerHTML).not.toMatch(/garden|pottery/);
   await act(async () => setHidePrivate(false));
 });
+
+/** A conversation as the reader lists it; all of it synthetic. */
+function chat(n: number, extra: object = {}) {
+  return {
+    id: `chat-${n}`,
+    name: `Fixture friend ${n}`,
+    handle: "+12125550100",
+    group: false,
+    messages: 40 + n,
+    last_at: `2026-09-20T10:0${n}:00Z`,
+    latest: {
+      record_id: record(n).record_id,
+      kind: "message",
+      body: `Synthetic words ${n}`,
+      occurred_at: `2026-09-20T10:0${n}:00Z`,
+      tier: "intimate",
+      direction: "sent",
+      attachments: 0,
+    },
+    ...extra,
+  };
+}
+
+async function showByPerson(reader: DataReader) {
+  await act(async () =>
+    root.render(
+      <RecordsExplorer
+        route={{ view: "records", kind: "message", id: null, source: null }}
+        reader={reader}
+        navigate={vi.fn()}
+        split={false}
+      />,
+    ),
+  );
+  await act(async () => action("By person")!.click());
+}
+/** Each row's name, without the count that follows it. */
+const rowNames = () =>
+  [...host.querySelectorAll("[data-row-link]")].map(
+    (row) =>
+      /^(Fixture friend \d|Texts to yourself)/.exec(
+        row.textContent!.trim(),
+      )?.[0],
+  );
+
+it("lists every conversation by person, texts to yourself last", async () => {
+  const offsets: unknown[] = [];
+  const reader: DataReader = async (request) => {
+    if (request.method !== "conversations") return ready([], null);
+    offsets.push(request.offset);
+    const first = request.offset === 0;
+    const page = first
+      ? ready([chat(1, { self: true }), chat(2)], 2)
+      : ready([chat(2), chat(3)], null);
+    if (page.state === "ready") page.data.unplaced = 5;
+    return page;
+  };
+  await showByPerson(reader);
+  expect(rowNames()).toEqual(["Fixture friend 2", "Texts to yourself"]);
+  expect(host.textContent).toContain(", 42 messages");
+  expect(host.textContent).toContain("You: Synthetic words 2");
+  expect(host.textContent).not.toContain("no conversation saved");
+  await act(async () => action("Load more")!.click());
+  expect(offsets).toEqual([0, 2]);
+  expect(rowNames()).toEqual([
+    "Fixture friend 2",
+    "Fixture friend 3",
+    "Texts to yourself",
+  ]);
+  expect(host.textContent).toContain("5 more messages have no conversation");
+  expect(document.activeElement?.textContent).toContain("Fixture friend 3");
+});
+
+it("folds loaded messages by person when an older reader lists none", async () => {
+  const asked: string[] = [];
+  const reader: DataReader = async (request) => {
+    asked.push(request.method);
+    if (request.method === "conversations")
+      return { state: "invalid", message: "", unsupported: "conversations" };
+    if (request.method !== "search" || request.limit !== 200)
+      return ready([], null);
+    const { latest, messages: _messages, ...conversation } = chat(1);
+    return ready(
+      [1, 2].map((n) => ({
+        ...latest,
+        ...record(n, "messages"),
+        kind: "message",
+        conversation,
+      })),
+      null,
+    );
+  };
+  await showByPerson(reader);
+  expect(rowNames()).toEqual(["Fixture friend 1"]);
+  expect(host.textContent).toContain(", 2 messages");
+  await act(async () => action("By day")!.click());
+  await act(async () => action("By person")!.click());
+  expect(asked.filter((method) => method === "conversations")).toHaveLength(1);
+});
+
+it("retries a conversation list that did not load", async () => {
+  let down = true;
+  const reader: DataReader = async (request) => {
+    if (request.method !== "conversations") return ready([], null);
+    return down
+      ? { state: "unavailable", message: "" }
+      : ready([chat(1)], null);
+  };
+  await showByPerson(reader);
+  expect(rowNames()).not.toContain("Fixture friend 1");
+  down = false;
+  await act(async () => action("Try again")!.click());
+  expect(rowNames()).toEqual(["Fixture friend 1"]);
+});

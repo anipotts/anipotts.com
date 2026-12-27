@@ -73,6 +73,51 @@ it("reads no conversation while covered", async () => {
   expect(fetch).not.toHaveBeenCalled();
 });
 
+it("lists covered conversations with no one named, whatever a reply carried", async () => {
+  const fetch = reply({
+    items: [
+      {
+        id: "zanzibar",
+        name: "zanzibar",
+        messages: 12,
+        latest: { ...record, body: "zanzibar" },
+      },
+    ],
+    total: 1,
+    next_offset: null,
+    unplaced: 3,
+  });
+  const read = createPrivateDataReader(session(["data:read"]), {
+    fetch,
+    covered: true,
+  });
+  const result = await read({ method: "conversations", limit: 60 });
+  expect(result).toMatchObject({
+    state: "ready",
+    data: {
+      items: [{ covered: true, latest: record }],
+      total: 1,
+      next_offset: null,
+    },
+  });
+  expect(JSON.stringify(result)).not.toMatch(/zanzibar|messages|unplaced/);
+  expect(asked(fetch)).toEqual([
+    "/v1/data/conversations?limit=60&offset=0&covered=1",
+  ]);
+});
+
+it("says so when an older reader lists no conversations", async () => {
+  for (const status of [400, 404]) {
+    const read = createPrivateDataReader(session(["data:read"]), {
+      fetch: async () => Response.json({ error: "not_found" }, { status }),
+    });
+    expect(await read({ method: "conversations" })).toMatchObject({
+      state: "invalid",
+      unsupported: "conversations",
+    });
+  }
+});
+
 it("shows nothing uncovered when an older reader refuses", async () => {
   const fetch = vi.fn<typeof globalThis.fetch>(async () =>
     Response.json({ error: "invalid_request" }, { status: 400 }),

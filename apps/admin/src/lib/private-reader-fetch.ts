@@ -47,6 +47,7 @@ export const PRIVATE_READER_ROUTES = {
   sources: "/v1/data/sources",
   search: "/v1/data/search",
   record: "/v1/data/records/",
+  conversations: "/v1/data/conversations",
   activity: "/v1/observability/activity",
   /** Another service's panel, by name, under the panel:read credential
    * (lib/private-reader-panel.ts). */
@@ -113,6 +114,7 @@ export const PRIVATE_READER_BOUNDS = {
   wikiSlug: /^(?!ent-)(?=.{1,100}$)[a-z0-9]+(?:-[a-z0-9]+)*$/,
   wikiQueryMax: 200,
   dataLimit: { min: 1, max: 200 },
+  conversationLimit: { min: 1, max: 100 },
   panelName: /^[a-z][a-z0-9-]{0,31}$/,
   activityLimit: { min: 1, max: 500 },
   offsetMax: 10_000_000,
@@ -151,6 +153,7 @@ const ALLOWED_PARAMS: Record<ReaderMode, Record<string, readonly string[]>> = {
     ],
     [PRIVATE_READER_ROUTES.record]: ["body_offset", "body_limit", "covered"],
     [CONVERSATION_ROUTE]: [],
+    [PRIVATE_READER_ROUTES.conversations]: ["limit", "offset", "covered"],
     [PRIVATE_READER_ROUTES.activity]: ["after", "limit"],
     [PRIVATE_READER_ROUTES.panel]: ["covered"],
     [PRIVATE_READER_ROUTES.entities]: ["q", "kind", "limit", "offset"],
@@ -169,6 +172,7 @@ const REQUIRED_PARAMS: Record<string, readonly string[]> = {
   [PRIVATE_READER_ROUTES.sources]: ["limit", "offset"],
   [PRIVATE_READER_ROUTES.search]: ["q", "limit", "offset"],
   [PRIVATE_READER_ROUTES.record]: ["body_offset", "body_limit"],
+  [PRIVATE_READER_ROUTES.conversations]: ["limit", "offset"],
   [PRIVATE_READER_ROUTES.activity]: ["after", "limit"],
   [PRIVATE_READER_ROUTES.entities]: ["limit", "offset"],
   [PRIVATE_READER_ROUTES.wikiSearch]: ["q"],
@@ -236,6 +240,18 @@ export function privateReaderPath(request: DataRead, covered = false): string {
         throw new Error("Invalid record ID");
       path = `${PRIVATE_READER_ROUTES.record}${request.id}${CONVERSATION}`;
       break;
+    case "conversations":
+      path = PRIVATE_READER_ROUTES.conversations;
+      params.set(
+        "limit",
+        bounded(
+          request.limit ?? DATA_LIMIT,
+          b.conversationLimit.max,
+          b.conversationLimit.min,
+        ),
+      );
+      params.set("offset", bounded(request.offset, b.offsetMax));
+      break;
     case "activity":
       path = PRIVATE_READER_ROUTES.activity;
       params.set("after", bounded(request.after, b.offsetMax));
@@ -247,7 +263,7 @@ export function privateReaderPath(request: DataRead, covered = false): string {
     default:
       throw new Error("The private reader does not serve this read");
   }
-  if (covered && (request.method === "search" || request.method === "get"))
+  if (covered && ["search", "get", "conversations"].includes(request.method))
     params.set("covered", "1");
   return params.size ? `${path}?${params}` : path;
 }

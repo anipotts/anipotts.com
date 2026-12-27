@@ -24,6 +24,9 @@ export type Conversation = {
   group: boolean;
   /** Ani's own number: what ani's Macs text them, and notes to self. */
   self?: boolean;
+  /** Who wrote in a group, latest first, and how many did. */
+  people?: readonly string[];
+  peopleTotal?: number;
 };
 
 const MAX_LINE = 240;
@@ -61,6 +64,22 @@ export function handleText(handle: string | null): string | null {
   return match ? `(${match[1]}) ${match[2]}-${match[3]}` : text(handle);
 }
 
+/** The people a listed group names, by contact name or else by address. */
+function groupPeople(served: Item): Pick<Conversation, "people"> & {
+  peopleTotal?: number;
+} {
+  const people = list(served.people).flatMap((entry) => {
+    const person = object(entry);
+    return text(person?.name) ?? handleText(text(person?.handle)) ?? [];
+  });
+  return people.length
+    ? {
+        people,
+        peopleTotal: Math.max(number(served.people_total) ?? 0, people.length),
+      }
+    : {};
+}
+
 /** The reader's `conversation`, else what an older reader's own metadata
  * says: the same thread and handle, with no name. */
 export function parseConversation(item: Item): Conversation | null {
@@ -74,6 +93,7 @@ export function parseConversation(item: Item): Conversation | null {
       handle: text(served.handle),
       group: served.group === true,
       ...(served.self === true ? { self: true } : {}),
+      ...groupPeople(served),
     };
   const metadata = object(item.metadata);
   const chat = text(metadata?.chat_guid);
@@ -89,8 +109,22 @@ export function parseConversation(item: Item): Conversation | null {
 }
 
 /** A conversation as its rows and its panel name it. */
-export function conversationName({ name, handle, group, self }: Conversation) {
+export function conversationName({
+  name,
+  handle,
+  group,
+  self,
+  people,
+  peopleTotal = 0,
+}: Conversation) {
   if (self) return "Texts to yourself";
+  if (group && people?.length) {
+    const named = people.slice(0, 2);
+    const rest = peopleTotal - named.length;
+    return rest > 0
+      ? `${named.join(", ")} and ${rest} ${rest === 1 ? "other" : "others"}`
+      : named.join(" and ");
+  }
   return (
     name ?? handleText(handle) ?? (group ? "Group chat" : "Unknown sender")
   );

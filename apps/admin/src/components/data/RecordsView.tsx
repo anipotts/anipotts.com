@@ -68,6 +68,8 @@ import {
 } from "../workspace/Workspace";
 import {
   parseItems,
+  parseConversationRow,
+  selfLast,
   coverRecord,
   foldConversations,
   parseRecord,
@@ -90,13 +92,19 @@ import "./data-workspace.css";
 
 type Failure = Exclude<DataResult, { state: "ready" }>;
 
+type Noun = readonly [one: string, many: string];
+export const RECORDS: Noun = ["record", "records"];
+const CONVERSATIONS: Noun = ["conversation", "conversations"];
+
+type ListedRecord = DataRecord & Partial<Pick<RecordRow, "members" | "count">>;
+
 /** A row's lead: the app's icon, which names the record's kind and source on
  * hover and to assistive technology, then who or what the record is. */
 function RecordLead({
   record,
   ...row
 }: {
-  record: DataRecord & { members?: readonly string[] };
+  record: ListedRecord;
 } & Pick<
   React.ComponentProps<typeof RowTitle>,
   "href" | "onSelect" | "isPressed" | "controls"
@@ -104,7 +112,9 @@ function RecordLead({
   const source = useNamedSource(record.source, record.host);
   const mark = recordMark(record);
   // How many messages a row holds is the conversation's to say.
-  const count = record.covered ? 1 : (record.members?.length ?? 1);
+  const count = record.covered
+    ? 1
+    : (record.count ?? record.members?.length ?? 1);
   const showState = !badgeFor("record", record.status).isDefault;
   const device = source?.device && record.host && deviceName(record.host);
   const from = source && (device ? `${source.name} on ${device}` : source.name);
@@ -238,7 +248,7 @@ export function recordColumns({
   controls?: string;
   /** Rows sit under their day, so each shows only its time of day. */
   byDay?: boolean;
-}): Column<DataRecord & { members?: readonly string[] }>[] {
+}): Column<ListedRecord>[] {
   return [
     {
       key: "record",
@@ -556,6 +566,8 @@ export function RecordsToolbar({
 const RECORDS_PAGE = 60;
 /** By person a whole chat is one row, so a page reads the reader's most. */
 const PEOPLE_PAGE = 200;
+/** A page of whole conversations, from a reader that lists them. */
+const CONVERSATIONS_PAGE = 60;
 
 /** How messages are listed: a row per chat per day, or a row per chat. */
 export type RecordsGrouping = "day" | "person";
@@ -568,12 +580,37 @@ type List = {
   key: string;
   reader: DataReader;
   items: DataRecord[];
+  /** The reader's own list of conversations. `items` are then its rows. */
+  chats?: { rows: RecordRow[]; unplaced: number };
   /** The reader's total for the search; unknown while a source filter
    * applies and more pages remain. */
   total: number | null;
   next: number | null;
   failure: Failure | null;
 };
+
+/** The list with the next page of the reader's conversations on its end. A
+ * chat whose newest message changed between two pages keeps its first row. */
+function withConversations(list: List, result: DataResult): List {
+  if (result.state !== "ready") return { ...list, failure: result };
+  const rows = [...(list.chats?.rows ?? [])];
+  const identity = (row: RecordRow) => row.conversation?.id ?? row.id;
+  const seen = new Set(rows.map(identity));
+  for (const row of parseItems(result.data, parseConversationRow)) {
+    if (seen.has(identity(row))) continue;
+    seen.add(identity(row));
+    rows.push(row);
+  }
+  const { total, next_offset, unplaced } = result.data;
+  return {
+    ...list,
+    items: rows,
+    chats: { rows, unplaced: typeof unplaced === "number" ? unplaced : 0 },
+    total: typeof total === "number" ? total : null,
+    next: next_offset as number | null,
+    failure: null,
+  };
+}
 
 /**
  * Records: one live search with kind and source filters. An empty query
@@ -593,7 +630,8 @@ export function RecordsExplorer({
   route: RecordsRoute;
   navigate: DataNavigate;
   split: boolean;
-  onCount?: (count: number | undefined) => void;
+  /** How many the list holds, and of what. */
+  onCount?: (count: number | undefined, noun: Noun) => void;
 }) {
   const { id, kind, source } = route;
   const detailId = useId();
@@ -627,17 +665,23 @@ export function RecordsExplorer({
   // each chat is one row.
   const rows = useMemo<RecordRow[] | undefined>(
     () =>
-      search.q && !byPerson
-        ? list?.items.map((item) => ({ ...item, members: [item.id] }))
-        : list
-          ? foldConversations(list.items, byPerson ? "person" : "day")
-          : undefined,
+      list?.chats
+        ? selfLast(list.chats.rows)
+        : search.q && !byPerson
+          ? list?.items.map((item) => ({ ...item, members: [item.id] }))
+          : list
+            ? foldConversations(list.items, byPerson ? "person" : "day")
+            : undefined,
     [list, search.q, byPerson],
   );
   const items = useMemo(
     () =>
       hidePrivate
-        ? rows?.map((row) => ({ ...coverRecord(row), members: row.members }))
+        ? rows?.map((row) => ({
+            ...coverRecord(row),
+            members: row.members,
+            count: row.count,
+          }))
         : rows,
     [hidePrivate, rows],
   );
@@ -694,6 +738,7 @@ export function RecordsExplorer({
   const reads = useRef(0);
   const loaded = useRef<{ key: string; reader: DataReader } | null>(null);
   const legacyReader = useRef<DataReader | null>(null);
+  const unlistedReader = useRef<DataReader | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const focusRow = useRef<number | null>(null);
   const filter = { kind, source };
@@ -715,6 +760,35 @@ export function RecordsExplorer({
     const token = ++reads.current;
     const start = append ? (list?.next ?? 0) : 0;
     setBusy(true);
+    // Every conversation is listed by the reader itself. A search or a source
+    // filter is over messages, and so is an older reader's list by person.
+    if (byPerson && !search.q && !source && unlistedReader.current !== reader) {
+      const result = await listSession.current.run(reader, {
+        method: "conversations",
+        offset: start,
+        limit: CONVERSATIONS_PAGE,
+      });
+      if (!result || token !== reads.current) return;
+      if (
+        result.state === "invalid" &&
+        result.unsupported === "conversations"
+      ) {
+        unlistedReader.current = reader;
+        // The next page of conversations is no page of messages.
+        if (append) return void load(false);
+      } else {
+        setBusy(false);
+        setList((previous) =>
+          withConversations(
+            append && previous?.key === key && previous.reader === reader
+              ? previous
+              : { key, reader, items: [], total: null, next: 0, failure: null },
+            result,
+          ),
+        );
+        return;
+      }
+    }
     const found: DataRecord[] = [];
     let offset: number | null = start;
     let total = append ? (list?.total ?? null) : null;
@@ -894,7 +968,10 @@ export function RecordsExplorer({
   );
 
   useEffect(() => {
-    onCount?.(list && !list.failure ? (list.total ?? undefined) : undefined);
+    onCount?.(
+      list && !list.failure ? (list.total ?? undefined) : undefined,
+      list?.chats ? CONVERSATIONS : RECORDS,
+    );
   }, [list, onCount]);
 
   // After Load more, focus moves to the first new row.
@@ -918,16 +995,24 @@ export function RecordsExplorer({
   }, [searchKey]);
   const filtered = Boolean(search.q || kind !== "all" || source);
 
+  // By person, any message of an open conversation marks its row.
+  const openChat = record?.id === id ? record?.conversation?.id : undefined;
+  const openRow =
+    byPerson && openChat
+      ? rows?.find((row) => row.conversation?.id === openChat)?.id
+      : undefined;
   const columns = recordColumns({
     href: (item) => dataRecordHref(item.id, filter),
     onSelect: (item, trigger) => select(item.id, trigger),
-    selectedId: id,
+    selectedId: openRow ?? id,
     controls: id ? detailId : undefined,
     byDay,
   });
   const continueSearch = () => {
     if (busy) return;
-    focusRow.current = rows?.length ?? 0;
+    // Texts to yourself stay last, so the new rows start before them.
+    focusRow.current =
+      rows?.filter((row) => !byPerson || !row.conversation?.self).length ?? 0;
     void load(true);
   };
 
@@ -991,8 +1076,17 @@ export function RecordsExplorer({
                         ? "People"
                         : "Recent records"
                   }
-                  noun={["record", "records"]}
+                  noun={list.chats ? CONVERSATIONS : RECORDS}
                 />
+                {list.next === null && Boolean(list.chats?.unplaced) && (
+                  <Text color="secondary">
+                    {countText(list.chats!.unplaced)} more{" "}
+                    {list.chats!.unplaced === 1
+                      ? "message has"
+                      : "messages have"}{" "}
+                    no conversation saved. By day lists every message.
+                  </Text>
+                )}
                 {list.failure && (
                   <InlineNotice
                     tone="warning"

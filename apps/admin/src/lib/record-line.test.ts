@@ -44,6 +44,24 @@ describe("who a message is with", () => {
     ).toBe("Group chat");
   });
 
+  it("names a listed group by who wrote in it last", () => {
+    const named = (people: unknown[], people_total?: number) =>
+      conversationName(
+        parseConversation({
+          kind: "message",
+          conversation: { id: "g", group: true, people, people_total },
+        })!,
+      );
+    const casey = { name: "Casey Example", handle: "+12125550100" };
+    const unnamed = { name: null, handle: "+12125550101" };
+    expect(named([casey, unnamed], 2)).toBe("Casey Example and (212) 555-0101");
+    expect(named([casey, unnamed], 3)).toBe(
+      "Casey Example, (212) 555-0101 and 1 other",
+    );
+    expect(named([casey, unnamed, casey], 9)).toMatch(/ and 7 others$/);
+    expect(named([])).toBe("Group chat");
+  });
+
   it("falls back to an older reader's own metadata", () => {
     expect(
       parseConversation({

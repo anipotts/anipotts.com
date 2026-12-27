@@ -34,6 +34,13 @@ function bare(value: unknown): Record<string, unknown> {
   );
 }
 
+/** A conversation that is listed: when it was last used, and nothing of who it
+ * is with. */
+function bareChat(value: unknown): Record<string, unknown> {
+  const { latest } = (value ?? {}) as Record<string, unknown>;
+  return { covered: true, latest: bare(latest) };
+}
+
 /** A search sends no words and a conversation is not read: which records match
  * a word, and who a message is with, are private too. */
 export function coveredReader(read: DataReader): DataReader {
@@ -53,6 +60,13 @@ export function coveredReader(read: DataReader): DataReader {
         ...result,
         data: { ...data, items: (data.items as unknown[]).map(bare) },
       };
+    if (request.method === "conversations") {
+      const { items, total, next_offset } = data;
+      return {
+        ...result,
+        data: { items: (items as unknown[]).map(bareChat), total, next_offset },
+      };
+    }
     return result;
   };
 }

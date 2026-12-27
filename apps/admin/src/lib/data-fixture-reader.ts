@@ -30,6 +30,25 @@ const opening = (body: unknown) =>
 /** Messages on each side of the one a conversation is read around. */
 const AROUND = 12;
 
+/** One message as System lists it in a conversation. */
+function messageLine(record: Record<string, unknown>) {
+  const metadata = record.metadata as {
+    direction?: string;
+    attachments?: unknown[];
+  };
+  return {
+    record_id: record.record_id,
+    kind: record.kind,
+    body: opening(record.body),
+    body_truncated: false,
+    occurred_at: record.occurred_at,
+    tier: record.tier,
+    conversation: record.conversation,
+    direction: metadata.direction,
+    attachments: metadata.attachments?.length ?? 0,
+  };
+}
+
 /** Source times the fixture writes, moved to the reader's own now. */
 const SOURCE_TIMES = [
   "first_observed_at",
@@ -130,25 +149,38 @@ export function createFixtureReader(fixture: DataFixture): DataReader {
         const from = Math.max(0, at - AROUND);
         const to = at + AROUND + 1;
         return ready({
-          items: thread.slice(from, to).map((record) => {
-            const metadata = record.metadata as {
-              direction?: string;
-              attachments?: unknown[];
-            };
-            return {
-              record_id: record.record_id,
-              kind: record.kind,
-              body: opening(record.body),
-              body_truncated: false,
-              occurred_at: record.occurred_at,
-              tier: record.tier,
-              conversation: record.conversation,
-              direction: metadata.direction,
-              attachments: metadata.attachments?.length ?? 0,
-            };
-          }),
+          items: thread.slice(from, to).map(messageLine),
           earlier: from > 0,
           later: to < thread.length,
+        });
+      }
+      case "conversations": {
+        const chats = new Map<string, Array<Record<string, unknown>>>();
+        let unplaced = 0;
+        for (const record of fixture.records) {
+          if (record.kind !== "message" && record.kind !== "message_retracted")
+            continue;
+          const chat = (record.conversation as { id?: string } | undefined)?.id;
+          if (!chat) unplaced += 1;
+          else chats.set(chat, [...(chats.get(chat) ?? []), record]);
+        }
+        const items = [...chats.values()]
+          .map((messages) => {
+            const newest = messages.reduce((a, b) =>
+              String(b.occurred_at) > String(a.occurred_at) ? b : a,
+            );
+            const { conversation, ...latest } = messageLine(newest);
+            return {
+              ...(conversation as Record<string, unknown>),
+              messages: messages.length,
+              last_at: newest.occurred_at,
+              latest,
+            };
+          })
+          .sort((a, b) => String(b.last_at).localeCompare(String(a.last_at)));
+        return ready({
+          ...page(items, request.offset, request.limit),
+          unplaced,
         });
       }
       default:
