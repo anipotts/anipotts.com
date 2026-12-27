@@ -497,7 +497,14 @@ const automerge = readFileSync(
   join(WORKFLOW_DIR, "dependabot-automerge.yml"),
   "utf8",
 );
-assert.match(automerge, /pull_request_target:/);
+// GitHub refuses to start pull_request_target runs in public repositories.
+assert.deepEqual(Object.keys(parse(automerge).on), ["pull_request"]);
+// Under pull_request an action update would run its own new pins with the
+// write token, so those PRs must never reach the job.
+assert.match(
+  parse(automerge).jobs.enable.if,
+  /&& !startsWith\(github\.head_ref, 'dependabot\/github_actions\/'\)$/,
+);
 assert.match(
   automerge,
   /if: github\.event\.pull_request\.user\.login == 'dependabot\[bot\]'/,
