@@ -10,7 +10,7 @@ export const INVENTORY_CHANNEL = "admin:editorial-inventory";
 
 /**
  * Carries saved and created record events to the other open Admin tabs on
- * this origin, so their library rows, group counts and palette entries follow
+ * this origin, so their library rows, group counts and search entries follow
  * an edit made elsewhere. Messages live only in memory: nothing is stored and
  * no request is made. Every message is validated again on arrival, and a sign
  * out in any tab closes the channel.

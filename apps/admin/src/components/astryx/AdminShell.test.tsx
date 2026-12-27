@@ -96,7 +96,7 @@ describe("shared Data and Observability shell", () => {
       ).toHaveLength(0);
     },
   );
-  it("renders Data navigation with the one palette", () => {
+  it("renders Data navigation, with search closed", () => {
     const markup = renderToStaticMarkup(shell("/data/sources"));
     expect(markup).toContain('data-workspace="data"');
     const host = document.createElement("div");
@@ -111,7 +111,7 @@ describe("shared Data and Observability shell", () => {
     expect(markup).toContain('href="/data/records"');
     expect(markup).not.toContain('href="/life');
     expect(markup).not.toContain('href="/inbox"');
-    expect(markup.match(/admin-command-palette-centered/g)).toHaveLength(1);
+    expect(markup).not.toContain("admin-search-field");
   });
   it("keeps the overview workspace-neutral", () => {
     const host = document.createElement("div");

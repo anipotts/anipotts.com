@@ -15,6 +15,7 @@ import {
   protectedAdminJson,
   watchProtectedSession,
 } from "./protected-admin-json";
+import { WIKI_KIND_ICONS } from "../components/wiki/kinds";
 import { wikiHref } from "./wiki-routes";
 
 /**
@@ -59,6 +60,7 @@ export function wikiSearchEntries(
     freshness: "current",
     href: wikiHref(article.slug),
     keywords: article.aliases,
+    icon: WIKI_KIND_ICONS[article.kind],
   }));
 }
 
