@@ -42,7 +42,6 @@ for (const refreshRate of [60, 90, 120, 144])
       running: () => true,
       drawBands: () => {},
       moved: () => false,
-      pointer: { press: 0, want: 0, until: 0 },
       BANDS: 1000 / 15,
     });
     vm.runInContext(
@@ -66,7 +65,6 @@ test("reduced motion settles every card and disconnects pending entrances", () =
     media: { matches: true },
     hosts,
     entered,
-    pointer: { press: 1 },
     stop: () => stopped++,
     arrival: { disconnect: () => disconnected++ },
     stillBands: () => still++,
@@ -99,7 +97,6 @@ test("offscreen scroll keeps bands at 15Hz and cards return at the current push"
     pouring: () => true,
     pushed: () => push,
     moved: () => false,
-    pointer: { press: 0 },
     visible,
     motion: () => ({ activeFps: 60 }),
     BANDS: 1000 / 15,
@@ -133,4 +130,16 @@ test("offscreen scroll keeps bands at 15Hz and cards return at the current push"
   vm.runInContext("schedule();", context);
   assert.equal(frames, 1, "visible entrance resumes its 60Hz cadence");
   assert.equal(vm.runInContext("flow", context), push);
+});
+
+test("the mouse cannot touch the waves, and small scrolls cannot stall them", () => {
+  assert.doesNotMatch(source, /pointermove|mousemove/);
+  const context = vm.createContext({
+    visible: { size: 1 },
+    motion: () => ({ activeFps: 60 }),
+    moved: () => false,
+    stop: () => assert.fail("a waiting frame must not be pushed back"),
+    schedule: () => assert.fail("a waiting frame must not be pushed back"),
+  });
+  vm.runInContext(`let timer = 1; ${fn("scrolled")} scrolled();`, context);
 });

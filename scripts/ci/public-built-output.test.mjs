@@ -510,7 +510,6 @@ const displayTokens = [
   "--d-heading",
   "--d-lede",
   "--d-read",
-  "--text-width",
 ];
 // The leading dot is its own boundary, so a compound selector such as
 // h1.hero-title is caught alongside a descendant one.

@@ -480,22 +480,24 @@ try {
     "resume without advancing through the transition",
   );
 
-  // A resting mouse opens the ribbon around it, and leaving lets it close.
+  // Moving the mouse neither bends the ribbon nor holds back its next frame.
+  const beforeMouse = Number(first.dataset.motionTime);
   const undisturbed = shapes(first);
-  scene.window.dispatch("pointermove", {
-    pointerType: "touch",
-    clientX: 170,
-    clientY: 200,
-  });
-  assert.deepEqual(shapes(first), undisturbed, "touch leaves the ribbon alone");
-  scene.window.dispatch("pointermove", {
-    pointerType: "mouse",
-    clientX: 170,
-    clientY: 200,
-  });
-  assert.ok(scene.frames.size, "the mouse asks for display frames");
-  for (let i = 0; i < 240; i++) scene.step(1000 / 60);
-  assert.equal(scene.frames.size, 0, "a mouse at rest goes back to idle");
+  for (let i = 0; i < 125; i++) {
+    scene.window.dispatch("pointermove", {
+      pointerType: "mouse",
+      clientX: 170 + i,
+      clientY: 200,
+    });
+    if (i === 0) assert.deepEqual(shapes(first), undisturbed);
+    scene.step(8);
+  }
+  assert.equal(scene.frames.size, 0, "the mouse asks for no extra frames");
+  const underMouse = Number(first.dataset.motionTime) - beforeMouse;
+  assert.ok(
+    underMouse > 0.94 && underMouse < 1.06,
+    `a second of mouse movement is a second of drift, got ${underMouse}`,
+  );
 
   scene.visibility([[1, false]]);
   const offscreen = shapes(second);

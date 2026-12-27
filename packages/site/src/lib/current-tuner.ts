@@ -14,7 +14,6 @@ const FIELDS: [Field, string, number, number, number][] = [
   ["speed", "drift clock", 0, 4, 0.1],
   ["swell", "swell height", 0, 2, 0.05],
   ["push", "scroll push rad/px", 0, 0.003, 0.0001],
-  ["part", "mouse parting", 0, 0.6, 0.02],
   ["arrive", "arrival ms", 300, 3000, 50],
   ["cardDelay", "card stagger ms", 0, 300, 10],
   ["activeFps", "scroll fps", 30, 60, 30],

@@ -316,7 +316,7 @@ const current = Astro.url.pathname;
     flex-direction: column;
     gap: 0.36rem;
     border: 0;
-    border-radius: var(--card-ui-radius);
+    border-radius: var(--squircle);
     background: transparent;
     color: var(--ink-muted);
     cursor: pointer;
@@ -342,7 +342,7 @@ const current = Astro.url.pathname;
   :is(.wordmark, .theme-toggle, .nav-toggle, .nav-link):focus-visible {
     outline: var(--focus-width) solid var(--ink);
     outline-offset: var(--focus-offset);
-    border-radius: var(--card-ui-radius);
+    border-radius: var(--squircle);
   }
 
   @media (max-width: 720px) {

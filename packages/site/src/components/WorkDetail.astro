@@ -277,7 +277,7 @@ const displayTitle =
     width: 4.25rem;
     height: 4.25rem;
     padding: 0.8rem;
-    border-radius: 1.1rem;
+    border-radius: calc(var(--squircle) * 1.55);
     background: var(--card-tile);
     color: #0a1c33;
     box-shadow: 0 1rem 2rem -0.75rem rgb(6 28 84 / 45%);
@@ -328,12 +328,10 @@ const displayTitle =
   }
 
   .project-summary {
-    max-width: var(--text-width);
     margin: 0;
     color: var(--paper-muted);
     font-size: var(--d-lede);
     line-height: var(--d-lede-leading);
-    text-wrap: pretty;
   }
 
   .project-visual,
@@ -343,13 +341,12 @@ const displayTitle =
 
   .project-overview {
     display: grid;
-    grid-template-columns: minmax(0, var(--text-width));
+    grid-template-columns: minmax(0, 1fr);
     justify-content: start;
   }
 
   .project-prose,
   .project-fallback {
-    max-width: var(--text-width);
     font-size: var(--d-read);
     line-height: var(--d-read-leading);
   }
@@ -390,7 +387,7 @@ const displayTitle =
   }
 
   .story-copy {
-    width: min(100%, var(--text-width));
+    width: 100%;
     margin-inline: 0;
     display: grid;
     gap: 1.15rem;
@@ -415,7 +412,6 @@ const displayTitle =
     color: var(--paper-muted);
     font-size: var(--d-read);
     line-height: var(--d-read-leading);
-    text-wrap: pretty;
   }
 
   .project-detail-block {
@@ -457,7 +453,6 @@ const displayTitle =
     padding: 0;
     display: grid;
     gap: 0.75rem;
-    max-width: var(--text-width);
   }
 
   .project-roadmap li {

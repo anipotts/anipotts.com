@@ -68,8 +68,9 @@
   --d-lede-leading: 1.52;
   --d-read: clamp(1.08rem, 1.8vw, 1.25rem);
   --d-read-leading: 1.7;
-  /* Running text is one width everywhere; cards and media use the column. */
-  --text-width: 46rem;
+  /* Buttons and small tiles are squircles, never circles or pills. A browser
+     without corner-shape draws the plain rounded corner. */
+  --squircle: 0.7rem;
   --radius-desktop-ui-media: 0.35rem;
   /* One motion voice: quick for a control's own state, slow for things that
      arrive, and the same long settle for both. */
@@ -118,6 +119,26 @@
   --astro-code-token-string-expression: var(--ink-muted);
   --astro-code-token-punctuation: var(--ink-muted);
   --astro-code-token-link: var(--interactive);
+}
+
+@supports (corner-shape: squircle) {
+  :root {
+    --squircle: 1.35rem;
+  }
+  :is(
+    .button,
+    .site-action,
+    .pill,
+    .card-arrow,
+    .card-mark,
+    .project-tile,
+    .theme-toggle,
+    .nav-toggle,
+    .glyph,
+    .project-media__hint
+  ) {
+    corner-shape: squircle;
+  }
 }
 
 * {
@@ -337,8 +358,7 @@ html[data-fits] {
   font-size: var(--d-read);
   line-height: var(--d-read-leading);
   color: var(--ink-muted);
-  max-width: var(--text-width);
-  text-wrap: pretty;
+  max-width: none;
   margin: 0;
 }
 
@@ -468,7 +488,7 @@ summary {
   display: inline-block;
   background: var(--surface);
   color: var(--ink);
-  border-radius: 99px;
+  border-radius: 0.4rem;
   padding: 0.15rem 0.6rem;
   font-family: var(--sans);
   font-weight: 600;
@@ -778,14 +798,13 @@ html.editorial-detail[data-reading-canvas] body {
 
 .editorial-detail .article-body {
   width: 100%;
-  max-width: var(--text-width);
+  max-width: none;
   font-size: var(--d-read);
   line-height: var(--d-read-leading);
   overflow-wrap: anywhere;
 }
 .editorial-detail .article-body > p:first-of-type {
   font-size: inherit;
-  text-wrap: pretty;
 }
 .editorial-detail .article-body p {
   margin-bottom: 1.65em;
@@ -1060,7 +1079,7 @@ html[data-theme="dark"] .site-action__mark--adaptive {
   width: 2.75rem;
   height: 2.75rem;
   padding: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: var(--squircle);
   background: var(--card-tile);
   color: var(--paper-ink);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper-ink) 9%, transparent);
@@ -1080,8 +1099,10 @@ html[data-theme="dark"] .site-action__mark--adaptive {
   flex: none;
   width: 2.25rem;
   height: 2.25rem;
+  /* The arrow itself, not its square, meets the edge the dates sit on. */
+  margin-right: -0.5rem;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: var(--squircle);
   background: transparent;
   color: var(--paper-ink);
   transition:
@@ -1214,7 +1235,7 @@ img[src="/images/brand/quantercise-legacy-icon.png"] {
   width: fit-content;
   min-height: 2.75rem;
   padding: 0.5rem 1.15rem;
-  border-radius: 99rem;
+  border-radius: var(--squircle);
   background: color-mix(in srgb, var(--ink) 13%, transparent);
   color: var(--ink);
   font-size: var(--card-copy-size);

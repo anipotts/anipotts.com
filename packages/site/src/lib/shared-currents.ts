@@ -14,8 +14,6 @@ type Motion = {
   swell: number;
   /** Radians the ribbon travels per px scrolled. */
   push: number;
-  /** How far the ribbon opens away from a mouse, 0 to 0.6. */
-  part: number;
   /** Entrance duration and the stagger between cards in ms. */
   arrive: number;
   cardDelay: number;
@@ -31,7 +29,6 @@ const DESKTOP: Motion = {
   speed: 1,
   swell: 1,
   push: 0.0009,
-  part: 0.34,
   arrive: 1700,
   cardDelay: 90,
   activeFps: 60,
@@ -41,7 +38,6 @@ const COMPACT: Motion = {
   speed: 1,
   swell: 1,
   push: 0.0006,
-  part: 0,
   arrive: 1300,
   cardDelay: 70,
   activeFps: 30,
@@ -66,8 +62,6 @@ type Ribbon = {
   to: number;
   /** How open the ribbon is at x, 0 to 1. */
   open?: (x: number) => number;
-  /** Drawn in a card's own space, out of the mouse's reach. */
-  alone?: boolean;
 };
 type Box = { x: number; y: number; width: number; height: number };
 type Segment = { command: string; values: number[] };
@@ -217,10 +211,6 @@ export function mountSharedCurrents() {
   // Scrolling carries the ribbon along, eased so the current coasts to rest.
   const pushed = () => (hosts.length ? window.scrollY * motion().push : 0);
   let flow = 0;
-  // A resting mouse opens the ribbon around it, then lets it close again.
-  const fine = matchMedia("(hover: hover) and (pointer: fine)");
-  const pointer = { x: 0, y: 0, press: 0, want: 0, until: 0 };
-  const origin = { x: 0, y: 0 };
   // One decimal is finer than a device pixel at these sizes and cuts the string
   // each frame rewrites by about a fifth.
   const n = (value: number) => value.toFixed(1);
@@ -238,16 +228,7 @@ export function mountSharedCurrents() {
   /** One ribbon as five filled paths, light to deep. Its two edges trade
    * places where it turns over, and the widest path keeps a sliver open there
    * so the current never breaks. */
-  function ribbon({
-    y,
-    unit,
-    tall = unit,
-    seed,
-    from,
-    to,
-    open,
-    alone,
-  }: Ribbon) {
+  function ribbon({ y, unit, tall = unit, seed, from, to, open }: Ribbon) {
     const step = unit * (open ? 0.12 : 0.22);
     const s = seed + state.composition;
     // Water moving faster stands a little taller.
@@ -270,10 +251,7 @@ export function mountSharedCurrents() {
       const half = 0.34 * width * turn * (0.35 + 0.65 * flat * (3 - 2 * flat));
       const sliver = 0.045 * width * (1 - flat) ** 2;
       const middle = y + swell * height * tall;
-      const at = (offset: number) => ({
-        x,
-        y: alone ? middle + offset : parted(x, middle + offset),
-      });
+      const at = (offset: number) => ({ x, y: middle + offset });
       tops[0].push(at(-Math.abs(half) - sliver));
       bottoms[0].push(at(Math.abs(half) + sliver));
       for (let blue = 1; blue < BLUES; blue++) {
@@ -286,15 +264,6 @@ export function mountSharedCurrents() {
       }
     }
     return tops.map((top, blue) => outline(top, bottoms[blue]));
-  }
-  /** Where the mouse moves a point of the scene to. */
-  function parted(x: number, y: number) {
-    if (pointer.press < 0.004) return y;
-    const dx = (x - pointer.x) / unit;
-    const dy = (y - pointer.y) / unit;
-    const pull =
-      motion().part * pointer.press * Math.exp(-9 * (dx * dx + dy * dy));
-    return pointer.y + (y - pointer.y) / (1 - pull);
   }
   function outline(top: Point[], bottom: Point[]) {
     const reverse = [...bottom].reverse();
@@ -362,7 +331,6 @@ export function mountSharedCurrents() {
     seed: 0,
     from: -0.1 * crop.width,
     to: 1.1 * crop.width,
-    alone: true,
   });
   /** How far a card's ribbon has arrived, 0 to 1, or null once settled. */
   function arriving(index: number, now: number) {
@@ -476,8 +444,6 @@ export function mountSharedCurrents() {
     const boxes = hosts.map((host) => host.getBoundingClientRect());
     const left = Math.min(...boxes.map((b) => b.left));
     const top = Math.min(...boxes.map((b) => b.top));
-    origin.x = left + window.scrollX;
-    origin.y = top + window.scrollY;
     const nextLayout = boxes
       .map(
         (box) =>
@@ -506,16 +472,11 @@ export function mountSharedCurrents() {
   // it moves a few px a second, so 30 frames is smooth. The entrance asks for
   // display frames while it lasts, and so does the scroll push on desktop.
   let interval = IDLE;
-  const moved = () =>
-    Math.abs(pushed() - flow) > 1e-3 ||
-    Math.abs(pointer.want - pointer.press) > 0.01;
+  const moved = () => Math.abs(pushed() - flow) > 1e-3;
   function schedule(now = performance.now()) {
     // Page bands do not consume scroll push. Snap hidden cards so their return
     // starts at the current scroll position without an offscreen coast.
-    if (!visible.size) {
-      flow = pushed();
-      pointer.press = 0;
-    }
+    if (!visible.size) flow = pushed();
     const fps =
       visible.size && pouring(now)
         ? 60
@@ -559,8 +520,6 @@ export function mountSharedCurrents() {
     const dt = Math.min(now - last, 100) * 0.001;
     time += dt * motion().speed;
     flow += (pushed() - flow) * (1 - Math.exp(-dt * 3.2));
-    if (now > pointer.until) pointer.want = 0;
-    pointer.press += (pointer.want - pointer.press) * (1 - Math.exp(-dt * 3.5));
     last = now;
     // Keep the fractional RAF remainder so 90/144 Hz screens average 60 fps.
     cadence +=
@@ -578,25 +537,17 @@ export function mountSharedCurrents() {
       schedule(last);
     }
   }
-  // Leave the idle wait as soon as scrolling starts.
+  // Leave the idle wait as soon as scrolling starts. The clock keeps its last
+  // frame, so a burst of small scrolls can never hold the drawing back.
   function scrolled() {
     if (!visible.size) {
       flow = pushed();
       return;
     }
-    if (timer !== undefined && motion().activeFps > 30) sync();
-  }
-  function pointed(event: PointerEvent) {
-    if (event.pointerType !== "mouse" || !fine.matches || !visible.size) return;
-    const x = event.clientX + window.scrollX - origin.x;
-    const y = event.clientY + window.scrollY - origin.y;
-    // A new touch starts where the mouse is; after that the water trails it.
-    const trail = pointer.press < 0.05 ? 1 : 0.35;
-    pointer.x += (x - pointer.x) * trail;
-    pointer.y += (y - pointer.y) * trail;
-    pointer.want = 1;
-    pointer.until = performance.now() + 900;
-    if (timer !== undefined && motion().part > 0) sync();
+    if (timer !== undefined && motion().activeFps > 30 && moved()) {
+      stop();
+      schedule();
+    }
   }
   const intersection = new IntersectionObserver(
     (entries) => {
@@ -641,7 +592,6 @@ export function mountSharedCurrents() {
       stop();
       arrival?.disconnect();
       hosts.forEach((host) => entered.set(host, -Infinity));
-      pointer.press = 0;
       draw(true);
       stillBands();
     } else sync();
@@ -650,7 +600,6 @@ export function mountSharedCurrents() {
   compact.addEventListener("change", resize);
   document.addEventListener("visibilitychange", sync);
   window.addEventListener("scroll", scrolled, { passive: true });
-  window.addEventListener("pointermove", pointed, { passive: true });
   window.addEventListener("resize", resize);
   document.addEventListener("writing:transition-end", resize);
   document.addEventListener("astro:page-load", resize);
@@ -700,7 +649,6 @@ export function mountSharedCurrents() {
     compact.removeEventListener("change", resize);
     document.removeEventListener("visibilitychange", sync);
     window.removeEventListener("scroll", scrolled);
-    window.removeEventListener("pointermove", pointed);
     window.removeEventListener("resize", resize);
     document.removeEventListener("writing:transition-end", resize);
     document.removeEventListener("astro:page-load", resize);

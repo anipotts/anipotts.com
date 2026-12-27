@@ -29,8 +29,9 @@ documents and in the components, which win if they disagree with this page.
   calm paper. A card with a screenshot puts it in a window above them. The arrow
   fills on hover; the card, its words and its ribbon hold still.
 - One type scale, listed at the top of `global.css`. A page has one title, one
-  line under it, then paragraphs, and running text is one width (`--text-width`)
-  on every page. Add no sizes between the steps.
+  line under it, then paragraphs, and all of it runs the full width of the page
+  column. Add no sizes between the steps.
+- Buttons and small tiles are squircles (`--squircle`), never circles or pills.
 - An image in a card has four rounded corners and shares the text's edges.
 - Section titles use the display face in lowercase. Actions are pill buttons.
   Motion uses `--quick`, `--slow` and one `--ease`, all in `global.css`.

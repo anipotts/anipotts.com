@@ -142,7 +142,13 @@ const shotSizes = "(max-width: 52rem) 100vw, 27rem";
     font-size: var(--card-copy-size);
     font-weight: var(--card-copy-weight);
     line-height: var(--card-copy-leading);
-    text-wrap: pretty;
+  }
+
+  /* The words run under the arrow to the card's own edge. */
+  @media (min-width: 641px) {
+    .experience-feature__copy {
+      margin-right: -2.75rem;
+    }
   }
 
   @media (max-width: 640px) {

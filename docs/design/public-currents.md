@@ -39,8 +39,9 @@ What moves it:
 - **drift**: at rest it travels slowly one way, drawn at 30 frames a second.
 - **scroll**: scrolling carries it along, eased so it coasts to rest, and it
   stands a little taller while it moves.
-- **mouse**: the ribbon parts around a moving mouse and closes when it rests.
-  Touch does nothing.
+
+The mouse never touches the water. Hovering a card or a row changes only its
+arrow or its tint, so the waves keep their pace.
 
 ## the tide
 
@@ -73,7 +74,7 @@ changing a value.
 
 ## small screens, reduced motion and pauses
 
-Below 1024px the scroll push is smaller, the mouse does nothing and scrolling
+Below 1024px the scroll push is smaller and scrolling
 draws at 30 frames a second. `prefers-reduced-motion` draws one still frame and
 returns the tide to its authored shapes. Nothing runs in a hidden tab, and cards
 out of view are not redrawn. Social cards, article bodies, nav and Admin carry

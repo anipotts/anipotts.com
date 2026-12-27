@@ -64,50 +64,11 @@ const { title, summary, published_at } = item.data;
     position: absolute;
     z-index: -1;
     inset: 0.375rem 0.5rem;
-    border-radius: var(--card-ui-radius);
+    border-radius: calc(var(--paper-radius) - 0.4rem);
     background: color-mix(in srgb, var(--paper-accent) 10%, transparent);
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--quick) ease;
-  }
-
-  /* Where the browser can follow a row, one tint glides from row to row. */
-  @supports (top: anchor(top)) {
-    .writing-sheet::before {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      position-anchor: --writing-row;
-      top: calc(anchor(top, 0px) + 0.375rem);
-      left: 0.5rem;
-      right: 0.5rem;
-      height: calc(anchor-size(height, 5rem) - 0.75rem);
-      border-radius: calc(var(--paper-radius) - 0.4rem);
-      background: color-mix(in srgb, var(--paper-accent) 10%, transparent);
-      opacity: 0;
-      pointer-events: none;
-      transition:
-        opacity var(--quick) ease,
-        top 0s linear var(--quick),
-        height 0s linear var(--quick);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      html:not([data-touch-input]) .writing-card:hover {
-        anchor-name: --writing-row;
-      }
-      html:not([data-touch-input])
-        .writing-sheet:has(.writing-card:hover)::before {
-        opacity: 1;
-        transition:
-          opacity var(--quick) ease,
-          top 420ms var(--ease),
-          height 420ms var(--ease);
-      }
-      html:not([data-touch-input])
-        .writing-card:hover:not([data-writing-pending])::before {
-        opacity: 0;
-      }
-    }
   }
 
   @media (hover: hover) and (pointer: fine) {
