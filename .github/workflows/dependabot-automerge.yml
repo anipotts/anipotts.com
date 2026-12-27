@@ -1,13 +1,17 @@
 name: Checked dependency auto-merge
+# GitHub blocks pull_request_target in public repositories, so this uses
+# pull_request. Fork PRs get a read-only token.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 permissions:
   contents: write
   pull-requests: write
 jobs:
   enable:
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && !github.event.pull_request.draft
+    # pull_request runs this file as the PR changes it. Action updates can swap the
+    # pinned actions below, so they never run here and always wait for review.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && !github.event.pull_request.draft && !startsWith(github.head_ref, 'dependabot/github_actions/')
     # One decision per PR at a time: a newer event (such as adding the hold
     # label) cancels an older run before it can arm auto-merge.
     concurrency:
