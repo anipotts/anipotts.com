@@ -38,6 +38,7 @@ import {
 } from "../../lib/ops-insights";
 import { opsMark } from "../../lib/marks";
 import { deviceName } from "../../lib/naming";
+import { panelScale } from "../../lib/panel-summary";
 import {
   CELL_WIDTHS,
   DataTable,
@@ -76,6 +77,7 @@ import {
 } from "./frame";
 import { opsEntryHref } from "./StatusView";
 import { BrandTile } from "../BrandTile";
+import { ChartKey } from "../workspace/Chart";
 import { dayKey } from "../workspace/format";
 import { shortDay } from "./HealthStrip";
 
@@ -485,10 +487,24 @@ function PlumbingChip({
   );
 }
 
+/** The scale beside the bars, with its lines behind them. */
+function DayScale({ ticks }: { ticks: readonly number[] }) {
+  const most = ticks.at(-1)!;
+  return (
+    <span className="ops-days-scale" aria-hidden="true">
+      {ticks.map((tick) => (
+        <span key={tick} style={{ insetBlockEnd: `${(tick / most) * 100}%` }}>
+          {tick.toLocaleString("en-US")}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
- * Problems per day: how many entries broke and how many runs failed, with
- * the day's quiet work in its tooltip. A day is a filter, so the list below
- * follows the bar that was pressed. The numbers are in each bar's name.
+ * Events per day: changes and runs, the ones that were problems in red on
+ * top. A day is a filter, so the list below follows the bar that was
+ * pressed. The numbers are in each bar's name.
  */
 function DayChart({
   days,
@@ -499,57 +515,84 @@ function DayChart({
   selected: string | null;
   onSelect: (day: string | null) => void;
 }) {
-  const most = Math.max(1, ...days.map((day) => day.problems));
+  const events = (day: OpsDayCount) => day.changes + day.runs;
+  const { ticks } = panelScale(
+    [Math.max(3, ...days.map((day) => events(day)))],
+    true,
+  );
+  const most = ticks.at(-1)!;
+  const shown = days.filter((day) => !selected || day.day === selected);
+  const sum = (of: (day: OpsDayCount) => number) =>
+    shown.reduce((total, day) => total + of(day), 0);
   return (
     <WorkspaceSection
-      title="Problems per day"
-      meta={selected ? shortDay(selected) : `Last ${days.length} days`}
+      title="Events per day"
+      meta={`${plural(sum(events), "change or run", "changes and runs")}, ${plural(
+        sum((day) => day.problems),
+        "problem",
+        "problems",
+      )}, ${selected ? shortDay(selected) : `last ${days.length} days`}`}
     >
-      <HStack gap={0.5} role="group" aria-label="Problems per day">
-        {days.map((day, index) => {
-          const text = !day.recorded
-            ? `${shortDay(day.day)}: not recorded`
-            : `${shortDay(day.day)}: ${plural(day.problems, "problem", "problems")}, ${plural(day.changes, "change", "changes")}, ${plural(day.runs, "run", "runs")}`;
-          return (
-            <button
-              key={day.day}
-              type="button"
-              className="ops-day"
-              disabled={!day.recorded}
-              aria-pressed={selected === day.day}
-              aria-label={text}
-              title={text}
-              onClick={() => onSelect(selected === day.day ? null : day.day)}
-            >
-              <VStack
-                as="span"
-                hAlign="center"
-                vAlign="end"
-                className="ops-day-plot"
-                aria-hidden="true"
+      <div className="ops-days">
+        <DayScale ticks={ticks} />
+        <HStack gap={0.5} role="group" aria-label="Events per day">
+          {days.map((day, index) => {
+            const text = !day.recorded
+              ? `${shortDay(day.day)}: not recorded`
+              : `${shortDay(day.day)}: ${plural(day.problems, "problem", "problems")}, ${plural(day.changes, "change", "changes")}, ${plural(day.runs, "run", "runs")}`;
+            return (
+              <button
+                key={day.day}
+                type="button"
+                className="ops-day"
+                disabled={!day.recorded}
+                aria-pressed={selected === day.day}
+                aria-label={text}
+                title={text}
+                onClick={() => onSelect(selected === day.day ? null : day.day)}
               >
-                <span className="ops-day-value workspace-figure">
-                  {day.problems || ""}
+                <VStack
+                  as="span"
+                  hAlign="center"
+                  vAlign="end"
+                  className="ops-day-plot"
+                  aria-hidden="true"
+                >
+                  {day.recorded && (
+                    <span
+                      className="ops-day-bar"
+                      data-empty={events(day) === 0 || undefined}
+                      style={{ blockSize: `${(events(day) / most) * 100}%` }}
+                    >
+                      {day.problems > 0 && (
+                        <span
+                          className="ops-day-problems"
+                          style={{
+                            blockSize: `${(day.problems / events(day)) * 100}%`,
+                          }}
+                        />
+                      )}
+                    </span>
+                  )}
+                </VStack>
+                <span
+                  className="ops-day-label"
+                  aria-hidden="true"
+                  data-minor={(days.length - 1 - index) % 2 === 1 || undefined}
+                >
+                  {index === days.length - 1 ? "Today" : shortDay(day.day)}
                 </span>
-                {day.recorded && (
-                  <span
-                    className="ops-day-bar"
-                    data-empty={day.problems === 0 || undefined}
-                    style={{ blockSize: `${(day.problems / most) * 100}%` }}
-                  />
-                )}
-              </VStack>
-              <span
-                className="ops-day-label"
-                aria-hidden="true"
-                data-minor={(days.length - 1 - index) % 2 === 1 || undefined}
-              >
-                {index === days.length - 1 ? "Today" : shortDay(day.day)}
-              </span>
-            </button>
-          );
-        })}
-      </HStack>
+              </button>
+            );
+          })}
+        </HStack>
+      </div>
+      <ChartKey
+        items={[
+          ["mark", "Changes and runs"],
+          ["bad", "Problems"],
+        ]}
+      />
     </WorkspaceSection>
   );
 }
@@ -558,30 +601,33 @@ function DayChart({
 function DayChartLoading() {
   return (
     <WorkspaceSection
-      title="Problems per day"
+      title="Events per day"
       meta={`Last ${OPS_STRIP_DAYS} days`}
     >
       <Loading>
-        <HStack gap={0.5}>
-          {Array.from({ length: OPS_STRIP_DAYS }, (_, day) => (
-            <span key={day} className="ops-day">
-              <VStack
-                as="span"
-                hAlign="center"
-                vAlign="end"
-                className="ops-day-plot"
-              >
-                <span className="ops-day-bar" data-empty="" />
-              </VStack>
-              <span
-                className="ops-day-label"
-                data-minor={(OPS_STRIP_DAYS - 1 - day) % 2 === 1 || undefined}
-              >
-                <Withheld />
+        <div className="ops-days">
+          <span className="ops-days-scale" />
+          <HStack gap={0.5}>
+            {Array.from({ length: OPS_STRIP_DAYS }, (_, day) => (
+              <span key={day} className="ops-day">
+                <VStack
+                  as="span"
+                  hAlign="center"
+                  vAlign="end"
+                  className="ops-day-plot"
+                >
+                  <span className="ops-day-bar" data-empty="" />
+                </VStack>
+                <span
+                  className="ops-day-label"
+                  data-minor={(OPS_STRIP_DAYS - 1 - day) % 2 === 1 || undefined}
+                >
+                  <Withheld />
+                </span>
               </span>
-            </span>
-          ))}
-        </HStack>
+            ))}
+          </HStack>
+        </div>
       </Loading>
     </WorkspaceSection>
   );

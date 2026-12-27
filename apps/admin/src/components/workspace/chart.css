@@ -1,0 +1,231 @@
+/* Admin's charts. Every colour a chart draws with is set here, so changing one
+   of these changes it on Health, Status, Alerts and Activity alike. */
+:root {
+  /* One blue on every page: a workspace accent can be green, which here
+     means healthy. */
+  --chart-mark: light-dark(#245dbe, #61abea);
+  --chart-part: color-mix(in srgb, var(--chart-mark) 40%, transparent);
+  --chart-good: color-mix(
+    in srgb,
+    var(--color-success) 70%,
+    var(--color-background-surface)
+  );
+  --chart-warning: color-mix(
+    in srgb,
+    var(--astryx-theme-neutral-color-status-fill-warning) 55%,
+    var(--color-warning)
+  );
+  --chart-bad: var(--astryx-theme-neutral-color-status-fill-error);
+  --chart-dashes: repeating-linear-gradient(
+    90deg,
+    var(--color-text-secondary) 0 6px,
+    transparent 6px 10px
+  );
+}
+
+.chart-spark {
+  position: relative;
+  display: block;
+  block-size: var(--spacing-6);
+}
+
+/* Marks, placed in percent. A bar fills its day less a gap of surface, and
+   never grows past 24px. */
+.chart-bar {
+  position: absolute;
+  inset-block-end: 0;
+  min-block-size: 2px;
+}
+.chart-bar::before {
+  content: "";
+  display: block;
+  block-size: 100%;
+  inline-size: min(24px, max(1px, 100% - min(2px, 25%)));
+  margin-inline: auto;
+  border-radius: min(4px, var(--radius-inner)) min(4px, var(--radius-inner)) 0 0;
+  background: var(--chart-mark);
+}
+.chart-spark > .chart-bar::before {
+  border-radius: 1px 1px 0 0;
+}
+.chart-spark > svg,
+.chart-plot > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.chart-spark polyline,
+.chart-plot polyline {
+  fill: none;
+  stroke: var(--chart-mark);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.chart-dot {
+  position: absolute;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--chart-mark);
+  transform: translate(-50%, 50%);
+}
+.chart-plot > .chart-dot[data-active] {
+  box-shadow: 0 0 0 2px var(--color-background-surface);
+}
+.chart-spark > .chart-dot {
+  inline-size: 4px;
+  block-size: 4px;
+}
+
+/* The chart: the scale's own column, then the plot, then its dates. */
+.chart {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--spacing-3);
+  padding-block-start: var(--spacing-3);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.chart-scale {
+  display: grid;
+  position: relative;
+  min-inline-size: 5ch;
+  color: var(--color-text-secondary);
+}
+.chart-scale > span {
+  position: absolute;
+  inset-inline-end: 0;
+  line-height: 1;
+  transform: translateY(50%);
+}
+.chart-plot {
+  position: relative;
+  block-size: 15rem;
+  outline-offset: var(--spacing-1);
+  touch-action: pan-y;
+}
+.chart-plot[data-opens] {
+  cursor: pointer;
+}
+.chart-line {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--color-neutral);
+}
+.chart-band {
+  position: absolute;
+  inset-block: 0;
+  background: var(--color-overlay-hover);
+}
+.chart-dates {
+  grid-column: 2;
+  position: relative;
+  block-size: var(--spacing-6);
+  color: var(--color-text-secondary);
+}
+.chart-dates > span {
+  position: absolute;
+  inset-block-end: 0;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.chart-dates > [data-edge="start"] {
+  transform: none;
+}
+.chart-dates > [data-edge="end"] {
+  transform: translateX(-100%);
+}
+.chart-bar[data-tone="part"]::before {
+  background: var(--chart-part);
+}
+.chart-bar[data-tone="bad"]::before {
+  background: var(--chart-bad);
+}
+.chart-average {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 1.5px;
+  background: var(--chart-dashes);
+  pointer-events: none;
+}
+
+/* The point being read, in one place, so nothing covers the marks. */
+.chart-readout {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--spacing-3);
+  margin: 0 0 var(--spacing-4);
+  color: var(--color-text-secondary);
+}
+.chart-readout > strong {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+}
+
+.chart-key {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+.chart > .chart-key {
+  margin-block-start: var(--spacing-4);
+}
+.chart-key > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+.chart-key > li::before {
+  content: "";
+  flex: none;
+  inline-size: var(--spacing-2-5, 10px);
+  block-size: var(--spacing-2-5, 10px);
+  border-radius: 3px;
+  background: var(--chart-mark);
+}
+.chart-key > [data-tone="part"]::before {
+  background: var(--chart-part);
+}
+.chart-key > [data-tone="good"]::before {
+  background: var(--chart-good);
+}
+.chart-key > [data-tone="warning"]::before {
+  background: var(--chart-warning);
+}
+.chart-key > [data-tone="bad"]::before {
+  background: var(--chart-bad);
+}
+.chart-key > [data-tone="average"]::before {
+  inline-size: var(--spacing-4);
+  block-size: 1.5px;
+  border-radius: 0;
+  background: var(--chart-dashes);
+}
+
+/* Covered or down: the same marks in the still bars' own fill, all one
+   height, so the shape says nothing. */
+.chart-spark[data-covered] > .chart-bar::before,
+.chart[data-covered] .chart-bar::before {
+  background: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
+}
+.chart-spark[data-covered] polyline,
+.chart[data-covered] polyline {
+  stroke: color-mix(in srgb, var(--color-text-secondary) 24%, transparent);
+}

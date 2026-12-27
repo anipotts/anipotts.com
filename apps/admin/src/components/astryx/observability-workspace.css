@@ -459,77 +459,68 @@ html[data-astryx-theme] .ops-check:focus-visible {
   }
 }
 
-/* An entry's days, one tick each. The height says the state as well as the
-   colour: a healthy day is a low tick, a warning a taller one and a failure
-   the full height, so trouble stands up from the line. */
+/* An entry's days (HealthStrip): one block each, coloured by how long the day
+   had a problem, and the healthy share beside them. */
 .ops-strip {
-  block-size: var(--spacing-5);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
 }
 .ops-strip-day {
-  position: relative;
   flex: none;
-  inline-size: var(--spacing-1-5);
-  block-size: var(--spacing-0-5);
-  border-radius: calc(var(--radius-inner) / 2);
-  background-color: var(--color-border);
-  transition:
-    block-size var(--duration-medium, 300ms) var(--ease-standard, ease),
-    background-color var(--duration-medium, 300ms) var(--ease-standard, ease);
-}
-/* The tooltip answers over the tick's whole column. */
-.ops-strip-day::before {
-  content: "";
-  position: absolute;
-  inset-inline: calc(var(--spacing-0-5) / -2);
-  inset-block-end: 0;
+  inline-size: 5px;
   block-size: var(--spacing-5);
+  border-radius: calc(var(--radius-inner) / 2);
+  background-color: var(--color-neutral);
 }
-.ops-strip-day[data-state="ok"] {
-  block-size: var(--spacing-1-5);
-  background-color: color-mix(
-    in srgb,
-    var(--color-success) 45%,
-    var(--color-background-surface)
-  );
+.ops-strip-day[data-tone="good"] {
+  background-color: var(--chart-good);
 }
-.ops-strip-day:is([data-state="unknown"], [data-state="asleep"]) {
-  block-size: var(--spacing-1-5);
+.ops-strip-day[data-tone="rest"] {
   background-color: var(--color-border-emphasized);
 }
-.ops-strip-day:is([data-state="degraded"], [data-state="stale"]) {
-  block-size: var(--spacing-3);
-  background-color: var(--ops-warning);
+.ops-strip-day[data-tone="warning"] {
+  background-color: var(--chart-warning);
 }
-.ops-strip-day[data-state="failing"] {
-  block-size: var(--spacing-5);
-  background-color: var(--ops-critical);
+.ops-strip-day[data-tone="bad"] {
+  background-color: var(--chart-bad);
 }
-.observability-workspace {
-  /* The theme's yellow fill is too pale to draw a mark on white, so it takes
-     some of the warning ink. */
-  --ops-warning: color-mix(
-    in srgb,
-    var(--astryx-theme-neutral-color-status-fill-warning) 55%,
-    var(--color-warning)
-  );
-  --ops-critical: var(--astryx-theme-neutral-color-status-fill-error);
-}
-.ops-strip[data-wide] {
-  inline-size: 100%;
-}
-.ops-strip[data-wide] > .ops-strip-day {
-  flex: 1 1 0;
-}
-.ops-past-scale {
+.ops-strip-share {
   color: var(--color-text-secondary);
-  font-size: var(--text-supporting-size);
+}
+/* The strip leaves the table below this width, and its key with it. */
+@media (max-width: 1023px) {
+  .ops-strip-key {
+    display: none;
+  }
 }
 .ops-past-text {
   margin: 0;
 }
 
-/* Problems per day: one bar a day on a shared baseline, its count above it
-   and its date below. The whole column is the target. */
+/* Events per day: one bar a day on a shared baseline, its problems in red on
+   top and its date below. The whole column is the target. */
+.ops-days {
+  --ops-plot: calc(var(--spacing-12) + var(--spacing-12) + var(--spacing-8));
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--spacing-3);
+}
+.ops-days-scale {
+  position: relative;
+  min-inline-size: 3ch;
+  block-size: var(--ops-plot);
+  margin-block-start: var(--spacing-1);
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  font-variant-numeric: tabular-nums;
+}
+.ops-days-scale > span {
+  position: absolute;
+  inset-inline-end: 0;
+  line-height: 1;
+  transform: translateY(50%);
+}
 .ops-day {
   display: flex;
   flex: 1 1 0;
@@ -555,26 +546,27 @@ html[data-astryx-theme] .ops-check:focus-visible {
 }
 .ops-day-plot {
   inline-size: 100%;
-  block-size: calc(var(--spacing-12) + var(--spacing-8));
-}
-.ops-day-value {
-  flex: none;
-  line-height: var(--spacing-4);
+  block-size: var(--ops-plot);
 }
 .ops-day-bar {
   flex: 0 1 auto;
   inline-size: min(var(--spacing-6), 60%);
   min-block-size: var(--spacing-1);
   border-radius: var(--radius-inner) var(--radius-inner) 0 0;
-  background-color: var(--ops-critical);
-  opacity: 0.75;
-  transition:
-    block-size var(--duration-medium, 300ms) var(--ease-standard, ease),
-    opacity var(--duration-fast, 125ms) var(--ease-standard, ease);
+  background-color: var(--chart-mark);
+  overflow: hidden;
+  transition: block-size var(--duration-medium, 300ms)
+    var(--ease-standard, ease);
+}
+/* Set apart from the bar by a gap of surface, and never too thin to see. */
+.ops-day-problems {
+  display: block;
+  min-block-size: var(--spacing-1);
+  box-shadow: 0 2px 0 var(--color-background-surface);
+  background-color: var(--chart-bad);
 }
 .ops-day-bar[data-empty] {
   background-color: var(--color-border);
-  opacity: 1;
 }
 .ops-day-label {
   white-space: nowrap;
@@ -583,16 +575,10 @@ html[data-astryx-theme] .ops-check:focus-visible {
   .ops-day:enabled:hover {
     background-color: var(--color-overlay-hover);
   }
-  .ops-day:enabled:hover > .ops-day-plot > .ops-day-bar {
-    opacity: 1;
-  }
 }
 .ops-day[aria-pressed="true"] {
   background-color: var(--color-accent-muted);
   color: var(--color-text-primary);
-}
-.ops-day[aria-pressed="true"] > .ops-day-plot > .ops-day-bar {
-  opacity: 1;
 }
 html[data-astryx-theme] .ops-day:focus-visible {
   background-color: var(--color-accent-muted);
@@ -617,20 +603,19 @@ html[data-astryx-theme] .ops-day:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ops-strip-day,
   .ops-day,
   .ops-day-bar {
     transition: none;
   }
 }
 
-/* Disk use: a short meter in the host's own tone. */
+/* Disk use: a bar filling toward its limit, in the host's own tone. */
 .ops-meter {
   position: relative;
   display: inline-block;
   flex: none;
-  width: var(--spacing-8);
-  height: var(--spacing-1);
+  width: calc(var(--spacing-12) * 2);
+  height: var(--spacing-1-5);
   margin-inline-start: var(--spacing-1);
   border-radius: 999px;
   background: var(--color-neutral);

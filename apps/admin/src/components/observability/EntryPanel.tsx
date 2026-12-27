@@ -23,7 +23,15 @@ import {
   opsRecordsRuns,
   opsRunHistory,
 } from "../../lib/ops-view";
-import { opsHealthyText, opsHistory } from "../../lib/ops-insights";
+import { durationScale } from "../../lib/chart";
+import {
+  OPS_DAY_BAD_MS,
+  opsHealthyText,
+  opsHistory,
+  opsRunDays,
+  type OpsHistory,
+  type OpsRunDay,
+} from "../../lib/ops-insights";
 import { opsTransitionsFrom } from "../../lib/ops-events";
 import { brandMark } from "@anipotts/brand/marks";
 import { deviceName, syncedApps } from "../../lib/naming";
@@ -46,7 +54,8 @@ import {
   WordSafeText,
 } from "../workspace/Workspace";
 import { RecordHeader } from "../workspace/Workspace";
-import { secondsText } from "../workspace/format";
+import { Chart, type ChartPoint } from "../workspace/Chart";
+import { durationText, secondsText } from "../workspace/format";
 import {
   AlertFor,
   AlertStart,
@@ -64,12 +73,12 @@ import {
   entryNaming,
 } from "./cells";
 import { opsEventsGap, type OpsData } from "./frame";
-import { HealthStrip, shortDay } from "./HealthStrip";
+import { shortDay } from "./HealthStrip";
 import { opsSelectionHref } from "./selection";
 
 /** Changes and runs a panel lists, newest first. */
 const PANEL_ROWS = 12;
-/** Days a panel's strip covers: System keeps 35. */
+/** Days a panel's charts cover: System keeps 35. */
 const PANEL_DAYS = 30;
 
 export const OPS_PANEL_ID = "ops-entry-detail";
@@ -240,8 +249,8 @@ export function EntryPanel({
   );
 }
 
-/** The entry's last 30 days: a tick a day, how much of it was healthy, and
- * how often it broke. */
+/** The entry's last 30 days: how long each had a problem, red past an hour,
+ * and how much of the time was healthy. */
 function PastDays({
   service,
   data,
@@ -250,7 +259,7 @@ function PastDays({
   data: OpsData;
 }) {
   const { events, fixedNow, serverNow } = data;
-  // The day decides the strip, not the ticking clock of a fixture.
+  // The day decides the chart, not the ticking clock of a fixture.
   const now = useMemo(
     () => fixedNow ?? Math.max(serverNow, Date.now()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -267,28 +276,109 @@ function PastDays({
       ),
     [service, events, now],
   );
-  if (history.healthy === null) return null;
-  const first = history.days[0]!.day;
-  const count = history.incidents;
+  const runs = useMemo(
+    () => opsRunDays(events?.runs ?? [], service.id, now, PANEL_DAYS),
+    [service.id, events, now],
+  );
   return (
-    <FactSection title={`Last ${PANEL_DAYS} days`}>
-      <VStack gap={1}>
-        <HealthStrip history={history} wide />
-        <HStack justify="between" className="ops-past-scale" aria-hidden="true">
-          <span>{shortDay(first)}</span>
-          <span>Today</span>
-        </HStack>
-        <p className="ops-past-text">
-          Healthy <strong>{opsHealthyText(history.healthy)}</strong> of the time
-          {", "}
-          {count === 0
-            ? "no incidents"
-            : `${count} ${count === 1 ? "incident" : "incidents"}`}
-        </p>
-      </VStack>
+    <>
+      {history.healthy !== null && (
+        <FactSection title="Time with problems">
+          <ProblemTime history={history} />
+        </FactSection>
+      )}
+      {!opsIsHost(service) && <RunTime days={runs} />}
+    </>
+  );
+}
+
+function ProblemTime({ history }: { history: OpsHistory }) {
+  const { days, incidents } = history;
+  const total = days.reduce((sum, day) => sum + day.problemMs, 0);
+  const note = `Healthy ${opsHealthyText(history.healthy!)} of the last ${days.length} days, ${
+    incidents === 0
+      ? "no incidents"
+      : `${incidents} ${incidents === 1 ? "incident" : "incidents"}`
+  }`;
+  // Thirty empty days say no more than this line does.
+  if (!total) return <p className="ops-past-text">{note}</p>;
+  const bad = days.some((day) => day.problemMs > OPS_DAY_BAD_MS);
+  return (
+    <Chart
+      label="Time with problems by day"
+      kind="bars"
+      points={days.map((day): ChartPoint => {
+        const counted = day.state !== null && !(day.paused && !day.problemMs);
+        return {
+          key: day.day,
+          name: shortDay(day.day),
+          tick: shortDay(day.day),
+          value: counted ? day.problemMs : null,
+          text: !counted
+            ? day.paused
+              ? "Paused"
+              : "Not recorded"
+            : day.problemMs
+              ? durationText(day.problemMs)!
+              : "No problems",
+          tone: day.problemMs > OPS_DAY_BAD_MS ? "bad" : undefined,
+        };
+      })}
+      scale={durationScale(
+        days.map((day) => day.problemMs),
+        true,
+      )}
+      tickText={tickText}
+      rest={{ text: durationText(total)!, note }}
+      items={
+        bad
+          ? [
+              ["mark", "Up to an hour"],
+              ["bad", "Over an hour"],
+            ]
+          : undefined
+      }
+    />
+  );
+}
+
+/** A run's length is one reading, so it is a line. Under three days with a
+ * timed run there is no trend, and the run list says it all. */
+function RunTime({ days }: { days: OpsRunDay[] }) {
+  const timed = days.filter((day) => day.ms !== null);
+  if (timed.length < 3) return null;
+  const latest = timed.at(-1)!;
+  const many = timed.some((day) => day.runs > 1);
+  return (
+    <FactSection title="Run time">
+      <Chart
+        label="Run time by day"
+        kind="line"
+        // A weekly job still draws a line; a longer silence breaks it.
+        reach={7}
+        points={days.map(({ day, ms, runs }): ChartPoint => ({
+          key: day,
+          name: shortDay(day),
+          tick: shortDay(day),
+          value: ms,
+          text: ms === null ? "No timed run" : durationText(ms)!,
+          note: runs > 1 ? `middle of ${runs} runs` : null,
+        }))}
+        scale={durationScale(
+          timed.map((day) => day.ms!),
+          false,
+        )}
+        tickText={tickText}
+        rest={{
+          text: durationText(latest.ms)!,
+          note: `${many ? "Middle run" : "Latest run"}, ${shortDay(latest.day)}`,
+        }}
+      />
     </FactSection>
   );
 }
+
+const tickText = (ms: number) => (ms === 0 ? "0" : durationText(ms)!);
 
 function PanelHeader({
   naming,

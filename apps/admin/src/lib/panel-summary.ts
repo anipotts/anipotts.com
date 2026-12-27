@@ -16,7 +16,7 @@ const FORMATS = [0, 1, 2, 3].map(
 );
 
 /** "8,412", "3.2". */
-export const panelFigure = (metric: PanelMetric, value: number) =>
+const panelFigure = (metric: PanelMetric, value: number) =>
   FORMATS[metric.digits]!.format(value);
 
 /** "8,412", "3.2 mi", "97%". */
@@ -193,23 +193,6 @@ export function panelScale(
     Number(((first + index) * step).toPrecision(12)),
   );
   return { min: ticks[0]!, max: ticks.at(-1)!, ticks };
-}
-
-/** Runs of points a line may join. More than a week without a reading breaks
- * the line, so a long silence is never drawn as a trend. */
-export function panelRuns(
-  points: readonly PanelPoint[],
-): Array<Array<{ index: number; value: number }>> {
-  const runs: Array<Array<{ index: number; value: number }>> = [];
-  const reach = 7 / Math.max(1, points.at(-1)?.span ?? 1);
-  let last = -Infinity;
-  points.forEach(({ value }, index) => {
-    if (value === null) return;
-    if (index - last > reach + 1) runs.push([]);
-    runs.at(-1)!.push({ index, value });
-    last = index;
-  });
-  return runs;
 }
 
 /** The days before one day that its totals are set beside. */

@@ -1749,7 +1749,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
           now={NOW}
         />,
       );
-      return page.querySelectorAll(".ops-strip-day[data-state]").length;
+      return page.querySelectorAll(".ops-strip-day[data-tone]").length;
     };
     expect(status(events)).toBeGreaterThan(0);
     expect(status(broken)).toBe(0);

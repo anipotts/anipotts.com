@@ -342,7 +342,10 @@ describe("Health and Knowledge", () => {
   };
   const dayTable = () =>
     host.querySelector('table[aria-label="Health by day"]')!;
-  const tiles = () => [...host.querySelectorAll(".panel-tile-name")];
+  const readings = () => host.querySelector('table[aria-label="Readings"]')!;
+  const tiles = () => [
+    ...readings().querySelectorAll("tbody .workspace-row-link"),
+  ];
 
   it("reads Health through its own panel:read credential only", async () => {
     const fetcher = await openPanel([
@@ -380,7 +383,10 @@ describe("Health and Knowledge", () => {
       }),
     ]);
     expect(tiles().map((tile) => tile.textContent)).toEqual(["Soil moisture"]);
-    expect(host.querySelector(".panel-tile-value")?.textContent).toBe("41.5%");
+    expect(host.querySelector(".chart-readout strong")?.textContent).toBe(
+      "41.5%",
+    );
+    expect(readings().textContent).toContain("41.5%");
     expect(dayTable().textContent).toContain("41.5%");
   });
 
@@ -393,7 +399,7 @@ describe("Health and Knowledge", () => {
       metric("REM sleep", []),
       metric("Awake", [], { detail: true }),
     ]);
-    // Weight stopped arriving: its tile stays and says when. So does one the
+    // Weight stopped arriving: its row stays and says when. So does one the
     // service calls late, though the range still holds its last reading.
     expect(tiles().map((tile) => tile.textContent)).toEqual([
       "Steps",
@@ -429,6 +435,30 @@ describe("Health and Knowledge", () => {
     expect(meta().textContent).toContain("Last updateNot recorded");
   });
 
+  it("draws the chosen reading above the table, a total as bars and a level as a line", async () => {
+    await openPanel([
+      steps(["2026-09-19", 5120], ["2026-09-20", 7000], ["2026-09-21", 900]),
+      metric("Weight", [["2026-09-20", 150]], { kind: "level" }),
+    ]);
+    const chart = () => host.querySelector(".chart")!;
+    const chartFirst = chart().compareDocumentPosition(readings());
+    expect(chartFirst & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chart().querySelectorAll(".chart-bar")).toHaveLength(3);
+    // Today is still filling up: drawn apart, and left out of the average.
+    expect(chart().querySelectorAll('[data-tone="part"]')).toHaveLength(2);
+    expect(chart().querySelector(".chart-average")).not.toBeNull();
+    expect(chart().querySelector(".chart-readout")!.textContent).toBe(
+      "6,060Average day, last 30 days",
+    );
+    await act(async () => (tiles()[1] as HTMLButtonElement).click());
+    expect(tiles()[1]!.getAttribute("aria-pressed")).toBe("true");
+    expect(chart().querySelector(".chart-bar")).toBeNull();
+    expect(chart().querySelector(".chart-dot")).not.toBeNull();
+    expect(chart().querySelector(".chart-readout")!.textContent).toContain(
+      "Latest, Sep 20",
+    );
+  });
+
   it("opens a day in the panel and closes it again", async () => {
     await openPanel([
       steps(["2026-09-21", 4000]),
@@ -457,14 +487,12 @@ describe("Health and Knowledge", () => {
     try {
       await openPanel([steps(["2026-09-21", 8412])]);
       expect(host.innerHTML).not.toContain("8,412");
-      expect(host.querySelector(".panel-tile-name")!.textContent).toBe("Steps");
+      expect(tiles()[0]!.textContent).toBe("Steps");
       expect(
-        host.querySelector(".panel-tile-value .workspace-withheld"),
+        host.querySelector(".chart-readout .workspace-withheld"),
       ).not.toBeNull();
       // One height for every day, and none missing, so no shape shows.
-      const bars = [
-        ...host.querySelectorAll<HTMLElement>(".panel-chart .panel-bar"),
-      ];
+      const bars = [...host.querySelectorAll<HTMLElement>(".chart .chart-bar")];
       expect(bars).toHaveLength(30);
       expect(new Set(bars.map((bar) => bar.style.blockSize)).size).toBe(1);
       expect(
@@ -517,7 +545,7 @@ describe("Health and Knowledge", () => {
     );
     expect(host.textContent).toContain("Try again");
     expect(
-      host.querySelectorAll(".workspace-still .panel-tile-still").length,
+      host.querySelectorAll(".workspace-still .panel-chart-still").length,
     ).toBeGreaterThan(0);
   });
 
