@@ -36,6 +36,18 @@ for (const path of [
     `Runtime content emitted as deploy asset: ${path}`,
   );
 }
+// The tweaks panel is for previews (PUBLIC_TWEAKS) and `astro dev` only.
+assert.deepEqual(
+  readdirSync(join(deployDist, "_astro")).filter(
+    (file) =>
+      file.endsWith(".js") &&
+      readFileSync(join(deployDist, "_astro", file), "utf8").includes(
+        "current-tuner",
+      ),
+  ),
+  [],
+  "a production build must not carry the tweaks panel",
+);
 function records(kind) {
   return readdirSync(join(root, "content/public", kind))
     .filter((file) => file.endsWith(".md"))

@@ -29,16 +29,37 @@ for (const color of [
   "#98c0f8",
   "#8bb1f5",
   "#87a9f3",
-  "#24509c",
-  "#1f4490",
-  "#1c3a86",
-  "#1a327c",
-  "#172b70",
+  "#2068b5",
+  "#1d61ae",
+  "#1a59a3",
+  "#185097",
+  "#164789",
 ]) {
-  assert.ok(
-    flow.includes(color),
-    `keep the approved ocean and deep ribbons: ${color}`,
-  );
+  assert.ok(flow.includes(color), `keep the ocean and sky ribbons: ${color}`);
+}
+// In dark, the ribbon once shared a blue with the page and cards looked cut
+// through. Every blue now sits above the page's lightest, and still takes text.
+{
+  const light = (hex) =>
+    [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+      const v = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+      return (
+        sum + weight * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      );
+    }, 0);
+  const contrast = (a, b) => (light(a) + 0.05) / (light(b) + 0.05);
+  const dark = flow.slice(flow.indexOf('html[data-theme="dark"]'));
+  const value = (name) => dark.match(new RegExp(`${name}: (#[0-9a-f]{6})`))[1];
+  const page = readFileSync("packages/brand/src/tokens.css", "utf8").match(
+    /--brand-dark-background: (#[0-9a-f]{6})/,
+  )[1];
+  const blues = [1, 2, 3, 4, 5].map((i) => value(`--flow-${i}`));
+  for (const blue of blues) {
+    assert.ok(contrast(blue, page) > 1, `${blue} is lighter than the page`);
+    for (const ink of ["--paper-ink", "--paper-muted"])
+      assert.ok(contrast(value(ink), blue) >= 4.5, `${ink} reads on ${blue}`);
+  }
+  assert.ok(contrast(blues[0], page) >= 1.5, "the ribbon stands off the page");
 }
 assert.equal(
   flow.includes("opacity="),

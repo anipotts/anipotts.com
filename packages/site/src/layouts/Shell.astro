@@ -273,10 +273,11 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       installPointerModality(document);
       // Card currents and the page bands share one scene on every page.
       installSharedCurrents();
-      // The motion tuner exists only in `astro dev`; production builds drop it.
-      if (import.meta.env.DEV)
+      // Tweaks exist in `astro dev` and pull request previews. Production
+      // builds set neither, so they drop the panel.
+      if (import.meta.env.DEV || import.meta.env.PUBLIC_TWEAKS === "preview")
         void import("../lib/current-tuner").then((tuner) =>
-          tuner.installTuner(),
+          tuner.installTuner(import.meta.env.PUBLIC_TWEAKS === "preview"),
         );
     </script>
   </body>

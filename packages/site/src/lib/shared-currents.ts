@@ -121,7 +121,7 @@ function displaced(segments: Segment[], lift: (x: number) => number) {
   return d;
 }
 const pageCurrents = new Map<string, Scene>();
-/** Live values for the dev-only tuner. Production code never writes them. */
+/** Live values for the tweaks panel. Production code never writes them. */
 export const currentTuning = { desktop: DESKTOP, compact: COMPACT };
 let replayEntrance = false;
 // The client router reports how it arrived; the first document reports it
@@ -675,7 +675,7 @@ export function refreshSharedCurrents() {
     stopScene = mountSharedCurrents();
   });
 }
-/** Dev tuner: forget this route's scene and let it arrive again. */
+/** Tweaks panel: forget this route's scene and let it arrive again. */
 export function replaySharedCurrents() {
   pauseSharedCurrents();
   pageCurrents.delete(location.pathname);

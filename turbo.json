@@ -29,7 +29,12 @@
         "wrangler.toml"
       ],
       "outputs": ["dist/**"],
-      "env": ["NODE_ENV", "PUBLIC_RELEASE_SHA", "PUBLIC_RELEASE_SCHEMA_VERSION"]
+      "env": [
+        "NODE_ENV",
+        "PUBLIC_RELEASE_SHA",
+        "PUBLIC_RELEASE_SCHEMA_VERSION",
+        "PUBLIC_TWEAKS"
+      ]
     },
     "@anipotts/admin#build": {
       "dependsOn": ["^build"],

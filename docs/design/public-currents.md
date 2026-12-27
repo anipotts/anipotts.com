@@ -71,7 +71,9 @@ blue, so the change behind it is never seen.
 
 Light is ocean, dark is deep. White text on the top of the light tide is 5:1,
 and card text stays above 4.5:1 on every blue of the ribbon. Check both before
-changing a value.
+changing a value. In dark, every blue of the ribbon is lighter than the page's
+lightest (`--tide-1`) and leans toward sky, so a card never looks like a hole in
+the page. `scripts/ci/landscape.test.mjs` holds both rules.
 
 ## small screens, reduced motion and pauses
 
@@ -83,8 +85,10 @@ no currents.
 
 ## tuning
 
-Run `pnpm dev:www` and open any page with `?motion`. A dev-only panel edits
-the live desktop and compact values, replays the arrival, and outlines every
-surface: pink for moving currents, teal for still geometry. `copy` puts the values on the clipboard for
-`shared-currents.ts`. `?motion=off` closes it for the tab. Production builds do
-not include the panel.
+Pull request previews have a `tweaks` button at the bottom left. Locally, run
+`pnpm dev:www` and open any page with `?motion`. The panel compares dark colors
+for the ribbon and the page, edits the motion values, replays the arrival, and
+outlines every surface: pink for moving currents, teal for still geometry.
+Choices follow you between pages until the tab closes. `copy` puts them on the
+clipboard, `reset` returns to the site's own, and `?motion=off` closes the panel.
+Production builds do not include it.

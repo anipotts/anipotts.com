@@ -65,6 +65,8 @@ jobs:
         run: pnpm turbo build --filter=@anipotts/www...
         env:
           PUBLIC_RELEASE_SHA: ${{ github.event.pull_request.head.sha }}
+          # Adds the "tweaks" button. deploy.yml never sets this.
+          PUBLIC_TWEAKS: preview
 
       - name: Refuse production bindings
         run: node scripts/ci/preview-config.mjs apps/www/dist/server/wrangler.json
