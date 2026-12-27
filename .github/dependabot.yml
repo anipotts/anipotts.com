@@ -8,7 +8,8 @@
 # Dependency PRs follow the normal protected CI and Security Review path.
 # Patch, minor and security updates auto-merge through
 # .github/workflows/dependabot-automerge.yml once the strict required checks
-# pass on the exact head. Major, runtime-sensitive and unknown updates stay manual.
+# pass on the exact head. Major, runtime-sensitive, GitHub Actions and unknown
+# updates stay manual.
 
 version: 2
 updates:
