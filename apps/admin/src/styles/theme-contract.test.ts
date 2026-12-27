@@ -407,13 +407,15 @@ const accents = read("../themes/workspace-accents.css");
 const flat = (text: string) => text.replace(/\s+/g, " ");
 
 describe("the one admin document", () => {
-  it("keeps the record toolbar below the shared appbar at tablet widths", () => {
+  it("holds the record toolbar at the top of the screen", () => {
     const editor = blocks(read("./editor.css"));
     const bar = editor.find((block) => block.preludes.at(-1) === ".editor-bar");
-    expect(bar?.declarations).toContainEqual([
-      "top",
-      "var(--admin-appbar-height, 0px)",
-    ]);
+    expect(bar?.declarations).toContainEqual(["position", "sticky"]);
+    // Nothing shared sits above it, so it clears the notch by itself.
+    expect(bar?.declarations).toContainEqual(["top", "0"]);
+    expect(
+      bar?.declarations.find(([name]) => name === "padding-block")?.[1],
+    ).toContain("env(safe-area-inset-top)");
   });
   it("covers the screen, stays out of indexes and titles every page alike", () => {
     expect(document).toContain(
@@ -460,7 +462,7 @@ describe("the one admin document", () => {
     });
   });
 
-  it("paints html, body, main and the phone top bar on the one canvas", () => {
+  it("paints html, body, and main on the one canvas", () => {
     const rules = blocks(shell);
     const background = (selector: string) =>
       rules
@@ -474,12 +476,6 @@ describe("the one admin document", () => {
       expect(background(selector)).toEqual(["var(--color-background-body)"]);
     expect(
       background(".editorial-workspace-shell #astryx-app-shell-main"),
-    ).toEqual(["var(--color-background-body)"]);
-    expect(background(".admin-phone-bar")).toEqual([
-      "var(--color-background-body)",
-    ]);
-    expect(
-      background(".editorial-workspace-shell .astryx-app-shell-header"),
     ).toEqual(["var(--color-background-body)"]);
   });
 
@@ -503,14 +499,6 @@ describe("the one admin document", () => {
       height: "auto",
       overflow: "visible",
       "padding-block-end": "env(safe-area-inset-bottom)",
-    });
-    expect(
-      declarations(".editorial-workspace-shell .astryx-app-shell-header"),
-    ).toMatchObject({ position: "sticky", "inset-block-start": "0" });
-    expect(declarations(".admin-phone-bar")).toMatchObject({
-      "padding-block":
-        "calc(env(safe-area-inset-top) + var(--spacing-2)) var(--spacing-2)",
-      "padding-inline": "var(--admin-gutter)",
     });
     // The inner scroller and its document lock start only with the sidebar.
     const lock = blocks(shell).find((block) =>

@@ -341,6 +341,21 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
       "live",
     );
   });
+  it("refuses to delete a draft that is still on its way to the website", async () => {
+    const f = await fixture();
+    await f.store.startDirectPublication(f.input);
+    await runInDurableObject(f.store, async (instance) => {
+      await expect(
+        instance.discard(f.record, f.input.expectedRevision),
+      ).rejects.toThrow("publication_in_progress");
+    });
+    expect((await f.store.get(f.record))?.discardedAt).toBeNull();
+    const job = (await f.store.latestDirectPublication(f.record))!;
+    await f.store.cancelDirectPublication(f.record, job.id, job.version);
+    expect(
+      (await f.store.discard(f.record, f.input.expectedRevision)).discardedAt,
+    ).not.toBeNull();
+  });
   it("fails closed before activation when the public reader is old or unavailable", async () => {
     const f = await fixture();
     await f.store.startDirectPublication(f.input);

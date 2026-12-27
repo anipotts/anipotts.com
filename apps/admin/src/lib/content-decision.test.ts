@@ -1,81 +1,41 @@
 import { expect, it } from "vitest";
-import { contentDecision, decisionHref } from "./content-decision";
+import { contentDecision } from "./content-decision";
+
 const record = {
   title: "Post",
   href: "/content/writing/post",
   status: "published",
 };
-it("keeps unchanged public content quiet and offers review only for actual edits", () => {
-  expect(contentDecision(record)).toEqual({ priority: 4 });
-  expect(contentDecision({ ...record, changesPending: true })).toMatchObject({
-    detail: "Unpublished edits",
-    action: "Review changes",
-    view: "review",
+
+it("points out only what is live with newer text, and puts it first", () => {
+  expect(contentDecision(record)).toEqual({ edited: false, priority: 4 });
+  expect(contentDecision({ ...record, changesPending: true })).toEqual({
+    edited: true,
+    priority: 0,
   });
+  // The Draft and Hidden chips already say these are not on the website.
+  for (const [status, priority] of [
+    ["draft", 1],
+    ["hidden", 4],
+  ] as const)
+    expect(
+      contentDecision({ ...record, status, changesPending: true }),
+    ).toEqual({ edited: false, priority });
 });
-it("says nothing beside a chip that already names the state", () => {
-  // Draft and Hidden are the chip's words already.
-  expect(
-    contentDecision({ ...record, status: "draft" }).detail,
-  ).toBeUndefined();
-  expect(
-    contentDecision({ ...record, status: "hidden" }).detail,
-  ).toBeUndefined();
-});
-it("distinguishes private drafts and visibility changes without implying readiness", () => {
-  expect(
-    contentDecision({ ...record, status: "draft", changesPending: true }),
-  ).toMatchObject({ action: "Continue draft", view: "edit" });
-  expect(
-    contentDecision({
-      ...record,
-      changesPending: true,
-      intendedVisibility: "draft",
-    }),
-  ).toMatchObject({
-    detail: "Public to Hidden",
-    view: "review",
-  });
-  expect(
-    contentDecision({
-      ...record,
-      status: "draft",
-      changesPending: true,
-      intendedVisibility: "published",
-    }),
-  ).toMatchObject({ detail: "Hidden to Public", view: "review" });
-  expect(
-    contentDecision({ ...record, intendedVisibility: "draft" }).action,
-  ).toBeUndefined();
-});
-it("preserves restricted and review-only capabilities", () => {
-  expect(
-    contentDecision({
-      ...record,
-      changesPending: true,
-      capabilities: { editable: false, previewable: true, reviewOnly: false },
-    }).action,
-  ).toBeUndefined();
+
+it("says nothing about records this app cannot edit", () => {
   expect(
     contentDecision({
       ...record,
       changesPending: true,
       capabilities: { editable: false, previewable: false, reviewOnly: true },
-    }).action,
-  ).toBeUndefined();
-});
-it("opens exact record review without publishing and retains library return filters", () => {
-  expect(
-    decisionHref(
-      "/content/writing/post?returnTo=%2Fcontent%3Fq%3Dpost",
-      "review",
-    ),
-  ).toBe("/content/writing/post?returnTo=%2Fcontent%3Fq%3Dpost&view=review");
-  expect(decisionHref("/data/records", "review")).toBe("/data/records");
+    }),
+  ).toEqual({ edited: false, priority: 3 });
 });
 
-it("does not call unchecked private state up to date during an inventory failure", () => {
+it("says when the private draft could not be read, unless it is known", () => {
   expect(contentDecision(record, false)).toEqual({
+    edited: false,
     unavailable: true,
     priority: 3,
   });
@@ -83,6 +43,6 @@ it("does not call unchecked private state up to date during an inventory failure
     contentDecision(
       { ...record, privateRevision: 2, changesPending: true },
       false,
-    ).action,
-  ).toBe("Review changes");
+    ),
+  ).toEqual({ edited: true, priority: 0 });
 });

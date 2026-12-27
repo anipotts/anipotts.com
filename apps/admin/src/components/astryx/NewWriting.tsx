@@ -288,9 +288,11 @@ function NewWritingForm({
       if (!response.ok || !result.ok)
         throw response.status === 409
           ? new AddressTakenError(
-              project
-                ? "A project already uses this address"
-                : "An article already uses this address",
+              result.error === "record_deleted"
+                ? `You deleted ${project ? "a project" : "an article"} at this address`
+                : project
+                  ? "A project already uses this address"
+                  : "An article already uses this address",
             )
           : new DraftCreationError(unconfirmedCreation);
       // The library in this tab and in other open tabs lists the new draft

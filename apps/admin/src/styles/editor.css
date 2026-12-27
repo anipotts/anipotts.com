@@ -1,46 +1,44 @@
 /* The record editor: the editor bar, writing surfaces, rich fields and
-   their toolbars, review diffs, publication progress and the record panel.
+   their toolbars, the Publish sheet, history and the record panel.
    Shell and page frame rules live in shell.css. Media queries use the
    ranges in lib/breakpoints.ts: compact is (max-width: 640px). */
 
-/* Desktop identity and commands share a sticky bar. On phones the identity
-   scrolls while the measured command row supplies the formatting offset. */
+/* The one bar of a page being edited, in one row at every width. */
 .editor-bar {
   position: sticky;
-  top: var(--admin-appbar-height, 0px);
+  top: 0;
   z-index: 20;
-  align-items: center;
-  column-gap: var(--spacing-2);
-  row-gap: var(--spacing-1);
   min-width: 0;
   min-height: calc(var(--spacing-11) + var(--spacing-2));
-  padding-block: var(--spacing-1);
+  padding-block: calc(env(safe-area-inset-top) + var(--spacing-1))
+    var(--spacing-1);
   background: var(--color-background-body);
 }
 /* The first and last glyphs, not their targets, sit on the frame's edges. */
-@media (min-width: 641px) {
-  .editor-bar {
-    margin-inline: calc(-1 * var(--spacing-2));
-  }
+.editor-bar {
+  margin-inline: calc(-1 * var(--spacing-2));
 }
 .editor-bar-back {
   flex: 0 0 auto;
 }
 .editor-bar-title {
-  flex: 1 1 calc(var(--spacing-8) * 3);
+  flex: 1 1 0;
   min-width: 0;
 }
-.editor-bar-title h1 {
-  overflow-wrap: anywhere;
+.editor-bar-title h1:not(.sr-only) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-body-size);
   font-weight: var(--font-weight-semibold);
   line-height: var(--spacing-6);
 }
 .editor-bar-actions {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  margin-inline-start: auto;
+  flex: none;
+}
+/* Publish, Update and Publishing never move the buttons beside them. */
+.editor-bar .editor-publish-action:not(#\#) {
+  min-width: calc(var(--spacing-10) * 2);
 }
 .editor-bar .astryx-button:not(#\#),
 .editor-bar .astryx-toggle-button:not(#\#) {
@@ -54,15 +52,6 @@
 .editor-save-label {
   line-height: var(--spacing-6);
 }
-.editor-save-status[data-show-label="false"] {
-  width: var(--spacing-4);
-}
-/* The phone identity scrolls normally. Only its compact command row sticks
-   below the shared appbar, and formatting uses the measured command height. */
-.editor-bar-identity {
-  flex: 1 1 auto;
-  min-width: 0;
-}
 @media (max-width: 640px), (pointer: coarse) {
   .editor-bar .astryx-button:not(#\#),
   .editor-bar .astryx-toggle-button:not(#\#),
@@ -71,40 +60,10 @@
     min-width: var(--spacing-11);
   }
 }
+/* On a phone these are in the sheet behind More actions. */
 @media (max-width: 640px) {
-  .editor-bar {
-    display: contents;
-  }
-  .editor-bar-identity {
-    width: 100%;
-    align-items: flex-start;
-  }
-  .editor-bar-title h1 {
-    overflow-wrap: anywhere;
-  }
-  .editor-bar-actions {
-    position: sticky;
-    top: var(--admin-appbar-height, 0px);
-    z-index: 20;
-    align-self: stretch;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
-    gap: var(--spacing-1);
-    min-height: var(--spacing-11);
-    margin-inline-start: 0;
-    background: var(--color-background-body);
-  }
-  .editor-bar-actions > :is(button, a) {
-    flex-shrink: 0;
-    min-height: var(--spacing-11);
-    min-width: var(--spacing-11);
-  }
-  .editor-bar-actions .astryx-button:not(#\#),
-  .editor-bar-actions .astryx-toggle-button:not(#\#) {
-    padding-inline: var(--spacing-2);
-  }
-  .editor-bar-actions :is(button, a):has(svg):not(:has([data-loading])) {
-    padding-inline: var(--spacing-1);
+  .editor-bar-tools:not(#\#) {
+    display: none;
   }
 }
 /* The phone sheets lift on their shadow alone, with no outline. */
@@ -112,9 +71,9 @@
 .record-panel-sheet:not(#\#) {
   border: 0;
 }
-.editor-action-sheet-title {
-  padding-inline: var(--spacing-3);
-  padding-block: var(--spacing-1);
+.editor-action-sheet-item > * {
+  flex: 1;
+  text-align: start;
 }
 .editor-action-sheet-item:not(#\#) {
   justify-content: flex-start;
@@ -434,35 +393,108 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   }
 }
 
-/* History: one row per revision, the row opens its comparison. */
-.editor-history-row {
-  min-height: var(--spacing-11);
-}
-.editor-history-compare {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: var(--spacing-2);
-  min-width: 0;
+/* History: one row per sitting, which opens what it changed. */
+.record-history .workspace-history-item {
+  position: relative;
   min-height: var(--spacing-11);
   padding-inline: var(--spacing-2);
-  border: 0;
+  margin-inline: calc(-1 * var(--spacing-2));
   border-radius: var(--radius-element);
+}
+.editor-history-row {
+  min-width: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--color-text-primary);
   font: inherit;
   text-align: start;
+}
+/* The whole row opens it. Restore and the open passage stay on top. */
+.editor-history-row:enabled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   cursor: pointer;
 }
+.record-history .workspace-history-end,
+.record-history .workspace-history-expanded {
+  position: relative;
+  z-index: 1;
+}
 @media (hover: hover) {
-  .editor-history-compare:hover {
+  .record-history
+    .workspace-history-item:has(.editor-history-row:enabled:hover) {
     background: var(--color-background-muted);
   }
 }
-.editor-history-compare:focus-visible,
-.editor-history-compare[aria-expanded="true"] {
+.editor-history-row:focus-visible {
   outline: none;
+}
+.record-history .workspace-history-item:has(.editor-history-row:focus-visible) {
   background: var(--color-background-muted);
+}
+/* A phone has no columns: what was edited, then when, at full width. */
+@media (max-width: 640px) {
+  .record-history .workspace-history-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .record-history .workspace-history-value {
+    grid-area: 1 / 1;
+  }
+  .record-history .workspace-history-at {
+    grid-area: 2 / 1;
+  }
+  .record-history .workspace-history-end {
+    grid-area: 1 / 2 / span 2;
+  }
+  .record-history .workspace-history-detail {
+    grid-column: 1 / -1;
+  }
+}
+
+/* What changed: the passage itself, with old words struck and new ones lit. */
+.what-changed-passage {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.what-changed-passage ins {
+  background: var(--color-success-muted);
+  text-decoration: none;
+}
+.what-changed-passage del {
+  color: var(--color-text-secondary);
+  background: var(--color-error-muted);
+}
+
+/* Publish: one narrow column at every width. */
+.publish-sheet-title {
+  overflow-wrap: anywhere;
+}
+.publish-sheet-main:not(#\#) {
+  width: 100%;
+  min-height: var(--spacing-11);
+}
+.publish-sheet-fix:not(#\#) {
+  width: 100%;
+  min-height: var(--spacing-11);
+  height: auto;
+  white-space: normal;
+  text-align: start;
+}
+/* Core centres a button's words in an inner span. */
+.publish-sheet-fix:not(#\#) > span {
+  justify-content: space-between;
+}
+.publish-sheet-warning {
+  flex: none;
+  color: var(--color-error);
+}
+.publish-sheet-reading:not(#\#) {
+  align-self: flex-start;
+  min-height: var(--spacing-11);
 }
 
 /* Source editing and the page preview each own one full-width region. */
@@ -495,175 +527,6 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   display: block;
 }
 
-/* Review: a wide dialog, a tall sheet on phones. */
-.editor-review {
-  min-width: 0;
-  width: 100%;
-}
-.editor-review-actions > .astryx-button {
-  flex: 1 1 auto;
-}
-.record-review-dialog .editor-review-actions,
-.record-panel-sheet .editor-review-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding-block: var(--spacing-3);
-  background: var(--color-background-surface);
-}
-@media (min-width: 641px) {
-  .editor-review-actions > .astryx-button {
-    flex: 0 0 auto;
-  }
-}
-.editor-change {
-  padding-block: var(--spacing-3);
-}
-.editor-destination {
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-.editor-diff-heading > .astryx-button {
-  margin-inline-start: auto;
-}
-.editor-revision-diff {
-  min-width: 0;
-  container-type: inline-size;
-}
-.editor-diff-content {
-  min-width: 0;
-  border-radius: var(--radius-element);
-  background: var(--color-background-surface);
-  overflow: hidden;
-}
-.editor-diff-columns {
-  background: var(--color-background-surface);
-}
-.editor-change[data-single-side] .editor-diff-columns,
-.editor-change[data-single-side] .editor-diff-hunk {
-  grid-template-columns: minmax(0, 1fr);
-}
-.editor-change[data-single-side] .editor-diff-line {
-  grid-column: 1;
-  grid-row: auto;
-}
-.editor-diff-columns > .astryx-text {
-  padding: var(--spacing-2) var(--spacing-3);
-}
-.editor-diff-line {
-  min-width: 0;
-  grid-row: var(--editor-diff-row);
-}
-.editor-diff-line[data-side="before"] {
-  grid-column: 1;
-}
-.editor-diff-line[data-side="after"] {
-  grid-column: 2;
-}
-.editor-diff-line-content {
-  min-width: 0;
-  flex: 1;
-}
-.editor-diff-text {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  min-block-size: 1lh;
-}
-.editor-diff-gutter {
-  min-width: 3ch;
-  text-align: end;
-  user-select: none;
-}
-.editor-diff-sign {
-  width: 1ch;
-  user-select: none;
-}
-.editor-diff-line[data-kind="removed"] {
-  background: color-mix(in srgb, var(--color-error-muted) 35%, transparent);
-}
-.editor-diff-line[data-kind="added"] {
-  background: color-mix(in srgb, var(--color-success-muted) 35%, transparent);
-}
-.editor-diff-text ins {
-  color: var(--color-text-primary);
-  background: var(--color-success-muted);
-  text-decoration: none;
-}
-.editor-diff-text del {
-  color: var(--color-text-primary);
-  background: var(--color-error-muted);
-  text-decoration: none;
-}
-.editor-revision-diff[data-layout="unified"] .editor-diff-hunk {
-  grid-template-columns: minmax(0, 1fr);
-}
-.editor-revision-diff[data-layout="unified"] .editor-diff-line {
-  grid-column: 1;
-  grid-row: auto;
-}
-.editor-revision-diff[data-layout="unified"] .editor-diff-columns,
-.editor-revision-diff[data-layout="unified"]
-  .editor-diff-line[data-side="after"][data-kind="equal"] {
-  display: none;
-}
-/* Narrow reviews are unified, so the layout switch has nothing to do. */
-@container (max-width: 46rem) {
-  .editor-diff-hunk {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .editor-diff-line {
-    grid-column: 1;
-    grid-row: auto;
-  }
-  .editor-diff-line[data-side="before"],
-  .editor-diff-line[data-side="after"] {
-    grid-column: 1;
-  }
-  .editor-diff-columns,
-  .editor-diff-layout,
-  .editor-diff-line[data-side="after"][data-kind="equal"] {
-    display: none;
-  }
-}
-.editor-diff-added {
-  color: var(--color-text-primary);
-  background: var(--color-success-muted);
-  padding-inline: var(--spacing-1);
-  border-radius: var(--radius-inner);
-}
-.editor-diff-removed {
-  color: var(--color-text-primary);
-  background: var(--color-error-muted);
-  padding-inline: var(--spacing-1);
-  border-radius: var(--radius-inner);
-}
-
-/* Publication progress: steps fill toward the current one. */
-.publication-progress {
-  min-width: 0;
-  width: 100%;
-  overflow-wrap: anywhere;
-}
-.publication-steps {
-  flex-wrap: wrap;
-}
-.publication-step {
-  flex: 1;
-  min-width: 0;
-  padding-block-end: var(--spacing-2);
-  border-block-end: var(--spacing-0-5) solid var(--color-border);
-}
-.publication-step[data-state="complete"] {
-  border-block-end-color: var(--color-success);
-}
-.publication-step[data-state="active"] {
-  border-block-end-color: var(--color-accent);
-}
-.publication-step[data-state="blocked"] {
-  border-block-end-color: var(--color-error);
-}
-
 /* Loading shapes mirror the editor they stand in for. */
 .admin-loading {
   min-width: 0;
@@ -690,25 +553,15 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   margin-inline-end: calc(-1 * var(--spacing-2));
   background: var(--color-workspace-sidebar, var(--color-background-body));
 }
-.record-panel-dialog:not(.record-review-dialog) {
+.record-panel-dialog {
   height: 100dvh;
   max-height: 100dvh;
   border-radius: 0;
   margin: 0;
 }
-.record-panel-dialog.record-review-dialog {
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  inset-block-end: auto;
-  inset-inline-end: auto;
-  transform: translate(-50%, -50%);
-}
 .record-panel-dialog .astryx-layout-content {
   overflow-wrap: anywhere;
   min-width: 0;
-}
-.record-review-dialog .astryx-layout-content {
-  overscroll-behavior: contain;
 }
 .record-panel-sheet .astryx-heading {
   font-size: var(--text-body-size);
@@ -799,147 +652,6 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
 }
 .editor-media-thumb[data-fit="contain"] {
   object-fit: contain;
-}
-
-.editor-rendered-comparison {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-4);
-  margin-block-start: var(--spacing-3);
-}
-.editor-change[data-single-side] .editor-rendered-comparison {
-  grid-template-columns: minmax(0, 1fr);
-}
-.editor-rendered-value {
-  padding: var(--spacing-4);
-  background: var(--color-background-muted);
-  border-radius: var(--radius-md);
-  overflow-wrap: anywhere;
-}
-/* The same authored icon geometry as www's InlineText. */
-.editor-rendered-value .inline-image {
-  display: inline-block;
-  height: 0.94em;
-  width: 0.94em;
-  margin: 0 0.15em 0 0;
-  object-fit: contain;
-  vertical-align: -0.08em;
-  border-radius: 0.16em;
-}
-.editor-rendered-value .inline-image-wide {
-  width: 1.24em;
-  border-radius: 0;
-}
-.editor-rendered-value .inline-image-mark {
-  width: 1.08em;
-  height: 1.08em;
-  border-radius: 0;
-}
-.editor-review-section {
-  margin-block: var(--spacing-4);
-}
-.editor-review-section h3 {
-  margin-block: 0 var(--spacing-2);
-}
-.editor-review-section small {
-  color: var(--color-text-secondary);
-}
-@media (max-width: 640px) {
-  .editor-rendered-comparison {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.editor-revision-diff[data-layout="unified"] .editor-rendered-comparison {
-  grid-template-columns: minmax(0, 1fr);
-}
-.editor-rendered-value .inline-image-white {
-  filter: brightness(0) invert(1);
-}
-html[data-theme="light"] .editor-rendered-value .inline-image-white {
-  filter: brightness(0);
-}
-@media (prefers-color-scheme: light) {
-  html:not([data-theme="dark"]) .editor-rendered-value .inline-image-white {
-    filter: brightness(0);
-  }
-}
-
-.review-media {
-  display: inline-flex;
-  max-width: 100%;
-  flex-direction: column;
-  vertical-align: top;
-}
-.review-media img {
-  max-width: 100%;
-  max-height: 10rem;
-  object-fit: contain;
-  object-position: left;
-}
-.review-media small,
-.review-link-destination {
-  color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
-}
-
-/* A nonmodal top-layer panel preserves the editor's measure and scroll. */
-.publishing-review-panel {
-  position: fixed;
-  inset: var(--spacing-3) var(--spacing-3) var(--spacing-3) auto;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  width: min(34rem, calc(100% - 2 * var(--spacing-3)));
-  height: auto;
-  max-height: none;
-  margin: 0;
-  padding: var(--spacing-4);
-  border: 0;
-  border-radius: var(--radius-container);
-  color: var(--color-text-primary);
-  background: var(--color-background-surface);
-  box-shadow: var(
-    --shadow-overlay,
-    0 8px 36px color-mix(in srgb, var(--color-text-primary) 20%, transparent)
-  );
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.publishing-review-panel > .editor-review {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.editor-review-footer {
-  flex: none;
-  max-height: 45%;
-  overflow-y: auto;
-}
-.editor-review-feedback {
-  min-height: 1.5em;
-}
-@media (max-width: 640px) {
-  .publishing-review-panel {
-    inset: max(env(safe-area-inset-top), var(--spacing-2)) 0 0;
-    width: 100%;
-    padding-bottom: max(var(--spacing-4), env(safe-area-inset-bottom));
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-  }
-}
-.editor-published-state {
-  color: var(--color-success);
-}
-.editor-published-action:disabled {
-  color: var(--color-success);
-  background: var(--color-success-muted);
-  opacity: 1;
-}
-.editor-publish-action:disabled {
-  color: var(--color-text-secondary);
-  background: var(--color-background-surface);
 }
 
 /* The homepage's sections (EditorOutline): one row of links above the fields,

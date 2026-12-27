@@ -82,14 +82,61 @@ it("polls an unfinished publication until it is verified", async () => {
   const answers = [job({ phase: "verify", publicationId: "p1" }), job(live)];
   const { tracker, reads } = track(async () => answers.shift()!);
   tracker.show(job());
-  await vi.advanceTimersByTimeAsync(3999);
+  await vi.advanceTimersByTimeAsync(999);
   expect(reads).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
   expect(publicationStage(tracker.state.job)).toBe("checking");
-  await vi.advanceTimersByTimeAsync(4000);
+  await vi.advanceTimersByTimeAsync(1500);
   expect(publicationStage(tracker.state.job)).toBe("live");
   await vi.advanceTimersByTimeAsync(120000);
   expect(reads).toHaveBeenCalledTimes(2);
+});
+
+it("asks less and less often while nothing changes", async () => {
+  const { tracker, reads } = track(async () => job());
+  tracker.show(job());
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(reads.mock.calls.length).toBeGreaterThanOrEqual(4);
+  const early = reads.mock.calls.length;
+  await vi.advanceTimersByTimeAsync(80_000);
+  expect(reads.mock.calls.length - early).toBeLessThanOrEqual(11);
+  // Progress makes it quick again.
+  tracker.show(job({ version: 2 }));
+  reads.mockClear();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(reads).toHaveBeenCalledTimes(1);
+});
+
+it("tells a waiting caller when the website changed", async () => {
+  const activated = job({ phase: "verify", publicationId: "p1" });
+  const { tracker } = track(async () => activated);
+  tracker.show(job());
+  const arrived = tracker.arrived("operation-1", 5000);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(await arrived).toBe(activated);
+});
+
+it.each([
+  ["needs its owner", job({ blocked: "media_missing" }), "blocked"],
+  ["was stopped", job({ phase: "cancelled" }), "cancelled"],
+] as const)("stops waiting once it %s", async (_, next, found) => {
+  const { tracker } = track(async () => next);
+  tracker.show(job());
+  const arrived = tracker.arrived("operation-1", 5000);
+  await vi.advanceTimersByTimeAsync(1000);
+  const result = await arrived;
+  expect([result?.phase, result?.blocked && "blocked"]).toContain(found);
+});
+
+it("stops waiting when it takes too long or another one is shown", async () => {
+  const { tracker } = track(async () => job());
+  tracker.show(job());
+  const slow = tracker.arrived("operation-1", 5000);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await slow).toBeNull();
+  const replaced = tracker.arrived("operation-1", 5000);
+  tracker.show(job({ id: "operation-2" }));
+  expect(await replaced).toBeNull();
 });
 
 it("reads a blocked publication every 30 seconds", async () => {
@@ -110,9 +157,9 @@ it.each([
   const { tracker } = track(() => answers.shift()!());
   const shown = job();
   tracker.show(shown);
-  await vi.advanceTimersByTimeAsync(4000);
+  await vi.advanceTimersByTimeAsync(1000);
   expect(tracker.state).toEqual({ job: shown, stale: true });
-  await vi.advanceTimersByTimeAsync(4000);
+  await vi.advanceTimersByTimeAsync(1500);
   expect(tracker.state).toEqual({ job: job({ version: 2 }), stale: false });
 });
 
@@ -125,14 +172,14 @@ it("aborts the read in flight when the page is hidden", async () => {
   });
   const shown = job();
   tracker.show(shown);
-  await vi.advanceTimersByTimeAsync(4000);
+  await vi.advanceTimersByTimeAsync(1000);
   setHidden(true);
   expect(signals[0]!.aborted).toBe(true);
   answer(job(live));
   await vi.advanceTimersByTimeAsync(60000);
   expect(tracker.state).toEqual({ job: shown, stale: false });
   setHidden(false);
-  await vi.advanceTimersByTimeAsync(3999);
+  await vi.advanceTimersByTimeAsync(1499);
   expect(reads).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(1);
   expect(reads).toHaveBeenCalledTimes(2);

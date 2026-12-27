@@ -1,19 +1,7 @@
 import { publicationSourceHash } from "@anipotts/content/editorial/publication-contract";
 import type { HomeBase } from "./editorial-home-api";
 import type { DirectPublicationStatus } from "./editorial-publication-status";
-
-export function verifiedPublication(
-  job: DirectPublicationStatus | null,
-): job is DirectPublicationStatus & { publicationId: string } {
-  return Boolean(
-    job &&
-    job.phase === "live" &&
-    job.publicationId &&
-    job.verifiedAt != null &&
-    !job.blocked &&
-    !job.superseded,
-  );
-}
+import { verifiedPublication } from "./publication-tracker";
 
 /** The baseline must identify the approved public effect, not just a newer
  * timestamp. This function never receives or mutates the editable draft. */

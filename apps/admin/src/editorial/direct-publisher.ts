@@ -35,6 +35,7 @@ import {
 import { drainBounded, readBoundedBytes } from "../lib/bounded-body";
 import { HEX64 } from "../lib/patterns";
 import { publicationIssues } from "../lib/publication-diagnostics";
+import { publicationGaps } from "../lib/publication-gaps";
 import type { SnapshotIssue } from "@anipotts/content/editorial/snapshot";
 import type { Draft } from "./draft-store";
 import type { EditorialMedia } from "./media-store";
@@ -98,6 +99,13 @@ export type DirectStartResult =
       issues?: SnapshotIssue[];
       publication?: DirectPublicationStatus;
     };
+/** Once an activation might be in flight, its durable receipt decides, so only
+ * preparation can be cancelled. One that found the live page changed can never
+ * activate, because activation requires the page it started from. */
+const cancellable = (row: Pick<Row, "phase" | "lease" | "blocked">) =>
+  row.lease === null &&
+  (row.phase === "validate" ||
+    (row.phase === "commit" && row.blocked === "publication_base_changed"));
 const leaseMs = 60_000;
 const prepareWindow = 30 * 60_000;
 const verifyWindow = 24 * 60 * 60_000;
@@ -191,7 +199,7 @@ export class DirectPublisher {
         ),
       ),
       checkpoint: {},
-      canCancel: row.phase === "validate" && row.lease === null,
+      canCancel: cancellable(row),
       queue: { pending, position: null, head: null, alarmAt },
       publicationId: row.activatedAt === null ? null : row.id,
       sourceSha256: intent.reviewedSourceSha256,
@@ -416,6 +424,18 @@ export class DirectPublisher {
       string,
       unknown
     >;
+    const gaps = publicationGaps(input.record, data);
+    if (gaps.length)
+      return {
+        code: "invalid_source" as const,
+        issues: publicationIssues(
+          gaps.map((field) => ({
+            record: input.record,
+            field,
+            code: "invalid_field",
+          })),
+        ),
+      };
     // Taking a piece off the site is its own reviewed action (unpublish),
     // built from the public source. Private draft text never becomes a
     // hidden publication, and scheduling still has no reader support.
@@ -483,8 +503,6 @@ export class DirectPublisher {
     });
   }
   async cancel(record: EditorialRecord, id: string, version: number) {
-    // Only preparation is cancellable. Once an activation might be in flight,
-    // reconcile its durable receipt rather than claim it did not publish.
     await this.storage.setAlarm(this.now() + 1000);
     return this.storage.transactionSync(() => {
       const row = this.get(id);
@@ -492,8 +510,7 @@ export class DirectPublisher {
         !row ||
         row.key !== editorialRecordPath(record) ||
         row.version !== version ||
-        row.phase !== "validate" ||
-        row.lease !== null
+        !cancellable(row)
       )
         return false;
       this.storage.sql.exec(

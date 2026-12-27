@@ -17,24 +17,14 @@ import { recordCollection } from "../../lib/editorial-collections";
 import { dispatchEditorialRecordSaved } from "../../lib/editorial-inventory-events";
 import { RecordPanel } from "./RecordPanel";
 import { PANEL_MIN_WIDTH } from "./SplitView";
-import { fold } from "../../lib/fold";
 import { moveView, pageTop } from "../../lib/motion";
-import { PublishingReviewPanel } from "../workspace/Workspace";
-import {
-  verifiedPublication,
-  reconcilePublishedBaseline,
-} from "../../lib/published-baseline";
+import { reconcilePublishedBaseline } from "../../lib/published-baseline";
 import {
   readRecordWorkspaceState,
   recordWorkspaceUrl,
   type RecordWorkspaceState,
   type RecordPanel as PanelName,
 } from "../../lib/record-workspace-state";
-import {
-  captureReviewedDraft,
-  matchesReviewedDraft,
-  type ReviewedDraft,
-} from "../../lib/reviewed-draft";
 import { logoutGenerationKey } from "../../lib/editorial-logout";
 import { SavedArticlePreview } from "./SavedArticlePreview";
 import {
@@ -48,8 +38,7 @@ import {
   comparisonLoaded,
   DraftSession,
 } from "../../lib/draft-session";
-import { structuredReviewChanges } from "../../lib/structured-review";
-import { writingReviewChanges } from "../../lib/writing-review";
+import { recordChanges } from "../../lib/record-changes";
 import {
   editProjectSections,
   type ProjectSectionEdit,
@@ -61,7 +50,6 @@ import { ArticleSettings } from "./ArticleSettings";
 import React, {
   useEffect,
   useMemo,
-  useId,
   useRef,
   useState,
   lazy,
@@ -70,18 +58,11 @@ import React, {
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
-import { Heading } from "@astryxdesign/core/Heading";
-import { saveStatusFromController } from "./SaveStatus";
-import {
-  ArrowCounterClockwiseIcon,
-  DownloadSimpleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { recordStatus } from "./SaveStatus";
 import { Banner } from "./WritingControls";
-import { IconButton } from "./WritingControls";
-import { EditorActionBar } from "./EditorActionBar";
-import { HistoryList, RelativeTime, StateNotice } from "../workspace/Workspace";
-import { Spinner } from "@astryxdesign/core/Spinner";
+import { EditorActionBar, type EditorMenuSection } from "./EditorActionBar";
+import { StateNotice } from "../workspace/Workspace";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { useToast } from "@astryxdesign/core/Toast";
 import {
   AdminSkeleton,
@@ -89,18 +70,16 @@ import {
   useEditorLoading,
 } from "./AdminFeedback";
 import { editorialFields } from "../../lib/editorial-fields";
-import { ReviewChanges } from "./ReviewChanges";
+import { WhatChanged } from "./WhatChanged";
+import { PublishSheet, type PublishFix } from "./PublishSheet";
+import { RecordHistory } from "./RecordHistory";
 import {
-  PublicationProgress,
-  publicationProgress,
-} from "./PublicationProgress";
-import { PublicationIssues } from "./PublicationIssues";
-import {
-  publicationIssues,
-  publicationRefusal,
+  publicationIssueField,
+  publicationIssueMessage,
+  publicationProblem,
 } from "../../lib/publication-diagnostics";
 import type { SnapshotIssue } from "@anipotts/content/editorial/snapshot";
-import { TextArea, Button } from "./WritingControls";
+import { Button } from "./WritingControls";
 import {
   parseEditorialSource,
   validateEditorialSource,
@@ -124,15 +103,18 @@ import {
   noPublication,
   publicationStage,
   PublicationTracker,
-  publicationUnfinished,
+  verifiedPublication,
 } from "../../lib/publication-tracker";
-import { prepareWritingPublication } from "../../lib/writing-publication-source";
-import { publicationSourceHash } from "@anipotts/content/editorial/publication-contract";
 import {
-  canUnpublish,
-  sourceIsPublic,
-  unpublishedSource,
-} from "../../lib/editorial-visibility";
+  publicationStuck,
+  PublishError,
+  RecordPublisher,
+} from "../../lib/record-publisher";
+import { publicationSource } from "../../lib/publication-source";
+import { publicationGaps } from "../../lib/publication-gaps";
+import { clearedSource } from "../../lib/clear-record";
+import { rememberDeleted } from "../../lib/deleted-record";
+import { canUnpublish, sourceIsPublic } from "../../lib/editorial-visibility";
 
 type VisiblePublication = DirectPublicationStatus;
 
@@ -148,18 +130,6 @@ type Snapshot = {
 const mediaHoldMessage =
   "Finish uploading or close the image crop before leaving this editor.";
 
-const savedDraftNotFound = {
-  title: "Saved draft not found",
-  description:
-    "The saved draft this edit was based on is no longer available. Your edits are retained.",
-};
-
-/**
- * A refused save cannot be retried, so its copy never asks the author to save.
- * The remaining invalid_draft_request causes are server-side, so editing does
- * not help. Reloading reopens the saved draft without the refused edits, so
- * the copy asks for a download first.
- */
 const SourceEditor = lazy(() => import("./SourceEditor"));
 
 /** An editorial read's JSON; a refused response throws. */
@@ -175,46 +145,28 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return response.json();
 }
 
-function refusedSaveCopy(
-  code: SaveState["saveFailureCode"],
-  { leaving }: { leaving: boolean },
-) {
-  if (code === "source_too_large")
-    return {
-      title: "Draft is too large to save",
-      description: leaving
-        ? "Your latest edits are not saved because drafts are limited to 512 KB. Download a copy before leaving, or shorten the draft to resume saving."
-        : "Saving stopped because drafts are limited to 512 KB. Download a copy, then shorten the draft to resume saving.",
-    };
-  return {
-    title: "Server refused this save",
-    description: leaving
-      ? "Your latest edits are not saved. Download a copy before leaving this draft."
-      : "Saving stopped. Download a copy before you reload to reopen the saved draft.",
-  };
-}
+/** Why saving stopped for good, for the two answers that trying again cannot
+ * change. */
+const refusedSaveMessage = (code: SaveState["saveFailureCode"]) =>
+  code === "source_too_large"
+    ? "This is too long to save. Shorten it, or download a copy."
+    : "The server didn’t accept this. Download a copy before you leave.";
 
-/**
- * Save now is hidden while a conflict or unconfirmed save needs an explicit
- * choice, so a held leave names the actions the author still has.
- */
-function heldLeaveCopy(current: SaveState | undefined, compared: boolean) {
-  if (
-    current?.conflict ||
-    (saveNeedsComparison(current?.saveFailureCode) && compared)
-  )
-    return "Your latest edits are not saved. Choose which version to keep, or download a copy before leaving this draft.";
-  if (saveNeedsComparison(current?.saveFailureCode))
-    return "Your latest edits are not saved. Compare the saved draft and choose a version, or download a copy before leaving this draft.";
-  return "Your latest edits are still here. Save them before leaving this draft.";
-}
+type Confirmation = "unpublish" | "discard" | "clear" | "delete";
+/** Long enough to notice a slip and reach for Undo. */
+const UNDO_MS = 12_000;
 
 /** Tell the library, and through the inventory relay the other open tabs,
  * what an acknowledged draft now says. A row refresh never interrupts the
  * editor, so unreadable metadata is skipped. */
 function announceRecordFreshness(
   record: EditorialRecord,
-  draft: { source: string; revision: number; updatedAt: number | string },
+  draft: {
+    source: string;
+    revision: number;
+    updatedAt: number | string;
+    discardedAt?: number | null;
+  },
   baseSource: string,
   publishedAt?: string,
   bufferedChanges = false,
@@ -229,14 +181,19 @@ function announceRecordFreshness(
     if (typeof metadata.title !== "string") return;
     dispatchEditorialRecordSaved({
       record,
-      title: metadata.title,
+      title:
+        metadata.title.trim() || !draft.discardedAt
+          ? metadata.title
+          : record.id,
       summary: editorialRecordSummary(record, metadata) ?? "",
       ...(record.kind === "work"
         ? { projectIdentity: projectRecordIdentity(metadata) }
         : {}),
       revision: draft.revision,
       updatedAt: new Date(draft.updatedAt).toISOString(),
-      changesPending: bufferedChanges || draft.source !== baseSource,
+      changesPending:
+        !draft.discardedAt && (bufferedChanges || draft.source !== baseSource),
+      ...(draft.discardedAt ? { deleted: true as const } : {}),
       ...(typeof intended === "string" ? { intendedVisibility: intended } : {}),
       ...(publishedAt
         ? {
@@ -297,13 +254,11 @@ function HomeEditorImpl({
   const previewSupported = !(
     record.kind === "page" && record.id === "newsletter"
   );
-  const reviewHeadingId = useId();
   const toast = useToast();
   const sessionLocked = useRef(false);
   const [locked, setLocked] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [historyError, setHistoryError] = useState(false);
-  const [comparedRevision, setComparedRevision] = useState<number | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const query = new URLSearchParams(record).toString();
   const endpoint = (action: string) => `/api/editorial/${action}?${query}`;
@@ -325,11 +280,25 @@ function HomeEditorImpl({
   const publicBaseSource = useRef<string | null>(null);
   publicBaseSource.current = snapshot?.base.source ?? null;
   const [error, setError] = useState("");
-  const [preflightIssues, setPreflightIssues] = useState<SnapshotIssue[]>([]);
+  const [publishIssues, setPublishIssues] = useState<SnapshotIssue[]>([]);
+  const [publishFailure, setPublishFailure] = useState<PublishError | null>(
+    null,
+  );
   useEffect(() => {
-    // Keep the same empty list, or every keystroke renders the editor twice.
-    setPreflightIssues((issues) => (issues.length ? [] : issues));
+    // An edit answers the last problem. Keep the same empty list, or every
+    // keystroke renders the editor twice.
+    setPublishIssues((issues) => (issues.length ? [] : issues));
+    setPublishFailure(null);
   }, [record.kind, record.id, state?.source]);
+  /** Say what went wrong over the page, without moving it. */
+  const warn = (message: string) =>
+    void toast({
+      type: "error",
+      body: message,
+      uniqueID: "editor",
+      isAutoHide: true,
+      autoHideDuration: UNDO_MS,
+    });
   const [tab, setCurrentTab] = useState("edit");
   const sourceRequested = useRef(false);
   if (tab === "source") sourceRequested.current = true;
@@ -340,7 +309,6 @@ function HomeEditorImpl({
   });
   const workspaceActions = useRef<{
     preview: () => Promise<void>;
-    review: () => Promise<void>;
     history: () => Promise<void>;
   } | null>(null);
   const autoFocused = useRef(!autoFocus);
@@ -380,6 +348,14 @@ function HomeEditorImpl({
           target.scrollIntoView({ block: "center", behavior: "instant" });
           return;
         }
+        if (requested) {
+          const invalid = document.querySelector<HTMLElement>(
+            '.record-workspace-main [aria-invalid="true"]',
+          );
+          invalid?.focus({ preventScroll: true });
+          invalid?.scrollIntoView({ block: "center", behavior: "instant" });
+          if (invalid) return;
+        }
         if (lastEditingFocus.current?.isConnected)
           lastEditingFocus.current.focus({ preventScroll: true });
         const surface =
@@ -400,12 +376,9 @@ function HomeEditorImpl({
   const [uploadPending, setUploadPending] = useState(false);
   const holdForMedia = () => {
     if (!mediaPending.current) return false;
-    setError(mediaHoldMessage);
+    warn(mediaHoldMessage);
     return true;
   };
-  const [reviewLoading, setReviewLoading] = useState(false);
-  /** A leave attempt was held by a refused save the author cannot retry. */
-  const [leaveRefused, setLeaveRefused] = useState(false);
   const leavePending = useRef(false);
   const [previewRevision, setPreviewRevision] = useState<number | null>(null);
   const leaveDocument = async (href: string) => {
@@ -427,21 +400,16 @@ function HomeEditorImpl({
         session.state.buffered ||
         typing !== session.typing
       ) {
-        const current = session.current;
-        if (current?.saveFailed && saveRefused(current.saveFailureCode)) {
-          // Saving cannot succeed. The refusal banner carries the one warning.
-          setError("");
-          setLeaveRefused(true);
-        } else
-          setError(
-            heldLeaveCopy(current, comparisonLoaded(session.state.comparison)),
-          );
+        // The banner above the text says what to do about a failed save.
+        if (!session.current?.saveFailed && !session.current?.conflict)
+          warn("Still saving. Try again in a moment.");
+        else window.scrollTo({ top: 0 });
         return;
       }
       commitAdminNavigation(href);
     } catch {
       if (navigation === navigationGeneration.current)
-        setError("Couldn’t save before leaving. Your draft is retained.");
+        warn("Couldn’t save before leaving. Your edits are still here.");
     } finally {
       leavePending.current = false;
     }
@@ -513,10 +481,7 @@ function HomeEditorImpl({
       return;
     }
     // A view or panel with nothing to show falls back to the editor.
-    if (
-      (next.panel === "properties" && record.kind === "page") ||
-      (next.panel === "publication" && !tracker.state.job)
-    )
+    if (next.panel === "properties" && record.kind === "page")
       next = { ...next, panel: null };
     if (next.view === "preview" && !previewSupported)
       next = { ...next, view: "edit" };
@@ -556,8 +521,6 @@ function HomeEditorImpl({
     const initialize = write === "replace";
     if (next.view === "preview" && (initialize || previous.view !== next.view))
       void workspaceActions.current?.preview();
-    if (next.view === "review" && (initialize || previous.view !== next.view))
-      void workspaceActions.current?.review();
     if (
       next.panel === "history" &&
       (initialize || previous.panel !== next.panel)
@@ -611,10 +574,8 @@ function HomeEditorImpl({
   const csrf = useRef("");
   const importInput = useRef<HTMLInputElement | null>(null);
   const [importing, setImporting] = useState(false);
-  const [comparisonLoading, setComparisonLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [{ job: publication, stale: publicationStale }, setPublicationState] =
-    useState(noPublication);
+  const [{ job: publication }, setPublicationState] = useState(noPublication);
   /** The recorded status of one publication; null when none is recorded. */
   async function readPublication(operationId: string, signal?: AbortSignal) {
     const { publication } = await getJson<Pick<Snapshot, "publication">>(
@@ -629,27 +590,12 @@ function HomeEditorImpl({
   const [publishing, setPublishing] = useState(false);
   const [baselineRetry, setBaselineRetry] = useState(0);
   const reconciledPublication = useRef<string | null>(null);
-  const [baselineError, setBaselineError] = useState(false);
-  const [reviewedDraft, setReviewedDraft] = useState<ReviewedDraft | null>(
-    null,
-  );
-  const [reviewedBase, setReviewedBase] = useState<HomeBase | null>(null);
-  const reviewRequest = useRef(0);
   const previewRequest = useRef(0);
   const historyRequest = useRef(0);
   const historyRetryCursor = useRef<number | undefined>(undefined);
   const publishPending = useRef(false);
-  const [confirmingUnpublish, setConfirmingUnpublish] = useState(false);
-  const [unpublishing, setUnpublishing] = useState(false);
-  /** One identity per confirmed unpublish, so a lost response retries it. */
-  const unpublishRequest = useRef<string | null>(null);
-  const [comparison, setComparison] = useState<HomeBase | null>(null);
-  const publishRequest = useRef<{
-    revision: number;
-    publicationId: string | null;
-    source: string;
-    id: string;
-  } | null>(null);
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
+  const [working, setWorking] = useState(false);
   async function postRequest(
     action: string,
     body: unknown,
@@ -682,6 +628,22 @@ function HomeEditorImpl({
     }
     return response.json();
   }
+  const [publisher] = useState(
+    () =>
+      new RecordPublisher({
+        record,
+        session,
+        tracker,
+        post,
+        readBase: async () =>
+          (await getJson<{ base: HomeBase }>(endpoint("baseline"))).base,
+        showBase: (base) =>
+          setSnapshot((previous) =>
+            previous ? { ...previous, base } : previous,
+          ),
+        readPublication,
+      }),
+  );
   useEffect(() => {
     let cancelled = false;
     setError("");
@@ -690,6 +652,11 @@ function HomeEditorImpl({
         if (cancelled || sessionLocked.current) return;
         setSnapshot(data);
         tracker.show(data.publication ?? null);
+        publisher.known =
+          !data.draft?.baseSourceSha256 ||
+          data.publication?.publicationId === data.base.publicationId
+            ? data.base.publicationId
+            : data.draft.basePublicationId;
         const source = data.draft?.source ?? data.base.source;
         session.open(
           {
@@ -724,13 +691,6 @@ function HomeEditorImpl({
   }, [loadAttempt]);
   useEffect(() => tracker.watch(), [tracker]);
   useEffect(() => session.attach(), [session]);
-  const refusalShown = Boolean(
-    state?.saveFailed && saveRefused(state.saveFailureCode),
-  );
-  useEffect(() => {
-    // A later refusal starts without a held leave attempt.
-    if (!refusalShown) setLeaveRefused(false);
-  }, [refusalShown]);
   useEffect(() => {
     if (!titled || !state || !parsedSource) return;
     try {
@@ -756,16 +716,11 @@ function HomeEditorImpl({
       sessionLocked.current = true;
       setLocked(true);
       navigationGeneration.current++;
-      reviewRequest.current++;
       previewRequest.current++;
       historyRequest.current++;
       csrf.current = "";
-      publishRequest.current = null;
-      unpublishRequest.current = null;
       if (!preserveEdits) setSnapshot(null);
-      setReviewedBase(null);
-      setReviewedDraft(null);
-      setComparison(null);
+      setConfirming(null);
       tracker.show(null);
       setBarTitle("Content");
       document.title = "Content | Admin";
@@ -800,7 +755,7 @@ function HomeEditorImpl({
     const changed = snapshot.base.publicationId !== job.publicationId;
     let cancelled = false;
     const request = new AbortController();
-    setBaselineError(false);
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const baseline = changed
       ? editorialAdminJson(endpoint("baseline"), {
           signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
@@ -818,17 +773,9 @@ function HomeEditorImpl({
         if (cancelled) return;
         reconciledPublication.current = identity;
         publicBaseSource.current = confirmed.source;
-        if (changed) {
-          reviewRequest.current += 1;
-          setReviewLoading(false);
-        }
         setSnapshot((previous) =>
           previous ? { ...previous, base: confirmed } : previous,
         );
-        if (changed) {
-          setReviewedDraft(null);
-          setReviewedBase(null);
-        }
         const current = session.current;
         if (current)
           announceRecordFreshness(
@@ -844,10 +791,15 @@ function HomeEditorImpl({
           );
       })
       .catch(() => {
-        if (!cancelled) setBaselineError(true);
+        if (!cancelled)
+          retry = setTimeout(
+            () => setBaselineRetry((attempt) => attempt + 1),
+            5000,
+          );
       });
     return () => {
       cancelled = true;
+      clearTimeout(retry);
       request.abort();
     };
   }, [
@@ -861,45 +813,67 @@ function HomeEditorImpl({
     baselineRetry,
     query,
   ]);
-  const reviewChanges = useMemo(() => {
-    if (tab !== "publish" || !reviewedDraft || !reviewedBase) return [];
-    const before = reviewedBase.source;
-    const after = reviewedDraft.source;
-    try {
-      const beforeParsed = parseEditorialSource(before);
-      const afterParsed = parseEditorialSource(after);
-      const reviewFields = editorialFields(record, afterParsed.data);
-      return [
-        ...reviewFields
-          .filter(
-            (field) =>
-              !(afterParsed.data as Record<string, unknown>).sections ||
-              field.path[0] !== "sections",
-          )
-          .map((field) => ({
-            label: field.label,
-            rich: field.rich,
-            onEdit: () => {
-              requestedEditingField.current = field.path.join(".");
-              setTab("edit");
-            },
-            before: String(beforeParsed.document.getIn(field.path) ?? ""),
-            after: String(afterParsed.document.getIn(field.path) ?? ""),
-          })),
-        ...(record.kind === "writing"
-          ? writingReviewChanges(before, after)
-          : structuredReviewChanges(before, after, reviewFields)),
-      ];
-    } catch {
-      return [];
+  const publishChanges = useMemo(
+    () =>
+      tab === "publish" && state && snapshot
+        ? recordChanges(record, snapshot.base.source, state.source)
+        : [],
+    [tab, state?.source, snapshot?.base.source, record.kind, record.id],
+  );
+  // An earlier save whose answer was lost settles itself by looking at what is
+  // stored. Only two different texts are a question for the author.
+  const unconfirmed = saveNeedsComparison(state?.saveFailureCode);
+  const storedDraft =
+    state?.conflict?.current ??
+    (unconfirmed && comparisonLoaded(compared) ? compared.draft : null);
+  useEffect(() => {
+    if (unconfirmed && compared.status === "none") void compareSavedDraft();
+  }, [unconfirmed, compared.status]);
+  const nothingStored =
+    state?.conflict?.current === null ||
+    (unconfirmed && comparisonLoaded(compared) && !compared.draft);
+  useEffect(() => {
+    if (
+      storedDraft &&
+      storedDraft.discardedAt === null &&
+      storedDraft.source === session.current?.source
+    )
+      session.resolve(storedDraft, false);
+    else if (nothingStored && session.current) {
+      // Nothing to overwrite, so the text on screen starts the draft again.
+      session.resolve(null, true);
+      void session.save();
     }
-  }, [
-    tab,
-    reviewedDraft?.source,
-    reviewedBase?.source,
-    record.kind,
-    record.id,
-  ]);
+  }, [storedDraft, nothingStored]);
+  // A save that got no answer keeps trying by itself. Say so over the page.
+  const unsent = Boolean(
+    state?.saveFailed && !unconfirmed && !saveRefused(state.saveFailureCode),
+  );
+  useEffect(() => {
+    if (!unsent) return;
+    return toast({
+      type: "error",
+      body: "Not saved yet. Your edits are safe while this page is open.",
+      uniqueID: "editor-save",
+      isAutoHide: false,
+      endContent: (
+        <Button label="Try now" size="sm" clickAction={() => session.save()} />
+      ),
+    });
+  }, [unsent]);
+  /** False once the author has moved to another view. */
+  const sameView = () => {
+    const navigation = navigationGeneration.current;
+    return () => navigation === navigationGeneration.current;
+  };
+  const compareSavedDraft = () =>
+    session.compare(async () => {
+      const { draft } = await getJson<{ draft: Draft | null }>(
+        endpoint("draft"),
+      );
+      if (draft === undefined) throw new Error("no draft answer");
+      return draft;
+    }, sameView());
   const loadingOwned = useEditorLoading(
     !locked && !error && (!state || !snapshot),
   );
@@ -942,7 +916,7 @@ function HomeEditorImpl({
   if (!state || !snapshot)
     return (
       <VStack gap={3} className="editor-workspace writing-workspace">
-        <EditorActionBar back={back} title={barTitle} />
+        <EditorActionBar back={back} title={barTitle} isTitleHidden={titled} />
         {error ? (
           <RecoveryBanner
             title={error}
@@ -956,11 +930,8 @@ function HomeEditorImpl({
         )}
       </VStack>
     );
-  /** An unchanged record can preview its pinned baseline without writing a draft. */
-  const untouched =
-    state.revision === 0 && state.source === snapshot.base.source;
   const draft = readDraftFields(record, state.source, parsedSource);
-  const { fields, errors: fieldErrors, parseable, valid } = draft;
+  const { fields, errors: fieldErrors, parseable } = draft;
   // Missing fields are normal while starting a draft. Validate after leaving
   // that field, while retaining immediate feedback for malformed values.
   const inlineFieldError = (key: string) => {
@@ -969,11 +940,6 @@ function HomeEditorImpl({
       ? undefined
       : message;
   };
-  const validationWarning =
-    !parseable ||
-    [...fieldErrors].some(
-      ([key, message]) => message !== requiredField || visitedFields.has(key),
-    );
   const downloadSource = (source?: string, name = `${record.id}-draft.md`) => {
     if (protectedSessionIsLocked() || sessionLocked.current || !session.current)
       return;
@@ -991,113 +957,7 @@ function HomeEditorImpl({
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const needsSaveComparison = saveNeedsComparison(state.saveFailureCode);
   const refusedSave = saveRefused(state.saveFailureCode);
-  const comparisonReady = comparisonLoaded(compared);
-  const savedDraftMissing =
-    needsSaveComparison && comparisonReady && !compared.draft;
-  const refusal = refusedSaveCopy(state.saveFailureCode, {
-    leaving: leaveRefused,
-  });
-  const comparedDraft = state.conflict
-    ? state.conflict.current
-    : needsSaveComparison
-      ? comparisonReady
-        ? compared.draft
-        : null
-      : null;
-  const comparisonError =
-    compared.status === "load-failed"
-      ? "Couldn’t load the saved draft. Your edits are retained. Try comparing again."
-      : compared.status === "restore-failed"
-        ? "Couldn’t restore the saved draft. Your edits are retained. Compare again before retrying."
-        : "";
-  /** False once the author has moved to another view. */
-  const sameView = () => {
-    const navigation = navigationGeneration.current;
-    return () => navigation === navigationGeneration.current;
-  };
-  const compareSavedDraft = () =>
-    session.compare(async () => {
-      const { draft } = await getJson<{ draft: Draft | null }>(
-        endpoint("draft"),
-      );
-      if (draft === undefined) throw new Error("no draft answer");
-      return draft;
-    }, sameView());
-  const refreshReview = async () => {
-    const request = ++reviewRequest.current;
-    const navigation = navigationGeneration.current;
-    setReviewLoading(true);
-    setReviewedBase(null);
-    const isCurrent = () =>
-      request === reviewRequest.current &&
-      navigation === navigationGeneration.current;
-    try {
-      if (untouched && snapshot.base.publicationId) {
-        setReviewedBase(snapshot.base);
-        setReviewedDraft(null);
-        return;
-      }
-      await session.ensureDraft();
-      if (!isCurrent()) return;
-      const saved = session.current;
-      if (record.kind === "writing" && saved) {
-        const candidate = prepareWritingPublication(saved.source);
-        if (candidate !== saved.source) {
-          session.edit(candidate);
-          await session.ensureDraft();
-          if (!isCurrent()) return;
-        }
-      }
-      // Stopped approvals are immutable. A new review may explicitly create a
-      // fresh private revision with identical text, never reactivate the old job.
-      if (
-        publicationStage(publication) === "stopped" &&
-        publication?.revision === session.current?.revision
-      )
-        await session.checkpoint();
-      if (
-        request !== reviewRequest.current ||
-        navigation !== navigationGeneration.current
-      )
-        return;
-      const response = await editorialAdminJson(endpoint("baseline"), {
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!response.ok) {
-        discardBody(response);
-        throw new Error();
-      }
-      const baseline: HomeBase | undefined = (await response.json()).base;
-      if (!baseline || typeof baseline.source !== "string") throw new Error();
-      const completed = tracker.state.job;
-      if (
-        verifiedPublication(completed) &&
-        reconciledPublication.current !==
-          `${query}:${completed.id}:${completed.publicationId}`
-      )
-        await reconcilePublishedBaseline(completed, baseline);
-      if (!isCurrent()) return;
-      setBaselineError(false);
-      publicBaseSource.current = baseline.source;
-      setSnapshot((previous) =>
-        previous ? { ...previous, base: baseline } : previous,
-      );
-      const reviewed = captureReviewedDraft(session.current);
-      setReviewedBase(baseline);
-      setReviewedDraft(reviewed);
-      if (!reviewed) setError("Save your draft before reviewing changes.");
-    } catch {
-      if (
-        request === reviewRequest.current &&
-        navigation === navigationGeneration.current
-      )
-        setError("Couldn’t prepare this review. Your draft is retained.");
-    } finally {
-      if (request === reviewRequest.current) setReviewLoading(false);
-    }
-  };
   const refreshPreview = async () => {
     if (!previewSupported || snapshot.draft?.discardedAt) return;
     const request = ++previewRequest.current;
@@ -1114,7 +974,7 @@ function HomeEditorImpl({
         if (validateEditorialSource(record, currentSource.source).success) {
           setError("");
           setPreviewRevision(0);
-        } else setError("Correct the marked fields before previewing.");
+        } else setPreviewRevision(null);
         return;
       }
       await session.ensureDraft();
@@ -1133,14 +993,14 @@ function HomeEditorImpl({
         setError("");
         setPreviewRevision(current.revision);
       } else if (!validateEditorialSource(record, current.source).success)
-        setError("Correct the marked fields before previewing.");
+        setPreviewRevision(null);
       // Otherwise the save banner already says why nothing was saved.
     } catch {
       if (
         request === previewRequest.current &&
         navigation === navigationGeneration.current
       )
-        setError("Couldn’t prepare the preview. Your draft is retained.");
+        setPreviewRevision(null);
     } finally {
       if (request === previewRequest.current) setPreviewLoading(false);
     }
@@ -1194,397 +1054,302 @@ function HomeEditorImpl({
       if (request === historyRequest.current) setHistoryLoading(false);
     }
   };
-  const compareWebsite = async () => {
-    if (comparisonLoading) return;
-    setComparisonLoading(true);
-    try {
-      setComparison((await getJson<Snapshot>(endpoint("record"))).base);
-      setError("");
-    } catch {
-      setError("Couldn’t load the current website source. Try again.");
-    } finally {
-      setComparisonLoading(false);
-    }
-  };
-  const openHistory = () => openPanel("history");
   workspaceActions.current = {
     preview: refreshPreview,
-    review: refreshReview,
-    history: loadHistory,
-  };
-  const reviewedSource = reviewedDraft?.source ?? state.source;
-  const reviewCurrent =
-    matchesReviewedDraft(reviewedDraft, state) && reviewedBase !== null;
-  const saveStatus = saveStatusFromController(state, {
-    discarded: Boolean(snapshot.draft?.discardedAt),
-    bodyDirty,
-    localPreview,
-    publication,
-    publicationStale,
-  });
-  const quietPublication = Boolean(
-    publication &&
-    publication.action !== "unpublish" &&
-    publicationProgress(publication, publicationStale).variant === "success",
-  );
-  const stage = publicationStage(publication);
-  const publicationActive = stage === "publishing";
-  const needsNewPublicationReview =
-    stage === "stopped" && publication?.revision === state.revision;
-  const baselinePending =
-    baselineError ||
-    (verifiedPublication(publication) &&
-      reconciledPublication.current !==
-        `${query}:${publication.id}:${publication.publicationId}`);
-  const publishedCurrent =
-    !baselinePending &&
-    Boolean(snapshot.base.publicationId) &&
-    sourceIsPublic(record, snapshot.base.source) &&
-    state.source === snapshot.base.source &&
-    !bodyDirty &&
-    !uploadPending;
-  const publishUnavailable = baselinePending
-    ? "Refreshing the published comparison. Your newer edits are retained."
-    : preflightIssues.length
-      ? "Resolve the publication issues, then review your changes again."
-      : uploadPending
-        ? "Finish uploading or close the image crop before publishing."
-        : localPreview
-          ? "Publishing is available in the production editor. This draft stays local."
-          : snapshot.publishing !== "ready"
-            ? "Publishing is not configured. Your private draft is retained."
-            : publicationActive
-              ? "A publication is already in progress. See its status below; you can keep editing privately."
-              : needsNewPublicationReview
-                ? "This publication was stopped. Review again to prepare a new private revision."
-                : draft.unsupportedPublication
-                  ? "Publishing keeps a piece visible. To take it off the website, use Unpublish; scheduling is not available yet. Update visibility in Properties or source before reviewing again; your draft is retained."
-                  : !valid
-                    ? "Correct the marked fields before publishing."
-                    : snapshot.draft?.discardedAt
-                      ? "Recover this draft before publishing."
-                      : publishedCurrent ||
-                          (untouched && snapshot.base.publicationId)
-                        ? "There are no changes to publish."
-                        : !reviewCurrent || reviewLoading
-                          ? "Waiting for the latest saved revision to finish reviewing."
-                          : state.source === snapshot.base.source &&
-                              snapshot.base.publicationId
-                            ? "There are no changes to publish."
-                            : null;
-  const reviewFeedback = publishedCurrent
-    ? publishUnavailable
-    : error && !preflightIssues.length
-      ? error
-      : publishing
-        ? "Submitting the reviewed revision…"
-        : publication &&
-            !verifiedPublication(publication) &&
-            (publicationActive || publication.publicationId)
-          ? publicationProgress(publication, publicationStale).message
-          : publishUnavailable;
-  // Visibility on the website follows the public base, not the private draft.
-  // A record that was never public has nothing to take down.
-  const onWebsite = Boolean(snapshot.base.publicationId);
-  const basePublic = sourceIsPublic(record, snapshot.base.source);
-  const directRecord = canUnpublish(record) && onWebsite;
-  const hiddenFromSite = directRecord && !basePublic;
-  const unpublishAvailable =
-    directRecord &&
-    basePublic &&
-    snapshot.publishing === "ready" &&
-    !localPreview &&
-    !publicationActive;
-  const unpublish = async () => {
-    if (unpublishing || !canUnpublish(record)) return;
-    const navigation = navigationGeneration.current;
-    unpublishRequest.current ??= crypto.randomUUID();
-    const operationId = unpublishRequest.current;
-    let refusal: string | null = null;
-    setUnpublishing(true);
-    setPreflightIssues([]);
-    setError("");
-    try {
-      // Review against the server's current public source, never a cached one.
-      const response = await editorialAdminJson(endpoint("baseline"), {
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!response.ok) {
-        discardBody(response);
-        throw new Error();
-      }
-      const base: HomeBase | undefined = (await response.json()).base;
-      if (!base || typeof base.source !== "string") throw new Error();
-      if (navigation !== navigationGeneration.current) return;
-      setSnapshot((previous) => (previous ? { ...previous, base } : previous));
-      if (!sourceIsPublic(record, base.source)) {
-        refusal = "This is already hidden from the website.";
-        throw new Error();
-      }
-      const result = await post("unpublish", {
-        expectedRevision: session.current?.revision ?? 0,
-        operationId,
-        reviewedSourceSha256: await publicationSourceHash(
-          unpublishedSource(record, base.source),
-        ),
-        expectedBaselineSha256: await publicationSourceHash(base.source),
-        expectedPublicationId: base.publicationId ?? null,
-      });
-      if (result.publication) tracker.show(result.publication);
-      if (!result.publication || result.error) {
-        if (navigation === navigationGeneration.current)
-          setPreflightIssues(publicationIssues(result.issues));
-        const reasons: Record<string, string> = {
-          publication_in_progress:
-            "A publication for this piece is still in progress. Its status is shown below; let it finish or stop it first.",
-          already_hidden: "This is already hidden from the website.",
-          baseline_changed:
-            "The website changed while you were confirming. Nothing was changed; try again.",
-          unpublish_unsupported:
-            "Pages stay on the website. Unpublishing applies to writing and work.",
-        };
-        refusal =
-          typeof result.error === "string"
-            ? (publicationRefusal(result.error) ??
-              reasons[result.error] ??
-              "Unpublishing was refused. Nothing was changed.")
-            : null;
-        if (refusal) unpublishRequest.current = null;
-        throw new Error();
-      }
-      unpublishRequest.current = null;
-      setConfirmingUnpublish(false);
-    } catch {
-      if (navigation === navigationGeneration.current)
-        setError(
-          refusal ??
-            "Couldn’t confirm unpublishing. Try again; it reuses the same request and won’t run twice.",
-        );
-    } finally {
-      setUnpublishing(false);
-    }
-  };
-  const publicationControls = publication ? (
-    <>
-      {publication.canCancel && (
-        <Button
-          label="Stop publishing"
-          size="sm"
-          clickAction={() => changePublication("cancel-publication")}
-        />
-      )}
-      {publication.blocked &&
-        publication.blocked !== "publication_base_changed" && (
-          <Button
-            label={
-              publication.publicationId
-                ? "Retry verification"
-                : "Retry publishing"
-            }
-            size="sm"
-            clickAction={() => changePublication("retry-publication")}
-          />
-        )}
-    </>
-  ) : null;
-  async function changePublication(
-    action: "cancel-publication" | "retry-publication",
-  ) {
-    if (!publication) return;
-    const operationId = publication.id;
-    let confirmed: VisiblePublication | null = null;
-    try {
-      const result = await post(action, {
-        expectedRevision: state!.revision,
-        operationId,
-        expectedVersion: publication.version,
-      });
-      // Never turn a paused job into apparent progress by clearing its error locally.
-      confirmed = result.publication ?? (await readPublication(operationId));
-      if (confirmed) {
-        tracker.show(confirmed);
-        if (publicationStage(confirmed) === "stopped")
-          publishRequest.current = null;
-      }
-      if (!result.ok || !confirmed) throw new Error();
-      setError("");
-    } catch {
-      setError(
-        confirmed
-          ? "Publication changed before that action completed. Its current status is shown; review it before retrying."
-          : "Couldn’t confirm that action. Check publication status before retrying. Your draft is retained.",
-      );
-      if (!confirmed) tracker.markStale();
-    }
-  }
-  const publishNow = async () => {
-    const baseline = reviewedBase;
-    if (publishPending.current || !reviewCurrent || reviewLoading || !baseline)
-      return;
-    publishPending.current = true;
-    const navigation = navigationGeneration.current;
-    const reviewed = reviewedDraft;
-    let submittedRequestId: string | null = null;
-    let refusalMessage: string | null = null;
-    setPublishing(true);
-    setPreflightIssues([]);
-    setError("");
-    try {
-      await session.ensureDraft();
-      const current = session.current;
-      if (
-        current?.status !== "saved" ||
-        !matchesReviewedDraft(reviewed, current) ||
-        navigation !== navigationGeneration.current ||
-        !validateEditorialSource(record, current.source).success
-      )
-        throw new Error();
-      const publicationId = baseline.publicationId ?? null;
-      if (
-        publishRequest.current?.revision !== current.revision ||
-        publishRequest.current.publicationId !== publicationId ||
-        publishRequest.current.source !== baseline.source
-      )
-        publishRequest.current = {
-          revision: current.revision,
-          publicationId,
-          source: baseline.source,
-          id: crypto.randomUUID(),
-        };
-      submittedRequestId = publishRequest.current.id;
-      const result = await post(
-        "publish",
-        {
-          expectedRevision: current.revision,
-          operationId: publishRequest.current.id,
-          discloseSource: true,
-          reviewedSourceSha256: await publicationSourceHash(current.source),
-          expectedBaselineSha256: await publicationSourceHash(baseline.source),
-          expectedPublicationId: baseline.publicationId ?? null,
-        },
-        () =>
-          navigation === navigationGeneration.current &&
-          matchesReviewedDraft(reviewed, session.current),
-      );
-      if (!result.publication || result.error) {
-        if (result.publication) tracker.show(result.publication);
-        if (
-          navigation === navigationGeneration.current &&
-          matchesReviewedDraft(reviewed, session.current)
-        )
-          setPreflightIssues(publicationIssues(result.issues));
-        const reasons: Record<string, string> = {
-          publication_in_progress:
-            "This record already has a publication in progress. Its current status is shown below; retry or stop that operation before publishing another revision.",
-          revision_conflict:
-            "The saved draft changed. Review the latest revision before publishing.",
-          publication_review_upgrade_required:
-            "This tab needs the current editor. Your draft is saved; reload, then review again.",
-          unsupported_visibility_change:
-            "Publishing keeps a piece visible. To take it off the website, use Unpublish; scheduling is not available yet. Your draft is retained.",
-          invalid_source:
-            "Correct the marked content fields, then review again. Your draft is retained.",
-          invalid_request:
-            "This review could not be accepted. Reload the editor and review the saved draft again.",
-        };
-        refusalMessage =
-          typeof result.error === "string"
-            ? (publicationRefusal(result.error) ??
-              reasons[result.error] ??
-              null)
-            : null;
-        throw new Error();
-      }
-      tracker.show(result.publication);
-    } catch {
-      // A lost HTTP response is ambiguous: the durable job may already exist.
-      // Reconcile the same operation before offering another submission.
-      let confirmed: VisiblePublication | null = null;
-      try {
-        if (submittedRequestId)
-          confirmed = await readPublication(submittedRequestId);
-      } catch {
-        /* Keep the retry identity when status is unavailable too. */
-      }
-      if (confirmed) {
-        tracker.show(confirmed);
-      } else if (navigation === navigationGeneration.current) {
-        setError(
-          refusalMessage ??
-            (submittedRequestId
-              ? "Couldn’t confirm publication. Your draft is retained. Retry uses the same request and won’t publish twice."
-              : "The draft changed before publishing. Review the latest saved changes before approving."),
-        );
-      }
-    } finally {
-      publishPending.current = false;
-      setPublishing(false);
-    }
+    history: () => loadHistory(),
   };
   const discarded = Boolean(snapshot.draft?.discardedAt);
+  // What readers see follows the website's version, not the private draft. A
+  // publication that just went through counts before the page is read again.
+  const activated =
+    publication?.publicationId &&
+    !publication.superseded &&
+    publication.publicationId !== snapshot.base.publicationId
+      ? publication
+      : null;
+  const everPublished = Boolean(activated ?? snapshot.base.publicationId);
+  const isLive = activated
+    ? activated.action !== "unpublish"
+    : everPublished && sourceIsPublic(record, snapshot.base.source);
+  const matchesSite = activated
+    ? activated.revision === state.revision && state.status === "saved"
+    : state.source === snapshot.base.source;
+  const site = !everPublished
+    ? "never"
+    : !isLive
+      ? "hidden"
+      : matchesSite && !bodyDirty
+        ? "current"
+        : "older";
+  const publishingOff = localPreview || snapshot.publishing !== "ready";
+  const noun =
+    record.kind === "work"
+      ? "project"
+      : record.kind === "writing"
+        ? "article"
+        : "page";
   const livePath =
     record.kind === "page"
       ? record.id === "home"
         ? "/"
         : `/${record.id}`
       : `/${record.kind}/${draft.destinationId}`;
-  const onSite = onWebsite && (record.kind === "page" || basePublic);
-  const editPublicationIssue = (issue: SnapshotIssue) => {
-    if (
-      !issue.record ||
-      issue.record.kind !== record.kind ||
-      issue.record.id !== record.id
-    )
-      return false;
-    requestedEditingField.current = issue.field;
-    if (tab === "edit") {
-      const target = fieldElements.current
-        .get(issue.field)
-        ?.querySelector<HTMLElement>(
-          'input, textarea, [contenteditable="true"]',
-        );
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "center", behavior: "instant" });
-      if (!target) setTab("source");
-    } else setTab(fieldElements.current.has(issue.field) ? "edit" : "source");
-    return true;
-  };
-  const invalidInlineField = fields.find((field) =>
-    fieldErrors.has(fieldKey(field)),
-  );
-  const completeDraftDetails = () => {
-    if (!invalidInlineField) {
-      openPanel("properties");
-      return;
-    }
-    const key = fieldKey(invalidInlineField);
-    requestedEditingField.current = key;
-    openPanel(null);
-    if (tab !== "edit") {
-      setTab("edit");
-      return;
-    }
-    if (fieldFocusFrame.current !== null)
-      cancelAnimationFrame(fieldFocusFrame.current);
-    // Wait for blur validation and the button's native press handling to settle.
-    fieldFocusFrame.current = requestAnimationFrame(() => {
-      fieldFocusFrame.current = null;
-      if (sessionLocked.current || workspaceState.current.view !== "edit")
-        return;
-      if (requestedEditingField.current === key)
-        requestedEditingField.current = null;
-      const field = fieldElements.current.get(key);
-      const target =
-        field?.querySelector<HTMLElement>(
-          '[contenteditable="true"][role="textbox"]',
-        ) ??
-        field?.querySelector<HTMLElement>(
-          'textarea, input:not([type="hidden"])',
-        );
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "center", behavior: "instant" });
+  const siteHref = isLive ? publicUrl?.(livePath) : undefined;
+  const done = (body: string, undo?: () => void) =>
+    void toast({
+      body,
+      uniqueID: "editor",
+      autoHideDuration: undo || siteHref ? UNDO_MS : undefined,
+      endContent: undo && <Button label="Undo" size="sm" onClick={undo} />,
     });
+  /** Undo a replacement, unless the author has written on top of it. */
+  const putBack = (before: string, replacement: string, elsewhere: string) => {
+    session.handOver();
+    if (session.current?.source !== replacement) {
+      warn(`You’ve written since then. ${elsewhere}`);
+      return;
+    }
+    session.replaceBuffers();
+    session.edit(before);
+    done("Your text is back");
   };
+  /** Swap the whole text, and offer the old one back. */
+  const replaceText = (next: string, message: string) => {
+    session.replaceBuffers();
+    const before = session.current?.source;
+    if (before === undefined || before === next) return;
+    session.edit(next);
+    setTab("edit");
+    done(message, () =>
+      putBack(before, next, "The old version is in History."),
+    );
+  };
+  /** Take the author to what needs their attention, wherever it lives. */
+  const goToField = (key: string) => {
+    setVisitedFields((current) => new Set([...current, key]));
+    if (
+      record.kind !== "page" &&
+      !fieldElements.current.has(key) &&
+      !["story", "technical", "media", "body"].includes(key.split(".")[0]!)
+    ) {
+      navigateWorkspace({ view: "edit", panel: "properties" });
+      return;
+    }
+    requestedEditingField.current = key;
+    setTab("edit");
+  };
+  const publishNow = async () => {
+    if (publishPending.current || holdForMedia()) return;
+    publishPending.current = true;
+    const navigation = sameView();
+    setPublishing(true);
+    setPublishIssues([]);
+    setPublishFailure(null);
+    try {
+      session.handOver();
+      await publisher.publish();
+      const href = publicUrl?.(livePath);
+      void toast({
+        body: isLive ? "The website is up to date" : "Published",
+        uniqueID: "editor",
+        autoHideDuration: UNDO_MS,
+        endContent: href && (
+          <Button
+            label="View"
+            size="sm"
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+          />
+        ),
+      });
+      if (navigation()) setTab("edit");
+    } catch (error) {
+      const failure =
+        error instanceof PublishError
+          ? error
+          : new PublishError("The website didn’t answer.");
+      setPublishIssues(failure.issues);
+      setPublishFailure(failure);
+      // Off the sheet there is nothing on screen to say it.
+      if (!navigation()) warn(failure.message);
+    } finally {
+      publishPending.current = false;
+      setPublishing(false);
+    }
+  };
+  const restoreStored = async (stored: Draft, keepMine: boolean) => {
+    try {
+      const result = await post("restore", {
+        expectedRevision: stored.revision,
+      });
+      if (!result.draft) throw new Error("restore refused");
+      announceRecordFreshness(record, result.draft, snapshot.base.source);
+      setSnapshot((previous) =>
+        previous ? { ...previous, draft: result.draft } : previous,
+      );
+      if (!keepMine) session.replaceBuffers();
+      session.resolve(result.draft, keepMine);
+      if (keepMine) await session.save();
+      done("Restored");
+    } catch {
+      warn("Couldn’t restore it. Reload and try again.");
+    }
+  };
+  const remove = async () => {
+    // The latest text has to be stored first, or restoring would lose it.
+    await publisher.saved();
+    // Even a page that isn't live yet may have a publication on its way.
+    await publisher.unpublish();
+    const { revision } = await publisher.saved();
+    const result = await post("discard", { expectedRevision: revision });
+    if (!result.draft)
+      throw new PublishError(
+        "This was edited somewhere else at the same moment. Try again.",
+      );
+    announceRecordFreshness(record, result.draft, snapshot.base.source);
+    rememberDeleted({ record, revision: result.draft.revision });
+    commitAdminNavigation(back.href);
+  };
+  const confirmations: Record<
+    Confirmation,
+    {
+      title: string;
+      description: string;
+      action: string;
+      run: () => void | Promise<void>;
+    }
+  > = {
+    unpublish: {
+      title: "Take this off the website?",
+      description: `Nobody can open this ${noun} until you publish it again. Your text stays here.`,
+      action: "Unpublish",
+      run: async () => {
+        await publisher.unpublish();
+        done("Off the website");
+      },
+    },
+    discard: {
+      title: "Discard your edits?",
+      description: "This goes back to the version that’s on the website.",
+      action: "Discard",
+      run: () => replaceText(snapshot.base.source, "Edits discarded"),
+    },
+    clear: {
+      title: "Clear everything under the title?",
+      description: isLive
+        ? "The title and address stay. The website doesn’t change until you update it."
+        : "The title and address stay.",
+      action: "Clear",
+      run: () => {
+        if (canUnpublish(record) && session.current)
+          replaceText(clearedSource(record, session.current.source), "Cleared");
+      },
+    },
+    delete: {
+      title: `Delete this ${noun}?`,
+      description: isLive
+        ? "It comes off the website now. You can restore it later from Deleted."
+        : "You can restore it later from Deleted.",
+      action: "Delete",
+      run: remove,
+    },
+  };
+  const confirmation = confirming && confirmations[confirming];
+  const runConfirmed = async () => {
+    if (!confirmation || working) return;
+    setWorking(true);
+    try {
+      await confirmation.run();
+    } catch (error) {
+      const reason =
+        error instanceof PublishError
+          ? error.message
+          : "The server didn’t answer. Try again.";
+      warn(confirming === "delete" ? `Nothing was deleted. ${reason}` : reason);
+    } finally {
+      setWorking(false);
+      setConfirming(null);
+    }
+  };
+  const ask = (next: Confirmation) => {
+    if (holdForMedia()) return;
+    session.handOver();
+    setConfirming(next);
+  };
+  /** What the website needs before this can go live, each a way to its field. */
+  const publishFixes = (): PublishFix[] => {
+    if (!parseable)
+      return [
+        {
+          key: "source",
+          label: "Fix the Markdown",
+          onClick: () => setTab("source"),
+        },
+      ];
+    const source = publicationSource(record, state.source);
+    const parsed = parseEditorialSource(source);
+    const ready = readDraftFields(record, source, parsed);
+    const missing = new Set(publicationGaps(record, parsed.data));
+    const label = (key: string) =>
+      record.kind === "work" && key === "status"
+        ? "project status"
+        : (
+            ready.fields.find((field) => fieldKey(field) === key)?.label ??
+            publicationIssueField(key)
+          ).toLowerCase();
+    for (const [key, message] of ready.errors)
+      if (
+        message === requiredField ||
+        parsed.document.getIn(key.split(".")) === undefined
+      )
+        missing.add(key);
+    return [
+      ...[...missing].map((key) => ({
+        key,
+        label: `Add ${label(key)}`,
+        onClick: () => goToField(key),
+      })),
+      ...[...ready.errors.keys()]
+        .filter((key) => !missing.has(key))
+        .map((key) => ({
+          key,
+          label: `Check ${label(key)}`,
+          onClick: () => goToField(key),
+        })),
+      ...publishIssues.map((issue, index) => {
+        const other = issue.record;
+        const elsewhere =
+          other && (other.kind !== record.kind || other.id !== record.id);
+        return {
+          key: `issue-${index}`,
+          label: publicationIssueMessage(issue),
+          ...(elsewhere
+            ? {
+                href: `/content/${recordCollection(other) ?? `${other.id}Page`}/${encodeURIComponent(other.id)}`,
+              }
+            : { onClick: () => goToField(issue.field) }),
+        };
+      }),
+    ];
+  };
+  const stuckHere =
+    publicationStuck(publication) &&
+    publication.revision === state.revision &&
+    state.status === "saved"
+      ? publicationProblem(publication.blocked)
+      : null;
+  const publishProblem = publishingOff
+    ? { message: "Publishing is turned off here.", retry: null }
+    : (publishFailure ??
+      (stuckHere && {
+        message: stuckHere.message,
+        retry: stuckHere.retry ? "Try again" : null,
+      }));
+  const isPublishing =
+    publishing ||
+    (publicationStage(publication) === "publishing" &&
+      !publicationStuck(publication));
   /** Return in a title moves to the next field's own input. */
   const focusAfterTitle = () => {
     for (const field of fields.slice(1)) {
@@ -1604,11 +1369,72 @@ function HomeEditorImpl({
     session.handOver();
     session.edit((source) => editProjectSections(source, edit));
   };
+  const menu: EditorMenuSection[] = [
+    siteHref
+      ? [
+          {
+            label: "View on site",
+            onClick: () =>
+              window.open(siteHref, "_blank", "noopener,noreferrer"),
+          },
+        ]
+      : [],
+    [
+      ...(tab === "source"
+        ? []
+        : [{ label: "Edit as Markdown", onClick: () => setTab("source") }]),
+      { label: "Download a copy", onClick: () => downloadSource() },
+      {
+        label: "Import a file",
+        isDisabled: uploadPending || importing || discarded,
+        onClick: () => importInput.current?.click(),
+      },
+      ...(localPreview
+        ? [
+            {
+              label: "Open production editor",
+              onClick: () => {
+                window.open(
+                  `https://admin.anipotts.com/content/${recordCollection(record) ?? `${record.id}Page`}/${record.id}`,
+                  "_blank",
+                  "noopener,noreferrer",
+                );
+              },
+            },
+          ]
+        : []),
+    ],
+  ];
+  if (!discarded) {
+    const removals: EditorMenuSection = [];
+    const removable = canUnpublish(record);
+    if (removable && isLive && !publishingOff)
+      removals.push({ label: "Unpublish", onClick: () => ask("unpublish") });
+    if (isLive && !activated && !matchesSite)
+      removals.push({ label: "Discard edits", onClick: () => ask("discard") });
+    if (removable && parseable)
+      removals.push({ label: "Clear", onClick: () => ask("clear") });
+    // Taking it down is part of deleting something live.
+    if (removable && !(isLive && publishingOff))
+      removals.push({ label: "Delete", onClick: () => ask("delete") });
+    menu.push(removals);
+  }
+  const inView = tab === "preview" || tab === "source";
   const bar = (
     <EditorActionBar
-      back={back}
+      back={
+        inView
+          ? { label: "Back to editing", onClick: () => setTab("edit") }
+          : back
+      }
       title={barTitle}
-      save={saveStatus}
+      isTitleHidden={titled}
+      status={recordStatus(state, {
+        deleted: discarded,
+        buffered: bodyDirty,
+        publication,
+        site,
+      })}
       preview={
         previewSupported
           ? {
@@ -1625,39 +1451,18 @@ function HomeEditorImpl({
                   setTab("preview");
                   return;
                 }
-                setTab("edit");
-                setVisitedFields(
-                  (previous) => new Set([...previous, ...fieldErrors.keys()]),
-                );
-                requestAnimationFrame(() => {
-                  document
-                    .querySelector<HTMLElement>(
-                      '#astryx-app-shell-main [aria-invalid="true"]',
-                    )
-                    ?.focus();
-                });
+                const [first] = fieldErrors.keys();
+                warn("Finish the marked field first.");
+                if (first) goToField(first);
+                else setTab("source");
               },
             }
           : undefined
       }
       publish={{
-        label:
-          tab === "publish"
-            ? "Review open"
-            : publishedCurrent
-              ? "Published"
-              : hiddenFromSite
-                ? "Publish again"
-                : "Publish",
-        isPublished: publishedCurrent,
-        isLoading: reviewLoading && tab === "publish",
-        isDisabled:
-          tab !== "publish" &&
-          (!valid || discarded || publishedCurrent || uploadPending),
-        onClick: () => {
-          setConfirmingUnpublish(false);
-          setTab(tab === "publish" ? "edit" : "publish");
-        },
+        label: isLive ? "Update" : "Publish",
+        isDisabled: discarded,
+        onClick: () => setTab(tab === "publish" ? "edit" : "publish"),
       }}
       properties={
         record.kind !== "page"
@@ -1670,97 +1475,9 @@ function HomeEditorImpl({
       }
       history={{
         isPressed: panel === "history",
-        onClick: () => void openHistory(),
+        onClick: () => openPanel(panel === "history" ? null : "history"),
       }}
-      menu={[
-        {
-          items: [
-            ...(onSite && publicUrl
-              ? [
-                  {
-                    label: "Open on site",
-                    onClick: () =>
-                      window.open(
-                        publicUrl(livePath),
-                        "_blank",
-                        "noopener,noreferrer",
-                      ),
-                  },
-                ]
-              : []),
-          ],
-        },
-        {
-          title: "Inspect",
-          items: [
-            ...(publication
-              ? [
-                  {
-                    label: "Publication details",
-                    onClick: () =>
-                      openPanel(panel === "publication" ? null : "publication"),
-                  },
-                ]
-              : []),
-            { label: "View source", onClick: () => setTab("source") },
-            {
-              label: "Compare with website",
-              isDisabled: comparisonLoading,
-              onClick: () => void compareWebsite(),
-            },
-          ],
-        },
-        {
-          title: "Draft",
-          items: [
-            ...(localPreview
-              ? [
-                  {
-                    label: "Open production editor",
-                    onClick: () => {
-                      window.open(
-                        `https://admin.anipotts.com/content/${recordCollection(record) ?? `${record.id}Page`}/${record.id}`,
-                        "_blank",
-                        "noopener,noreferrer",
-                      );
-                    },
-                  },
-                ]
-              : []),
-            {
-              label: "Download Markdown source (plaintext)",
-              onClick: () => downloadSource(),
-            },
-            {
-              label: "Import draft…",
-              isDisabled: uploadPending || importing || discarded,
-              onClick: () => importInput.current?.click(),
-            },
-            ...(state.status === "unsaved" &&
-            !needsSaveComparison &&
-            !refusedSave
-              ? [
-                  {
-                    label: "Save now",
-                    isDisabled: discarded,
-                    onClick: () => void session.save(),
-                  },
-                ]
-              : []),
-          ],
-        },
-        {
-          items:
-            tab !== "publish" && unpublishAvailable
-              ? [
-                  {
-                    label: "Unpublish",
-                    onClick: () => setConfirmingUnpublish(true),
-                  },
-                ]
-              : [],
-        },
-      ]}
+      menu={menu}
     />
   );
   const showFields = tab === "edit" || tab === "publish";
@@ -1771,326 +1488,112 @@ function HomeEditorImpl({
       className="editor-workspace writing-workspace"
       // Review is a sheet over the editor, so the page keeps the edit layout.
       data-editor-view={tab === "publish" ? "edit" : tab}
-      data-review-open={tab === "publish" || undefined}
     >
       {bar}
-      {confirmingUnpublish && unpublishAvailable && (
-        <Banner
-          role="alert"
-          status="warning"
-          title={`Unpublish this ${record.kind === "work" ? "project" : "piece"}?`}
-          endContent={
-            <HStack gap={2}>
-              <Button
-                label="Keep it published"
-                size="sm"
-                variant="ghost"
-                isDisabled={unpublishing}
-                onClick={() => setConfirmingUnpublish(false)}
-              />
-              <Button
-                label="Unpublish"
-                size="sm"
-                variant="primary"
-                isLoading={unpublishing}
-                clickAction={unpublish}
-              />
-            </HStack>
-          }
-        />
-      )}
-      {publication && !quietPublication && panel !== "publication" && (
-        <PublicationProgress
-          onEditIssue={editPublicationIssue}
-          publication={publication}
-          stale={publicationStale}
-          compact
-        >
-          <Button
-            label="Publication details"
-            size="sm"
-            variant="ghost"
-            onClick={() => openPanel("publication")}
-          />
-        </PublicationProgress>
-      )}
+      <AlertDialog
+        isOpen={confirmation !== null}
+        onOpenChange={(open) => {
+          if (!open && !working) setConfirming(null);
+        }}
+        title={confirmation?.title ?? ""}
+        description={confirmation?.description ?? ""}
+        actionLabel={confirmation?.action ?? ""}
+        isActionLoading={working}
+        onAction={() => void runConfirmed()}
+      />
       <HStack
         className="record-workspace-layout"
         data-record-workspace
-        data-review-open={tab === "publish" || undefined}
         gap={6}
         vAlign="start"
       >
         <VStack className="record-workspace-main" gap={5}>
-          {discarded && (
-            <Button
-              label="Recover draft"
-              clickAction={async () => {
-                try {
-                  const result = await post("restore", {
-                    expectedRevision: state.revision,
-                  });
-                  if (!result.draft) throw new Error();
-                  announceRecordFreshness(
-                    record,
-                    result.draft,
-                    snapshot.base.source,
-                  );
-                  setSnapshot({ ...snapshot, draft: result.draft });
-                  session.replaceBuffers();
-                  session.resolve(result.draft, false);
-                  toast({ body: "Draft recovered", uniqueID: "draft-recover" });
-                } catch {
-                  setError(
-                    "Recovery failed. Reload to compare the latest revision.",
-                  );
-                }
-              }}
+          {discarded && snapshot.draft ? (
+            <Banner
+              status="info"
+              title={`This ${noun} is deleted`}
+              endContent={
+                <Button
+                  label="Restore"
+                  size="sm"
+                  clickAction={() => restoreStored(snapshot.draft!, false)}
+                />
+              }
             />
-          )}
-          {/* One error surface: a refusal, a failed save, a conflict or the
-              latest action's error, never several at once. */}
-          {needsSaveComparison ? (
-            <VStack gap={2}>
+          ) : storedDraft && storedDraft.discardedAt !== null ? (
+            <Banner
+              role="alert"
+              status="warning"
+              title="This was deleted somewhere else"
+              description="Your edits are still here."
+              endContent={
+                <Button
+                  label="Restore with my edits"
+                  size="sm"
+                  clickAction={() => restoreStored(storedDraft, true)}
+                />
+              }
+            />
+          ) : storedDraft && storedDraft.source !== state.source ? (
+            <VStack gap={3}>
               <Banner
                 role="alert"
                 status="warning"
-                title={
-                  savedDraftMissing
-                    ? savedDraftNotFound.title
-                    : "Compare before saving again"
-                }
-                description={
-                  savedDraftMissing
-                    ? savedDraftNotFound.description
-                    : state.saveFailureCode === "idempotency_key_reused"
-                      ? "This save’s request ID was already used for different content, so its result could not be confirmed. Your edits are retained. Compare the saved draft before choosing which version to keep."
-                      : "The result of an older save could not be confirmed. Your edits are retained. Compare the saved draft before choosing which version to keep."
-                }
+                title="This was also edited somewhere else"
+                description="Pick the version to keep."
                 endContent={
                   <HStack gap={2} wrap="wrap">
                     <Button
-                      label="Compare saved draft"
+                      label="Keep mine"
                       size="sm"
-                      isLoading={compared.status === "loading"}
-                      clickAction={compareSavedDraft}
+                      clickAction={async () => {
+                        session.handOver();
+                        session.resolve(storedDraft, true);
+                        await session.save();
+                      }}
                     />
                     <Button
-                      label="Download Markdown"
+                      label="Use the other one"
                       size="sm"
-                      onClick={() => downloadSource()}
+                      onClick={() => {
+                        session.replaceBuffers();
+                        const mine = session.current!.source;
+                        session.resolve(storedDraft, false);
+                        done("Using the other version", () =>
+                          putBack(
+                            mine,
+                            storedDraft.source,
+                            "Your new text stays.",
+                          ),
+                        );
+                      }}
                     />
                   </HStack>
                 }
               />
-              {(comparisonError || error) && (
-                <Text role="alert">{comparisonError || error}</Text>
-              )}
+              <Text weight="semibold">What’s different in yours</Text>
+              <WhatChanged
+                changes={recordChanges(
+                  record,
+                  storedDraft.source,
+                  state.source,
+                )}
+              />
             </VStack>
-          ) : state.saveFailed && refusedSave ? (
+          ) : unconfirmed && compared.status === "load-failed" ? (
             <RecoveryBanner
-              title={refusal.title}
-              description={refusal.description}
-              actionLabel="Download Markdown"
-              onRetry={() => downloadSource()}
+              title="Not saved yet"
+              description="Couldn’t check your last save. Your edits are still here."
+              onRetry={compareSavedDraft}
             />
-          ) : state.saveFailed ? (
+          ) : refusedSave ? (
             <RecoveryBanner
-              title="Draft could not be saved"
-              description={
-                error ||
-                (state.saveFailureCode === "draft_base_changed"
-                  ? "The website version changed while this draft was saving. Your edits are still here. Retry saving before leaving this page."
-                  : "Your edits are still here. Retry saving before leaving this page.")
-              }
-              actionLabel="Retry save"
-              onRetry={() => session.save()}
-            />
-          ) : error ? (
-            <RecoveryBanner
-              title={error}
-              actionLabel="Download Markdown"
+              title="Not saved"
+              description={refusedSaveMessage(state.saveFailureCode)}
+              actionLabel="Download a copy"
               onRetry={() => downloadSource()}
             />
           ) : null}
-          {error && tab !== "publish" && (
-            <PublicationIssues
-              issues={preflightIssues}
-              onEdit={editPublicationIssue}
-            />
-          )}
-          {comparisonLoading && <Spinner label="Loading website source…" />}
-          {comparison && (
-            <VStack gap={2}>
-              <TextArea
-                label="Current website source"
-                value={comparison.source}
-                isReadOnly
-                rows={5}
-              />
-              <TextArea
-                label="Your draft source"
-                value={state.source}
-                isReadOnly
-                rows={5}
-              />
-              <HStack gap={2} wrap="wrap">
-                <Button
-                  label="Keep draft over this website version"
-                  isDisabled={
-                    state.status !== "saved" ||
-                    discarded ||
-                    publicationUnfinished(publication)
-                  }
-                  clickAction={async () => {
-                    try {
-                      await session.ensureDraft();
-                      const current = session.current;
-                      if (current?.status !== "saved") throw new Error();
-                      const result = await post("rebase", {
-                        source: current.source,
-                        expectedRevision: current.revision,
-                        requestId: crypto.randomUUID(),
-                        expectedPublicationId: comparison.publicationId,
-                        expectedBaselineSha256: comparison.sourceSha256,
-                      });
-                      if (result.error === "upstream_changed") {
-                        setComparison(result.base);
-                        setError(
-                          "The website changed again. Compare the updated source before continuing.",
-                        );
-                        return;
-                      }
-                      if (!result.ok) throw new Error();
-                      setSnapshot({
-                        ...snapshot,
-                        base: comparison,
-                        draft: result.draft,
-                      });
-                      session.resolve(
-                        result.draft,
-                        session.current!.source !== result.draft.source,
-                      );
-                      setComparison(null);
-                      setPreviewRevision(null);
-                      setError("");
-                    } catch {
-                      setError(
-                        "Couldn’t update the draft base. Reload to compare the latest saved revision.",
-                      );
-                    }
-                  }}
-                />
-                <IconButton
-                  label="Close comparison"
-                  tooltip="Close comparison"
-                  variant="ghost"
-                  icon={<XIcon weight="regular" aria-hidden="true" />}
-                  onClick={() => setComparison(null)}
-                />
-              </HStack>
-            </VStack>
-          )}
-          {(state.conflict || (needsSaveComparison && comparisonReady)) && (
-            <VStack gap={2}>
-              {state.conflict && (
-                <Banner
-                  role="alert"
-                  status="warning"
-                  title={
-                    comparedDraft
-                      ? "Another edit was saved"
-                      : savedDraftNotFound.title
-                  }
-                  description={
-                    comparedDraft
-                      ? "Compare the saved source with your draft before choosing which version to keep."
-                      : savedDraftNotFound.description
-                  }
-                />
-              )}
-              {comparedDraft && (
-                <TextArea
-                  label="Saved on another tab or device"
-                  value={comparedDraft.source}
-                  isReadOnly
-                  rows={5}
-                />
-              )}
-              <TextArea
-                label="Your retained draft"
-                value={state.source}
-                isReadOnly
-                rows={5}
-              />
-              {needsSaveComparison &&
-                comparedDraft &&
-                comparedDraft.discardedAt !== null && (
-                  <VStack gap={2}>
-                    <Text>This saved draft was discarded</Text>
-                    <Button
-                      label="Restore saved draft"
-                      clickAction={() =>
-                        session.restoreCompared(async () => {
-                          const { draft } = await post("restore", {
-                            expectedRevision: comparedDraft.revision,
-                          });
-                          if (!draft) throw new Error("restore refused");
-                          announceRecordFreshness(
-                            record,
-                            draft,
-                            snapshot.base.source,
-                          );
-                          return draft;
-                        }, sameView())
-                      }
-                    />
-                  </VStack>
-                )}
-              <HStack gap={2}>
-                <Button
-                  label="Keep my version"
-                  isDisabled={Boolean(
-                    comparedDraft && comparedDraft.discardedAt !== null,
-                  )}
-                  clickAction={async () => {
-                    session.handOver();
-                    // Without a saved draft this starts a new one from the edits.
-                    session.resolve(comparedDraft, true);
-                    setError("");
-                    setReviewedDraft(null);
-                    setPreviewRevision(null);
-                    await session.save();
-                  }}
-                />
-                {comparedDraft && (
-                  <Button
-                    label="Use saved version"
-                    isDisabled={comparedDraft.discardedAt !== null}
-                    onClick={() => {
-                      session.replaceBuffers();
-                      session.resolve(comparedDraft, false);
-                      setError("");
-                      setReviewedDraft(null);
-                      setPreviewRevision(null);
-                    }}
-                  />
-                )}
-              </HStack>
-            </VStack>
-          )}
-          {tab === "source" && (
-            <HStack gap={2} hAlign="between" vAlign="center">
-              <Heading level={2}>Source</Heading>
-              <IconButton
-                label="Close source"
-                tooltip="Close source"
-                variant="ghost"
-                icon={<XIcon weight="regular" aria-hidden="true" />}
-                onClick={() => setTab("edit")}
-              />
-            </HStack>
-          )}
           {tab === "preview" &&
             previewSupported &&
             (previewRevision !== null ? (
@@ -2156,9 +1659,7 @@ function HomeEditorImpl({
                   try {
                     session.edit((source) => editProjectMedia(source, edit));
                   } catch {
-                    setError(
-                      "The section changed during this media edit. Your draft is preserved. Retry the image on the current section.",
-                    );
+                    warn("That section changed. Add the image again.");
                   }
                 }}
                 onMediaPending={(slot, pending) => {
@@ -2167,10 +1668,6 @@ function HomeEditorImpl({
                   const anyPending = pendingMediaSlots.current.size > 0;
                   mediaPending.current = anyPending;
                   setUploadPending(anyPending);
-                  if (!anyPending)
-                    setError((current) =>
-                      current === mediaHoldMessage ? "" : current,
-                    );
                 }}
                 onEditSource={() => setTab("source")}
               />
@@ -2188,37 +1685,18 @@ function HomeEditorImpl({
               event.target.value = "";
               if (!file) return;
               if (file.size > 512 * 1024) {
-                setError("Choose a Markdown file smaller than 512 KB.");
+                warn("Choose a Markdown file smaller than 512 KB.");
                 return;
               }
-              session.handOver();
-              const typing = session.typing;
-              const beforeImport = session.current?.source;
               setImporting(true);
               try {
                 const source = await file.text();
-                if (
-                  session.typing !== typing ||
-                  session.current?.source !== beforeImport
-                ) {
-                  setError(
-                    "Your draft changed while the file was opening. Import it again when you are ready.",
-                  );
-                  return;
-                }
                 if (!validateEditorialSource(record, source).success)
-                  throw new Error();
-                session.replaceBuffers();
-                session.edit(source);
-                setTab("edit");
-                setError("");
-                toast({
-                  body: "Draft imported. Saving your changes…",
-                  uniqueID: "draft-import",
-                });
+                  throw new Error("other record");
+                replaceText(source, "Imported");
               } catch {
-                setError(
-                  "That file does not match this record. Your draft was kept.",
+                warn(
+                  `That file isn’t a copy of this ${noun}. Nothing changed.`,
                 );
               } finally {
                 setImporting(false);
@@ -2243,58 +1721,28 @@ function HomeEditorImpl({
               </EditorToolBoundary>
             </div>
           )}
-          {!valid && (
+          {!parseable && tab !== "source" && (
             <Banner
-              role={validationWarning ? "alert" : "status"}
-              status={validationWarning ? "warning" : "info"}
-              title={
-                parseable
-                  ? "Complete the draft details"
-                  : "Source needs correction"
-              }
+              role="alert"
+              status="warning"
+              title="The Markdown has a mistake in it"
               endContent={
-                !parseable ? (
-                  <Button
-                    label="Edit source"
-                    onClick={() => setTab("source")}
-                  />
-                ) : record.kind === "writing" || record.kind === "work" ? (
-                  <Button
-                    label={
-                      invalidInlineField
-                        ? `${fieldErrors.get(fieldKey(invalidInlineField)) === requiredField ? "Add" : "Check"} ${invalidInlineField.label.toLowerCase()}`
-                        : "Check properties"
-                    }
-                    onClick={completeDraftDetails}
-                  />
-                ) : undefined
+                <Button
+                  label="Fix it"
+                  size="sm"
+                  onClick={() => setTab("source")}
+                />
               }
             />
           )}
         </VStack>
         {panel && (
           <RecordPanel
-            title={
-              panel === "properties"
-                ? "Properties"
-                : panel === "history"
-                  ? "History"
-                  : "Publication"
-            }
+            title={panel === "properties" ? "Properties" : "History"}
             onClose={() => openPanel(null)}
           >
             {panel === "properties" && !parseable && (
-              <Banner
-                role="alert"
-                status="warning"
-                title="Properties need valid source"
-                endContent={
-                  <Button
-                    label="Edit source"
-                    onClick={() => setTab("source")}
-                  />
-                }
-              />
+              <Text>Fix the Markdown first. Properties are part of it.</Text>
             )}
             {panel === "properties" &&
               record.kind === "writing" &&
@@ -2305,7 +1753,7 @@ function HomeEditorImpl({
                   source={state.source}
                   id={record.id}
                   disabled={discarded}
-                  publicUrl={onSite ? publicUrl?.(livePath) : undefined}
+                  publicUrl={siteHref}
                   onChange={(source) => {
                     session.edit(source);
                   }}
@@ -2322,289 +1770,49 @@ function HomeEditorImpl({
               />
             )}
             {panel === "history" && (
-              <VStack gap={1}>
-                {historyError && (
-                  <RecoveryBanner
-                    title="Couldn’t load history"
-                    onRetry={() => void loadHistory(historyRetryCursor.current)}
-                  />
-                )}
-                {historyLoading && !snapshot.history.length && (
-                  <AdminSkeleton kind="history" />
-                )}
-                {snapshot.history.length > 0 && (
-                  <HistoryList
-                    label="Saved revisions"
-                    items={snapshot.history.map((revision) => ({
-                      key: revision.revision,
-                      at: <RelativeTime value={revision.updatedAt} />,
-                      value: (
-                        <button
-                          type="button"
-                          className="editor-history-compare"
-                          aria-label={`Compare revision ${revision.revision}`}
-                          aria-expanded={comparedRevision === revision.revision}
-                          onClick={({ currentTarget }) => {
-                            const item = currentTarget.closest("li");
-                            const open =
-                              currentTarget.getAttribute("aria-expanded") ===
-                              "true";
-                            fold(
-                              item,
-                              () =>
-                                setComparedRevision(
-                                  open ? null : revision.revision,
-                                ),
-                              {
-                                trigger: currentTarget,
-                                leaving: open
-                                  ? [
-                                      ...(item?.querySelectorAll<HTMLElement>(
-                                        ":scope > .workspace-history-expanded",
-                                      ) ?? []),
-                                    ]
-                                  : [],
-                              },
-                            );
-                          }}
-                        >
-                          Revision {revision.revision}
-                        </button>
-                      ),
-                      end: (
-                        <>
-                          <IconButton
-                            label={`Restore revision ${revision.revision}`}
-                            tooltip={`Restore revision ${revision.revision}`}
-                            variant="ghost"
-                            size="sm"
-                            icon={
-                              <ArrowCounterClockwiseIcon
-                                weight="regular"
-                                aria-hidden="true"
-                              />
-                            }
-                            isDisabled={discarded}
-                            onClick={() => {
-                              session.replaceBuffers();
-                              session.edit(revision.source);
-                              setTab("edit");
-                              toast({
-                                body: `Revision ${revision.revision} restored as a draft.`,
-                                uniqueID: "draft-restore",
-                              });
-                            }}
-                          />
-                          <IconButton
-                            label={`Download revision ${revision.revision} as Markdown (plaintext)`}
-                            tooltip={`Download revision ${revision.revision} as Markdown (plaintext)`}
-                            variant="ghost"
-                            size="sm"
-                            icon={
-                              <DownloadSimpleIcon
-                                weight="regular"
-                                aria-hidden="true"
-                              />
-                            }
-                            onClick={() =>
-                              downloadSource(
-                                revision.source,
-                                `${record.id}-revision-${revision.revision}.md`,
-                              )
-                            }
-                          />
-                        </>
-                      ),
-                      expanded: comparedRevision === revision.revision && (
-                        <ReviewChanges
-                          label={`Revision ${revision.revision} against your draft`}
-                          destination={`Revision ${revision.revision}`}
-                          before={state.source}
-                          after={revision.source}
-                          changes={[
-                            {
-                              label: "Document source",
-                              before: state.source,
-                              after: revision.source,
-                            },
-                          ]}
-                        />
-                      ),
-                    }))}
-                  />
-                )}
-                {snapshot.nextBeforeRevision != null && (
-                  <Button
-                    label="Load older revisions"
-                    variant="ghost"
-                    size="sm"
-                    isLoading={historyLoading}
-                    onClick={() =>
-                      void loadHistory(snapshot.nextBeforeRevision ?? undefined)
-                    }
-                  />
-                )}
-                {!historyLoading &&
-                  !historyError &&
-                  snapshot.history.length === 0 && (
-                    <StateNotice kind="empty" title="No saved revisions yet" />
-                  )}
-              </VStack>
-            )}
-            {panel === "publication" && publication && (
-              <PublicationProgress
-                onEditIssue={editPublicationIssue}
-                publication={publication}
-                stale={publicationStale}
-              >
-                {publicationControls}
-              </PublicationProgress>
-            )}
-            {panel === "publication" && !publication && (
-              <StateNotice kind="empty" title="No publication yet" />
+              <RecordHistory
+                record={record}
+                history={snapshot.history}
+                hasOlder={snapshot.nextBeforeRevision != null}
+                currentSource={state.source}
+                liveSource={isLive ? snapshot.base.source : undefined}
+                isLoading={historyLoading}
+                hasFailed={historyError}
+                isDisabled={discarded}
+                onRestore={(revision) =>
+                  replaceText(revision.source, "Earlier version restored")
+                }
+                onOlder={() =>
+                  void loadHistory(snapshot.nextBeforeRevision ?? undefined)
+                }
+                onRetry={() => void loadHistory(historyRetryCursor.current)}
+              />
             )}
           </RecordPanel>
         )}
         {tab === "publish" && (
-          <PublishingReviewPanel
-            title="Review changes"
+          <RecordPanel
+            title={
+              site === "current" ? "Published" : isLive ? "Update" : "Publish"
+            }
+            height="hug"
             onClose={() => setTab("edit")}
           >
-            <VStack
-              gap={4}
-              className="editor-review"
-              tabIndex={0}
-              role="region"
-              aria-label="Review details"
-            >
-              {verifiedPublication(publication) && (
-                <Text
-                  role="status"
-                  className={
-                    publication.action === "unpublish"
-                      ? undefined
-                      : "editor-published-state"
-                  }
-                >
-                  {publication.action === "unpublish"
-                    ? "Hidden from website; private draft retained"
-                    : `Published${!publishedCurrent ? "; newer changes not published" : ""}`}
-                </Text>
-              )}
-              {baselinePending && (
-                <Text role="status">
-                  {baselineError
-                    ? "Couldn’t refresh the published comparison. Your draft is retained."
-                    : "Refreshing published comparison…"}
-                </Text>
-              )}
-              {baselinePending && baselineError && (
-                <Button
-                  label="Retry comparison"
-                  onClick={() => setBaselineRetry((value) => value + 1)}
-                />
-              )}
-
-              {error && preflightIssues.length > 0 && (
-                <PublicationIssues
-                  issues={preflightIssues}
-                  onEdit={editPublicationIssue}
-                  recordTitle={(issue) =>
-                    issue.record?.kind === record.kind &&
-                    issue.record.id === record.id
-                      ? barTitle
-                      : undefined
-                  }
-                />
-              )}
-              {reviewLoading && <AdminSkeleton kind="preview" />}
-              {!reviewedDraft && !reviewLoading && !untouched && (
-                <Button
-                  label="Retry review"
-                  onClick={() => void refreshReview()}
-                />
-              )}
-              <ReviewChanges
-                label="Changes"
-                destination={`anipotts.com${livePath}`}
-                before={reviewedBase?.source ?? snapshot.base.source}
-                after={publishedCurrent ? snapshot.base.source : reviewedSource}
-                changes={reviewChanges}
-              />
-              {reviewedDraft && !reviewCurrent && (
-                <Banner
-                  role="alert"
-                  status="warning"
-                  title="This review is out of date"
-                  endContent={
-                    <Button
-                      label="Review latest changes"
-                      onClick={() => void refreshReview()}
-                      isLoading={reviewLoading}
-                    />
-                  }
-                />
-              )}
-            </VStack>
-            <VStack gap={2} className="editor-review-footer">
-              <div
-                className="editor-review-feedback"
-                role="status"
-                aria-live="polite"
-              >
-                <Text
-                  type="supporting"
-                  color="secondary"
-                  id={`${reviewHeadingId}-availability`}
-                >
-                  {reviewFeedback}
-                </Text>
-              </div>
-              <HStack gap={2} wrap="wrap" className="editor-review-actions">
-                <Button
-                  size="sm"
-                  label={publishedCurrent ? "Published" : "Publish now"}
-                  className={
-                    publishedCurrent
-                      ? "editor-published-action"
-                      : "editor-publish-action"
-                  }
-                  variant={
-                    publishUnavailable || publishedCurrent
-                      ? "secondary"
-                      : "primary"
-                  }
-                  isDisabled={Boolean(publishUnavailable)}
-                  aria-describedby={
-                    reviewFeedback
-                      ? `${reviewHeadingId}-availability`
-                      : undefined
-                  }
-                  isLoading={publishing}
-                  clickAction={publishNow}
-                />
-                {preflightIssues.length > 0 && (
-                  <Button
-                    label="Review again"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setPreflightIssues([]);
-                      setError("");
-                      void refreshReview();
-                    }}
-                  />
-                )}
-                {needsNewPublicationReview && !preflightIssues.length && (
-                  <Button
-                    label="Review again"
-                    variant="ghost"
-                    onClick={() => void refreshReview()}
-                  />
-                )}
-              </HStack>
-            </VStack>
-          </PublishingReviewPanel>
+            <PublishSheet
+              title={barTitle}
+              address={`anipotts.com${livePath}`}
+              fixes={publishFixes()}
+              changes={publishChanges}
+              isCurrent={site === "current"}
+              isLive={isLive}
+              isPublishing={isPublishing}
+              isUnavailable={publishingOff}
+              problem={publishProblem}
+              onPublish={() => void publishNow()}
+              onPreview={previewSupported ? () => setTab("preview") : undefined}
+              siteHref={siteHref}
+            />
+          </RecordPanel>
         )}
       </HStack>
     </VStack>

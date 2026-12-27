@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Draft, SaveResult } from "../editorial/draft-store";
 import { DraftSession, type DraftSessionState } from "./draft-session";
@@ -21,6 +22,7 @@ let detach: () => void;
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
   detach();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -203,23 +205,13 @@ it("compares the saved draft and clears the comparison on a choice", async () =>
   expect(session.current).toMatchObject({ source: "mine", revision: 3 });
 });
 
-it("names a comparison that failed to load or restore", async () => {
+it("names a comparison that failed to load", async () => {
   const { session } = open({ send: unconfirmed });
   session.edit("mine");
   await session.save();
   const fail = () => Promise.reject(new Error("offline"));
   await session.compare(fail);
   expect(session.state.comparison).toEqual({ status: "load-failed" });
-  const gone = saved("theirs", 3, { discardedAt: 1 });
-  await session.compare(async () => gone);
-  await session.restoreCompared(fail);
-  expect(session.state.comparison).toEqual({
-    status: "restore-failed",
-    draft: gone,
-  });
-  const back = saved("theirs", 4);
-  await session.restoreCompared(async () => back);
-  expect(session.state.comparison).toEqual({ status: "ready", draft: back });
 });
 
 it("ignores a comparison that answers after moving on or signing out", async () => {
@@ -242,4 +234,72 @@ it("ignores a comparison that answers after moving on or signing out", async () 
     save: null,
     comparison: { status: "none" },
   });
+});
+
+const offline = () => Promise.reject(new Error("offline"));
+function setHidden(hidden: boolean) {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
+it("sends what was typed as soon as the page is hidden", async () => {
+  const { session, sends } = open();
+  type(session, "typed");
+  setHidden(true);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sends).toHaveBeenCalledWith(
+    expect.objectContaining({ source: "typed" }),
+  );
+});
+
+it("keeps trying a save that got no answer, then waits for the author", async () => {
+  const { session, sends } = open({ send: offline });
+  session.edit("typed");
+  await vi.advanceTimersByTimeAsync(600);
+  expect(sends).toHaveBeenCalledTimes(1);
+  for (const [wait, total] of [
+    [3_000, 2],
+    [10_000, 3],
+    [30_000, 4],
+    [120_000, 4],
+  ] as const) {
+    await vi.advanceTimersByTimeAsync(wait);
+    expect(sends).toHaveBeenCalledTimes(total);
+  }
+  const ids = new Set(sends.mock.calls.map(([input]) => input.requestId));
+  expect(ids.size).toBe(1);
+});
+
+it.each([
+  ["back online", () => window.dispatchEvent(new Event("online"))],
+  ["shown again", () => setHidden(false)],
+])("tries at once when the page is %s", async (_, happen) => {
+  let online = false;
+  const { session } = open({
+    send: (input) => (online ? accept(input) : offline()),
+  });
+  session.edit("typed");
+  await vi.advanceTimersByTimeAsync(600);
+  expect(session.current?.saveFailed).toBe(true);
+  online = true;
+  happen();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(session.current?.status).toBe("saved");
+});
+
+it("never repeats a save the server refused or cannot confirm", async () => {
+  for (const code of [
+    "invalid_draft_request",
+    "save_reconciliation_required",
+  ]) {
+    const { session, sends } = open({
+      send: async () => ({ ok: false, code }) as SaveResult,
+    });
+    session.edit("typed");
+    await vi.advanceTimersByTimeAsync(600);
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sends).toHaveBeenCalledTimes(1);
+    detach();
+  }
 });

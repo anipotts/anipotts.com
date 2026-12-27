@@ -1,5 +1,17 @@
 import type { DirectPublicationStatus } from "./editorial-publication-status";
-import { verifiedPublication } from "./published-baseline";
+
+export function verifiedPublication(
+  job: DirectPublicationStatus | null,
+): job is DirectPublicationStatus & { publicationId: string } {
+  return Boolean(
+    job &&
+    job.phase === "live" &&
+    job.publicationId &&
+    job.verifiedAt != null &&
+    !job.blocked &&
+    !job.superseded,
+  );
+}
 
 /**
  * Where a publication stands, named once so callers never re-read raw phases.
@@ -36,7 +48,10 @@ export type PublicationState = Readonly<{
 
 export const noPublication: PublicationState = { job: null, stale: false };
 
-const POLL_MS = 4000;
+/** Publishing takes a few seconds, so it is read quickly at first and then
+ * less and less often. */
+const FIRST_POLL_MS = 1000;
+const SLOWEST_POLL_MS = 8000;
 /** A blocked publication waits for the owner, so it is read less often. */
 const BLOCKED_POLL_MS = 30000;
 
@@ -49,8 +64,10 @@ const BLOCKED_POLL_MS = 30000;
 export class PublicationTracker {
   state = noPublication;
   private watching = false;
+  private wait = FIRST_POLL_MS;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private active: AbortController | null = null;
+  private waiting = new Set<() => void>();
 
   constructor(
     private read: (
@@ -62,8 +79,35 @@ export class PublicationTracker {
 
   /** Show a status the server just returned, or clear it with null. */
   show(job: DirectPublicationStatus | null) {
+    const { job: shown } = this.state;
+    if (job?.id !== shown?.id || job?.version !== shown?.version)
+      this.wait = FIRST_POLL_MS;
     this.update({ job, stale: false });
     this.restart();
+  }
+
+  /** Resolves when this publication reached the website, stopped, or needs its
+   * owner; null when neither happened in time. */
+  arrived(
+    id: string,
+    patience: number,
+  ): Promise<DirectPublicationStatus | null> {
+    return new Promise((resolve) => {
+      const finish = (job: DirectPublicationStatus | null) => {
+        clearTimeout(timeout);
+        this.waiting.delete(check);
+        resolve(job);
+      };
+      const check = () => {
+        const { job } = this.state;
+        if (job?.id !== id) finish(null);
+        else if (publicationStage(job) !== "publishing" || job.blocked)
+          finish(job);
+      };
+      const timeout = setTimeout(() => finish(null), patience);
+      this.waiting.add(check);
+      check();
+    });
   }
 
   /** An action's outcome is unknown, so the shown status may be out of date. */
@@ -87,6 +131,7 @@ export class PublicationTracker {
   private update(state: PublicationState) {
     this.state = state;
     this.notify(state);
+    for (const check of [...this.waiting]) check();
   }
 
   private halt() {
@@ -107,13 +152,14 @@ export class PublicationTracker {
       return;
     this.timer = setTimeout(
       () => void this.poll(job.id),
-      job.blocked ? BLOCKED_POLL_MS : POLL_MS,
+      job.blocked ? BLOCKED_POLL_MS : this.wait,
     );
   }
 
   private async poll(operationId: string) {
     const request = new AbortController();
     this.active = request;
+    this.wait = Math.min(this.wait * 1.5, SLOWEST_POLL_MS);
     let job: DirectPublicationStatus | null = null;
     try {
       job = await this.read(operationId, request.signal);

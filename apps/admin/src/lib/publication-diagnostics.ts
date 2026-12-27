@@ -40,40 +40,84 @@ export function publicationIssues(value: unknown): SnapshotIssue[] {
 export function publicationIssueMessage(issue: SnapshotIssue): string {
   switch (issue.code) {
     case "duplicate_slug":
-      return "This address is used by another record. Choose a unique address.";
+      return "Something else already uses this address.";
     case "unknown_project_reference":
-      return "Choose an existing project, or remove the project reference.";
+      return "This project no longer exists. Choose another, or remove it.";
     case "featured_writing_unavailable":
-      return "Remove this selection or publish the selected article first. Publish the updated homepage before unpublishing the article.";
+      return "The homepage shows this article. Remove it there first.";
     case "unsupported_slug_change":
-      return "URL changes are not supported yet. Restore the published address and review again.";
+      return "The address can’t change once it is live. Put the old one back.";
     case "route_mismatch":
-      return "The detail path must match this project's address.";
+      return "The address doesn’t match this project.";
     case "private_homepage_selection":
-      return "A hidden project cannot appear on the homepage. Remove its homepage placement.";
+      return "A hidden project can’t be on the homepage.";
     case "required_page_missing":
-      return "A required page is missing. Restore it before publishing.";
-    case "invalid_field":
-    case "invalid_slug":
-      return "Check this field's required format and review again.";
+      return "A page the site needs is missing.";
     default:
-      return "Check this record's source and references, then review again.";
+      return "This isn’t filled in the right way yet.";
   }
 }
 
-export function publicationRefusal(code: unknown): string | null {
+/** Why a publish or an unpublish stopped, in the reader's words. `retry` says
+ * whether trying the same thing again can work. Codes the editor does not
+ * know stay out of the interface. */
+export function publicationProblem(code: unknown): {
+  message: string;
+  retry: boolean;
+} {
+  const fix = (message: string) => ({ message, retry: false });
+  const again = (message: string) => ({ message, retry: true });
   switch (code) {
-    case "invalid_snapshot":
-    case "invalid_source":
-      return "Publication was not started. Resolve the content issues and references, then review again. Your private draft is retained.";
-    case "unsupported_slug_change":
-      return "Publication was not started. URL changes are not supported yet; restore the published address and review again. Your private draft is retained.";
     case "baseline_changed":
-      return "The website changed since this review. Compare your saved draft with the current website version, then review again. Publication was not started.";
-    case "preflight_unavailable":
-      return "Publication checks are unavailable. Your private draft is retained; retry when storage is available.";
+    case "publication_base_changed":
+    case "publication_conflict":
+      return again("The live page changed while this was publishing.");
+    case "publication_in_progress":
+      return again("The last publish is still finishing.");
+    case "revision_conflict":
+      return again("This was edited somewhere else at the same moment.");
+    case "reader_not_ready":
+    case "public_reader_not_ready":
+      return again("The website isn’t answering.");
+    case "publication_image_missing":
+    case "media_missing":
+    case "media_not_found":
+      return fix("One of the images is missing. Add it again.");
+    case "publication_image_corrupt":
+    case "media_invalid":
+    case "media_hash_mismatch":
+    case "invalid_publication_media":
+      return fix("One of the images is damaged. Add it again.");
+    case "publication_images_too_large":
+    case "too_many_images":
+    case "media_too_large":
+    case "media_limit":
+    case "snapshot_too_large":
+      return fix("There are too many images, or they are too big.");
+    case "verification_failed":
+    case "verification_incomplete":
+    case "public_content_mismatch":
+      return again("The website still shows the old version.");
+    case "invalid_snapshot":
+    case "invalid_content":
+    case "invalid_source":
+      return fix("Something here isn’t filled in the right way yet.");
+    case "unsupported_slug_change":
+      return fix("The address can’t change once it is live.");
+    case "unpublish_breaks_reference":
+      return fix("Another page still links to this. Remove it there first.");
+    case "unsupported_visibility_change":
+      return fix("Scheduling isn’t available yet.");
+    case "already_hidden":
+      return fix("This is already off the website.");
+    case "unpublish_unsupported":
+      return fix("Pages stay on the website.");
+    case "publisher_not_configured":
+      return fix("Publishing is turned off here.");
+    case "publication_review_upgrade_required":
+      return fix("This tab is out of date. Reload it, then publish.");
     default:
-      return null;
+      return again("The website didn’t answer.");
   }
 }
 

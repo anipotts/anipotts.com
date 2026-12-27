@@ -56,7 +56,7 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Text } from "@astryxdesign/core/Text";
-import { ContentLibrary, RecordStatus } from "./ContentLibrary";
+import { ContentLibrary } from "./ContentLibrary";
 export { matchingRecords, recentlyUpdated } from "./ContentLibrary";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { adminThemeIcons } from "./adminThemeIcons";
@@ -137,7 +137,10 @@ function navigationCounts(
 ): Record<string, number> | undefined {
   if (groups)
     return Object.fromEntries(
-      groups.map((group) => [group.name, group.records.length]),
+      groups.map((group) => [
+        group.name,
+        group.records.filter((record) => record.status !== "deleted").length,
+      ]),
     );
   if (!entries) return undefined;
   const counts: Record<string, number> = {

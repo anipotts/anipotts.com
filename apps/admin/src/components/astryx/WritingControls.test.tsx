@@ -14,7 +14,6 @@ import {
   Banner,
   DropdownMenu,
 } from "./WritingControls";
-import { SaveStatus } from "./SaveStatus";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -39,23 +38,6 @@ function show(children: React.ReactNode, enabled = true) {
     ),
   );
 }
-it("keeps current-revision persistence evidence visible and separate from publication", () => {
-  show(<SaveStatus state="saved-privately" />);
-  const status = host.querySelector('[role="status"]')!;
-  expect(status.textContent).toBe("Saved privately");
-  expect(status.querySelector(".sr-only")).toBeNull();
-  show(<SaveStatus state="changed" />);
-  expect(status.textContent).toBe("Unsaved changes");
-  expect(status.textContent).not.toMatch(/published|live/i);
-});
-it("retains legacy controls outside the pilot", () => {
-  show(<SaveStatus state="saved-locally" />, false);
-  expect(host.querySelector(".sr-only")).toBeNull();
-  expect(host.querySelector('[role="status"]')?.textContent).toBe(
-    "Saved locally",
-  );
-  expect(host.querySelector('[data-admin-ui="openai"]')).toBeNull();
-});
 it("preserves grouped editor formatting commands and pressed state", () => {
   const change = vi.fn();
   show(

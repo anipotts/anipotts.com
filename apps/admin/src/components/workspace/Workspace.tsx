@@ -155,7 +155,6 @@ export {
   ChartSpark,
 } from "./Chart";
 export { RecordHeader } from "./RecordHeader";
-export { PublishingReviewPanel } from "./PublishingReviewPanel";
 export { ContentRecordMark } from "./ContentRecordMark";
 export { VStack as WorkspaceStack } from "@astryxdesign/core/VStack";
 export { Heading as WorkspaceHeading } from "@astryxdesign/core/Heading";

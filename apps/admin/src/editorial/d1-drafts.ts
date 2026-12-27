@@ -78,10 +78,11 @@ export class D1DraftRepository {
     ).first<DraftRow>();
     return row && fromRow(row);
   }
+  /** Every draft, deleted ones included, so the library can offer them back. */
   async list(kind?: EditorialDirectory) {
     const prefix = kind ? `content/public/${kind}/%` : "content/public/%";
     const result = await this.stmt(
-      `SELECT ${columns},baseFileHash FROM editorial_drafts WHERE store=? AND key LIKE ? AND discardedAt IS NULL ORDER BY updatedAt DESC`,
+      `SELECT ${columns},baseFileHash FROM editorial_drafts WHERE store=? AND key LIKE ? ORDER BY updatedAt DESC`,
       prefix,
     ).all<DraftRow>();
     if (!result.success) throw new Error("draft_inventory_unavailable");

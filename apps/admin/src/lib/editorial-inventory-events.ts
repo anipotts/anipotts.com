@@ -26,6 +26,8 @@ export type EditorialRecordSaved = {
   publishedAt?: string;
   /** Confirmed public visibility, separate from a newer private draft. */
   publishedVisibility?: string;
+  /** Set when this revision deleted the record. Any later save restores it. */
+  deleted?: true;
 };
 export type EditorialRecordCreated = {
   record: Extract<EditorialRecord, { kind: "writing" | "work" }>;
@@ -79,6 +81,7 @@ export function parseEditorialRecordSaved(
     revision: item.revision as number,
     updatedAt: new Date(item.updatedAt).toISOString(),
     changesPending: item.changesPending,
+    ...(item.deleted === true ? { deleted: true as const } : {}),
     ...(item.projectIdentity !== undefined
       ? {
           projectIdentity: projectRecordIdentity({
@@ -136,6 +139,8 @@ export function dispatchEditorialRecordSaved(
 export type InventoryView = {
   groups?: CatalogGroup[];
   searchEntries?: AdminSearchResult[];
+  /** Search entries of deleted records, kept so a restore brings them back. */
+  deletedEntries?: AdminSearchResult[];
   revisions: Record<string, number>;
 };
 export function createInventoryView(
@@ -167,6 +172,27 @@ function matchesHref(href: string, record: EditorialRecord) {
     return false;
   }
 }
+/** A record's search entry, the way the server lists a private draft. */
+function draftSearchEntry(
+  saved: Pick<
+    EditorialRecordSaved,
+    "record" | "title" | "summary" | "updatedAt"
+  >,
+  href: string,
+): AdminSearchResult {
+  const collection = saved.record.kind === "work" ? "projects" : "writing";
+  return {
+    id: `content:${collection}:${saved.record.id}`,
+    label: saved.title,
+    domain: "content",
+    kind: collection,
+    currentFact: "draft; changes pending",
+    source: "private and published content inventory",
+    freshness: saved.updatedAt,
+    href,
+    keywords: [saved.record.id, collection, saved.summary, "draft"],
+  };
+}
 export function applyEditorialRecordSaved(
   current: InventoryView,
   value: unknown,
@@ -174,10 +200,14 @@ export function applyEditorialRecordSaved(
   const saved = parseEditorialRecordSaved(value);
   if (!saved) return current;
   const matched = new Set<string>();
+  const entries: AdminSearchResult[] = [
+    ...(current.searchEntries ?? []),
+    ...(current.deletedEntries ?? []),
+  ];
   for (const group of current.groups ?? [])
     for (const item of group.records)
       if (matchesHref(item.href, saved.record)) matched.add(item.href);
-  for (const item of current.searchEntries ?? [])
+  for (const item of entries)
     if (item.domain === "content" && matchesHref(item.href, saved.record))
       matched.add(item.href);
   // A newer revision always wins. The same revision applies once more only
@@ -191,6 +221,15 @@ export function applyEditorialRecordSaved(
     })
   )
     return current;
+  // A page opened while this was deleted never had its search entry.
+  if (current.searchEntries && !saved.deleted)
+    for (const row of current.groups?.flatMap((group) => group.records) ?? [])
+      if (
+        row.status === "deleted" &&
+        matched.has(row.href) &&
+        !entries.some((item) => item.href === row.href)
+      )
+        entries.push(draftSearchEntry(saved, row.href));
   const publicVisibility =
     saved.publishedVisibility ?? saved.intendedVisibility;
   const visibilityIsStatus =
@@ -209,17 +248,23 @@ export function applyEditorialRecordSaved(
     : undefined;
   const revisions = { ...current.revisions };
   for (const href of matched) revisions[href] = saved.revision;
-  const status = (item: { status: string }) =>
-    published && visibilityIsStatus && publicVisibility
-      ? publicVisibility
-      : item.status;
+  const status = (item: Pick<CatalogRecord, "status" | "publishedUpdated">) =>
+    saved.deleted
+      ? "deleted"
+      : published && visibilityIsStatus && publicVisibility
+        ? publicVisibility
+        : item.status === "deleted"
+          ? // Restored: a draft again, or off the site if it was ever on it.
+            item.publishedUpdated
+            ? "hidden"
+            : "draft"
+          : item.status;
   const update = (item: CatalogRecord): CatalogRecord =>
     matched.has(item.href)
       ? {
           ...item,
-          ...(publishedUpdated
-            ? { status: status(item), publishedUpdated }
-            : {}),
+          status: status(item),
+          ...(publishedUpdated ? { publishedUpdated } : {}),
           title: saved.title,
           summary: saved.summary,
           ...(saved.projectIdentity !== undefined
@@ -236,6 +281,10 @@ export function applyEditorialRecordSaved(
             : (publishedUpdated ?? item.publishedUpdated ?? item.updated),
         }
       : item;
+  const isDeleted = (item: AdminSearchResult) =>
+    item.domain === "content" && matched.has(item.href)
+      ? Boolean(saved.deleted)
+      : Boolean(current.deletedEntries?.includes(item));
   return {
     ...current,
     revisions,
@@ -243,7 +292,10 @@ export function applyEditorialRecordSaved(
       ...group,
       records: group.records.map(update),
     })),
-    searchEntries: current.searchEntries?.map((item) =>
+    deletedEntries: entries.filter(isDeleted),
+    searchEntries: (
+      current.searchEntries && entries.filter((item) => !isDeleted(item))
+    )?.map((item) =>
       matched.has(item.href) && item.domain === "content"
         ? {
             ...item,
@@ -316,17 +368,7 @@ export function applyEditorialRecordCreated(
     ),
     searchEntries: current.searchEntries && [
       ...current.searchEntries,
-      {
-        id: `content:${collection}:${created.record.id}`,
-        label: created.title,
-        domain: "content",
-        kind: collection,
-        currentFact: "draft; changes pending",
-        source: "private and published content inventory",
-        freshness: created.updatedAt,
-        href,
-        keywords: [created.record.id, collection, created.summary, "draft"],
-      },
+      draftSearchEntry(created, href),
     ],
   };
 }

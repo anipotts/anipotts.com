@@ -5,7 +5,7 @@ type Fixtures = Pick<TestFixtures, "app" | "screen"> & { browser: Browser };
 
 // e2e.admin.config.ts gives these synthetic drafts a disposable local DO/D1.
 // Publication mutations are refused even on loopback; opening review may save
-// a private candidate, but these tests never click Publish now or sign in.
+// a private candidate, but these tests never press the Publish sheet's own button or sign in.
 async function syntheticArticle({ app, browser, screen }: Fixtures) {
   let publicationWrites = 0;
   await browser.route(
@@ -48,13 +48,33 @@ async function syntheticArticle({ app, browser, screen }: Fixtures) {
   };
 }
 
-async function viewSource({ screen }: Fixtures, browser: Browser) {
+const isCompact = (browser: Browser) =>
+  browser.evaluate(() => window.innerWidth <= 640);
+
+/** The page's own sheet on a phone, the right panel elsewhere. */
+async function publishSheet({ browser, screen }: Fixtures) {
+  return screen.getByRole(
+    (await isCompact(browser)) ? "dialog" : "complementary",
+    { name: "Publish", exact: true },
+  );
+}
+
+/** Properties, History and Preview sit on the bar, or in a phone's menu. */
+async function openTool(
+  fixtures: Fixtures,
+  name: "Properties" | "History" | "Preview",
+) {
+  if (await isCompact(fixtures.browser)) await chooseMore(fixtures, name);
+  else await fixtures.screen.getByRole("button", { name, exact: true }).click();
+}
+
+async function chooseMore({ browser, screen }: Fixtures, name: string) {
   await screen
     .getByRole("button", { name: "More actions", exact: true })
     .click();
-  const compact = await browser.evaluate(() => window.innerWidth <= 640);
+  const compact = await isCompact(browser);
   if (compact)
-    await browser.evaluate(async () => {
+    await browser.evaluate(async (label) => {
       const deadline = performance.now() + 20_000;
       let previous = "";
       let stableFrames = 0;
@@ -66,7 +86,7 @@ async function viewSource({ screen }: Fixtures, browser: Browser) {
           'dialog[aria-label="More actions"]',
         );
         const button = Array.from(sheet?.querySelectorAll("button") ?? []).find(
-          (target) => target.textContent?.trim() === "View source",
+          (target) => target.textContent?.trim() === label,
         );
         if (!sheet || !button || button.disabled) {
           stableFrames = 0;
@@ -100,15 +120,17 @@ async function viewSource({ screen }: Fixtures, browser: Browser) {
         if (stableFrames >= 2) return true;
       }
       throw new Error(
-        "View source sheet target did not become stationary and hittable",
+        "More actions target did not become stationary and hittable",
       );
-    });
+    }, name);
   await screen
-    .getByRole(compact ? "button" : "menuitem", {
-      name: "View source",
-      exact: true,
-    })
+    .getByRole(compact ? "button" : "menuitem", { name, exact: true })
     .click();
+}
+
+async function viewSource(fixtures: Fixtures) {
+  const { screen } = fixtures;
+  await chooseMore(fixtures, "Edit as Markdown");
   const source = screen.getByRole("textbox", {
     name: "record source",
     exact: true,
@@ -155,9 +177,7 @@ test(
   async ({ app, browser, screen }) => {
     const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
-    await screen
-      .getByRole("button", { name: "Properties", exact: true })
-      .click();
+    await openTool(fixtures, "Properties");
     const destination = screen.getByRole("textbox", {
       name: "Source or demo link",
       exact: true,
@@ -177,12 +197,12 @@ test(
     await screen
       .getByRole("button", { name: "Close properties", exact: true })
       .click();
-    const source = await viewSource(fixtures, browser);
+    const source = await viewSource(fixtures);
     await expect(source).toContainText("artifact_url: /work/synthetic-demo");
     await expect(source).toContainText("artifact_label: Open synthetic demo");
     await expect(source).toContainText("artifact_type: demo");
     await screen
-      .getByRole("button", { name: "Close source", exact: true })
+      .getByRole("button", { name: "Back to editing", exact: true })
       .click();
 
     const editorWidth = () =>
@@ -193,48 +213,38 @@ test(
             .getBoundingClientRect().width,
       );
     const closedWidth = await editorWidth();
-    // Publish opens the existing review. Activation is a separate control that
-    // this test never presses, and the network guard would refuse its mutation.
+    // Publish opens a sheet. Its own button is a separate control that this
+    // test never presses, and the network guard would refuse its mutation.
     await screen.getByRole("button", { name: "Publish", exact: true }).click();
-    const review = screen.getByRole("complementary", {
-      name: "Review changes",
-      exact: true,
-    });
-    await expect(review).toBeVisible();
-    await expect(
-      review.getByRole("region", { name: "Source or demo link", exact: true }),
-    ).toContainText("/work/synthetic-demo", { timeout: 20_000 });
-    await expect(
-      review.getByRole("region", { name: "Link label", exact: true }),
-    ).toContainText("Open synthetic demo");
-    await expect(
-      review.getByRole("region", { name: "Link type", exact: true }),
-    ).toContainText("demo");
-    expect(await editorWidth()).toBe(closedWidth);
-    expect(
-      await browser.evaluate(() => {
-        const action = document
-          .querySelector(".editor-review-footer .editor-publish-action")
-          ?.getBoundingClientRect();
-        return Boolean(
-          action && action.top >= 0 && action.bottom <= window.innerHeight,
-        );
-      }),
-    ).toBe(true);
-    await app.screenshot("synthetic-article-proof-link-review");
+    const sheet = await publishSheet(fixtures);
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText("Publishing is turned off here.");
+    // A phone's sheet slides up first.
+    await expect
+      .poll(() =>
+        browser.evaluate(() => {
+          const action = document
+            .querySelector(".publish-sheet-main")
+            ?.getBoundingClientRect();
+          return Boolean(
+            action && action.top >= 0 && action.bottom <= window.innerHeight,
+          );
+        }),
+      )
+      .toBe(true);
+    await app.screenshot("synthetic-article-proof-link-publish");
     await screen
-      .getByRole("button", { name: "Close review changes", exact: true })
+      .getByRole("button", { name: "Close publish", exact: true })
       .click();
-    await screen
-      .getByRole("button", { name: "Properties", exact: true })
-      .click();
+    await expect.poll(editorWidth).toBe(closedWidth);
+    await openTool(fixtures, "Properties");
     await destination.fill("");
     await label.fill("");
     await chooseType(fixtures, "Not specified");
     await screen
       .getByRole("button", { name: "Close properties", exact: true })
       .click();
-    await viewSource(fixtures, browser);
+    await viewSource(fixtures);
     await expect
       .poll(
         async () => (await readSyntheticDraft(browser, article.path)).source,
@@ -333,7 +343,7 @@ test(
     const article = await syntheticArticle(fixtures);
     // Flush the synthetic subtitle through the ordinary guarded save before a
     // full document navigation, preserving the application's leave lifecycle.
-    await viewSource(fixtures, browser);
+    await viewSource(fixtures);
     await expect
       .poll(
         async () => (await readSyntheticDraft(browser, article.path)).source,
@@ -341,7 +351,7 @@ test(
       )
       .toContain("Synthetic record acceptance only.");
     await screen
-      .getByRole("button", { name: "Close source", exact: true })
+      .getByRole("button", { name: "Back to editing", exact: true })
       .click();
     await observeLoading(browser);
     let releaseFailure!: () => void;
@@ -448,7 +458,7 @@ test(
   async ({ app, browser, screen }) => {
     const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
-    const source = await viewSource(fixtures, browser);
+    const source = await viewSource(fixtures);
     // Reference definitions intentionally use the existing Markdown-preserving
     // textarea rather than asking the visual editor to round-trip that syntax.
     const body =
@@ -512,7 +522,7 @@ test(
       .toBeGreaterThan(0);
     await app.screenshot("synthetic-source-keyboard-scroll");
     await screen
-      .getByRole("button", { name: "Close source", exact: true })
+      .getByRole("button", { name: "Back to editing", exact: true })
       .click();
     const text = screen.getByRole("textbox", {
       name: "Article body",
@@ -723,17 +733,17 @@ test(
     // This control deliberately uses Core's useTooltip over the SDK button.
     // Native hover opens it; Escape must cancel any pending focus show without
     // taking focus away or reopening after the authored 300ms hover delay.
-    const properties = screen.getByRole("button", {
-      name: "Properties",
+    const more = screen.getByRole("button", {
+      name: "More actions",
       exact: true,
     });
-    await properties.hover();
+    await more.hover();
     const tooltip = browser.locator('[role="tooltip"][popover]:popover-open');
-    await expect(tooltip).toContainText("Properties");
-    await properties.focus();
+    await expect(tooltip).toContainText("More actions");
+    await more.focus();
     await browser.keyboard.press("Escape");
     await expect(tooltip).toHaveCount(0);
-    await expect(properties).toBeFocused();
+    await expect(more).toBeFocused();
     const stayedClosed = await browser.evaluate(async () => {
       let reopened = false;
       const sample = () => {
@@ -750,7 +760,7 @@ test(
       }
     });
     expect(stayedClosed).toBe(true);
-    await expect(properties).toBeFocused();
+    await expect(more).toBeFocused();
 
     if (await browser.evaluate(() => innerWidth <= 640)) {
       await screen
@@ -765,7 +775,7 @@ test(
         screen.getByRole("button", { name: "More actions", exact: true }),
       ).toBeFocused();
     }
-    await properties.click();
+    await openTool(fixtures, "Properties");
     await expect(
       screen.getByRole("textbox", { name: "Source or demo link", exact: true }),
     ).toBeVisible();
@@ -797,101 +807,6 @@ test(
       .getByRole("button", { name: "Close properties", exact: true })
       .click();
     expect(article.publicationWrites()).toBe(0);
-  },
-);
-
-test(
-  "Astryx migration preserves native Core fields and nested selector focus and relationships",
-  { timeout: 120_000 },
-  async ({ app, browser, screen }) => {
-    let publicationWrites = 0;
-    await browser.route(
-      /\/api\/editorial\/(?:publish|unpublish|retry-publication|cancel-publication)(?:\?|$)/,
-      async (route) => {
-        if (route.request.method === "GET") return route.continue();
-        publicationWrites++;
-        await route.fulfill({
-          status: 409,
-          json: { error: "synthetic_test_no_publication" },
-        });
-      },
-    );
-    // The DEV-only catalog inherits the ordinary legacy boundary. It renders
-    // real native Core controls inside the same RecordPanel as the editor,
-    // without forcing any production route back out of its migrated SDK UI.
-    await app.open("/content/dev-catalog");
-    // The opener is server-rendered; wait for its real event handler before
-    // the one click whose focus and selector behavior this case verifies.
-    await expect
-      .poll(
-        () =>
-          browser.evaluate(
-            () =>
-              document
-                .querySelector(
-                  'astro-island[component-url*="dev-review-catalog"]',
-                )
-                ?.hasAttribute("ssr") === false,
-          ),
-        { timeout: 20_000 },
-      )
-      .toBe(true);
-    expect(
-      await browser.evaluate(
-        () =>
-          location.protocol === "http:" &&
-          ["localhost", "127.0.0.1"].includes(location.hostname) &&
-          Boolean(location.port),
-      ),
-    ).toBe(true);
-    await screen
-      .getByRole("button", { name: "Open native Core fields", exact: true })
-      .click();
-    const nativeYear = screen.getByRole("textbox", {
-      name: "Synthetic Core year",
-      exact: true,
-    });
-    await expect(nativeYear).toBeVisible();
-    await nativeYear.fill("2027");
-    await expect(nativeYear).toHaveValue("2027");
-    await assertMigrationTypography(browser, ["Synthetic Core year"], false);
-    await assertOwnedSheetInset(browser);
-    expect(await panelRelationships(browser)).toEqual([]);
-    const selector = screen.getByRole("combobox", {
-      name: "Synthetic Core category",
-      exact: true,
-    });
-    await expect(selector).toHaveAttribute("aria-expanded", "false");
-    await selector.click();
-    await expect(
-      screen.getByRole("option", { name: "Product", exact: true }),
-    ).toBeVisible();
-    await expect(selector).toHaveAttribute("aria-expanded", "true");
-    await expect(selector).toHaveAttribute("aria-controls");
-    expect(await panelRelationships(browser)).toEqual([]);
-    await screen.getByRole("option", { name: "Product", exact: true }).click();
-    await expect(selector).toContainText("Product");
-    await expect(selector).toBeFocused();
-    await expect(
-      screen.getByRole("textbox", { name: "Synthetic Core year", exact: true }),
-    ).toBeVisible();
-    expect(await panelRelationships(browser)).toEqual([]);
-    await selector.click();
-    await expect(
-      screen.getByRole("option", { name: "Product", exact: true }),
-    ).toBeVisible();
-    await browser.keyboard.press("Escape");
-    await expect(selector).toHaveAttribute("aria-expanded", "false");
-    await expect(selector).toBeFocused();
-    await expect(
-      screen.getByRole("textbox", { name: "Synthetic Core year", exact: true }),
-    ).toBeVisible();
-    expect(await panelRelationships(browser)).toEqual([]);
-    await app.screenshot("astryx-family-core-properties");
-    await screen
-      .getByRole("button", { name: "Close native core fields", exact: true })
-      .click();
-    expect(publicationWrites).toBe(0);
   },
 );
 
@@ -1060,6 +975,12 @@ async function projectAppearance(
   { browser, screen }: Fixtures,
   mode: "light" | "dark",
 ) {
+  // An open record gives a phone's bar to the record, so the theme follows the
+  // device there.
+  if (await isCompact(browser)) {
+    await browser.emulateMedia({ colorScheme: mode });
+    return;
+  }
   for (let count = 0; count < 3; count++) {
     const label = await browser.evaluate(
       () =>
@@ -1165,9 +1086,7 @@ test(
     await screen
       .getByRole("textbox", { name: "Description", exact: true })
       .fill("Synthetic project authoring acceptance only.");
-    await screen
-      .getByRole("button", { name: "Properties", exact: true })
-      .click();
+    await openTool(fixtures, "Properties");
     await screen
       .getByRole("textbox", { name: "Year", exact: true })
       .fill("2026");
@@ -1201,9 +1120,7 @@ test(
       .getByRole("button", { name: "Close properties", exact: true })
       .click();
     await projectAppearance(fixtures, "dark");
-    await screen
-      .getByRole("button", { name: "Properties", exact: true })
-      .click();
+    await openTool(fixtures, "Properties");
     await expect(
       screen.getByRole("textbox", { name: "Role", exact: true }),
     ).toHaveValue("Engineering");
@@ -1280,7 +1197,7 @@ test(
       .getByRole("textbox", { name: "Roadmap item 1", exact: true })
       .fill("Review this synthetic project");
     await projectChoice(fixtures, "Roadmap item 1 status", "Done");
-    await viewSource(fixtures, browser);
+    await viewSource(fixtures);
     await expect
       .poll(
         async () => {
@@ -1306,7 +1223,7 @@ test(
       )
       .toBe(true);
     await screen
-      .getByRole("button", { name: "Close source", exact: true })
+      .getByRole("button", { name: "Back to editing", exact: true })
       .click();
     expect(await projectStoredImage(browser, preview.id)).toEqual({
       ...preview,
@@ -1329,9 +1246,7 @@ test(
         exact: true,
       }),
     ).toHaveValue("Synthetic first-story image");
-    await screen
-      .getByRole("button", { name: "Properties", exact: true })
-      .click();
+    await openTool(fixtures, "Properties");
     await expect(
       screen.getByRole("button", { name: "Homepage section", exact: true }),
     ).toContainText("Work");
@@ -1344,14 +1259,14 @@ test(
     await screen
       .getByRole("button", { name: "Close properties", exact: true })
       .click();
-    await screen.getByRole("button", { name: "History", exact: true }).click();
+    await openTool(fixtures, "History");
     await expect(
-      screen.getByRole("button", { name: /^Compare revision / }).first(),
+      screen.getByRole("list", { name: "Earlier versions", exact: true }),
     ).toBeVisible({ timeout: 20_000 });
     await screen
       .getByRole("button", { name: "Close history", exact: true })
       .click();
-    await screen.getByRole("button", { name: "Preview", exact: true }).click();
+    await openTool(fixtures, "Preview");
     await expect(
       browser.locator('iframe[title$=" draft preview"]'),
     ).toBeVisible({ timeout: 20_000 });
@@ -1413,34 +1328,30 @@ test(
     await expect(
       rendered.getByText("First synthetic section", { exact: true }),
     ).toBeVisible();
-    await screen.getByRole("button", { name: "Preview", exact: true }).click();
-    await screen.getByRole("button", { name: "Publish", exact: true }).click();
-    await expect(
-      screen.getByRole("complementary", {
-        name: "Review changes",
+    await screen
+      .getByRole("button", {
+        name: (await isCompact(browser)) ? "Back to editing" : "Preview",
         exact: true,
-      }),
-    ).toBeVisible();
-    // Local review deliberately refuses activation even for a valid candidate.
+      })
+      .click();
+    await screen.getByRole("button", { name: "Publish", exact: true }).click();
+    const sheet = await publishSheet(fixtures);
+    await expect(sheet).toBeVisible();
+    // A local copy refuses to publish even when nothing is missing.
+    await expect(sheet).toContainText("Publishing is turned off here.");
     await expect(
-      screen.getByRole("button", { name: "Publish now", exact: true }),
+      sheet.getByRole("button", { name: "Publish", exact: true }),
     ).toBeDisabled();
-    await expect(
-      screen.getByText(
-        "Publishing is available in the production editor. This draft stays local.",
-        { exact: true },
-      ),
-    ).toBeVisible();
     await app.screenshot("projects-sdk-review-no-publication");
     await screen
-      .getByRole("button", { name: "Close review changes", exact: true })
+      .getByRole("button", { name: "Close publish", exact: true })
       .click();
     const saved = await readSyntheticProject(browser, project.path);
     expect(saved.hasPublication).toBe(false);
     expect(saved.hasPublishedBase).toBe(false);
     expect(project.evidence.publicationWrites).toBe(0);
     await app.open("/content/projects");
-    const linkName = `Review changes: ${project.title}, Unpublished changes: Hidden to Listed`;
+    const linkName = project.title;
     const listed = screen
       .getByRole("main")
       .getByRole("link", { name: linkName, exact: true });
@@ -1495,16 +1406,14 @@ test(
       .poll(() => project.evidence.refusedSaves, { timeout: 20_000 })
       .toBeGreaterThan(0);
     await expect(
-      screen.getByRole("status", { name: "Draft save status", exact: true }),
-    ).toContainText("Save failed");
+      screen.getByRole("status", { name: "Status", exact: true }),
+    ).toContainText("Not saved");
     await expect(title).toHaveValue(recovered);
     const beforeSave = await readSyntheticProject(browser, project.path);
     expect(beforeSave.source).toBe(original.source);
     expect(beforeSave.revision).toBe(original.revision);
     project.refuseSaves(false);
-    await screen
-      .getByRole("button", { name: "Retry save", exact: true })
-      .click();
+    await screen.getByRole("button", { name: "Try now", exact: true }).click();
     await expect
       .poll(
         async () => (await readSyntheticProject(browser, project.path)).source,

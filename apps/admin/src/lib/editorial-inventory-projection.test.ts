@@ -191,7 +191,7 @@ describe("editorial inventory projection", () => {
       ])[0],
     ).toMatchObject({ title: "Published title", summary: "" });
   });
-  it("adds valid private-only writing and rejects discarded or invalid identities", () => {
+  it("adds private-only writing, marks deleted ones and rejects invalid identities", () => {
     const result = projectEditorialInventory(entries, [
       draft({
         key: "content/public/writing/new-post.md",
@@ -200,12 +200,19 @@ describe("editorial inventory projection", () => {
       draft({ key: "content/public/writing/deleted.md", discardedAt: 2 }),
       draft({ key: "content/public/writing/../evil.md" }),
     ]);
-    expect(result).toHaveLength(4);
-    expect(result.at(-1)).toMatchObject({
-      id: "new-post",
+    expect(result).toHaveLength(5);
+    const find = (id: string) => result.find((record) => record.id === id);
+    expect(find("new-post")).toMatchObject({
       status: "draft",
       changesPending: true,
     });
+    expect(find("deleted")).toMatchObject({
+      status: "deleted",
+      changesPending: false,
+    });
+    expect(
+      editorialInventorySearch(result).map((entry) => entry.label),
+    ).toHaveLength(4);
   });
   it("uses latest revision and overlays page/project snapshots without changing grouping", () => {
     const result = projectEditorialInventory(entries, [

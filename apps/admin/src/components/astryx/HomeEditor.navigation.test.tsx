@@ -16,7 +16,15 @@ function WorkspaceMemory() {
   return null;
 }
 
-vi.mock("@astryxdesign/core/Toast", () => ({ useToast: () => () => {} }));
+const toasts = vi.hoisted(() => [] as string[]);
+vi.mock("@astryxdesign/core/Toast", () => ({
+  useToast:
+    () =>
+    ({ body }: { body: string }) => {
+      toasts.push(body);
+      return () => {};
+    },
+}));
 const projectMedia = vi.hoisted(() => ({ props: null as any }));
 vi.mock("./ProjectMedia", () => ({
   ProjectMedia: (props: any) => {
@@ -83,18 +91,6 @@ vi.mock("./RecordPanel", () => ({
       <button onClick={onClose}>Close panel</button>
       {children}
     </aside>
-  ),
-}));
-vi.mock("./ReviewChanges", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./ReviewChanges")>()),
-  ReviewChanges: ({ after, labelledBy }: any) => (
-    <pre
-      aria-label="Reviewed source"
-      aria-labelledby={labelledBy}
-      className="editor-revision-diff"
-    >
-      {after}
-    </pre>
   ),
 }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -225,6 +221,7 @@ async function menuItem(label: string) {
 }
 beforeEach(async () => {
   viewCreated = false;
+  toasts.length = 0;
   localStorage.clear();
   const listeners: [
     string,
@@ -332,10 +329,6 @@ it.each(["", "?view=preview"])(
     });
     vi.stubGlobal("fetch", fetcher);
     await mount(search, false);
-    const preview = host.querySelector<HTMLButtonElement>(
-      'button[aria-label="Preview"]',
-    )!;
-    expect(preview.disabled).toBe(false);
     if (!search) await click("Preview");
     await act(async () => {
       await vi.waitFor(() =>
@@ -361,9 +354,9 @@ it.each(["", "?view=preview"])(
         ([url]) => url.includes("/save?") || url.includes("/publish"),
       ),
     ).toBe(false);
-    expect(
-      host.querySelector('[data-save-state="unchanged"]')?.textContent,
-    ).toBe("No changes");
+    expect(host.querySelector('[data-save-state="live"]')?.textContent).toBe(
+      "Live",
+    );
   },
 );
 
@@ -381,13 +374,21 @@ it("deep-linked history opens one panel alongside the mounted document", async (
   expect(window.location.search).not.toContain("panel=");
 });
 
-it("closing Properties does not silently approve newly edited metadata", async () => {
-  await mount("?view=review");
-  await menuItem("Properties");
+it("an open Publish sheet follows what is edited in Properties", async () => {
+  const live = {
+    ...snapshot,
+    base: { ...snapshot.base, source, publicationId: "live" },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      response(url.includes("/csrf") ? { csrf: "test-only" } : live),
+    ),
+  );
+  await mount("?panel=properties");
   const label = [...host.querySelectorAll("label")].find(
     (el) => el.textContent?.trim() === "Tags",
   );
-  expect(label).toBeTruthy();
   const input = document.getElementById(label!.htmlFor) as HTMLInputElement;
   await act(async () => {
     Object.getOwnPropertyDescriptor(
@@ -397,38 +398,10 @@ it("closing Properties does not silently approve newly edited metadata", async (
     // A comma turns the typed text into a tag chip.
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await click("Close panel");
-  expect(host.textContent).toContain("This review is out of date");
-  expect(
-    host.querySelector('[aria-label="Reviewed source"]')?.textContent,
-  ).not.toContain("new-tag");
-});
-it("leaving review during session preparation never starts publication", async () => {
-  let finish!: (value: Response) => void;
-  const csrf = new Promise<Response>((resolve) => {
-    finish = resolve;
-  });
-  const fetcher = vi.fn(async (url: string) =>
-    url.includes("/csrf") ? csrf : response(snapshot),
-  );
-  vi.stubGlobal("fetch", fetcher);
-  await mount("?view=review", false);
-  await click("Publish now");
-  await act(async () => {
-    await vi.waitFor(() =>
-      expect(fetcher.mock.calls.some(([url]) => url.includes("/csrf"))).toBe(
-        true,
-      ),
-    );
-  });
-  // The review panel's close returns to the editor.
-  await click("Close review changes");
-  await act(async () => {
-    finish(response({ csrf: "test-only" }));
-    await csrf;
-  });
-  expect(fetcher.mock.calls.some(([url]) => url.includes("/publish"))).toBe(
-    false,
+  await click("Update");
+  await click("See what changed");
+  expect(host.querySelector(".publish-sheet")?.textContent).toContain(
+    "new-tag",
   );
 });
 
@@ -564,7 +537,7 @@ it.each(["palette", "logout", "www"])(
       }
     });
     expect(commit).not.toHaveBeenCalled();
-    expect(host.textContent).toContain("Save them before leaving this draft");
+    expect(host.textContent).toContain("Not saved");
     expect(
       (
         host.querySelector(
@@ -611,7 +584,7 @@ it("typing during a navigation save keeps the newer buffer on screen", async () 
     await pending;
   });
   expect(commit).not.toHaveBeenCalled();
-  expect(host.textContent).toContain("Save them before leaving this draft");
+  expect(toasts).toContain("Still saving. Try again in a moment.");
   expect(
     (
       host.querySelector(
@@ -870,21 +843,13 @@ it("holds project navigation and unload while media is pending", async () => {
     ),
   );
   expect(host.querySelector('[data-testid="project-media"]')).not.toBeNull();
-  const publishButton = () =>
-    [...host.querySelectorAll("button")].find(
-      (button) => button.textContent?.trim() === "Publish",
-    )!;
-  expect(publishButton().disabled).toBe(false);
   act(() => projectMedia.props.onPendingChange(true));
-  expect(publishButton().disabled).toBe(true);
   await click("Publish");
   expect(window.location.search).not.toContain("view=review");
-  expect(host.querySelector('aside[aria-label="Review changes"]')).toBeNull();
+  expect(host.querySelector(".publish-sheet")).toBeNull();
   await menuItem("Properties");
   expect(host.querySelector('aside[aria-label="Properties"]')).toBeNull();
-  expect(host.textContent).toContain(
-    "Finish uploading or close the image crop",
-  );
+  expect(toasts.at(-1)).toContain("Finish uploading or close the image crop");
   const unload = new Event("beforeunload", { cancelable: true });
   act(() => window.dispatchEvent(unload));
   expect(unload.defaultPrevented).toBe(true);
@@ -898,13 +863,20 @@ it("holds project navigation and unload while media is pending", async () => {
   });
   expect(window.location.search).not.toContain("view=preview");
   act(() => projectMedia.props.onPendingChange(false));
-  expect(publishButton().disabled).toBe(false);
   await menuItem("Properties");
   expect(host.querySelector('aside[aria-label="Properties"]')).not.toBeNull();
 });
 
 it("loads older revisions with the server cursor and retains history through a failed page retry", async () => {
   let failOlder = true;
+  // An hour apart, so each is its own line.
+  const version = (revision: number) => ({
+    ...draft,
+    revision,
+    updatedAt: revision * 3_600_000,
+    source: source.replace("Original title", `Title ${revision}`),
+  });
+  const lines = () => host.querySelectorAll(".editor-history-row").length;
   const requested: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -915,18 +887,18 @@ it("loads older revisions with the server cursor and retains history through a f
         if (url.includes("beforeRevision=3")) {
           if (failOlder) return new Response(null, { status: 503 });
           return response({
-            history: [{ ...draft, revision: 2 }, draft],
+            history: [version(2), version(1)],
             nextBeforeRevision: null,
           });
         }
         return response({
-          history: [{ ...draft, revision: 3 }],
+          history: [version(3)],
           nextBeforeRevision: 3,
         });
       }
       return response({
         ...snapshot,
-        history: [{ ...draft, revision: 3 }],
+        history: [version(3)],
         nextBeforeRevision: 3,
       });
     }),
@@ -937,15 +909,14 @@ it("loads older revisions with the server cursor and retains history through a f
       'textarea[aria-label="Test article body"]',
     ) as HTMLTextAreaElement
   ).value;
-  await click("Load older revisions");
+  await click("Show older");
   expect(host.textContent).toContain("Couldn’t load history");
-  expect(host.textContent).toContain("Revision 3");
+  expect(lines()).toBe(1);
   failOlder = false;
   await click("Try again");
-  expect(host.textContent).toContain("Revision 3");
-  expect(host.textContent).toContain("Revision 2");
-  expect(host.textContent).toContain("Revision 1");
-  expect(host.textContent).not.toContain("Load older revisions");
+  expect(lines()).toBe(3);
+  expect(host.textContent).toContain("Started");
+  expect(host.textContent).not.toContain("Show older");
   expect(
     requested.filter((url) => url.includes("beforeRevision=3")),
   ).toHaveLength(2);
@@ -966,6 +937,7 @@ it("opens a valid record and history whose encoded responses exceed 2MiB", async
     ...draft,
     source: largeSource,
     revision: 5 - index,
+    updatedAt: (5 - index) * 3_600_000,
   }));
   const page = { history, nextBeforeRevision: null };
   const record = {
@@ -990,8 +962,7 @@ it("opens a valid record and history whose encoded responses exceed 2MiB", async
   await mount("?panel=history");
   expect(host.textContent).not.toContain("Couldn’t load history");
   expect(host.textContent).not.toContain("Couldn’t load this record");
-  expect(host.textContent).toContain("Revision 5");
-  expect(host.textContent).toContain("Revision 1");
+  expect(host.querySelectorAll(".editor-history-row")).toHaveLength(5);
   expect(
     (
       host.querySelector(
@@ -1054,7 +1025,7 @@ it.each(["record", "history"] as const)(
           ) as HTMLTextAreaElement
         ).value,
       ).toBe("\nOriginal body.");
-      expect(host.textContent).toContain("Revision 1");
+      expect(host.querySelectorAll(".editor-history-row")).toHaveLength(1);
     }
     expect(
       fetcher.mock.calls.filter(([url]) =>

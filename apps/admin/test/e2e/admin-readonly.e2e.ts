@@ -105,7 +105,7 @@ test("operations and data distinguish synthetic samples from disconnected reader
     exact: true,
   });
   await expect(inference).toBeVisible();
-  await expect(inference).toContainText("inference not ok");
+  await expect(inference).toContainText("Inference failed");
 
   await app.open("/observability/status?fixture=none");
   await expect(

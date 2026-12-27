@@ -238,7 +238,7 @@ it("retains malformed homepage selections instead of exposing destructive replac
   expect(host.querySelector('[aria-label="Add article"]')).toBeNull();
 });
 
-it("opens project properties directly from an invalid draft warning", async () => {
+it("opens project properties from what Publish still needs", async () => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute("open", "");
   };
@@ -250,7 +250,9 @@ it("opens project properties directly from an invalid draft warning", async () =
     vi.fn(async (url: string) =>
       jsonResponse(
         JSON.stringify(
-          url.includes("/csrf") ? { csrf: "test-only" } : snapshot(workSource),
+          url.includes("/csrf")
+            ? { csrf: "test-only" }
+            : snapshot(workSource.replace("role: Builder\n", "")),
         ),
       ),
     ),
@@ -260,13 +262,16 @@ it("opens project properties directly from an invalid draft warning", async () =
     root.render(<HomeEditor record={{ kind: "work", id: "test" }} />);
   });
   expect(host.textContent).not.toContain("article settings");
-  const check = Array.from(host.querySelectorAll("button")).find((button) =>
-    button.textContent?.includes("Check properties"),
-  );
-  expect(check).toBeTruthy();
-  await act(async () => {
-    check!.click();
-  });
+  const press = async (text: string) => {
+    const button = [...host.querySelectorAll("button")].find((element) =>
+      element.textContent?.includes(text),
+    );
+    expect(button, text).toBeTruthy();
+    await act(async () => button!.click());
+  };
+  await press("Publish");
+  expect(host.textContent).toContain("Finish these first:");
+  await press("Add role");
   expect(document.body.textContent).toContain("Category");
   expect(document.body.textContent).toContain("Role");
 });
@@ -388,7 +393,7 @@ it("shows shared defaults without changing source and saves a settings edit in t
   expect(saved).toContain("Synthetic body.");
 });
 
-it("waits to flag an untouched subtitle and sends its draft prompt to the inline field", async () => {
+it("waits to flag an untouched subtitle and goes to it from the Publish sheet", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () =>
@@ -412,9 +417,12 @@ it("waits to flag an untouched subtitle and sends its draft prompt to the inline
   subtitle.scrollIntoView = vi.fn();
   expect(subtitle.getAttribute("aria-invalid")).toBe("false");
   expect(host.textContent).not.toContain("This field is required.");
-  const add = [...host.querySelectorAll("button")].find((button) =>
-    button.textContent?.includes("Add subtitle"),
-  );
+  const named = (text: string) =>
+    [...document.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes(text),
+    );
+  await act(async () => named("Publish")!.click());
+  const add = named("Add subtitle");
   expect(add).toBeTruthy();
   await act(async () => {
     add!.click();

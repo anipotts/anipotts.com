@@ -129,7 +129,7 @@ describe("editorial catalog", () => {
     expect(html).toContain(
       'href="/content/writing/music?returnTo=%2Fcontent%2Fwriting"',
     );
-    expect(html).toContain("Continue draft");
+    expect(html).toContain('aria-label="agent notes"');
     expect(html).toContain('aria-label="Writing records"');
     // Each navigation item carries its record count.
     expect(html).toMatch(
@@ -226,7 +226,7 @@ it("titles each library page with its own name and no Overview heading", () => {
   }
 });
 
-it("has the bottom bar on a library and the top bar on a record being edited", () => {
+it("has the bottom bar on a library and only its own bar on a record being edited", () => {
   const page = (props: Partial<React.ComponentProps<typeof EditorialApp>>) =>
     renderToStaticMarkup(
       <EditorialApp
@@ -241,18 +241,12 @@ it("has the bottom bar on a library and the top bar on a record being edited", (
     groups: [{ name: "writing", href: "/content/writing", records }],
   });
   expect(library).toContain("admin-bottom-bar");
-  expect(library).not.toContain("admin-phone-bar");
-  expect(library).not.toContain("admin-navigation-drawer");
   const locked = page({ newWriting: true });
   const record = page({ editorRecord: { kind: "writing", id: "agent-notes" } });
   expect(locked).toContain('placeholder="Title"');
   expect(record).toContain("editor-bar");
   for (const html of [locked, record]) {
-    expect(html).toContain("admin-phone-bar");
     expect(html).not.toContain("admin-bottom-bar");
-    expect(html).toContain("admin-navigation-drawer");
     expect(html).toContain('data-record-page="true"');
-    expect(html).toContain('aria-label="Open navigation"');
-    expect(html).not.toContain("admin-phone-pages");
   }
 });
