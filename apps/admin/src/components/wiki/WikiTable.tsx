@@ -5,7 +5,7 @@ import {
   type WikiIndex,
   type WikiSummary,
 } from "../../lib/private-reader-wiki";
-import { easternDay, linkCounts } from "../../lib/wiki-front";
+import { easternDay, eventSpans, linkCounts } from "../../lib/wiki-front";
 import { wikiHref } from "../../lib/wiki-routes";
 import {
   CELL_WIDTHS,
@@ -21,7 +21,14 @@ import { WIKI_KIND_ICONS } from "./kinds";
 
 /** An article as a row's lead cell: its kind's icon, its title, and a lock
  * when it is private. */
-export function ArticleTitle({ article }: { article: WikiSummary }) {
+export function ArticleTitle({
+  article,
+  mobile,
+}: {
+  article: WikiSummary;
+  /** Line 2 on a phone. */
+  mobile?: ReactNode;
+}) {
   return (
     <RowTitle
       icon={WIKI_KIND_ICONS[article.kind]}
@@ -29,6 +36,7 @@ export function ArticleTitle({ article }: { article: WikiSummary }) {
       title={article.title}
       tooltip={article.title}
       href={wikiHref(article.slug)}
+      mobile={mobile}
       titleIndicator={
         article.tier === "intimate" && (
           <LockSimpleIcon
@@ -40,6 +48,13 @@ export function ArticleTitle({ article }: { article: WikiSummary }) {
       }
     />
   );
+}
+
+/** The years an article's events cover: "2025" or "2019 to 2025". */
+export function yearsOf(span: { from: string; to: string } | undefined) {
+  if (!span) return null;
+  const [from, to] = [span.from.slice(0, 4), span.to.slice(0, 4)];
+  return from === to ? to : `${from} to ${to}`;
 }
 
 /** Text that keeps to one line, whole in its tooltip. */
@@ -58,9 +73,107 @@ export function LineCell({
 }
 
 export type ArticleSort = {
-  key: "title" | "links" | "words" | "updated";
+  key: "title" | "when" | "links" | "updated";
   direction: "asc" | "desc";
 };
+
+type Spans = ReturnType<typeof eventSpans>;
+type Links = ReturnType<typeof linkCounts>;
+
+/** An article list's columns, for its rows and for its loading layout. */
+function articleColumns({
+  sortable = false,
+  brief = false,
+  links,
+  spans,
+}: {
+  sortable?: boolean;
+  brief?: boolean;
+  links?: Links;
+  spans?: Spans;
+} = {}): Column<WikiSummary>[] {
+  const columns: Column<WikiSummary>[] = [
+    {
+      key: "title",
+      header: "Article",
+      sortable,
+      render: (article) => (
+        <ArticleTitle
+          article={article}
+          mobile={<LineCell>{article.description}</LineCell>}
+        />
+      ),
+    },
+    {
+      key: "about",
+      header: "About",
+      share: 0.6,
+      min: 200,
+      offPhone: true,
+      priority: 2,
+      render: ({ description }) => (
+        <LineCell title={description}>{description}</LineCell>
+      ),
+    },
+    {
+      key: "when",
+      header: "When",
+      sortable,
+      width: CELL_WIDTHS.time,
+      priority: 1,
+      render: ({ slug }) => (
+        <span className="wiki-cell-line">{yearsOf(spans?.get(slug))}</span>
+      ),
+    },
+  ];
+  if (!brief)
+    columns.push(
+      {
+        key: "links",
+        header: "Links",
+        sortable,
+        width: CELL_WIDTHS.figure,
+        numeric: true,
+        offPhone: true,
+        hideBelow: "large",
+        render: ({ slug }) => <Figure value={links?.get(slug) ?? 0} />,
+      },
+      {
+        key: "updated",
+        header: "Updated",
+        sortable,
+        width: CELL_WIDTHS.time,
+        hideBelow: "large",
+        render: ({ updatedAt }) => (
+          <RelativeTime value={updatedAt} format="date" />
+        ),
+      },
+    );
+  return columns;
+}
+
+/** An article list with nothing in it, while the wiki loads or is covered. */
+export const ArticleTableShape = ({
+  rows,
+  grouped = false,
+}: {
+  rows: number;
+  grouped?: boolean;
+}) => (
+  <DataTable
+    tableId="wiki-loading"
+    label="Articles"
+    noun={["article", "articles"]}
+    rows={[]}
+    rowKey="slug"
+    phoneDetails
+    columns={articleColumns()}
+    groupBy={grouped ? ({ title }) => title : undefined}
+    loading
+    loadingRows={rows}
+    loadingLines="phone"
+  />
+);
 
 /** Articles as the rows every other list in admin has. */
 export function ArticleTable({
@@ -75,58 +188,14 @@ export function ArticleTable({
   label: string;
   sort?: ArticleSort;
   onSortChange?: (sort: ArticleSort) => void;
-  /** Leaves out length and age, for a short list. */
+  /** Leaves out links and age, for a short list. */
   brief?: boolean;
 } & Pick<DataTableProps<WikiSummary>, "groupBy" | "groupLabel">) {
   const wiki = useWiki();
   const links = useMemo(() => linkCounts(wiki.articles), [wiki.articles]);
+  const spans = useMemo(() => eventSpans(wiki.events), [wiki.events]);
   const sortable = Boolean(onSortChange);
-  const columns: Column<WikiSummary>[] = [
-    {
-      key: "title",
-      header: "Article",
-      sortable,
-      render: (article) => <ArticleTitle article={article} />,
-    },
-    {
-      key: "about",
-      header: "About",
-      share: 0.6,
-      render: ({ description }) => (
-        <LineCell title={description}>{description}</LineCell>
-      ),
-    },
-    {
-      key: "links",
-      header: "Links",
-      sortable,
-      width: CELL_WIDTHS.figure,
-      numeric: true,
-      render: ({ slug }) => <Figure value={links.get(slug) ?? 0} />,
-    },
-  ];
-  if (!brief)
-    columns.push(
-      {
-        key: "words",
-        header: "Words",
-        sortable,
-        width: CELL_WIDTHS.figure,
-        numeric: true,
-        hideBelow: "large",
-        render: ({ words }) => <Figure value={words} />,
-      },
-      {
-        key: "updated",
-        header: "Updated",
-        sortable,
-        width: CELL_WIDTHS.time,
-        hideBelow: "large",
-        render: ({ updatedAt }) => (
-          <RelativeTime value={updatedAt} format="date" />
-        ),
-      },
-    );
+  const columns = articleColumns({ sortable, brief, links, spans });
   return (
     <DataTable
       {...table}
@@ -135,6 +204,7 @@ export function ArticleTable({
       noun={["article", "articles"]}
       rows={[...articles]}
       rowKey="slug"
+      phoneDetails
       columns={columns}
       collapsibleGroups={false}
       sort={sort}

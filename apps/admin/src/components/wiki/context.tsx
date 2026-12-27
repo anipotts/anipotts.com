@@ -6,13 +6,21 @@ import {
 } from "react";
 import type {
   WikiEvent,
-  WikiFact,
   WikiIndex,
+  WikiKind,
   WikiReader,
   WikiSummary,
   WikiTier,
 } from "../../lib/private-reader-wiki";
 import type { DataNavigate } from "../data/DataNotices";
+import type { ArticleSort } from "./WikiTable";
+
+/** How the first page's list is narrowed and sorted. */
+export type WikiList = {
+  kinds: ReadonlySet<WikiKind>;
+  year: string | null;
+  sort: ArticleSort;
+};
 
 /** What every encyclopedia page shares. */
 export type Wiki = {
@@ -21,15 +29,16 @@ export type Wiki = {
   reader: WikiReader;
   navigate: DataNavigate;
   /** False while "Hide private" is on. Lists then leave intimate articles,
-   * events and facts out, and a page says only that something is private. */
+   * and events out, and a page says only that something is private. */
   revealed: boolean;
-  /** The index's articles, events and facts that may show right now. */
+  /** The index's articles and events that may show right now. */
   articles: readonly WikiSummary[];
   events: readonly WikiEvent[];
-  facts: readonly WikiFact[];
   shows: (tier: WikiTier) => boolean;
   /** The section to scroll to once the next article has drawn. */
   pendingAnchor: RefObject<string | null>;
+  /** The first page's list, kept while other pages show. */
+  list: RefObject<WikiList>;
 };
 
 export const WikiContext = createContext<Wiki | null>(null);

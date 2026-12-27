@@ -70,7 +70,7 @@ describe("narrow table information", () => {
     expect(status).not.toMatch(/data-column="status"[^}]*display: none/);
   });
   it("leaves a column out on every phone width where line 2 already says it", () => {
-    const at = (phoneLine: boolean) =>
+    const at = (offPhone: boolean) =>
       tableFitRules(
         [
           { key: "name", header: "From", render: () => null },
@@ -79,7 +79,7 @@ describe("narrow table information", () => {
             header: "What it says",
             share: 0.6,
             min: 200,
-            phoneLine,
+            offPhone,
             render: () => null,
           },
           { key: "when", header: "When", width: 96, render: () => null },
