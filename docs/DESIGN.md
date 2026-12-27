@@ -33,10 +33,10 @@ documents and in the components, which win if they disagree with this page.
   column. Add no sizes between the steps.
 - Buttons and small tiles are squircles (`--squircle`), never circles or pills.
 - An image in a card has four rounded corners and shares the text's edges.
-- Section titles use the display face in lowercase. Actions are pill buttons.
+- Section titles use the display face in lowercase.
   Motion uses `--quick`, `--slow` and one `--ease`, all in `global.css`.
-- Posts and projects share one page: a blue header, then a sheet to read on
-  (`data-detail-sheet`).
+- Posts and projects share one page: waves that settle on one deep blue, which
+  runs to the footer in both themes. White belongs to cards, never to the page.
 
 ## Admin
 

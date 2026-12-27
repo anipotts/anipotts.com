@@ -420,31 +420,30 @@ function declaration(rule, property) {
   return matches.length ? matches[matches.length - 1][1].trim() : null;
 }
 const headerRule = readingRules.find(
-  (rule) =>
-    rule.selector === readingScope && declaration(rule, "--reading-paper"),
+  (rule) => rule.selector === readingScope && declaration(rule, "--ink-muted"),
 );
-assert.ok(
-  headerRule,
-  "Light posts and projects must declare the reading surface tokens",
+assert.ok(headerRule, "Light posts and projects must declare their inks");
+// The page stays on one blue from its header to its footer. A second surface
+// under the words is what used to split the light theme in two.
+assert.deepEqual(
+  readingRules
+    .filter((rule) =>
+      /\[data-detail-sheet\]|\.foot|\.article-end/.test(rule.selector),
+    )
+    .map((rule) => rule.selector),
+  [],
+  "Light posts and projects must not repaint the page under the article",
 );
-const paper = declaration(headerRule, "--reading-paper");
-const surfaceRule = readingRules.find(
-  (rule) =>
-    rule.selector.includes("[data-detail-sheet]") &&
-    declaration(rule, "background-color"),
-);
-assert.ok(
-  surfaceRule,
-  "Light posts and projects must paint the article on the reading surface",
-);
+// The canvas is the lightest blue the words can sit on, besides the tint of
+// quotes, code and detail cards.
+const tint = declaration(headerRule, "--surface");
 for (const [rule, property, background, minimum] of [
   [headerRule, "--ink", lightCanvas, 4.5],
   [headerRule, "--ink-muted", lightCanvas, 4.5],
+  [headerRule, "--interactive", lightCanvas, 4.5],
   [headerRule, "--focus", lightCanvas, 3],
-  [surfaceRule, "--ink", paper, 4.5],
-  [surfaceRule, "--ink-muted", paper, 4.5],
-  [surfaceRule, "--interactive", paper, 4.5],
-  [surfaceRule, "--focus", paper, 3],
+  [headerRule, "--ink", tint, 4.5],
+  [headerRule, "--ink-muted", tint, 4.5],
 ]) {
   const colour = declaration(rule, property);
   assert.ok(colour, `Light posts and projects must declare ${property}`);

@@ -722,8 +722,9 @@ html.editorial-detail .page {
   padding-top: clamp(1rem, 2vw, 2rem);
 }
 
-/* Posts and projects share one page: a blue header that carries on from the
-   listing's tide, then the reading surface. */
+/* Posts and projects share one page: waves that carry on from the listing's
+   tide and settle on one deep blue, which runs to the end of the page. Both
+   themes work the same way; only the blues differ. */
 html.editorial-detail:not([data-theme="dark"]) {
   --ink: #ffffff;
   --ink-muted: #f1f6ff;
@@ -737,11 +738,12 @@ html.editorial-detail:not([data-theme="dark"]) {
   --border: color-mix(in srgb, white 24%, transparent);
   --border-strong: color-mix(in srgb, white 48%, transparent);
   --accent-soft: color-mix(in srgb, white 14%, transparent);
-  --reading-paper: #f7faff;
-}
-html.editorial-detail:not([data-theme="dark"]) .project-head {
+  /* Frames, captions and media controls sit on the same blue. */
   --paper-ink: var(--ink);
   --paper-muted: var(--ink-muted);
+  --paper-accent: var(--ink);
+  --paper-surface: var(--surface);
+  --paper-surface-hover: var(--surface);
   --card-ui-surface: color-mix(in srgb, white 12%, transparent);
   --card-ui-border: color-mix(in srgb, white 30%, transparent);
 }
@@ -782,18 +784,16 @@ html.editorial-detail body {
   background-image: linear-gradient(var(--bg), var(--bg));
 }
 
-/* Keep reading surfaces and the browser's bottom/overscroll canvas on
-   the same ground once the wave header has left the viewport. --bg and the
-   header's --detail-canvas remain unchanged for art and return-to-top. */
+/* Once the waves have left the viewport, the canvas past the end of the page
+   turns to the ground the page is painted on. */
 html.editorial-detail[data-reading-canvas],
 html.editorial-detail[data-reading-canvas] body {
-  background-color: var(--reading-paper, var(--bg));
+  background-color: var(--bg);
 }
-html.editorial-detail[data-reading-canvas] body {
-  background-image: linear-gradient(
-    var(--reading-paper, var(--bg)),
-    var(--reading-paper, var(--bg))
-  );
+
+/* Reading starts below the last wave. */
+.editorial-detail [data-detail-sheet] {
+  padding-top: clamp(2rem, 6vw, 4rem);
 }
 
 .editorial-detail .article-body {
@@ -934,105 +934,6 @@ a.writing-card[data-pointer-focus]:focus-visible {
 }
 a.writing-card[data-pointer-focus]:focus-visible:not(:hover) .affordance {
   color: var(--paper-muted);
-}
-
-/* ---------- light reading surface ----------
-   Light theme only: the blue header settles onto a sheet of paper that runs to
-   the bottom of the page. The dark theme reads on its own ground. */
-
-html.editorial-detail:not([data-theme="dark"])
-  :is([data-detail-sheet], .article-end, body > .foot) {
-  --ink: #0a1c33;
-  --ink-muted: #263a53;
-  --brand-primary-text: #0a1c33;
-  --brand-display: #0a1c33;
-  --interactive: #0c3bbd;
-  --interactive-ink: #ffffff;
-  --focus: #0c3bbd;
-  --surface: #e6effb;
-  --border: color-mix(in srgb, #0a1c33 16%, transparent);
-  --border-strong: color-mix(in srgb, #0a1c33 32%, transparent);
-  --accent-soft: color-mix(in srgb, #0c3bbd 10%, transparent);
-  color: var(--ink);
-  /* Same paper as the sheet, so contrast tools resolve the real background. */
-  background-color: var(--reading-paper);
-}
-html.editorial-detail:not([data-theme="dark"]) .topics .pill {
-  border-color: #7c8898;
-}
-html.editorial-detail:not([data-theme="dark"]) [data-detail-sheet] {
-  position: relative;
-  margin-top: clamp(1.5rem, 4vw, 3rem);
-  padding-top: clamp(1.5rem, 4vw, 3rem);
-  /* Paint only: outset paper never changes layout or scroll extent. The
-     image area starts 100vw left of the body, so the quiet lift sits under
-     the body's left edge, below the wave, and settles to paper everywhere
-     else. */
-  border-image: radial-gradient(
-      70vw 60vh at 100vw 70vh,
-      #fcfdff,
-      var(--reading-paper)
-    )
-    fill 0 / 0 / 0 100vw 400vh 100vw;
-}
-/* The header keeps its own ground, since the canvas behind it turns to paper
-   at the end of a page. */
-html.editorial-detail:not([data-theme="dark"])
-  :is(.article, .project-page)::before {
-  content: "";
-  position: absolute;
-  z-index: -2;
-  top: -11rem;
-  bottom: 0;
-  left: calc(50% - 50vw);
-  width: 100vw;
-  pointer-events: none;
-  background: var(--bg);
-}
-/* The sheet never moves: the reveal runs on the body's children instead. */
-html.editorial-detail:not([data-theme="dark"]) [data-detail-sheet][data-rise] {
-  animation: none;
-  opacity: 1;
-  transform: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html.editorial-detail:not([data-theme="dark"])
-    [data-detail-sheet][data-rise]
-    > * {
-    opacity: 0;
-    transform: translateY(14px);
-    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.16s forwards;
-  }
-}
-html[data-navigation-settled].editorial-detail
-  [data-detail-sheet][data-rise]
-  > * {
-  animation: none !important;
-  opacity: 1;
-  transform: none;
-}
-/* The page locates the viewport edges for the wave whichever way the
-   left-anchored sheet sits inside it. */
-html.editorial-detail:not([data-theme="dark"]) :is(.article, .project-page) {
-  container-type: inline-size;
-}
-html.editorial-detail:not([data-theme="dark"]) [data-detail-sheet]::before {
-  content: "";
-  position: absolute;
-  left: calc(50cqi - 50vw);
-  width: 100vw;
-  bottom: calc(100% - 1px);
-  height: clamp(2rem, 5vw, 4.25rem);
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 120' preserveAspectRatio='none'%3E%3Cpath fill='%23f7faff' d='M0 120V70C150 34 300 18 470 34S780 96 990 88 1300 26 1440 44V120Z'/%3E%3C/svg%3E")
-    bottom / 100% 100% no-repeat;
-}
-/* The sheet paints in the positioned layer, so later siblings join it there. */
-html.editorial-detail:not([data-theme="dark"]) .article-end {
-  position: relative;
-}
-html.editorial-detail:not([data-theme="dark"]) .article-body :not(pre) > code {
-  color: #0a1c33;
 }
 
 /* Shared filled action treatment for press, experience and work cards. */

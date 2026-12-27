@@ -52,8 +52,9 @@ second, easing in from the authored shapes. It appears behind home, `/work`,
 `/writing`, `/systems`, `/business`, `/links` and 404.
 
 Posts and projects open on the same blues. `DetailWaves` paints three still
-waves behind the header. In light, the header lands on a sheet of paper
-(`data-detail-sheet`); in dark, the page itself is the reading ground. In dark,
+waves behind the header, and they settle on one deep ground (`--tide-4` in
+light, near black in dark) that runs to the footer. In both themes the words sit
+on that ground, so the page never changes surface halfway down. In dark,
 a writing row's ribbon turns into the header's waves on open and back on close.
 
 ## past the edges of the page
@@ -61,7 +62,7 @@ a writing row's ribbon turns into the header's waves on open and back on close.
 Pulling past the top or bottom of a page shows the browser's canvas, the color
 behind everything. `scripts/page-canvas.ts` keeps it on the blue that end
 finishes with: `--tide-1` at the top, `--tide-5` (`data-deep-canvas`) past the
-middle, and paper at the end of a post or project. A page that fits the window
+middle, and the reading ground at the end of a post or project. A page that fits the window
 does not bounce (`data-fits`). The browser bar on phones
 (`theme-color`) follows the blue under it. `PageCurrent` paints its own first
 blue, so the change behind it is never seen.
