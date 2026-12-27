@@ -477,7 +477,7 @@ function PanelBody({
   days: string[];
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
-  const { selected, open, close, panel } = useOpsSelection(
+  const { selected, open, close, panelRef } = useOpsSelection(
     // Read once the page is live: the server draws no day.
     typeof window === "undefined"
       ? null
@@ -566,7 +566,7 @@ function PanelBody({
             day={day}
             data={data}
             onClose={close}
-            panelRef={panel}
+            panelRef={panelRef}
           />
         )
       }
@@ -578,11 +578,11 @@ function PanelBody({
  * readings, so here the tiles, the chart and the day table have no labels. */
 function PanelShape() {
   return (
-    <div className="panel-list">
-      <div className="panel-body">
-        <div className="panel-tiles">
+    <VStack className="panel-list">
+      <VStack className="panel-body">
+        <VStack className="panel-tiles">
           {Array.from({ length: 8 }, (_, tile) => (
-            <div key={tile} className="panel-tile panel-tile-still">
+            <VStack key={tile} className="panel-tile panel-tile-still">
               <span className="panel-tile-name">
                 <Withheld size="date" />
               </span>
@@ -593,11 +593,11 @@ function PanelShape() {
                 <Withheld size="date" />
               </span>
               <span className="panel-spark" />
-            </div>
+            </VStack>
           ))}
-        </div>
+        </VStack>
         <WorkspaceSection title="Readings">
-          <div className="panel-chart-still" />
+          <VStack className="panel-chart-still" />
           <dl className="panel-facts">
             {Array.from({ length: 4 }, (_, fact) => (
               <div key={fact}>
@@ -617,8 +617,8 @@ function PanelShape() {
         <WorkspaceSection title="Days">
           <LoadingSkeleton label="days" rows={DEFAULT_RANGE} columns={6} />
         </WorkspaceSection>
-      </div>
-    </div>
+      </VStack>
+    </VStack>
   );
 }
 

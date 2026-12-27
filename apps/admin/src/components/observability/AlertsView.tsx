@@ -523,7 +523,7 @@ export function AlertsView({
     [history, data.snapshot],
   );
   const histories = useOpsHistories(data);
-  const { selected, open, close, panel } = useOpsSelection(initial, {
+  const { selected, open, close, panelRef } = useOpsSelection(initial, {
     path: ALERTS_PATH,
     param: "alert",
   });
@@ -721,7 +721,7 @@ export function AlertsView({
                 alert={current}
                 data={data}
                 onClose={close}
-                panelRef={panel}
+                panelRef={panelRef}
                 backLabel="Back to alerts"
               />
             )

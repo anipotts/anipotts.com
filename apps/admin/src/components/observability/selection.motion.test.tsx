@@ -47,3 +47,26 @@ it("counts two quick picks as one step back to the list", () => {
   expect(window.location.search).toBe("?entry=job.two");
   expect(host.querySelector("p")!.textContent).toBe("job.two");
 });
+
+it("focuses a linked panel once it mounts, however late its data arrives", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  function List({ ready }: { ready: boolean }) {
+    const { selected, panelRef } = useOpsSelection("job.one", {
+      path: "/observability/status",
+      param: "entry",
+    });
+    return ready ? (
+      <aside ref={panelRef} tabIndex={-1}>
+        {selected}
+      </aside>
+    ) : null;
+  }
+  act(() => root.render(<List ready={false} />));
+  expect(document.activeElement).toBe(document.body);
+  act(() => root.render(<List ready />));
+  expect(document.activeElement).toBe(host.querySelector("aside"));
+  host.remove();
+});

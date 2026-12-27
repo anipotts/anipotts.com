@@ -46,13 +46,13 @@ const Rows = ({
 
 /** The search field in the bar. */
 export const WikiSearchShape = () => (
-  <div className="wiki-search-slot" aria-hidden="true">
-    <div className="wiki-covered-search" />
-  </div>
+  <VStack className="wiki-search-slot" aria-hidden="true">
+    <VStack className="wiki-covered-search" />
+  </VStack>
 );
 
 /** The row of kinds above a list or the map. */
-const Kinds = () => <div className="wiki-shape-kinds" />;
+const Kinds = () => <VStack className="wiki-shape-kinds" />;
 
 function Section({ children }: { children: ReactNode }) {
   return (
@@ -82,13 +82,13 @@ export function ArticleShape({
         </HStack>
       )}
       {tabs && (
-        <div className="wiki-article-tabs">
+        <VStack className="wiki-article-tabs">
           <TabList size="sm" value="article" onChange={() => {}}>
             <Tab value="article" label="Article" />
             <Tab value="history" label="History" />
             <Tab value="links" label="What links here" />
           </TabList>
-        </div>
+        </VStack>
       )}
       <nav className="wiki-article-contents" aria-label="Contents">
         <p className="wiki-article-contents-title">Contents</p>
@@ -152,7 +152,7 @@ function Main() {
         <Rows rows={WIKI_KIND_LIST.length} />
       </WorkspaceSection>
       <WorkspaceSection title="Year by year">
-        <div className="wiki-panel wiki-shape-years" />
+        <VStack className="wiki-panel wiki-shape-years" />
       </WorkspaceSection>
       <WorkspaceSection title="Most connected">
         <Rows rows={8} />
@@ -167,17 +167,17 @@ function Main() {
 /** Years as bars, then each year's events beside its name. */
 function Timeline() {
   return (
-    <div className="wiki-time">
+    <VStack className="wiki-time">
       <Kinds />
-      <div className="wiki-time-density">
+      <VStack className="wiki-time-density">
         <p className="wiki-time-now">
           <strong>
             <Withheld />
           </strong>
         </p>
-        <div className="wiki-shape-density" />
-      </div>
-      <div className="wiki-time-years">
+        <VStack className="wiki-shape-density" />
+      </VStack>
+      <VStack className="wiki-time-years">
         {[4, 6, 6].map((events, year) => (
           <section key={year} className="wiki-time-year">
             <header>
@@ -185,15 +185,15 @@ function Timeline() {
                 <Withheld />
               </h2>
             </header>
-            <div className="wiki-time-months">
+            <VStack className="wiki-time-months">
               {Array.from({ length: events }, (_, event) => (
                 <WithheldText key={event} lines={2} />
               ))}
-            </div>
+            </VStack>
           </section>
         ))}
-      </div>
-    </div>
+      </VStack>
+    </VStack>
   );
 }
 
@@ -230,23 +230,23 @@ export function WikiShape({ place }: { place: WikiPlace }) {
       return <Main />;
     case "map":
       return (
-        <div className="wiki-map">
+        <VStack className="wiki-map">
           <Kinds />
-          <div className="wiki-map-stage" />
-        </div>
+          <VStack className="wiki-map-stage" />
+        </VStack>
       );
     case "timeline":
       return <Timeline />;
     case "all":
     case "portal":
       return (
-        <div className="wiki-dir">
+        <VStack className="wiki-dir">
           <Kinds />
-          <div className="wiki-dir-index">
-            {place.page === "all" && <div className="wiki-shape-letters" />}
+          <VStack className="wiki-dir-index">
+            {place.page === "all" && <VStack className="wiki-shape-letters" />}
             <Rows columns={5} grouped />
-          </div>
-        </div>
+          </VStack>
+        </VStack>
       );
     case "recent":
       return <Rows grouped />;

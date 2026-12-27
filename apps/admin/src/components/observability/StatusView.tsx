@@ -691,7 +691,7 @@ export function StatusView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [histories, data.snapshot, data.serverNow],
   );
-  const { selected, open, close, panel } = useOpsSelection(initial, {
+  const { selected, open, close, panelRef } = useOpsSelection(initial, {
     path: STATUS_PATH,
     param: "entry",
   });
@@ -728,7 +728,7 @@ export function StatusView({
               service={current}
               data={data}
               onClose={close}
-              panelRef={panel}
+              panelRef={panelRef}
               backLabel="Back to status"
             />
           )

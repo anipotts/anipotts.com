@@ -108,6 +108,27 @@ describe("an article", () => {
     expect(all(".wiki-article-cite")[1]!.textContent).toBe("[2]");
   });
 
+  it("leaves the search field focused when the article arrives", async () => {
+    const reader = createFixtureWikiReader(sample());
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => (arrive = resolve));
+    await open(robin, {
+      ...reader,
+      page: async (...args) => {
+        await held;
+        return reader.page(...args);
+      },
+    });
+    // The first landing is over once its timer has run.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    const search = host.querySelector<HTMLInputElement>("input")!;
+    search.focus();
+    await act(async () => arrive());
+    await settle();
+    expect(host.querySelector(".wiki-article-lead p")).not.toBeNull();
+    expect(document.activeElement).toBe(search);
+  });
+
   it("shows a private section until Hide private is on", async () => {
     await open(robin);
     expect(host.innerHTML).toContain(secret);

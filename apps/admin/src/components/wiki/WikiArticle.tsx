@@ -203,7 +203,6 @@ function Header({
     title: article?.title ?? humanized(slug),
     meta: covered ? undefined : article?.description,
   });
-  useTitleFocus(slug);
   if (!article) return null;
   const Glyph = WIKI_KIND_ICONS[article.kind];
   const year =
@@ -471,6 +470,8 @@ export function WikiArticle({ slug }: { slug: string }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<View>("article");
+  // Here, not in the header, which mounts again once the article arrives.
+  useTitleFocus(slug);
   const summary = bySlug.get(slug);
   // The index says an article is private, so a covered one is never read.
   const hidden = summary ? !shows(summary.tier) : false;
