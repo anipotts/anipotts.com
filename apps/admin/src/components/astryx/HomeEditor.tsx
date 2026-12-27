@@ -40,6 +40,7 @@ import {
 } from "../../lib/draft-session";
 import { recordChanges } from "../../lib/record-changes";
 import {
+  addedProjectPart,
   editProjectSections,
   type ProjectSectionEdit,
 } from "../../lib/project-sections";
@@ -110,7 +111,8 @@ import {
   PublishError,
   RecordPublisher,
 } from "../../lib/record-publisher";
-import { publicationSource } from "../../lib/publication-source";
+import { emptyProjectParts } from "../../lib/empty-project-parts";
+import { previewableSource, visibleSource } from "../../lib/publication-source";
 import { publicationGaps } from "../../lib/publication-gaps";
 import { clearedSource } from "../../lib/clear-record";
 import { rememberDeleted } from "../../lib/deleted-record";
@@ -956,6 +958,14 @@ function HomeEditorImpl({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const refusedSave = saveRefused(state.saveFailureCode);
+  const canPreview = (source: string) => {
+    try {
+      return validateEditorialSource(record, previewableSource(record, source))
+        .success;
+    } catch {
+      return false;
+    }
+  };
   const refreshPreview = async () => {
     if (!previewSupported || snapshot.draft?.discardedAt) return;
     const request = ++previewRequest.current;
@@ -969,7 +979,7 @@ function HomeEditorImpl({
         currentSource.source === snapshot.base.source &&
         snapshot.base.publicationId
       ) {
-        if (validateEditorialSource(record, currentSource.source).success) {
+        if (canPreview(currentSource.source)) {
           setError("");
           setPreviewRevision(0);
         } else setPreviewRevision(null);
@@ -986,12 +996,11 @@ function HomeEditorImpl({
       if (
         current.status === "saved" &&
         current.revision > 0 &&
-        validateEditorialSource(record, current.source).success
+        canPreview(current.source)
       ) {
         setError("");
         setPreviewRevision(current.revision);
-      } else if (!validateEditorialSource(record, current.source).success)
-        setPreviewRevision(null);
+      } else if (!canPreview(current.source)) setPreviewRevision(null);
       // Otherwise the save banner already says why nothing was saved.
     } catch {
       if (
@@ -1285,9 +1294,15 @@ function HomeEditorImpl({
           onClick: () => setTab("source"),
         },
       ];
-    const source = publicationSource(record, state.source);
+    const source = visibleSource(record, state.source);
     const parsed = parseEditorialSource(source);
     const ready = readDraftFields(record, source, parsed);
+    // Publishing leaves these out, so nothing in them needs fixing.
+    if (record.kind === "work")
+      for (const path of emptyProjectParts(ready.metadata))
+        for (const key of ready.errors.keys())
+          if (`${key}.`.startsWith(`${path.join(".")}.`))
+            ready.errors.delete(key);
     const missing = new Set(publicationGaps(record, parsed.data));
     const label = (key: string) =>
       record.kind === "work" && key === "status"
@@ -1365,7 +1380,29 @@ function HomeEditorImpl({
   const onProjectSectionEdit = (edit: ProjectSectionEdit) => {
     if (mediaPending.current || discarded) return;
     session.handOver();
+    const before = session.current?.source;
+    if (before === undefined) return;
     session.edit((source) => editProjectSections(source, edit));
+    const after = session.current!.source;
+    if (after === before) return;
+    if (edit.type === "remove" || edit.type === "remove-paragraph")
+      done(
+        edit.type === "remove-paragraph"
+          ? "Paragraph removed"
+          : edit.kind === "roadmap"
+            ? "Roadmap item removed"
+            : "Section removed",
+        () => putBack(before, after, "The old version is in History."),
+      );
+    const added = addedProjectPart(before, edit);
+    if (added)
+      requestAnimationFrame(() =>
+        (document.getElementById(added) ?? fieldElements.current.get(added))
+          ?.querySelector<HTMLElement>(
+            'input, textarea, [contenteditable="true"]',
+          )
+          ?.focus(),
+      );
   };
   const menu: EditorMenuSection[] = [
     siteHref
@@ -1445,7 +1482,7 @@ function HomeEditorImpl({
                 }
                 session.handOver();
                 const source = session.current?.source;
-                if (source && validateEditorialSource(record, source).success) {
+                if (source && canPreview(source)) {
                   setTab("preview");
                   return;
                 }
@@ -1757,6 +1794,7 @@ function HomeEditorImpl({
                 source={state.source}
                 errors={fieldErrors}
                 disabled={discarded}
+                resetGeneration={replacement}
                 onChange={(source) => {
                   session.edit(source);
                 }}

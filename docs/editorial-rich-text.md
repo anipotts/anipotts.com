@@ -17,10 +17,16 @@ to 2560 pixels before upload, which also removes the location a phone saved in
 them; PNG graphics that fit and GIFs stay exact. Pasted Markdown becomes formatting.
 
 Other text fields offer bold, italic and links on their label's line while they are
-being edited. The homepage's fields also take inline images by `/images/…` path or
-HTTPS address; their description may be blank for a decorative logo beside a written
+being edited. The homepage's fields also have an **Image** menu with the site's icons
+and images by `/images/…` path or HTTPS address; their description may be blank for a decorative logo beside a written
 name. An article's opening note is in Properties. A missing field is only marked on
 the page after choosing it from the publish sheet.
+
+A project page holds its title, summary, description, sections and pictures. The
+rest is in Properties, with the rarely used fields under **More**. A cover image
+starts described by the project's title and a story image by its heading. Removing a
+section offers Undo. An unfinished project can be previewed, and publishing leaves
+out sections with nothing written.
 
 Undo and redo remain available while editing, and History retains saved
 versions across reloads. The **More actions** menu contains **Edit as Markdown**,

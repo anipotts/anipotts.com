@@ -22,9 +22,6 @@ import {
   TextUnderlineIcon,
   LinkIcon,
   ImageIcon,
-  SquaresFourIcon,
-  ArrowCounterClockwiseIcon,
-  ArrowClockwiseIcon,
 } from "@phosphor-icons/react";
 import {
   inlineImageClass,
@@ -154,7 +151,6 @@ export function RichTextField({
 }) {
   // A field of plain words keeps its few tools on its label's line, out of
   // sight until it is being written in.
-  const quiet = !tools.includes("image");
   const enter = useRef(onEnter);
   enter.current = onEnter;
   const id = useId();
@@ -168,6 +164,7 @@ export function RichTextField({
   const dirtyCallback = useRef(onDirty);
   dirtyCallback.current = onDirty;
   const [panel, setPanel] = useState<"link" | "image" | null>(null);
+  const [imageMenu, setImageMenu] = useState(false);
   const [url, setUrl] = useState("");
   const [alt, setAlt] = useState("");
   const [urlError, setUrlError] = useState("");
@@ -248,8 +245,7 @@ export function RichTextField({
             bold: editor.isActive("bold"),
             italic: editor.isActive("italic"),
             underline: editor.isActive("underline"),
-            undo: editor.can().undo(),
-            redo: editor.can().redo(),
+            image: editor.isActive("image"),
           }
         : null,
   });
@@ -361,7 +357,7 @@ export function RichTextField({
   return (
     <VStack
       gap={2}
-      className={`rich-field${compact ? " document-subtitle" : ""}${quiet ? " rich-field-quiet" : ""}`}
+      className={`rich-field${compact ? " document-subtitle" : ""}`}
     >
       <Field
         label={label}
@@ -384,7 +380,7 @@ export function RichTextField({
           gap={0}
           className="rich-field-surface"
           data-disabled={disabled || undefined}
-          data-toolbar-open={panel ? "true" : undefined}
+          data-toolbar-open={panel || imageMenu ? "true" : undefined}
         >
           <Toolbar
             label={`${label} formatting`}
@@ -445,23 +441,11 @@ export function RichTextField({
                   />
                 )}
                 {tools.includes("image") && (
-                  <Button
-                    label="Edit image"
-                    tooltip="Edit image"
-                    icon={<ImageIcon />}
-                    isIconOnly
-                    variant="ghost"
-                    isDisabled={disabled || !editor}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => openPanel("image")}
-                  />
-                )}
-                {tools.includes("image") && (
                   <DropdownMenu
                     button={{
-                      label: "Insert site icon",
-                      tooltip: "Insert site icon",
-                      icon: <SquaresFourIcon />,
+                      label: "Image",
+                      tooltip: "Image",
+                      icon: <ImageIcon />,
                       isIconOnly: true,
                       variant: "ghost",
                       isDisabled: disabled || !editor,
@@ -469,71 +453,54 @@ export function RichTextField({
                     hasChevron={false}
                     menuWidth="max-content"
                     onOpenChange={(open) => {
+                      setImageMenu(open);
                       if (open && editor)
                         iconSelection.current.capture(editor.state.selection);
                     }}
-                    items={INLINE_ICONS.map((icon) => ({
-                      label: icon.label,
-                      icon: (
-                        <img
-                          src={new URL(icon.src, publicSiteUrl).href}
-                          alt=""
-                          className={`editor-inline-icon ${inlineImageClass(icon.title ?? undefined)}`}
-                          style={{
-                            width: "var(--spacing-4)",
-                            height: "var(--spacing-4)",
-                            objectFit: "contain",
-                          }}
-                        />
-                      ),
-                      onClick: () => {
-                        if (disabled || !editor) return;
-                        const selection = iconSelection.current.resolve(
-                          editor.state.doc,
-                        );
-                        if (!selection) return;
-                        editor.view.dispatch(
-                          editor.state.tr.setSelection(selection),
-                        );
-                        editor
-                          .chain()
-                          .focus()
-                          .setImage({
-                            src: icon.src,
-                            alt: icon.label,
-                            title: icon.title ?? undefined,
-                          })
-                          .run();
+                    items={[
+                      ...INLINE_ICONS.map((icon) => ({
+                        label: icon.label,
+                        icon: (
+                          <img
+                            src={new URL(icon.src, publicSiteUrl).href}
+                            alt=""
+                            className={`editor-inline-icon ${inlineImageClass(icon.title ?? undefined)}`}
+                            style={{
+                              width: "var(--spacing-4)",
+                              height: "var(--spacing-4)",
+                              objectFit: "contain",
+                            }}
+                          />
+                        ),
+                        onClick: () => {
+                          if (disabled || !editor) return;
+                          const selection = iconSelection.current.resolve(
+                            editor.state.doc,
+                          );
+                          if (!selection) return;
+                          editor.view.dispatch(
+                            editor.state.tr.setSelection(selection),
+                          );
+                          editor
+                            .chain()
+                            .focus()
+                            .setImage({
+                              src: icon.src,
+                              alt: icon.label,
+                              title: icon.title ?? undefined,
+                            })
+                            .run();
+                        },
+                      })),
+                      {
+                        label: toolbarState?.image
+                          ? "Edit this image"
+                          : "Image from a link",
+                        icon: <LinkIcon />,
+                        onClick: () => openPanel("image"),
                       },
-                    }))}
+                    ]}
                   />
-                )}
-                {!quiet && (
-                  <HStack
-                    gap={1}
-                    className="editor-toolbar-group editor-history-tools"
-                  >
-                    <Button
-                      label="Undo"
-                      tooltip="Undo"
-                      icon={<ArrowCounterClockwiseIcon />}
-                      isIconOnly
-                      variant="ghost"
-                      isDisabled={disabled || !toolbarState?.undo}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => editor?.chain().focus().undo().run()}
-                    />
-                    <Button
-                      label="Redo"
-                      tooltip="Redo"
-                      icon={<ArrowClockwiseIcon />}
-                      isIconOnly
-                      variant="ghost"
-                      isDisabled={disabled || !toolbarState?.redo}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => editor?.chain().focus().redo().run()}
-                    />
-                  </HStack>
                 )}
               </HStack>
             }

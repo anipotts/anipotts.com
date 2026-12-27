@@ -52,6 +52,11 @@ export function EditorOutline({
           key={item.id}
           href={`#${item.id}`}
           aria-current={item.id === current ? "location" : undefined}
+          // Moving about the page is not a step Back should undo.
+          onClick={(event) => {
+            event.preventDefault();
+            document.getElementById(item.id)?.scrollIntoView();
+          }}
         >
           {item.label}
         </a>

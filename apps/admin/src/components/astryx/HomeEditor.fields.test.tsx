@@ -102,7 +102,7 @@ it.each([
     "work",
     { kind: "work", id: "test" },
     workSource,
-    ["Subtitle", "Card copy", "Description"],
+    ["Summary", "Description"],
   ],
 ] as [string, EditorialRecord, string, string[]][])(
   "the %s record editor never references an empty description",

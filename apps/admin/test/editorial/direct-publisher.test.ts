@@ -1268,6 +1268,7 @@ it("publishes a CMS-only project with structured sections through the durable en
     ["public_state"],
     "listed",
   );
+  text = setEditorialField(text, ["card_copy"], "Synthetic summary.");
   text = setEditorialField(
     text,
     ["story"],

@@ -47,7 +47,7 @@ export function ProjectMedia({
           Record<string, unknown> | undefined);
   const expectedSection = JSON.stringify(section);
   const mediaLabel =
-    storyIndex === undefined ? "Preview" : `Story ${storyIndex + 1} image`;
+    storyIndex === undefined ? "Cover image" : `Story ${storyIndex + 1} image`;
   const emit = (edit: ProjectBaseMediaEdit) => {
     if (storyIndex === undefined) onEdit(edit);
     else if (section)
@@ -96,100 +96,20 @@ export function ProjectMedia({
   };
   return (
     <VStack gap={4}>
-      {storyIndex === undefined && (
-        <VStack gap={4}>
+      <VStack gap={4}>
+        {storyIndex === undefined && (
           <Heading level={2} className="editor-sections-title">
-            Project logo
+            Cover image
           </Heading>
-          <Selector
-            label="Fallback icon"
-            value={String(identity.icon ?? "")}
-            options={[
-              ...projectIconOptions,
-              ...(identity.icon &&
-              !projectIconOptions.some(
-                (option) => option.value === identity.icon,
-              )
-                ? [
-                    {
-                      value: String(identity.icon),
-                      label: `Current: ${String(identity.icon)}`,
-                    },
-                  ]
-                : []),
-            ]}
-            isDisabled={disabled || busy}
-            status={status("identity.icon")}
-            onChange={(value) => emit({ type: "icon", value })}
-          />
-          {logoSrc && (
-            <HStack gap={2} vAlign="center" className="editor-media-row">
-              <img
-                src={logoSrc}
-                alt={String(identity.logo_alt ?? "")}
-                className="editor-media-thumb"
-                data-fit="contain"
-              />
-              <IconButton
-                label="Remove logo"
-                tooltip="Remove logo"
-                variant="ghost"
-                size="sm"
-                icon={<XIcon weight="regular" aria-hidden="true" />}
-                isDisabled={disabled || busy}
-                onClick={() => emit({ type: "remove", slot: "logo" })}
-              />
-            </HStack>
-          )}
-          <ArticleImageUpload
-            images={images}
-            key={String(identity.logo_src ?? "no-logo")}
-            disabled={disabled}
-            existingSrc={
-              logoSrc && typeof identity.logo_src === "string"
-                ? identity.logo_src
-                : undefined
-            }
-            onUploaded={(src) => upload("logo", src)}
-            onPendingChange={logoPending}
-          />
-          {Boolean(identity.logo_src) && (
-            <Selector
-              label="Logo theme treatment"
-              value={String(identity.logo_tone ?? "default")}
-              options={[
-                { value: "default", label: "Original colors" },
-                { value: "light", label: "Light mark" },
-                { value: "adaptive", label: "Adapt to theme" },
-              ]}
-              isDisabled={disabled}
-              status={status("identity.logo_tone")}
-              onChange={(value) =>
-                emit({
-                  type: "logo-tone",
-                  value: value as "default" | "light" | "adaptive",
-                })
-              }
-            />
-          )}
-          <TextInput
-            label="Logo alt text"
-            value={String(identity.logo_alt ?? "")}
-            isDisabled={disabled}
-            status={status("identity.logo_alt")}
-            onChange={(value) => emit({ type: "logo-alt", value })}
-          />
-        </VStack>
-      )}
-      <VStack gap={2}>
-        <Heading level={2} className="editor-sections-title">
-          {storyIndex === undefined
-            ? "Preview media"
-            : `Story ${storyIndex + 1} media`}
-        </Heading>
-        {preview && (
-          <HStack gap={2} vAlign="center" className="editor-media-row">
-            {previewSrc && preview.kind !== "video" ? (
+        )}
+        <HStack
+          gap={1}
+          wrap="wrap"
+          vAlign="center"
+          className={preview ? "editor-media-row" : "editor-add-row"}
+        >
+          {preview &&
+            (previewSrc && preview.kind !== "video" ? (
               <img
                 src={previewSrc}
                 alt={String(preview.alt ?? "")}
@@ -204,12 +124,32 @@ export function ProjectMedia({
               >
                 {String(preview.src ?? "")}
               </Text>
-            )}
+            ))}
+          <ArticleImageUpload
+            name={
+              storyIndex === undefined
+                ? "cover image"
+                : `story ${storyIndex + 1} image`
+            }
+            images={images}
+            disabled={disabled}
+            hasImage={Boolean(preview)}
+            existingSrc={
+              previewSrc &&
+              preview?.kind === "image" &&
+              typeof preview.src === "string"
+                ? preview.src
+                : undefined
+            }
+            onUploaded={(src) => upload("preview", src)}
+            onPendingChange={previewPending}
+          />
+          {preview && (
             <IconButton
               label={
                 storyIndex === undefined
-                  ? "Remove preview"
-                  : "Remove story media"
+                  ? "Remove cover image"
+                  : `Remove story ${storyIndex + 1} image`
               }
               tooltip="Remove"
               variant="ghost"
@@ -218,26 +158,16 @@ export function ProjectMedia({
               isDisabled={disabled || busy}
               onClick={() => emit({ type: "remove", slot: "preview" })}
             />
-          </HStack>
-        )}
-        <ArticleImageUpload
-          images={images}
-          key={String(preview?.src ?? "no-preview")}
-          disabled={disabled}
-          existingSrc={
-            previewSrc &&
-            preview?.kind === "image" &&
-            typeof preview.src === "string"
-              ? preview.src
-              : undefined
-          }
-          onUploaded={(src) => upload("preview", src)}
-          onPendingChange={previewPending}
-        />
+          )}
+        </HStack>
         {preview && (
           <>
             <TextInput
-              label={`${mediaLabel} alt text`}
+              label={
+                storyIndex === undefined
+                  ? "What the cover image shows"
+                  : `What the story ${storyIndex + 1} image shows`
+              }
               value={String(preview.alt ?? "")}
               isDisabled={disabled}
               status={status("preview_media.alt")}
@@ -254,8 +184,8 @@ export function ProjectMedia({
               label={`${mediaLabel} fit`}
               value={preview.fit === "contain" ? "contain" : "cover"}
               options={[
-                { value: "cover", label: "Cover" },
-                { value: "contain", label: "Contain" },
+                { value: "cover", label: "Fill the frame" },
+                { value: "contain", label: "Show all of it" },
               ]}
               isDisabled={disabled}
               status={status("preview_media.fit")}
@@ -269,6 +199,103 @@ export function ProjectMedia({
           </>
         )}
       </VStack>
+      {storyIndex === undefined && (
+        <VStack gap={4}>
+          <Heading level={2} className="editor-sections-title">
+            Logo
+          </Heading>
+          <HStack
+            gap={1}
+            wrap="wrap"
+            vAlign="center"
+            className={logoSrc ? "editor-media-row" : "editor-add-row"}
+          >
+            {logoSrc && (
+              <img
+                src={logoSrc}
+                alt={String(identity.logo_alt ?? "")}
+                className="editor-media-thumb"
+                data-fit="contain"
+              />
+            )}
+            <ArticleImageUpload
+              name="logo"
+              images={images}
+              disabled={disabled}
+              hasImage={Boolean(identity.logo_src)}
+              existingSrc={
+                logoSrc && typeof identity.logo_src === "string"
+                  ? identity.logo_src
+                  : undefined
+              }
+              onUploaded={(src) => upload("logo", src)}
+              onPendingChange={logoPending}
+            />
+            {Boolean(identity.logo_src) && (
+              <IconButton
+                label="Remove logo"
+                tooltip="Remove logo"
+                variant="ghost"
+                size="sm"
+                icon={<XIcon weight="regular" aria-hidden="true" />}
+                isDisabled={disabled || busy}
+                onClick={() => emit({ type: "remove", slot: "logo" })}
+              />
+            )}
+          </HStack>
+          {!identity.logo_src && (
+            <Selector
+              label="Icon when there’s no logo"
+              value={String(identity.icon ?? "")}
+              options={[
+                ...projectIconOptions,
+                ...(identity.icon &&
+                !projectIconOptions.some(
+                  (option) => option.value === identity.icon,
+                )
+                  ? [
+                      {
+                        value: String(identity.icon),
+                        label: `Current: ${String(identity.icon)}`,
+                      },
+                    ]
+                  : []),
+              ]}
+              isDisabled={disabled || busy}
+              status={status("identity.icon")}
+              onChange={(value) => emit({ type: "icon", value })}
+            />
+          )}
+          {Boolean(identity.logo_src) && (
+            <Selector
+              label="Logo colors"
+              value={String(identity.logo_tone ?? "default")}
+              options={[
+                { value: "default", label: "Original colors" },
+                { value: "light", label: "Light logo" },
+                { value: "adaptive", label: "Match light and dark" },
+              ]}
+              isDisabled={disabled}
+              status={status("identity.logo_tone")}
+              onChange={(value) =>
+                emit({
+                  type: "logo-tone",
+                  value: value as "default" | "light" | "adaptive",
+                })
+              }
+            />
+          )}
+          {Boolean(identity.logo_src || identity.logo_alt) && (
+            <TextInput
+              label="What the logo shows"
+              value={String(identity.logo_alt ?? "")}
+              isDisabled={disabled}
+              status={status("identity.logo_alt")}
+              onChange={(value) => emit({ type: "logo-alt", value })}
+            />
+          )}
+        </VStack>
+      )}
     </VStack>
   );
 }

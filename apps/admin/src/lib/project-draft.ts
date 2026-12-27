@@ -6,7 +6,7 @@ export function newProjectSource(
   title = "Untitled project",
 ): string {
   if (!validProjectId(id)) throw new Error("invalid_project_id");
-  return `---\ntitle: ${JSON.stringify(title.trim() || "Untitled project")}\ndescription: ""\nyear: ""\ncategory: other\nrole: ""\nduration: ""\nstatus: wip\nkind: project\npublic_state: hidden\nhomepage_placement: none\ncatalog_group: active\ncard_copy: ${JSON.stringify((title.trim() || "Untitled project").slice(0, 180))}\ndetail_path: /work/${id}\nidentity: {}\npreview_media: null\nstory: []\ntags: []\n---\n\n`;
+  return `---\ntitle: ${JSON.stringify(title.trim() || "Untitled project")}\ndescription: ""\nyear: ""\ncategory: other\nrole: ""\nduration: ""\nstatus: wip\nkind: project\npublic_state: hidden\nhomepage_placement: none\ncatalog_group: active\ncard_copy: ""\ndetail_path: /work/${id}\nidentity: {}\npreview_media: null\nstory: []\ntags: []\n---\n\n`;
 }
 
 function validProjectId(id: string): boolean {

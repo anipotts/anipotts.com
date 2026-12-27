@@ -163,11 +163,12 @@ it("round-trips project metadata through actual SDK fields while retaining body 
   act(() => root.render(<Fixture />));
   input("Role", "Engineering");
   choose("Category", "Product");
-  choose("Website visibility", "Listed");
-  choose("Homepage section", "Work");
+  choose("On the Work page", "Listed");
+  choose("On the homepage", "Under Work");
   choose("Project group", "Past");
-  input("Website link", "https://example.com/project");
-  const order = input("Homepage order", "12");
+  const link = input("Website link", "example.com/project");
+  act(() => link.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+  const order = input("Order on the homepage", "12");
   expect(
     (parseEditorialSource(source).data as Record<string, unknown>)
       .homepage_order,
@@ -205,10 +206,10 @@ it("round-trips project metadata through actual SDK fields while retaining body 
 it("keeps Hidden unavailable in the visibility menu so taking down remains a reviewed action", () => {
   source = setEditorialField(source, ["public_state"], "listed");
   act(() => root.render(<Fixture />));
-  open("Website visibility");
+  open("On the Work page");
   const hidden = [
     ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
-  ].find((item) => item.textContent === "Hidden")!;
+  ].find((item) => item.textContent === "Not on the site")!;
   expect(hidden.getAttribute("aria-disabled")).toBe("true");
   act(() => hidden.click());
   expect(
@@ -266,13 +267,13 @@ it("moves story media with its section and edits roadmap and image metadata thro
       },
     },
   ]);
-  input("Preview alt text", "A synthetic preview");
-  choose("Preview fit", "Contain");
+  input("What the cover image shows", "A synthetic preview");
+  choose("Cover image fit", "Show all of it");
   expect(parseEditorialSource(source).data).toMatchObject({
     roadmap: [{ text: "Review before shipping", status: "in-progress" }],
     preview_media: { alt: "A synthetic preview", fit: "contain" },
   });
-  act(() => button("Remove preview").click());
+  act(() => button("Remove cover image").click());
   expect(
     (parseEditorialSource(source).data as Record<string, unknown>)
       .preview_media,
@@ -285,7 +286,7 @@ it.each([false, true])(
     const original = source;
     act(() => root.render(<Fixture enabled={enabled} disabled />));
     expect(field("Role").disabled).toBe(true);
-    expect(field("Homepage order").disabled).toBe(true);
+    expect(field("Order on the homepage").disabled).toBe(true);
     expect(button("Add story section").disabled).toBe(true);
     for (const upload of uploads)
       act(() => upload.onUploaded("/favicon-32x32.png"));

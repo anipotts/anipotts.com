@@ -142,7 +142,7 @@ export function ProjectFieldControls({
     (field === "title" && lastEditableParagraph === -1);
   if (!isParagraph && !canAdd) return null;
   return (
-    <HStack gap={1} wrap="wrap" vAlign="center">
+    <HStack gap={1} wrap="wrap" vAlign="center" className="editor-add-row">
       {isParagraph && paragraphs.length > 1 && (
         <Button
           label={`Remove story ${index + 1} paragraph ${paragraph + 1}`}
@@ -222,7 +222,7 @@ export function ProjectSections({
         ? (data.roadmap as Array<{ text?: string; status?: string }>)
         : []
       ).map((item, index, items) => (
-        <VStack key={index} gap={1}>
+        <VStack key={index} gap={1} id={`roadmap.${index}`}>
           {(!item || typeof item !== "object") && (
             <Text color="secondary">Malformed item</Text>
           )}
@@ -235,7 +235,7 @@ export function ProjectSections({
               onEdit({ type: "roadmap-field", index, field: "text", value })
             }
           />
-          <HStack gap={1} wrap="wrap" vAlign="center">
+          <HStack gap={1} wrap="wrap" vAlign="end">
             <Selector
               label={`Roadmap item ${index + 1} status`}
               value={typeof item?.status === "string" ? item.status : ""}

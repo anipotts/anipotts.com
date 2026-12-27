@@ -23,8 +23,6 @@ export type DraftFieldValues = {
   /** Publishing this source would hide the record or is not available. */
   unsupportedPublication: boolean;
   metadata: Record<string, unknown>;
-  /** Project story sections that can hold media. */
-  storyMediaIndexes: number[];
   /** Null when the homepage selection is malformed and needs repair. */
   homepageWritingSlugs: string[] | null;
   homepageWritingLimit: number;
@@ -62,7 +60,6 @@ export function readDraftFields(
     destinationId: record.id,
     unsupportedPublication: false,
     metadata: {},
-    storyMediaIndexes: [],
     homepageWritingSlugs: [],
     homepageWritingLimit: 3,
     body: "",
@@ -73,11 +70,6 @@ export function readDraftFields(
     const metadata = parsed.data as Record<string, unknown>;
     draft.metadata = metadata;
     draft.body = parsed.body;
-    if (Array.isArray(metadata.story)) {
-      draft.storyMediaIndexes = metadata.story.flatMap((section, index) =>
-        section && typeof section === "object" ? [index] : [],
-      );
-    }
     draft.unsupportedPublication =
       (record.kind === "writing" && metadata.status !== "published") ||
       (record.kind === "work" &&

@@ -1,5 +1,6 @@
 import React from "react";
 import { AutoSizeTextArea } from "./AutoSizeTextArea";
+import { LinkInput } from "./LinkInput";
 import { ArticleDate } from "./ArticleDate";
 import { TagInput } from "./TagInput";
 import { Selector, TextInput } from "./WritingControls";
@@ -57,38 +58,31 @@ export function ArticleSettings({
         ]}
         onChange={(value) => update("content_type", value)}
       />
-      <Selector
-        label="Visibility after publication"
-        value={typeof data.status === "string" ? data.status : "draft"}
-        status={fieldStatus("status")}
-        isDisabled={disabled}
-        options={[
-          {
-            value: "draft",
-            label: "Draft, hidden from the website",
-            disabled: true,
-          },
-          {
-            value: "published",
-            label: "Published, visible on the website",
-          },
-          {
-            value: "scheduled",
-            label: "Scheduled",
-            disabled: true,
-          },
-        ]}
-        onChange={(value) => {
-          let next = setEditorialField(source, ["status"], value);
-          if (value === "published" && !data.published_at)
-            next = setEditorialField(
-              next,
-              ["published_at"],
-              new Date().toISOString(),
+      {/* Publish sets this. Only a date set elsewhere leaves a choice. */}
+      {data.status === "scheduled" && (
+        <Selector
+          label="On the website"
+          value="scheduled"
+          status={fieldStatus("status")}
+          isDisabled={disabled}
+          options={[
+            { value: "scheduled", label: "Scheduled", disabled: true },
+            { value: "published", label: "When you publish" },
+          ]}
+          onChange={(value) => {
+            const next = setEditorialField(source, ["status"], value);
+            onChange(
+              data.published_at
+                ? next
+                : setEditorialField(
+                    next,
+                    ["published_at"],
+                    new Date().toISOString(),
+                  ),
             );
-          onChange(next);
-        }}
-      />
+          }}
+        />
+      )}
       {(data.status === "published" || data.status === "scheduled") && (
         <ArticleDate
           label={
@@ -126,9 +120,8 @@ export function ArticleSettings({
           onChange(setOptionalField(source, "opening", value))
         }
       />
-      <TextInput
+      <LinkInput
         label="Source or demo link"
-        description="Use an HTTPS URL, a site path, or a section link."
         value={typeof data.artifact_url === "string" ? data.artifact_url : ""}
         status={fieldStatus("artifact_url")}
         isDisabled={disabled}

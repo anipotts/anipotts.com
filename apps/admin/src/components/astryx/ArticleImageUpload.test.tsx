@@ -99,6 +99,7 @@ it.each([false, true])(
     await act(async () => {
       root.render(
         <ArticleImageUpload
+          name="logo"
           images={editorialImages}
           onUploaded={uploaded}
           onPendingChange={pending}
@@ -130,149 +131,6 @@ it.each([false, true])(
   },
 );
 
-it("an aborted original image load releases the crop controls", async () => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
-  vi.stubGlobal(
-    "createImageBitmap",
-    vi.fn().mockResolvedValue({ width: 1600, height: 900, close() {} }),
-  );
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    function (this: HTMLCanvasElement) {
-      return this.classList.contains("article-image-preview")
-        ? ({ drawImage() {} } as unknown as CanvasRenderingContext2D)
-        : null;
-    },
-  );
-  const imageA = `/images/editorial/${"a".repeat(64)}.png`;
-  const imageB = `/images/editorial/${"b".repeat(64)}.png`;
-  const fetcher = vi
-    .fn()
-    .mockResolvedValueOnce({
-      ok: true,
-      blob: async () => new Blob([new Uint8Array([1])], { type: "image/png" }),
-    })
-    .mockImplementationOnce(
-      (_input: string, init: RequestInit) =>
-        new Promise((_resolve, reject) =>
-          init.signal!.addEventListener("abort", () =>
-            reject(init.signal!.reason),
-          ),
-        ),
-    );
-  vi.stubGlobal("fetch", fetcher);
-  const pending = vi.fn();
-  const render = (existingSrc?: string) =>
-    act(async () =>
-      root.render(
-        <ArticleImageUpload
-          images={editorialImages}
-          existingSrc={existingSrc}
-          startCropping
-          onUploaded={() => {}}
-          onPendingChange={pending}
-        />,
-      ),
-    );
-  const control = (label: string) =>
-    [...host.querySelectorAll("button")].find((button) =>
-      button.textContent?.includes(label),
-    )!;
-  await render(imageA);
-  await act(async () => {});
-  expect(control("Apply crop").disabled).toBe(false);
-  await render(imageB);
-  expect(fetcher).toHaveBeenCalledTimes(2);
-  expect(control("Apply crop").disabled).toBe(true);
-  expect(control("Cancel crop").disabled).toBe(true);
-  await render(undefined);
-  expect(fetcher.mock.calls[1]?.[1].signal.aborted).toBe(true);
-  await act(async () => {});
-  expect(control("Apply crop").disabled).toBe(false);
-  expect(control("Cancel crop").disabled).toBe(false);
-});
-
-it("disabling during a crop upload keeps the upload busy", async () => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
-  vi.stubGlobal(
-    "createImageBitmap",
-    vi.fn().mockResolvedValue({ width: 1600, height: 900, close() {} }),
-  );
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    function (this: HTMLCanvasElement) {
-      return this.classList.contains("article-image-preview")
-        ? ({ drawImage() {} } as unknown as CanvasRenderingContext2D)
-        : null;
-    },
-  );
-  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
-    (callback) => callback(new Blob(["crop"], { type: "image/png" })),
-  );
-  const fetcher = vi
-    .fn()
-    .mockResolvedValueOnce({
-      ok: true,
-      blob: async () => new Blob([new Uint8Array([1])], { type: "image/png" }),
-    })
-    .mockImplementationOnce(
-      (_input: string, init: RequestInit) =>
-        new Promise((_resolve, reject) =>
-          init.signal!.addEventListener("abort", () =>
-            reject(init.signal!.reason),
-          ),
-        ),
-    );
-  vi.stubGlobal("fetch", fetcher);
-  const pending = vi.fn();
-  const render = (disabled: boolean) =>
-    act(async () =>
-      root.render(
-        <ArticleImageUpload
-          images={editorialImages}
-          existingSrc={`/images/editorial/${"a".repeat(64)}.png`}
-          startCropping
-          disabled={disabled}
-          onUploaded={() => {}}
-          onPendingChange={pending}
-        />,
-      ),
-    );
-  const control = (label: string) =>
-    [...host.querySelectorAll("button")].find((button) =>
-      button.textContent?.includes(label),
-    )!;
-  const uploadBusy = () =>
-    [...host.querySelectorAll("button")].find((button) =>
-      button.getAttribute("aria-label")?.includes("Upload image"),
-    )!;
-  await render(false);
-  await act(async () => {});
-  expect(control("Apply crop").disabled).toBe(false);
-  await act(async () => control("Apply crop").click());
-  await act(async () => {
-    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
-  });
-  expect(fetcher.mock.calls[1]?.[0]).toBe("/api/editorial/csrf");
-  expect(uploadBusy().getAttribute("aria-busy")).toBe("true");
-  await render(true);
-  expect(fetcher).toHaveBeenCalledTimes(2);
-  expect(fetcher.mock.calls[1]?.[1].signal.aborted).toBe(false);
-  expect(uploadBusy().getAttribute("aria-busy")).toBe("true");
-  expect(control("Apply crop").disabled).toBe(true);
-  expect(pending).toHaveBeenLastCalledWith(true);
-});
-
 it("canceling while decoding prevents any network request", async () => {
   let finish!: (bitmap: ImageBitmap) => void;
   vi.stubGlobal(
@@ -290,6 +148,7 @@ it("canceling while decoding prevents any network request", async () => {
   await act(async () =>
     root.render(
       <ArticleImageUpload
+        name="logo"
         images={editorialImages}
         onUploaded={uploaded}
         onPendingChange={() => {}}
@@ -344,49 +203,21 @@ it("canceling while reading aborts FileReader before media upload", async () => 
   expect(fetcher).toHaveBeenCalledOnce();
 });
 
-it("does not expose transport errors while reopening an uploaded image", async () => {
+it("opens the stored picture to crop without exposing transport errors", async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => {
       throw new Error("PRIVATE provider response");
     }),
   );
-  await act(async () =>
-    root.render(
-      <ArticleImageUpload
-        images={editorialImages}
-        existingSrc={`/images/editorial/${"a".repeat(64)}.png`}
-        onUploaded={() => {}}
-        onPendingChange={() => {}}
-      />,
-    ),
-  );
-  expect(host.textContent).toContain("Couldn’t load this image");
-  expect(host.textContent).not.toContain("PRIVATE");
-});
-
-it("releases pending state when reopening an image reaches its deadline", async () => {
-  const deadline = new AbortController();
-  const timeout = vi
-    .spyOn(AbortSignal, "timeout")
-    .mockReturnValue(deadline.signal);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(
-      (_url, options) =>
-        new Promise((_resolve, reject) => {
-          options.signal.addEventListener(
-            "abort",
-            () => reject(options.signal.reason),
-            { once: true },
-          );
-        }),
-    ),
-  );
   const pending = vi.fn();
   await act(async () =>
     root.render(
       <ArticleImageUpload
+        name="logo"
         images={editorialImages}
         existingSrc={`/images/editorial/${"a".repeat(64)}.png`}
         onUploaded={() => {}}
@@ -394,16 +225,14 @@ it("releases pending state when reopening an image reaches its deadline", async 
       />,
     ),
   );
-  expect(timeout).toHaveBeenCalledWith(15000);
-  expect(pending).toHaveBeenLastCalledWith(true);
   await act(async () =>
-    deadline.abort(new DOMException("Timed out", "TimeoutError")),
+    host.querySelector<HTMLElement>('[aria-label="Crop logo"]')!.click(),
   );
-  expect(pending).toHaveBeenLastCalledWith(false);
-  expect(host.textContent).toContain("Choose its original file to crop it");
-  expect(
-    host.querySelector<HTMLInputElement>('input[type="file"]')?.disabled,
-  ).toBe(false);
+  expect(pending).toHaveBeenLastCalledWith(true);
+  await vi.waitFor(() =>
+    expect(document.body.textContent).toContain("Couldn’t open this photo"),
+  );
+  expect(document.body.textContent).not.toContain("PRIVATE");
 });
 
 it("saves through the images it is given and never calls the server itself", async () => {
@@ -416,6 +245,7 @@ it("saves through the images it is given and never calls the server itself", asy
   await act(async () =>
     root.render(
       <ArticleImageUpload
+        name="logo"
         images={images}
         onUploaded={uploaded}
         onPendingChange={() => {}}

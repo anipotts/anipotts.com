@@ -16,6 +16,11 @@ it("creates a valid hidden project with a stable detail address and escaped titl
     status: "wip",
     story: [],
   });
-  expect(validateEditorialSource(record, source).success).toBe(true);
+  // Only the summary is left to write before it can be published.
+  expect(
+    validateEditorialSource(record, source).error?.issues.map((issue) =>
+      issue.path.join("."),
+    ),
+  ).toEqual(["card_copy"]);
   expect(() => newProjectSource("../escape")).toThrow("invalid_project_id");
 });
