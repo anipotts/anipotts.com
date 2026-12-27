@@ -2,7 +2,6 @@
 import FittedDisplayHeading from "./FittedDisplayHeading.astro";
 import Shell from "../layouts/Shell.astro";
 import WorkCard from "../components/WorkCard.astro";
-import ExperienceFeatureCard from "../components/ExperienceFeatureCard.astro";
 import WritingList from "../components/WritingList.astro";
 import HomepageRichSummary from "../components/HomepageRichSummary.astro";
 import PressMention from "../components/PressMention.astro";
@@ -123,16 +122,12 @@ const profileLd = {
           }
         />
         <div class="experience-grid" role="group" aria-label="experience">
-          {experiences.map((experience) =>
-            experience.data.preview_media ? (
-              <ExperienceFeatureCard
-                project={experience}
-                eager={experience === firstFeature}
-              />
-            ) : (
-              <WorkCard project={experience} />
-            ),
-          )}
+          {experiences.map((experience) => (
+            <WorkCard
+              project={experience}
+              eager={experience === firstFeature}
+            />
+          ))}
         </div>
       </section>}
       {section === "past_work" && work.visible && <section
@@ -220,8 +215,8 @@ const profileLd = {
   .experience-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-4);
-    margin-top: var(--s-4);
+    gap: var(--grid-gap);
+    margin-top: var(--grid-gap);
   }
 
   .stack {
@@ -232,7 +227,7 @@ const profileLd = {
 
   .head-row {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
   }
 
@@ -246,7 +241,7 @@ const profileLd = {
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
-    gap: var(--s-4);
+    gap: var(--grid-gap);
   }
 
   @media (max-width: 640px) {

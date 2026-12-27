@@ -46,6 +46,7 @@ function fixture({ kind = "writing", theme = "light", boundary = 400 } = {}) {
     },
     cancelAnimationFrame: (id) => frames.delete(id),
     getComputedStyle: () => ({
+      getPropertyValue: (name) => `var(${name})`,
       backgroundColor: attributes.has("data-reading-canvas")
         ? root.dataset.theme === "dark"
           ? "rgb(8, 11, 16)"
@@ -66,14 +67,18 @@ function fixture({ kind = "writing", theme = "light", boundary = 400 } = {}) {
     querySelector: (selector) =>
       selector.startsWith("meta")
         ? meta
-        : ["writing", "work"].includes(kind)
-          ? {
-              getBoundingClientRect: () => {
-                reads++;
-                return { top: boundary, bottom: boundary };
-              },
-            }
-          : null,
+        : selector === "body > .page-current"
+          ? kind === "listing"
+            ? {}
+            : null
+          : ["writing", "work"].includes(kind)
+            ? {
+                getBoundingClientRect: () => {
+                  reads++;
+                  return { top: boundary, bottom: boundary };
+                },
+              }
+            : null,
   };
   return {
     doc,
@@ -84,6 +89,7 @@ function fixture({ kind = "writing", theme = "light", boundary = 400 } = {}) {
     frames,
     listeners,
     reading: () => attributes.has("data-reading-canvas"),
+    deep: () => attributes.has("data-deep-canvas"),
     reads: () => reads,
     boundary: (value) => {
       boundary = value;
@@ -226,7 +232,7 @@ test("a fitting detail page starts on its reading ground because its footer cann
   );
 });
 
-test("theme changes keep the reading ground; ordinary routes clear it and skip scroll work", () => {
+test("theme changes keep the reading ground; pages with no tide clear it and skip scroll work", () => {
   const f = fixture({ boundary: -100 });
   syncPageCanvas(f.doc);
   assert.equal(f.reading(), true);
@@ -237,7 +243,7 @@ test("theme changes keep the reading ground; ordinary routes clear it and skip s
   f.root.dataset.theme = "light";
   f.win.__apCanvasSync();
   assert.equal(f.reading(), true);
-  f.route("listing");
+  f.route("plain");
   f.emit("astro:after-swap");
   assert.equal(f.reading(), false);
   f.emit("scroll");
@@ -246,6 +252,47 @@ test("theme changes keep the reading ground; ordinary routes clear it and skip s
   f.boundary(400);
   f.emit("astro:page-load");
   assert.equal(f.reading(), false);
+});
+
+test("a listing shows its own end past each edge, and the browser bar follows the water", () => {
+  const f = fixture({ kind: "listing" });
+  syncPageCanvas(f.doc);
+  assert.equal(f.deep(), false, "pulling down at the top shows the top");
+  const top = f.meta.content;
+  f.win.scrollY = 1500;
+  f.emit("scroll");
+  f.flush();
+  assert.equal(f.deep(), false);
+  assert.equal(f.meta.content, "var(--tide-3)");
+  f.win.scrollY = 3200;
+  f.emit("scroll");
+  f.flush();
+  assert.equal(f.deep(), true, "pulling up at the end shows the deepest blue");
+  const writes = f.writes.length;
+  f.win.scrollY = 3190;
+  f.emit("scroll");
+  f.flush();
+  assert.equal(f.writes.length, writes, "a small move rewrites nothing");
+  f.win.scrollY = 0;
+  f.emit("scroll");
+  f.flush();
+  assert.equal(f.deep(), false);
+  assert.equal(f.meta.content, top);
+});
+
+test("the deep canvas clears on a page that fits and on the way to an article", () => {
+  const f = fixture({ kind: "listing" });
+  f.win.scrollY = 3200;
+  syncPageCanvas(f.doc);
+  assert.equal(f.deep(), true);
+  f.route("writing");
+  f.emit("astro:after-swap");
+  assert.equal(f.deep(), false);
+  f.route("listing");
+  f.root.scrollHeight = f.win.innerHeight;
+  f.win.scrollY = 0;
+  f.emit("astro:after-swap");
+  assert.equal(f.deep(), false);
 });
 
 test("scroll/resize frames coalesce, pagehide cancels them and restored position synchronizes", () => {

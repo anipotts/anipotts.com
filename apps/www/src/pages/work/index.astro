@@ -67,18 +67,18 @@ const firstPreview = groups
 <style>
   .catalog {
     display: grid;
-    gap: var(--s-7);
+    gap: clamp(3.5rem, 7vw, 5.5rem);
   }
   section {
     min-width: 0;
     scroll-margin-top: 6rem;
   }
   h2 {
-    margin: 0 0 var(--s-5);
+    margin: 0 0 var(--s-4);
   }
   .work-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-    gap: var(--s-4);
+    gap: var(--grid-gap);
   }
 </style>

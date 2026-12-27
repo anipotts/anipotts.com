@@ -12,8 +12,12 @@ installs it on every page, so pages with no cards move too.
 
 A ribbon is one band of five close blues (`--flow-1` to `--flow-5` in
 `AmbientFlow`). It narrows, turns over and opens again. Every card with an
-`AmbientFlow` crops its own window of one page-wide scene, so a ribbon leaving
-one card carries on in the next.
+`AmbientFlow` crops its own window of one page-wide scene. Each row of cards has
+one ribbon, sized to the row, so it carries on from a card to its neighbour and
+no card is left empty on a wide screen. A list taller than one ribbon gets more.
+
+In work cards the ribbon fades into paper under the words, so text always sits
+on a calm ground. The writing list keeps the full ribbon.
 
 | surface       | component                         | where it appears                              |
 | ------------- | --------------------------------- | --------------------------------------------- |
@@ -50,6 +54,15 @@ Posts and projects open on the same blues. `DetailWaves` paints three still
 waves behind the header. In light, the header lands on a sheet of paper
 (`data-detail-sheet`); in dark, the page itself is the reading ground. In dark,
 a writing row's ribbon turns into the header's waves on open and back on close.
+
+## past the edges of the page
+
+Pulling past the top or bottom of a page shows the browser's canvas, the color
+behind everything. `scripts/page-canvas.ts` keeps it on the blue that end
+finishes with: `--tide-1` at the top, `--tide-5` (`data-deep-canvas`) past the
+middle, and paper at the end of a post or project. The browser bar on phones
+(`theme-color`) follows the blue under it. `PageCurrent` paints its own first
+blue, so the change behind it is never seen.
 
 ## colors
 

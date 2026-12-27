@@ -40,7 +40,7 @@ const timeframe = year
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--control-group-gap);
+    gap: 0.25rem 1.25rem;
   }
   .project-meta-ui {
     display: inline-flex;
@@ -49,20 +49,18 @@ const timeframe = year
     gap: var(--control-group-gap);
     width: fit-content;
     max-width: 100%;
-    padding: var(--card-ui-padding);
-    border: 1px solid var(--card-ui-border);
-    border-radius: var(--card-ui-radius);
-    background: var(--card-ui-surface);
     color: var(--paper-muted);
     font-size: var(--control-size);
     font-weight: var(--card-copy-weight);
     line-height: var(--control-leading);
   }
+  .project-meta-ui,
+  .role {
+    font-size: 1rem;
+  }
   .project-meta-group--inline .project-meta-ui {
-    padding: 0;
-    border: 0;
-    background: transparent;
     gap: 0.5rem;
+    font-size: 0.95rem;
   }
   .status {
     display: inline-flex;
@@ -76,8 +74,7 @@ const timeframe = year
     white-space: normal;
   }
   .role {
-    font-size: var(--control-size);
-    color: var(--ink-muted);
+    color: var(--paper-muted);
   }
   /* Generic spans cannot carry a name, so field labels ride along as hidden text. */
   .sr-only {

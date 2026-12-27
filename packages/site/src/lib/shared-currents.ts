@@ -49,10 +49,8 @@ const COMPACT: Motion = {
 };
 /** Five blues, light to deep. Each ribbon paints this many paths. */
 const BLUES = 5;
-/** Distance between ribbons, in ribbon units. */
-const SPACING = 1.55;
-/** Where the first ribbon runs, so the first cards on a page carry it. */
-const FIRST = 0.32;
+/** The px of card height one ribbon covers. A taller list gets another. */
+const LANE = 420;
 /** The furthest a ribbon reaches from its middle line, in ribbon units. */
 const REACH = 0.86;
 type Point = { x: number; y: number };
@@ -60,6 +58,8 @@ type Ribbon = {
   /** Height of the middle line, and the px one ribbon unit covers. */
   y: number;
   unit: number;
+  /** The px one unit covers downward, when a row is shorter than it is wide. */
+  tall?: number;
   /** Which stretch of water this ribbon is. */
   seed: number;
   from: number;
@@ -190,6 +190,7 @@ export function mountSharedCurrents() {
   let w = 1,
     h = 1,
     unit = 330,
+    lanes: { y: number; tall: number }[] = [],
     time = previous?.time ?? 0,
     timer: ReturnType<typeof setTimeout> | undefined,
     frame = 0,
@@ -237,7 +238,16 @@ export function mountSharedCurrents() {
   /** One ribbon as five filled paths, light to deep. Its two edges trade
    * places where it turns over, and the widest path keeps a sliver open there
    * so the current never breaks. */
-  function ribbon({ y, unit, seed, from, to, open, alone }: Ribbon) {
+  function ribbon({
+    y,
+    unit,
+    tall = unit,
+    seed,
+    from,
+    to,
+    open,
+    alone,
+  }: Ribbon) {
     const step = unit * (open ? 0.12 : 0.22);
     const s = seed + state.composition;
     // Water moving faster stands a little taller.
@@ -256,10 +266,10 @@ export function mountSharedCurrents() {
         0.035 * Math.sin(p * 4.3 - time * 0.31 + s * 3.7);
       const turn = Math.sin(p * 0.85 - time * 0.09 + s * 1.7 + flow * 0.5);
       const flat = Math.abs(turn);
-      const width = unit * (open ? open(x) : 1);
+      const width = tall * (open ? open(x) : 1);
       const half = 0.34 * width * turn * (0.35 + 0.65 * flat * (3 - 2 * flat));
       const sliver = 0.045 * width * (1 - flat) ** 2;
-      const middle = y + swell * height * unit;
+      const middle = y + swell * height * tall;
       const at = (offset: number) => ({
         x,
         y: alone ? middle + offset : parted(x, middle + offset),
@@ -299,19 +309,47 @@ export function mountSharedCurrents() {
    * nearest to its middle first. A card between two still gets the nearest, so
    * the article morph always has a shape to grow from. */
   function crossing(crop: Box, room: number) {
-    const gap = SPACING * unit;
-    const reach = REACH * unit;
-    const first = Math.ceil((crop.y - reach) / gap - FIRST);
-    const last = Math.floor((crop.y + crop.height + reach) / gap - FIRST);
-    const middle = (crop.y + crop.height / 2) / gap - FIRST;
-    if (last < first) return [Math.round(middle)];
-    return Array.from({ length: last - first + 1 }, (_, i) => first + i)
-      .sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))
+    const middle = crop.y + crop.height / 2;
+    const near = lanes
+      .map(({ y, tall }, index) => ({
+        index,
+        away: Math.abs(y - middle),
+        meets:
+          y + REACH * tall > crop.y && y - REACH * tall < crop.y + crop.height,
+      }))
+      .sort((a, b) => a.away - b.away);
+    const met = near.filter(({ meets }) => meets);
+    return (met.length ? met : near.slice(0, 1))
       .slice(0, room)
+      .map(({ index }) => index)
       .sort((a, b) => a - b);
   }
+  /** One lane of ribbon for each row of cards, sized to the row, so every card
+   * carries the current however the page wraps. A tall list gets several. */
+  function laned() {
+    const rows: Box[] = [];
+    crops.forEach((crop, i) => {
+      if (local[i] || quiet[i]) return;
+      const row = rows.find(({ y }) => Math.abs(y - crop.y) < 8);
+      if (row) row.height = Math.max(row.height, crop.height);
+      else rows.push({ ...crop });
+    });
+    // A page whose only surfaces are quiet still owes the article its waves.
+    if (!rows.length) rows.push(...crops.filter((_, i) => !local[i]));
+    return rows
+      .sort((a, b) => a.y - b.y)
+      .flatMap(({ y, height }) => {
+        const count = Math.max(1, Math.round(height / LANE));
+        const each = height / count;
+        const centre = count > 1 ? 0.5 : 0.42;
+        return Array.from({ length: count }, (_, i) => ({
+          y: y + (i + centre) * each,
+          tall: Math.min(unit, each * 1.2),
+        }));
+      });
+  }
   const placed = (index: number) => ({
-    y: (index + FIRST) * SPACING * unit,
+    ...lanes[index],
     unit,
     seed: index * 2.4,
     from: -0.1 * w,
@@ -396,6 +434,8 @@ export function mountSharedCurrents() {
     hosts.forEach((host, index) => {
       // Offscreen crops keep their last shape until they scroll back in.
       if (!all && (quiet[index] || !visible.has(host))) return;
+      // Until the page is measured, keep the shape the HTML came with.
+      if (!local[index] && !lanes.length) return;
       const crop = crops[index];
       const arrived = arriving(index, now);
       // The ribbon runs in from the left edge of each card, opening as it goes.
@@ -457,6 +497,7 @@ export function mountSharedCurrents() {
       const { x, y } = crops[i];
       svgs[i].setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
     });
+    lanes = laned();
     // A new layout can change the push rate; keep the current where it is.
     flow = pushed();
     draw(true);
@@ -630,6 +671,7 @@ export function mountSharedCurrents() {
       const [x, y, width, height] = crop.split(" ").map(Number);
       crops[i] = { x, y, width, height };
     });
+    lanes = laned();
     draw(true);
   } else resize();
   // Page bands have no observer to start the loop, so start it here.

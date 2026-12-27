@@ -14,7 +14,7 @@ import { Icon } from "astro-icon/components";
     <p class="hero-summary">
       this route has moved or retired. the index can get you back on track.
     </p>
-    <a href="/" class="quiet-link mono home">
+    <a href="/" class="button button--main home">
       <Icon name="ph:arrow-bend-up-left" /> back home
     </a>
   </section>
@@ -22,14 +22,12 @@ import { Icon } from "astro-icon/components";
 
 <style>
   .hero-title {
-    margin-bottom: var(--s-3);
+    margin-bottom: var(--s-4);
+    font-size: var(--d-hero-compact);
+    letter-spacing: -0.03em;
   }
 
   .home {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    margin-top: var(--s-4);
-    min-height: 44px;
+    margin-top: var(--s-5);
   }
 </style>

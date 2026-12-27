@@ -728,6 +728,25 @@ try {
   local.restore();
 }
 
+// Every row of cards carries a ribbon through itself, however far apart the
+// rows are.
+const spread = harness(3, true);
+try {
+  spread.hosts[2].box.top = 1900;
+  const cleanup = mountSharedCurrents();
+  const heights = shapes(spread.hosts[2]).flatMap((d) =>
+    (d.match(/-?\d+\.\d/g) ?? []).map(Number).filter((_, i) => i % 2),
+  );
+  assert.equal(shapes(spread.hosts[2]).length, 5);
+  assert.ok(
+    heights.some((y) => y > 1800 && y < 2000),
+    "the far row's ribbon runs through its own cards",
+  );
+  cleanup();
+} finally {
+  spread.restore();
+}
+
 // A writing row's own crop is unseen, so it costs nothing until the scene
 // pauses for the article morph and draws everything once.
 const quiet = harness(2, false, [], [], [1]);

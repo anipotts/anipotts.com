@@ -55,6 +55,8 @@ function crest(index: number) {
     inset: 0;
     z-index: 0;
     overflow: hidden;
+    /* The canvas behind changes with scroll, so the first water has its own. */
+    background: var(--tide-1);
     pointer-events: none;
   }
 

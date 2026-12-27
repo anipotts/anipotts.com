@@ -5,7 +5,7 @@ import CardMark from "./CardMark.astro";
 import type { Project } from "../lib/content";
 import AmbientFlow from "./AmbientFlow.astro";
 import ProjectMeta from "./ProjectMeta.astro";
-import { phoneMedia, responsiveScreenshot } from "../lib/responsive-image";
+import ExperienceFeatureCard from "./ExperienceFeatureCard.astro";
 
 interface Props {
   project: Project;
@@ -13,6 +13,8 @@ interface Props {
   flowVariant?: number;
   /** The first preview on a page is its likely lcp element. */
   priority?: boolean;
+  /** Load the preview at once, without jumping ahead of the page's text. */
+  eager?: boolean;
 }
 
 const {
@@ -20,82 +22,32 @@ const {
   variant = project.data.kind,
   flowVariant,
   priority = false,
+  eager = priority,
 } = Astro.props;
 const d = project.data;
 const displayTitle = d.card_title?.trim() || d.title;
 const slug = project.data.slug ?? project.id;
 const identity = d.identity;
-const preview = d.preview_media;
-const shot =
-  preview?.kind === "video"
-    ? undefined
-    : responsiveScreenshot(preview?.src ?? "");
-// Column width upper bound: one column up to 52rem, then 26rem tracks. The
-// image is width: auto, so it never renders wider than this value; the
-// single-column bound stays the full viewport rather than a gutter estimate.
-const shotSizes = "(max-width: 52rem) 100vw, 26rem";
 ---
 
-<a
-  href={d.detail_path}
-  class:list={[
-    "work-card",
-    `work-card--${variant}`,
-    preview ? "work-card--visual" : "work-card--compact",
-  ]}
->
-  <AmbientFlow kind="work" seed={slug} variant={flowVariant} />
-  {preview && <span class="work-card__media landscape-frame">
-    <span class="work-card__window">
-      {preview.kind === "video" ? (
-        <video
-          src={preview.src}
-          muted
-          playsinline
-          preload="metadata"
-          aria-label={preview.alt}
-        />
-      ) : shot ? (
-        <picture>
-          <source media={phoneMedia} srcset={shot.src} />
-          <img
-            src={shot.src}
-            srcset={shot.srcset}
-            sizes={shotSizes}
-            width={shot.width}
-            height={shot.height}
-            style={`aspect-ratio: ${shot.aspectRatio}`}
-            alt={preview.alt}
-            loading={priority ? "eager" : "lazy"}
-            fetchpriority={priority ? "high" : undefined}
-            decoding="async"
-          />
-        </picture>
-      ) : (
-        <img
-          src={preview.src}
-          alt={preview.alt}
-          loading={priority ? "eager" : "lazy"}
-          fetchpriority={priority ? "high" : undefined}
-          decoding="async"
-        />
-      )}
-    </span>
-  </span>}
-  <span class="work-card__body">
+{d.preview_media ? (
+  <ExperienceFeatureCard project={project} priority={priority} eager={eager} />
+) : (
+  <a href={d.detail_path} class:list={["work-card", `work-card--${variant}`]}>
+    <AmbientFlow kind="work" seed={slug} variant={flowVariant} />
     <span class="work-card__header">
-      <span class="card-title-group">
-        <span class="work-card__name">
-          <CardMark
-            logoSrc={identity.logo_src}
-            icon={identity.icon}
-            adaptive={
-              identity.logo_tone === "adaptive" ||
-              slug === "pgi-research-platform"
-            }
-          />
-          <span>{displayTitle}</span>
-        </span>
+      <CardMark
+        logoSrc={identity.logo_src}
+        icon={identity.icon}
+        adaptive={
+          identity.logo_tone === "adaptive" || slug === "pgi-research-platform"
+        }
+      />
+      <CardArrow />
+    </span>
+    <span class="work-card__body">
+      <span class="work-card__title">
+        <span class="work-card__name">{displayTitle}</span>
         {variant === "project" && (
           <ProjectMeta
             status={d.status}
@@ -106,125 +58,80 @@ const shotSizes = "(max-width: 52rem) 100vw, 26rem";
           />
         )}
       </span>
-      <CardArrow />
+      <span class="work-card__copy"
+        ><ResponsiveCopy
+          text={d.card_copy}
+          compact={d.card_copy_compact}
+          links={false}
+      /></span>
     </span>
-    <span class="work-card__copy"
-      ><ResponsiveCopy
-        text={d.card_copy}
-        compact={d.card_copy_compact}
-        links={false}
-    /></span>
-  </span>
-</a>
+  </a>
+)}
 
 <style>
+  /* The logo and arrow sit on the ribbon; the words sit on calm paper under it. */
   .work-card {
     position: relative;
     isolation: isolate;
     contain: paint;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(2.25rem, 5vw, 3.75rem);
+    min-width: 0;
     overflow: hidden;
+    padding: var(--card-inset);
     border-radius: var(--paper-radius);
     background: var(--paper-surface);
     color: var(--paper-ink);
     box-shadow: var(--paper-shadow);
     text-decoration: none;
-    transition: background 160ms ease;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    :global(html:not([data-touch-input])) .work-card:hover {
-      background: var(--paper-surface-hover);
-    }
-  }
-
-  .work-card--compact {
-    padding: var(--card-inset);
-  }
-
-  .work-card--visual {
-    padding: 0;
-    background: var(--paper-surface);
-    color: var(--paper-ink);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    :global(html:not([data-touch-input])) .work-card--visual:hover {
-      background: var(--paper-surface-hover);
-    }
-  }
-
-  .work-card__media {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-    overflow: hidden;
-    padding: var(--card-inset);
-    padding-bottom: 0;
-    isolation: isolate;
-    background: var(--paper-surface-hover);
-  }
-
-  .work-card__window {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    border-radius: var(--radius-desktop-ui-media);
-  }
-
-  .work-card__media picture {
-    display: contents;
-  }
-
-  .work-card__media :is(img, video) {
-    position: relative;
-    z-index: 1;
-    width: auto;
-    height: auto;
-    max-width: 100%;
-    max-height: 100%;
-    display: block;
-    object-fit: contain;
-    object-position: center;
-    border-radius: var(--radius-desktop-ui-media);
+  .work-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--card-header-gap);
   }
 
   .work-card__body {
     position: relative;
     z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: var(--card-content-gap);
-    height: 100%;
-    justify-content: flex-start;
+    display: grid;
+    gap: 0.5rem;
   }
 
-  .work-card--visual .work-card__body {
-    flex: 1;
-    height: auto;
-    padding: var(--card-inset);
-    background: transparent;
+  .work-card__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
   }
 
   .work-card__name {
     font-family: var(--display);
     font-size: var(--card-title-size);
     font-weight: var(--card-title-weight);
-    line-height: 1.2;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
     font-synthesis: none;
     overflow-wrap: anywhere;
   }
 
   .work-card__copy {
-    max-width: none;
     color: var(--paper-muted);
     font-size: var(--card-copy-size);
     font-weight: var(--card-copy-weight);
     line-height: var(--card-copy-leading);
+    text-wrap: pretty;
+  }
+
+  /* Side by side, a short line keeps the height of a long one so names align. */
+  @media (min-width: 641px) {
+    .work-card__copy {
+      min-height: 2lh;
+    }
   }
 </style>

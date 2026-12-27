@@ -25,6 +25,11 @@ documents and in the components, which win if they disagree with this page.
   `pnpm test:public-copy` checks the evergreen pages.
 - The ribbon lives inside cards and lists only. The page behind keeps its own
   quiet tide, so a card never looks see-through.
+- One card: a logo tile and an arrow on the ribbon, then the name and one line on
+  calm paper. A card with a screenshot puts it in a window above them. The arrow
+  fills on hover; the card, its words and its ribbon hold still.
+- Section titles use the display face in lowercase. Actions are pill buttons.
+  Motion uses `--quick`, `--slow` and one `--ease`, all in `global.css`.
 - Posts and projects share one page: a blue header, then a sheet to read on
   (`data-detail-sheet`).
 

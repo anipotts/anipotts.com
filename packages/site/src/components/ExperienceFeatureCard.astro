@@ -9,9 +9,11 @@ import { phoneMedia, responsiveScreenshot } from "../lib/responsive-image";
 interface Props {
   project: Project;
   eager?: boolean;
+  /** Fetch the screenshot first, where it is the largest thing in view. */
+  priority?: boolean;
 }
 
-const { project, eager = false } = Astro.props;
+const { project, priority = false, eager = priority } = Astro.props;
 const d = project.data;
 const preview = d.preview_media;
 const identity = d.identity;
@@ -23,9 +25,9 @@ const shot =
   preview?.kind === "video"
     ? undefined
     : responsiveScreenshot(preview?.src ?? "");
-// The experience grid is one column up to 640px, then two tracks under 27rem.
-// The image is width: auto, so it never renders wider than this value.
-const shotSizes = "(max-width: 640px) 100vw, 27rem";
+// Home turns to two columns at 640px and /work near 50rem, with tracks under
+// 27rem. The image never renders wider than this value on either.
+const shotSizes = "(max-width: 52rem) 100vw, 27rem";
 ---
 
 <a
@@ -37,8 +39,8 @@ const shotSizes = "(max-width: 640px) 100vw, 27rem";
   ]}
 >
   <AmbientFlow kind="work" seed={slug} />
-  <span class="experience-feature__visual landscape-frame">
-    {preview && <span class="experience-feature__window">
+  <span class="card-stage">
+    {preview && <span class="card-stage__window">
       {preview.kind === "video" ? (
         <video
           src={preview.src}
@@ -59,6 +61,7 @@ const shotSizes = "(max-width: 640px) 100vw, 27rem";
             style={`aspect-ratio: ${shot.aspectRatio}`}
             alt={preview.alt}
             loading={eager ? "eager" : "lazy"}
+            fetchpriority={priority ? "high" : undefined}
             decoding="async"
           />
         </picture>
@@ -73,18 +76,13 @@ const shotSizes = "(max-width: 640px) 100vw, 27rem";
     </span>}
   </span>
 
+  <CardMark
+    logoSrc={identity.logo_src}
+    icon={identity.icon}
+    adaptive={identity.logo_tone === "adaptive" || isPgi}
+  />
   <span class="experience-feature__body">
-    <span class="experience-feature__heading">
-      <span class="experience-feature__name">
-        <CardMark
-          logoSrc={identity.logo_src}
-          icon={identity.icon}
-          adaptive={identity.logo_tone === "adaptive" || isPgi}
-        />
-        <span>{displayTitle}</span>
-      </span>
-      <CardArrow />
-    </span>
+    <span class="experience-feature__name">{displayTitle}</span>
     <span class="experience-feature__copy"
       ><ResponsiveCopy
         text={d.card_copy}
@@ -92,96 +90,70 @@ const shotSizes = "(max-width: 640px) 100vw, 27rem";
         links={false}
     /></span>
   </span>
+  <CardArrow />
 </a>
 
 <style>
+  /* A window on the work, then the logo, the name and the arrow in one row. */
   .experience-feature {
-    --feature-shell: var(--paper-surface);
-    --feature-ink: var(--paper-ink);
-    --feature-muted: var(--paper-muted);
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    column-gap: 1rem;
     min-width: 0;
     overflow: hidden;
+    padding: 0 var(--card-inset) var(--card-inset);
     border-radius: var(--paper-radius);
-    background: var(--feature-shell);
-    color: var(--feature-ink);
+    background: var(--paper-surface);
+    color: var(--paper-ink);
     text-decoration: none;
     box-shadow: var(--paper-shadow);
-    transition: none;
   }
 
-  .experience-feature__visual {
-    position: relative;
-    display: grid;
-    place-items: center;
-    padding: var(--card-inset);
-    padding-bottom: 0;
-    overflow: hidden;
-    isolation: isolate;
+  .experience-feature > :global(:is(.card-mark, .card-arrow)),
+  .experience-feature__body {
+    margin-top: var(--card-inset);
   }
 
-  .experience-feature__window {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    border-radius: var(--radius-desktop-ui-media);
-  }
-
-  .experience-feature__window picture {
-    display: contents;
-  }
-
-  .experience-feature__window :is(img, video) {
-    width: auto;
-    height: auto;
-    max-width: 100%;
-    max-height: 100%;
-    min-width: 0;
-    min-height: 0;
-    display: block;
-    object-fit: contain;
-    object-position: center;
-    border-radius: var(--radius-desktop-ui-media);
-    background: transparent;
+  .card-stage {
+    grid-column: 1 / -1;
+    margin-inline: calc(-1 * var(--card-inset));
   }
 
   .experience-feature__body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: var(--card-content-gap);
-    padding: var(--card-inset);
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    min-width: 0;
   }
 
   .experience-feature__name {
     font-family: var(--display);
     font-size: var(--card-title-size);
     font-weight: var(--card-title-weight);
-    line-height: 1.2;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    font-synthesis: none;
     overflow-wrap: anywhere;
   }
 
   .experience-feature__copy {
-    max-width: none;
-    color: var(--feature-muted);
+    color: var(--paper-muted);
     font-size: var(--card-copy-size);
     font-weight: var(--card-copy-weight);
     line-height: var(--card-copy-leading);
     text-wrap: pretty;
   }
 
-  .experience-feature:focus-visible {
-    outline: var(--focus-width) solid var(--paper-ink);
-    outline-offset: var(--focus-offset);
-  }
-
   @media (max-width: 640px) {
+    .experience-feature {
+      grid-template-columns: 1fr auto;
+      grid-template-rows: none;
+    }
     .experience-feature__body {
-      min-height: auto;
+      grid-column: 1 / -1;
+      grid-row: 3;
+      margin-top: 1rem;
     }
   }
 </style>

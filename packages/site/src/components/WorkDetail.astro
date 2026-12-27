@@ -49,51 +49,27 @@ const displayTitle =
         <a href="/work" class="quiet-link back">
           <Icon name="ph:arrow-bend-up-left" /> work
         </a>
-
-        <div class="project-actions">
-          {d.link_live && <a
-            href={d.link_live}
-            class="quiet-link project-action"
-            target={isExternalDestination(d.link_live) ? "_blank" : undefined}
-            rel={
-              isExternalDestination(d.link_live)
-                ? "noopener noreferrer"
-                : undefined
-            }
-          >
-            visit project <Icon name="ph:arrow-bend-right-up" />
-          </a>}
-          {d.link_repo && <a
-            href={d.link_repo}
-            class="quiet-link project-action"
-            target={isExternalDestination(d.link_repo) ? "_blank" : undefined}
-            rel={
-              isExternalDestination(d.link_repo)
-                ? "noopener noreferrer"
-                : undefined
-            }
-          >
-            source <Icon name="ph:github-logo" />
-          </a>}
-        </div>
       </div>
 
       <div class="project-heading">
         <div class="project-identity">
           {d.identity.logo_src ? (
-            <img
-              src={d.identity.logo_src}
-              alt={d.identity.logo_alt ?? ""}
-              class:list={[
-                "project-mark",
-                d.identity.logo_tone === "light" && "project-mark--light",
-                (d.identity.logo_tone === "adaptive" ||
-                  slug === "pgi-research-platform") &&
-                  "project-mark--adaptive",
-              ]}
-            />
+            <span class="project-tile"
+              ><img
+                src={d.identity.logo_src}
+                alt={d.identity.logo_alt ?? ""}
+                class:list={[
+                  "project-mark",
+                  d.identity.logo_tone === "light" && "project-mark--light",
+                  (d.identity.logo_tone === "adaptive" ||
+                    slug === "pgi-research-platform") &&
+                    "project-mark--adaptive",
+                ]}
+            /></span>
           ) : d.identity.icon ? (
-            <Icon name={`ph:${d.identity.icon}`} class="project-mark-icon" />
+            <span class="project-tile"
+              ><Icon name={`ph:${d.identity.icon}`} class="project-mark-icon"
+            /></span>
           ) : null}
           <h1 class="hero-title">
             {displayTitle}
@@ -107,13 +83,41 @@ const displayTitle =
         </p>
       </div>
 
-      <ProjectMeta
-        status={d.status}
-        year={d.year}
-        role={d.role}
-        kind={d.kind}
-        catalogGroup={d.catalog_group}
-      />
+      <div class="project-foot">
+        {(d.link_live || d.link_repo) && <div class="project-actions">
+          {d.link_live && <a
+            href={d.link_live}
+            class="button button--main"
+            target={isExternalDestination(d.link_live) ? "_blank" : undefined}
+            rel={
+              isExternalDestination(d.link_live)
+                ? "noopener noreferrer"
+                : undefined
+            }
+          >
+            visit project <Icon name="ph:arrow-bend-right-up" />
+          </a>}
+          {d.link_repo && <a
+            href={d.link_repo}
+            class:list={["button", !d.link_live && "button--main"]}
+            target={isExternalDestination(d.link_repo) ? "_blank" : undefined}
+            rel={
+              isExternalDestination(d.link_repo)
+                ? "noopener noreferrer"
+                : undefined
+            }
+          >
+            source <Icon name="ph:github-logo" />
+          </a>}
+        </div>}
+        <ProjectMeta
+          status={d.status}
+          year={d.year}
+          role={d.role}
+          kind={d.kind}
+          catalogGroup={d.catalog_group}
+        />
+      </div>
     </header>
 
     <div class="project-body" data-detail-sheet>
@@ -239,11 +243,10 @@ const displayTitle =
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 0.5rem 1.5rem;
-    margin-bottom: clamp(1rem, 3vw, 2.5rem);
+    margin-bottom: 0;
   }
 
-  .back,
-  .project-action {
+  .back {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
@@ -254,10 +257,34 @@ const displayTitle =
     color: var(--paper-muted);
   }
 
+  .project-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+  }
+
   .project-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem 1.4rem;
+    gap: 0.6rem;
+  }
+
+  /* The card's logo tile, one size up. */
+  .project-tile {
+    display: grid;
+    place-items: center;
+    width: 4.25rem;
+    height: 4.25rem;
+    padding: 0.8rem;
+    border-radius: 1.1rem;
+    background: var(--card-tile);
+    color: #0a1c33;
+    box-shadow: 0 1rem 2rem -0.75rem rgb(6 28 84 / 45%);
+  }
+
+  :global(html[data-theme="dark"]) .project-tile {
+    color: var(--ink);
   }
 
   .project-heading {
@@ -274,10 +301,10 @@ const displayTitle =
 
   .project-mark,
   :global(.project-mark-icon) {
-    width: clamp(2.5rem, 6vw, 3.5rem);
-    height: clamp(2.5rem, 6vw, 3.5rem);
+    width: 100%;
+    height: 100%;
     object-fit: contain;
-    object-position: left center;
+    border-radius: 0.4rem;
   }
 
   .project-mark--light,
@@ -301,7 +328,7 @@ const displayTitle =
   }
 
   .project-summary {
-    max-width: none;
+    max-width: 46rem;
     margin: 0;
     color: var(--paper-muted);
     font-size: var(--d-lede);
@@ -398,19 +425,23 @@ const displayTitle =
 
   .project-detail-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-    gap: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+    gap: var(--grid-gap);
   }
 
   .project-detail-card {
     display: grid;
     align-content: start;
-    gap: 0.85rem;
+    gap: 0.75rem;
+    padding: var(--card-inset);
+    border-radius: var(--paper-radius);
+    background: var(--surface);
   }
 
   .project-detail-card h3 {
-    font-size: 1.25rem;
-    line-height: 1.2;
+    font-size: 1.35rem;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
   }
 
   .project-detail-card p {

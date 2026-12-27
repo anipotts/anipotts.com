@@ -19,6 +19,10 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
 ---
 
 <footer id="contact" class="frame foot">
+  <div class="contact-copy">
+    <span>{settings.prompt}</span>
+    <a href={siteLinks.email.href} class="contact-email">{siteConfig.email}</a>
+  </div>
   <div class="footer-identity">
     <a
       href="/"
@@ -28,12 +32,6 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
     >
       <BrandMark />
     </a>
-    <div class="contact-copy">
-      <span>{settings.prompt}</span>
-      <a href={siteLinks.email.href} class="contact-email"
-        >{siteConfig.email}</a
-      >
-    </div>
   </div>
   <nav class="glyphs" aria-label="Social and site links">
     {footerLinks.map(({ key, link }) => <a
@@ -57,33 +55,46 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
 <style>
   .foot {
     position: relative;
-    margin-top: 0;
-    padding-block: var(--s-5)
-      calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
     display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    grid-template-rows: repeat(2, 44px);
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    column-gap: var(--s-1);
-    row-gap: 0;
-    font-size: var(--p-small);
+    row-gap: clamp(2rem, 5vw, 3.5rem);
+    padding-block: clamp(1.5rem, 4vw, 3rem)
+      calc(1.25rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .glyphs {
-    grid-area: 2 / 2;
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-    gap: 0;
-    margin-right: -14.4px;
+  .contact-copy {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: start;
+    gap: 0.35rem;
   }
 
-  .footer-identity {
-    display: contents;
+  .contact-copy > span {
+    color: var(--ink-muted);
+    font-size: 1rem;
+  }
+
+  .contact-email {
+    max-width: 100%;
+    padding-block: 0.3rem;
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: clamp(1.65rem, 7.2vw, 3.25rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-synthesis: none;
+    text-decoration: none;
+    white-space: nowrap;
+    /* The underline runs in from the left and leaves to the right. */
+    background: linear-gradient(currentColor, currentColor) right 0.2rem / 0
+      0.09em no-repeat;
+    background-position: right 100%;
+    transition: background-size 560ms var(--ease);
   }
 
   .footer-wordmark {
-    grid-area: 1 / 1;
     display: grid;
     place-items: center start;
     width: 52px;
@@ -93,69 +104,47 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
   }
 
   .footer-wordmark :global(.brand-mark) {
-    width: 29.696px;
-    height: 29.696px;
+    width: 36px;
+    height: 36px;
     /* Match the content edge rather than the SVG's transparent margin. */
-    transform: translate(-13.8671875%, 7.61044922%);
+    transform: translate(-13.8671875%, 0);
   }
 
-  .contact-copy {
-    display: contents;
+  .glyphs {
+    display: flex;
+    justify-content: flex-end;
+    margin-right: -12px;
   }
 
-  .contact-copy > span {
-    grid-area: 1 / 2;
-    justify-self: end;
-    text-align: right;
-    color: var(--ink-muted);
-    font-size: var(--p-small);
-  }
-
-  .contact-email {
-    grid-area: 2 / 1;
-    justify-self: start;
+  .glyph {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
-    max-width: 100%;
-    color: var(--ink);
-    font-size: 1.05rem;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--ink-muted);
+    font-size: 1.25rem;
+    transition:
+      color var(--quick) ease,
+      background-color var(--quick) ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
     :global(html:not([data-touch-input])) .contact-email:hover {
-      color: var(--interactive);
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
+      background-position: left 100%;
+      background-size: 100% 0.09em;
     }
-  }
-
-  .glyph {
-    color: var(--ink-muted);
-    transition: color 0.2s;
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
-    border-radius: var(--card-ui-radius);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
+    :global(html:not([data-touch-input])) .glyph:hover {
+      color: var(--interactive);
+      background: color-mix(in srgb, var(--ink) 12%, transparent);
+    }
   }
 
   .glyph:focus-visible {
     color: var(--interactive);
-    background: color-mix(in srgb, var(--ink) 7%, transparent);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    :global(html:not([data-touch-input])) .glyph:hover {
-      color: var(--interactive);
-      background: color-mix(in srgb, var(--ink) 7%, transparent);
-    }
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
   }
 
   :is(.glyph, .contact-email, .footer-wordmark):focus-visible {
@@ -164,49 +153,32 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
     border-radius: var(--card-ui-radius);
   }
 
-  .admin-glyph {
-    font-size: 0.95rem;
-  }
-
   @media (max-width: 720px) {
     .rss-glyph {
       display: none;
     }
+  }
 
-    .foot {
-      padding-top: var(--s-4);
-    }
+  @media (max-width: 480px) {
     .glyphs {
-      margin-right: -5.4px;
+      margin-right: -9px;
     }
     .glyph {
-      width: 26px;
-      flex-basis: 26px;
+      flex-basis: 40px;
+      width: 40px;
     }
   }
 
-  /* Keep two rows on the narrowest phones without shrinking the site's type. */
-  @media (max-width: 360px) {
-    .contact-copy > span {
-      display: none;
-    }
-    .contact-email {
-      grid-area: 1 / 2;
-      justify-self: end;
-    }
-    .glyphs {
-      grid-area: 2 / 1 / 3 / -1;
-      justify-content: space-between;
-      margin-inline: -13.2px;
-    }
+  @media (max-width: 350px) {
     .glyph {
-      width: 44px;
-      flex-basis: 44px;
+      flex-basis: 34px;
+      width: 34px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .glyph {
+    .glyph,
+    .contact-email {
       transition: none;
     }
   }

@@ -1,8 +1,9 @@
 type CanvasWindow = Window & { __apCanvasSync?: () => void };
 const installed = new WeakMap<Document, () => void>();
 
-/** Keep the browser canvas beside the visible detail surface. Header artwork
- * retains its own palette; only the reading/overscroll canvas changes. */
+/** Keep the browser canvas beside the visible surface, so pulling past either
+ * end of a page shows the color that end finishes on. Artwork retains its own
+ * palette; only the canvas behind it changes. */
 export function syncPageCanvas(doc: Document): void {
   const previous = installed.get(doc);
   if (previous) {
@@ -13,6 +14,28 @@ export function syncPageCanvas(doc: Document): void {
   if (!win) return;
   let frame: number | undefined;
   const eligible = () => doc.documentElement.matches(".editorial-detail");
+  const tidal = () => Boolean(doc.querySelector("body > .page-current"));
+  let step = 0;
+  /** On a listing the tide deepens down the page: past the middle the canvas
+   * is the bottom's blue, and the browser's bar follows the blue under it. */
+  const refreshTide = () => {
+    const root = doc.documentElement;
+    const room = root.scrollHeight - win.innerHeight;
+    const on = tidal();
+    const deep = on && room > 1 && win.scrollY > room / 2;
+    const next = on
+      ? 1 +
+        Math.round(
+          4 * Math.min(1, Math.max(0, win.scrollY / root.scrollHeight)),
+        )
+      : 0;
+    const changed =
+      root.hasAttribute("data-deep-canvas") !== deep || next !== step;
+    if (root.hasAttribute("data-deep-canvas") !== deep)
+      root.toggleAttribute("data-deep-canvas", deep);
+    step = next;
+    return changed;
+  };
   const refresh = (force = true) => {
     const root = doc.documentElement;
     let reading = false;
@@ -30,9 +53,13 @@ export function syncPageCanvas(doc: Document): void {
     }
     const changed = root.hasAttribute("data-reading-canvas") !== reading;
     if (changed) root.toggleAttribute("data-reading-canvas", reading);
-    if (!force && !changed) return;
+    const moved = refreshTide();
+    if (!force && !changed && !moved) return;
     root.style.colorScheme = root.dataset.theme === "dark" ? "dark" : "light";
-    const color = win.getComputedStyle(root).backgroundColor;
+    const style = win.getComputedStyle(root);
+    const color =
+      (step > 1 && style.getPropertyValue(`--tide-${step}`).trim()) ||
+      style.backgroundColor;
     const meta = doc.querySelector('meta[name="theme-color"]');
     if (
       color &&
@@ -44,7 +71,7 @@ export function syncPageCanvas(doc: Document): void {
     }
   };
   const schedule = () => {
-    if (frame !== undefined || !eligible()) return;
+    if (frame !== undefined || !(eligible() || tidal())) return;
     frame = win.requestAnimationFrame(() => {
       frame = undefined;
       refresh(false);

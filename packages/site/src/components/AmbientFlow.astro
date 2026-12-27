@@ -104,11 +104,27 @@ const blues = Array.from({ length: ribbons }, () => [1, 2, 3, 4, 5]).flat();
     height: 100%;
     display: block;
   }
+  /* The ribbon is brightest at the top of a card and settles into the paper
+     before the words start. */
+  :is(.work-card, .experience-feature) > .ambient-flow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      transparent 32%,
+      color-mix(in srgb, var(--paper-surface) 82%, transparent) 68%,
+      var(--paper-surface)
+    );
+  }
+  .experience-feature > .ambient-flow::after {
+    background: linear-gradient(
+      transparent 45%,
+      color-mix(in srgb, var(--paper-surface) 82%, transparent) 72%,
+      var(--paper-surface)
+    );
+  }
   :is(.experience-feature, .press-mention) > :not(.ambient-flow) {
     position: relative;
     z-index: 1;
-  }
-  .work-card:has(> .ambient-flow) :is(.work-card__media, .work-card__body) {
-    background: transparent;
   }
 </style>

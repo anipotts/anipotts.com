@@ -269,7 +269,10 @@ assert.equal(
   editorialTheme.palette.dark,
   "browser hints follow computed page colors, including the editorial surface",
 );
-assert.ok(nav.includes("min-height: 52px"));
+assert.ok(
+  nav.includes("min-height: 3.5rem"),
+  "menu rows are at least 52px tall to tap",
+);
 assert.ok(nav.includes("navToggle.focus()"));
 console.log(
   "navigation: hover continuity, expiry, touch, theme lifecycle, storage fallback, and menu contracts passed",

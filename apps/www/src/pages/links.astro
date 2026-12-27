@@ -35,7 +35,6 @@ const links = [
   robots="noindex,follow"
 >
   <section data-rise class="links-page">
-    <p class="mono">{siteConfig.displayName}</p>
     <h1>links</h1>
     <nav aria-label="profile links">
       {links.map((link) => <a
@@ -60,59 +59,56 @@ const links = [
   .links-page {
     display: grid;
     gap: var(--s-4);
-    padding-block: var(--s-5);
   }
-  .links-page p,
   .links-page h1 {
     margin: 0;
   }
   .links-page h1 {
     font-size: var(--d-hero-compact);
+    letter-spacing: -0.03em;
+    line-height: 0.9;
   }
   nav {
-    max-width: 38rem;
     display: grid;
-    gap: var(--control-group-gap);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 0.75rem;
   }
   nav a {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--control-group-gap);
-    min-height: 44px;
-    padding: var(--card-ui-padding);
-    color: var(--ink);
-    border: 1px solid var(--border);
-    border-radius: var(--card-ui-radius);
-    text-decoration: none;
-    font-size: var(--control-size);
-    font-weight: var(--control-weight);
-    line-height: var(--control-leading);
-    overflow-wrap: anywhere;
+    gap: 1rem;
     min-width: 0;
-  }
-  nav a:focus-visible {
-    border-color: var(--interactive);
-    color: var(--interactive);
+    min-height: 4.25rem;
+    padding: 0.75rem 1.35rem;
+    border-radius: var(--paper-radius);
+    background: color-mix(in srgb, var(--ink) 11%, transparent);
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: 1.5rem;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: background-color var(--quick) ease;
   }
   .links-affordance {
-    flex: 0 0 auto;
-    color: var(--ink-muted);
-    transition: color 160ms ease;
-  }
-  nav a:focus-visible .links-affordance {
-    color: var(--interactive);
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    transition: translate 420ms var(--ease);
   }
   @media (hover: hover) and (pointer: fine) {
     :global(html:not([data-touch-input])) nav a:hover {
-      border-color: var(--interactive);
-      color: var(--interactive);
+      background: color-mix(in srgb, var(--ink) 20%, transparent);
     }
     :global(html:not([data-touch-input])) nav a:hover .links-affordance {
-      color: var(--interactive);
+      translate: 0.15rem -0.15rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    nav a,
     .links-affordance {
       transition: none;
     }
