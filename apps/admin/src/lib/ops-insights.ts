@@ -10,10 +10,16 @@ import {
   OPS_PROBLEM_STATES,
   worse,
   type OpsEvent,
+  type OpsRunEvent,
   type OpsTransitionEvent,
 } from "./ops-events";
 import { opsIsHost, type OpsServiceView, type OpsState } from "./ops-v1";
-import { opsRunCount, opsUnverified, type OpsActivityRow } from "./ops-view";
+import {
+  opsRunCount,
+  opsRuns,
+  opsUnverified,
+  type OpsActivityRow,
+} from "./ops-view";
 
 /** Days a health strip covers. */
 export const OPS_STRIP_DAYS = 14;
@@ -44,8 +50,11 @@ export type OpsDay = {
   day: string;
   /** The worst state seen that day, or null when nothing was recorded. */
   state: OpsState | null;
-  /** Milliseconds of that day in a problem state. */
+  /** Milliseconds of that day in a problem state, a pause on purpose left
+   * out. */
   problemMs: number;
+  /** Set when some of the day was paused on purpose. */
+  paused?: true;
 };
 
 export type OpsHistory = {
@@ -56,6 +65,65 @@ export type OpsHistory = {
   /** How many separate problems touched these days. */
   incidents: number;
 };
+
+const MINUTE = 60_000;
+/** Problem time that turns a day amber, and then red. */
+export const OPS_DAY_WARNING_MS = 30 * MINUTE;
+export const OPS_DAY_BAD_MS = 60 * MINUTE;
+
+/** How a day is coloured: by how long it had a problem, so a one-minute blip
+ * does not read like an outage. Paused, asleep and unknown days rest; a day
+ * with nothing recorded has no tone. */
+export function opsDayTone(
+  day: OpsDay,
+): "good" | "warning" | "bad" | "rest" | null {
+  if (!day.state) return null;
+  if (day.problemMs > OPS_DAY_BAD_MS) return "bad";
+  if (day.problemMs >= OPS_DAY_WARNING_MS) return "warning";
+  if (day.paused || day.state === "asleep" || day.state === "unknown")
+    return "rest";
+  return "good";
+}
+
+export type OpsRunDay = {
+  day: string;
+  /** The day's median run, in milliseconds; null when none was timed. */
+  ms: number | null;
+  runs: number;
+};
+
+/** How long one entry's runs took, a day each. The median, so one stuck run
+ * does not stand for the day. */
+export function opsRunDays(
+  runs: readonly OpsRunEvent[],
+  subject: string,
+  now: number,
+  count: number,
+): OpsRunDay[] {
+  const byDay = new Map<string, number[]>();
+  for (const { at, ms } of opsRuns(
+    runs.filter((run) => run.subject === subject),
+  )) {
+    if (ms === null) continue;
+    const day = dayKey(at);
+    const times = byDay.get(day);
+    if (times) times.push(ms);
+    else byDay.set(day, [ms]);
+  }
+  return opsDayKeys(now, count).map((day) => {
+    const times = (byDay.get(day) ?? []).sort((a, b) => a - b);
+    const middle = times.length >> 1;
+    return {
+      day,
+      runs: times.length,
+      ms: !times.length
+        ? null
+        : times.length % 2
+          ? times[middle]!
+          : (times[middle - 1]! + times[middle]!) / 2,
+    };
+  });
+}
 
 /** Midnight in Eastern Time at the start of a day key. */
 function opsDayStart(day: string): number {
@@ -83,7 +151,12 @@ export function opsHistory(
   const changes = transitions
     .filter((event) => event.subject === service.id)
     .sort((a, b) => a.seq - b.seq);
-  const spans: { start: number; end: number; state: OpsState }[] = [];
+  const spans: {
+    start: number;
+    end: number;
+    state: OpsState;
+    paused?: boolean;
+  }[] = [];
   const begins = from ? Date.parse(from) : null;
   const first = changes[0];
   if (first?.from && begins !== null && begins < Date.parse(first.at))
@@ -94,10 +167,23 @@ export function opsHistory(
       start: Date.parse(event.at),
       end: next ? Date.parse(next.at) : now,
       state: event.to,
+      paused:
+        pausedText(event.to, event.detail) ||
+        // The snapshot can name a pause its event did not, but it never
+        // excuses a fault that was recorded.
+        (!next &&
+          event.to === "degraded" &&
+          !event.detail &&
+          opsPaused(service)),
     });
   });
   if (!changes.length && begins !== null && !service.missingStatus)
-    spans.push({ start: begins, end: now, state: service.status.state });
+    spans.push({
+      start: begins,
+      end: now,
+      state: service.status.state,
+      paused: opsPaused(service),
+    });
   let recorded = 0;
   let problem = 0;
   const days = keys.map((day, index): OpsDay => {
@@ -106,15 +192,23 @@ export function opsHistory(
     const end = index + 1 < keys.length ? opsDayStart(keys[index + 1]!) : now;
     let state: OpsState | null = null;
     let problemMs = 0;
+    let paused = false;
     for (const span of spans) {
       const held = Math.min(end, span.end) - Math.max(start, span.start);
       if (held <= 0) continue;
       state = worst(state, span.state);
+      // Off on purpose is neither healthy nor a problem.
+      if (span.paused) {
+        paused = true;
+        continue;
+      }
       recorded += held;
       if (OPS_PROBLEM_STATES.includes(span.state)) problemMs += held;
     }
     problem += problemMs;
-    return { day, state, problemMs };
+    return paused
+      ? { day, state, problemMs, paused }
+      : { day, state, problemMs };
   });
   // The snapshot is newer than the last change read.
   const today = days.at(-1);
@@ -129,6 +223,7 @@ export function opsHistory(
     if (span.state === "ok") counted = false;
     else if (
       !counted &&
+      !span.paused &&
       span.end > windowStart &&
       OPS_PROBLEM_STATES.includes(span.state)
     ) {
@@ -153,15 +248,15 @@ export function opsHealthyText(share: number): string {
     : `${Math.floor(percent)}%`;
 }
 
+const pausedText = (state: OpsState, detail: string | null) =>
+  state === "degraded" && Boolean(detail?.endsWith("paused by configuration"));
+
 /** Off because the owner's configuration says so: System's own fixed text
  * for a paused stage. It is not healthy, and it is not a fault to chase. */
 export function opsPaused(service: {
   status: Pick<OpsServiceView["status"], "state" | "detail">;
 }): boolean {
-  return (
-    service.status.state === "degraded" &&
-    service.status.detail.endsWith("paused by configuration")
-  );
+  return pausedText(service.status.state, service.status.detail);
 }
 
 export type OpsMachine = {
