@@ -33,7 +33,30 @@
   color: var(--color-text-secondary);
 }
 .admin-data-table .openai-record-table thead th {
+  height: var(--spacing-10);
   white-space: nowrap;
+}
+/* Column names stay under the page's bar while their rows scroll. A side
+   panel scrolls by itself, so its tables are left alone. What takes focus or
+   is jumped to lands clear of them. */
+.admin-data-table:not(:where(.admin-split-panel *)) {
+  --table-top: var(--workspace-list-top, var(--admin-appbar-height, 0px));
+}
+.admin-data-table:not(:where(.admin-split-panel *)) thead {
+  position: sticky;
+  inset-block-start: var(--table-top);
+  z-index: 3;
+  background: var(--color-background-surface);
+}
+.admin-data-table:not(:where(.admin-split-panel *))
+  tbody
+  :is(tr, a, button, input) {
+  scroll-margin-block-start: calc(var(--table-top) + var(--spacing-12));
+}
+/* A sorting header stands where a plain one does: its padding reaches into
+   the cell's. */
+.admin-data-table .openai-record-table thead th > button {
+  margin: calc(-1 * var(--spacing-2));
 }
 .admin-data-table .openai-record-table [data-align="end"] {
   text-align: end;

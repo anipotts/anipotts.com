@@ -11,7 +11,6 @@ export const WIKI_SPECIALS = [
   "all",
   "categories",
   "map",
-  "random",
   "recent",
   "search",
   "timeline",

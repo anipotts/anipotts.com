@@ -14,6 +14,7 @@ import { discardBody } from "./response-body";
 import { fetchReader } from "./reader-reach";
 import { coveredReader, NO_TEXT } from "./covered-reader";
 import { useHidePrivate } from "./hide-private";
+import { readOnce } from "./slow-reads";
 import { PRIVATE_READER_AUDIENCE } from "./generated/private-reader";
 import { OPS_EVENTS_PATH } from "./generated/ops";
 import type { DataReader } from "./data-read-session";
@@ -343,7 +344,8 @@ export type DeadlineHold = <T>(work: () => Promise<T>) => Promise<T>;
 export type BearerSource = Pick<
   PrivateReaderSession,
   "bearer" | "renew" | "deny" | "getState"
->;
+> &
+  Partial<Pick<PrivateReaderSession, "subscribe">>;
 
 /**
  * A beforeSend for a mode with its own credential (health, ops): a ready
@@ -462,11 +464,17 @@ export function createPrivateDataReader(
     signal: AbortSignal,
     hold?: DeadlineHold,
   ) => {
-    const reply = await readerFetch(session, path, {
-      fetch: options.fetch,
-      signal,
-      renewing: hold,
-    });
+    const reply = await readOnce(
+      session,
+      path,
+      { signal, hold },
+      (request, renewing) =>
+        readerFetch(session, path, {
+          fetch: options.fetch,
+          signal: request,
+          renewing,
+        }),
+    );
     if (!covered || !path.startsWith(PRIVATE_READER_ROUTES.record))
       return reply;
     const { data, ...envelope } = reply as { data: object | null };

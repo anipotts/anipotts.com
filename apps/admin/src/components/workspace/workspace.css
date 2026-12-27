@@ -164,6 +164,23 @@
 /* Filter bar: the same on every list. The search flexes up to one width and
    stands as tall as the menus beside it (36px, 44px on touch through the
    shared interaction targets). A menu that names its choice can wrap. */
+/* A list's search and filters (sticky.tsx). Its padding is its own, taken
+   back from the gaps around it, so nothing moves when it holds. */
+@media (min-width: 641px) {
+  .workspace-sticky-bar {
+    position: sticky;
+    inset-block-start: var(--admin-appbar-height, 0px);
+    z-index: 5;
+    margin-block: calc(-1 * var(--spacing-2));
+    padding-block: var(--spacing-2);
+    background: var(--color-background-body);
+  }
+  .workspace-page {
+    --workspace-list-top: calc(
+      var(--admin-appbar-height, 0px) + var(--workspace-bar-height, 0px)
+    );
+  }
+}
 .workspace-filter-bar {
   flex-wrap: wrap;
   width: 100%;

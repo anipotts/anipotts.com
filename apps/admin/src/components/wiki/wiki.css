@@ -152,6 +152,10 @@
   white-space: nowrap;
 }
 
+.wiki .workspace-row-detail .wiki-cell-line {
+  line-height: var(--spacing-5);
+}
+
 .wiki-delta {
   display: inline-flex;
   gap: var(--spacing-2);
@@ -259,9 +263,6 @@
   border-radius: var(--radius-element);
   background: var(--color-background-muted);
 }
-.wiki-shape-letters {
-  block-size: calc(var(--spacing-9) + var(--spacing-4));
-}
 /* The timeline's years and months of bars (timeline.css). */
 .wiki-shape-density {
   grid-row: 1 / span 2;
@@ -269,12 +270,20 @@
   border-radius: var(--radius-container);
   background: var(--color-background-muted);
 }
+/* A kind's years and the latest one's events. */
+.wiki-shape-year {
+  min-block-size: calc(var(--spacing-12) * 4 + var(--spacing-6) + 2px);
+}
 .wiki-shape-years {
-  block-size: calc(var(--spacing-12) * 3);
+  block-size: calc(var(--spacing-12) + var(--spacing-5) + 2px);
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
 }
 @media (max-width: 640px) {
-  .wiki-covered-search,
-  .wiki-shape-kinds {
+  .wiki-covered-search {
     block-size: var(--spacing-11);
+  }
+  .wiki-shape-kinds {
+    block-size: calc(var(--spacing-11) + var(--spacing-2));
   }
 }

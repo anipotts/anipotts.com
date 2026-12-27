@@ -158,7 +158,7 @@ export function YearBars({
 }
 
 /** Says how many private articles a list leaves out, without naming any. */
-function LeftOut({ count }: { count: number }) {
+export function LeftOut({ count }: { count: number }) {
   if (!count) return null;
   return (
     <p className="wiki-dir-left-out">
@@ -178,7 +178,7 @@ export function showCurrent(row: HTMLElement | null) {
 }
 
 /** Articles A to Z in one table, a group for each letter. */
-function LetterIndex({
+export function LetterIndex({
   articles,
   label,
   bar = false,
@@ -240,62 +240,6 @@ function LetterIndex({
         groupBy={({ slug }) => letterOf.get(slug)!}
         groupLabel={(letter) => (letter === "#" ? "Other" : letter)}
       />
-    </div>
-  );
-}
-
-/** Every article: the encyclopedia's index. */
-export function WikiAll() {
-  const { articles, index } = useWiki();
-  const [picked, setPicked] = useState<ReadonlySet<WikiKind>>(new Set());
-  const [sort, setSort] = useState<ArticleSort>({
-    key: "title",
-    direction: "asc",
-  });
-  const links = useMemo(() => linkCounts(articles), [articles]);
-  const counts = useMemo(() => countWikiKinds(articles), [articles]);
-  const shown = useMemo(() => {
-    const list = articles.filter(
-      ({ kind }) => !picked.size || picked.has(kind),
-    );
-    const order = {
-      title: byTitle,
-      links: (a: WikiSummary, b: WikiSummary) =>
-        (links.get(a.slug) ?? 0) - (links.get(b.slug) ?? 0),
-      words: (a: WikiSummary, b: WikiSummary) => a.words - b.words,
-      updated: (a: WikiSummary, b: WikiSummary) =>
-        Date.parse(a.updatedAt) - Date.parse(b.updatedAt),
-    }[sort.key];
-    const way = sort.direction === "asc" ? 1 : -1;
-    return list.sort((a, b) => order(a, b) * way || byTitle(a, b));
-  }, [articles, picked, sort, links]);
-  const of = `of ${counted(articles.length, "article")}`;
-  useWikiHead({
-    title: "All articles",
-    count: shown.length,
-    noun: picked.size ? [of, of] : undefined,
-    meta: counted(
-      shown.reduce((sum, { words }) => sum + words, 0),
-      "word",
-    ),
-  });
-  const table = { sort, onSortChange: setSort, label: "All articles" };
-  return (
-    <div className="wiki-dir">
-      <WikiKindChips
-        label="Kind of article"
-        counts={counts}
-        picked={picked}
-        onPicked={setPicked}
-      />
-      {shown.length === 0 ? (
-        <StateNotice kind="empty" title="No articles yet" />
-      ) : sort.key === "title" && sort.direction === "asc" ? (
-        <LetterIndex {...table} articles={shown} bar />
-      ) : (
-        <ArticleTable {...table} articles={shown} />
-      )}
-      <LeftOut count={index.articles.length - articles.length} />
     </div>
   );
 }
