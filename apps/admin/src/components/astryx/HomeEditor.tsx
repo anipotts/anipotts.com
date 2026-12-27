@@ -1482,7 +1482,7 @@ function HomeEditorImpl({
                 }
                 session.handOver();
                 const source = session.current?.source;
-                if (source && validateEditorialSource(record, source).success) {
+                if (source && canPreview(source)) {
                   setTab("preview");
                   return;
                 }

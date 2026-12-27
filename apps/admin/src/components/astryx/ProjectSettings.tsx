@@ -10,6 +10,7 @@ import { TagInput } from "./TagInput";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { Text } from "@astryxdesign/core/Text";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
+import { setOptionalField } from "../../lib/optional-field";
 import { setProjectLink } from "../../lib/project-properties";
 import {
   parseEditorialSource,
@@ -118,14 +119,18 @@ export function ProjectSettings({
       ? { type: "error" as const, message: errors.get(key) }
       : undefined;
   const text = (key: string) => String(data[key] ?? "");
-  const line = (key: string, label: string) => (
+  const line = (
+    key: string,
+    label: string,
+    change = (value: string) => update(key, value),
+  ) => (
     <TextInput
       key={key}
       label={label}
       value={text(key)}
       status={problem(key)}
       isDisabled={disabled}
-      onChange={(value) => update(key, value)}
+      onChange={change}
     />
   );
   const choice = ({ key, label, options }: Choice) => (
@@ -181,7 +186,9 @@ export function ProjectSettings({
         onOpenChange={setMore}
       >
         <FormLayout>
-          {line("card_title", "Short title for cards")}
+          {line("card_title", "Short title for cards", (value) =>
+            onChange(setOptionalField(source, "card_title", value)),
+          )}
           <RichTextField
             label="Shorter summary for phones"
             tools={["bold", "italic", "link"]}
@@ -191,7 +198,7 @@ export function ProjectSettings({
             validationError={errors.get("card_copy_compact")}
             disabled={disabled}
             onChange={(value) =>
-              update("card_copy_compact", value || undefined)
+              onChange(setOptionalField(source, "card_copy_compact", value))
             }
           />
           {line("duration", "Duration")}
