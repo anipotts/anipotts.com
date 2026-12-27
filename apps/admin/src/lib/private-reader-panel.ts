@@ -16,6 +16,7 @@ import {
 import { readEditorialCsrf } from "./editorial-client";
 import { trackPrivateSession } from "./private-session-store";
 import { strictReaders } from "./strict-json";
+import { coverPanel } from "./cover-panel";
 
 /**
  * Browser reads of one service's panel, `GET /v1/panels/<service>` under the
@@ -196,11 +197,12 @@ export function parsePanel(value: unknown, service: string): Panel {
   };
 }
 
-/** The one path a panel is read from. */
-export function panelPath(service: string): string {
+/** The one path a panel is read from. Covered, it names its metrics and
+ * carries no reading. */
+export function panelPath(service: string, covered = false): string {
   if (!PRIVATE_READER_BOUNDS.panelName.test(service))
     throw new Error("Invalid panel");
-  return `${PRIVATE_READER_ROUTES.panel}${service}`;
+  return `${PRIVATE_READER_ROUTES.panel}${service}${covered ? "?covered=1" : ""}`;
 }
 
 /**
@@ -211,13 +213,19 @@ export function panelPath(service: string): string {
 export async function readPanel(
   session: BearerSource,
   service: string,
-  options: { fetch?: typeof fetch; signal?: AbortSignal } = {},
+  options: {
+    fetch?: typeof fetch;
+    signal?: AbortSignal;
+    covered?: boolean;
+  } = {},
 ): Promise<Panel> {
-  const body = await readerFetch(session, panelPath(service), {
-    ...options,
+  const { covered, ...send } = options;
+  const body = await readerFetch(session, panelPath(service, covered), {
+    ...send,
     beforeSend: exactScope(session, PANEL_SCOPE),
   });
-  return parsePanel(body, service);
+  const panel = parsePanel(body, service);
+  return covered ? coverPanel(panel) : panel;
 }
 
 let shared: PrivateReaderSession | null = null;

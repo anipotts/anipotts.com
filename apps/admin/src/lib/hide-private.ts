@@ -36,7 +36,8 @@ function onStorage(event: StorageEvent) {
   announce();
 }
 
-function subscribe(listener: () => void) {
+/** Hears every change of the switch, from this tab or another. */
+export function subscribeHidePrivate(listener: () => void) {
   if (listeners.size === 0) window.addEventListener("storage", onStorage);
   listeners.add(listener);
   return () => {
@@ -61,5 +62,5 @@ export function setHidePrivate(next: boolean) {
 }
 
 export function useHidePrivate(): boolean {
-  return useSyncExternalStore(subscribe, current, () => false);
+  return useSyncExternalStore(subscribeHidePrivate, current, () => false);
 }

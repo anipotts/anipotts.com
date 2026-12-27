@@ -826,7 +826,10 @@ function LivePanel({
     session: reader ?? undefined,
     fetch: fetcher,
   });
-  const [read, setRead] = useState<Read>({ status: "loading" });
+  const hidden = useHidePrivate();
+  const [read, setRead] = useState<Read & { covered?: boolean }>({
+    status: "loading",
+  });
   const [attempt, setAttempt] = useState(0);
   const ready = session.status === "ready" && reader !== null;
   useEffect(() => {
@@ -836,9 +839,11 @@ function LivePanel({
     readPanel(reader, service, {
       fetch: fetcher,
       signal: controller.signal,
+      covered: hidden,
     }).then(
       (data) => {
-        if (!controller.signal.aborted) setRead({ status: "ready", data });
+        if (!controller.signal.aborted)
+          setRead({ status: "ready", data, covered: hidden });
       },
       (error: unknown) => {
         if (!controller.signal.aborted)
@@ -846,12 +851,24 @@ function LivePanel({
       },
     );
     return () => controller.abort();
-  }, [ready, reader, service, title, fetcher, session.generation, attempt]);
-  // Readings never outlive the session that read them.
-  const shown = useShown(ready && read.status === "ready" ? read.data : null);
+  }, [
+    ready,
+    reader,
+    service,
+    title,
+    fetcher,
+    session.generation,
+    attempt,
+    hidden,
+  ]);
+  // Readings never outlive the session that read them, and a covered reply
+  // never stands in for readings once private content shows again.
+  const current = ready && read.status === "ready" && read.covered === hidden;
+  const shown = current ? read.data : null;
   const { days, menu } = useRange(shown);
   const waiting =
-    session.status === "opening" || (ready && read.status === "loading");
+    session.status === "opening" ||
+    (ready && !current && read.status !== "failed");
   let body: React.ReactNode;
   if (!ready)
     body = (
@@ -859,7 +876,7 @@ function LivePanel({
         <PanelShape />
       </SessionNotice>
     );
-  else if (read.status === "loading")
+  else if (waiting)
     body = (
       <Loading label={title.toLowerCase()}>
         <PanelShape />
