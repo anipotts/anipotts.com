@@ -265,6 +265,7 @@ export function recordColumns({
       header: "What it says",
       share: 0.68,
       min: 200,
+      phoneLine: true,
       render: (record) => <RecordWords record={record} />,
     },
     byDay
