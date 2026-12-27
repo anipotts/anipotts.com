@@ -5,7 +5,10 @@ import {
 } from "../../../lib/editorial-inventory-server";
 import { recentlyUpdated } from "../../../lib/editorial-recent-records";
 import { privateJson } from "../../../lib/editorial-security";
-import type { OverviewContentSnapshot } from "../../../lib/overview-inventory";
+import {
+  unfinished,
+  type OverviewContentSnapshot,
+} from "../../../lib/overview-inventory";
 import { runtimeEnv } from "../../../lib/runtime-env";
 import { measureServerTiming } from "../../../lib/server-timing";
 
@@ -37,6 +40,7 @@ export const GET: APIRoute = async ({ locals, url }) => {
     );
     return privateJson({
       content: records
+        .filter(unfinished)
         .slice(0, 5)
         .map(
           ({

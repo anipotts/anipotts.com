@@ -37,18 +37,25 @@ const headings = (host: HTMLElement) =>
   [...host.querySelectorAll("h1, h2")].map((heading) => heading.textContent);
 
 describe("the one overview", () => {
-  it("is alerts when firing, then recent content, then recent records", () => {
+  it("starts with the job search, then what broke, then writing to finish", () => {
     expect(
       headings(render({ fixture: snapshot, eventsFixture: events })),
-    ).toEqual(["Overview", "Alerts", "Recent content", "Recent records"]);
+    ).toEqual([
+      "Overview",
+      "Job search",
+      "Alerts",
+      "Keep writing",
+      "Recent records",
+    ]);
   });
 
   it("confirms the clear alerts state without adding a health strip", () => {
     const host = render({});
     expect(headings(host)).toEqual([
       "Overview",
+      "Job search",
       "Alerts",
-      "Recent content",
+      "Keep writing",
       "Recent records",
     ]);
     expect(host.querySelector('[aria-label="Hosts"]')).toBeNull();
@@ -143,7 +150,7 @@ describe("the one overview", () => {
       heading("Recent records").querySelector("a")?.getAttribute("href"),
     ).toBe("/data/records");
     expect(
-      heading("Recent content").querySelector("a")?.getAttribute("href"),
+      heading("Keep writing").querySelector("a")?.getAttribute("href"),
     ).toBe("/content/recent");
     expect(host.textContent).not.toContain("View all");
     expect(host.textContent).not.toContain("session");
@@ -151,9 +158,7 @@ describe("the one overview", () => {
 
   it("shows each recent Content row as its type tile, title, state and time", () => {
     const host = render({});
-    const table = host.querySelector(
-      'table[aria-label="Recently updated content"]',
-    )!;
+    const table = host.querySelector('table[aria-label="Content to finish"]')!;
     expect(
       [...table.querySelectorAll("thead th")].map((th) => th.textContent),
     ).toEqual(["Title", "State", "Updated"]);
@@ -175,9 +180,7 @@ describe("the one overview", () => {
         },
       ],
     });
-    const table = host.querySelector(
-      'table[aria-label="Recently updated content"]',
-    )!;
+    const table = host.querySelector('table[aria-label="Content to finish"]')!;
     const state = table.querySelectorAll("tbody td")[1]!;
     // One chip for the state, one named glyph for the pending changes, and
     // no second chip to be cut at the column's edge.
@@ -208,7 +211,7 @@ describe("the one overview", () => {
       );
     const width = (rule: string) => Number(rule.match(/^min\((\d+)px/)?.[1]);
     const alerts = tail("Open alerts").map(width);
-    const content = tail("Recently updated content").map(width);
+    const content = tail("Content to finish").map(width);
     expect(alerts[0]).toBe(144);
     expect(alerts[1]).toBeGreaterThanOrEqual(116);
     expect(content).toEqual([144, 116]);

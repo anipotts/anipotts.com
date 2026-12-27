@@ -3,6 +3,7 @@ import type { AdminSearchResult } from "../data/admin-search";
 import type { EditorialInventoryStatus } from "./editorial-inventory-projection";
 
 export type OverviewContentSnapshot = {
+  /** Records with work left in them, newest change first. */
   content: CatalogRecord[];
   contentInventory: EditorialInventoryStatus;
   contentActivity: Array<{
@@ -17,3 +18,8 @@ export type OverviewContentSnapshot = {
   activityTruncated: boolean;
   searchEntries: AdminSearchResult[];
 };
+
+/** A draft, or a live record with changes that aren't out yet. */
+export const unfinished = (
+  record: Pick<CatalogRecord, "status" | "changesPending">,
+) => record.status === "draft" || record.changesPending === true;

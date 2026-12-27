@@ -81,3 +81,29 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* What to do next takes the page; what came in lately sits beside it once
+   both columns have room, and under it before that. */
+.admin-overview {
+  container: overview / inline-size;
+}
+.overview-columns {
+  flex-direction: column;
+  align-items: stretch;
+}
+.overview-next,
+.overview-latest {
+  min-inline-size: 0;
+}
+@container overview (min-width: 60rem) {
+  .overview-columns {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .overview-next {
+    flex: 8 1 0;
+  }
+  .overview-latest {
+    flex: 5 1 0;
+  }
+}

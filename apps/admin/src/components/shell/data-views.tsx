@@ -37,6 +37,7 @@ export const dataViews: DataViews = {
       contentFailed={inventory.failed}
       retryContent={contentInventoryUrl ? inventory.retry : undefined}
       dataEnabled={props.dataEnabled}
+      careerEnabled={props.careerEnabled}
       dataFixture={props.dataFixture}
       session={props.session}
       fetch={props.fetch}
