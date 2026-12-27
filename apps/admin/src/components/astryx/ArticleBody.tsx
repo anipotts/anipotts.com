@@ -197,13 +197,13 @@ function VisualArticleBody({
   }, [panel]);
   const [cropping, setCropping] = useState<string | null>(null);
   const cropTarget = useRef(new EditorSelectionBookmark());
+  /** Where the photo being added goes. It outlives a failed upload, so Try
+   * again still finds the place after more writing. */
+  const photoTarget = useRef(new EditorSelectionBookmark());
   /** A photo on its way in. A newer one replaces it. */
   const [adding, setAdding] = useState(false);
-  const upload = useRef<{
-    target: EditorSelectionBookmark;
-    abort: AbortController;
-  } | null>(null);
-  useEffect(() => () => upload.current?.abort.abort(), []);
+  const upload = useRef<AbortController | null>(null);
+  useEffect(() => () => upload.current?.abort(), []);
   const picker = useRef<HTMLInputElement>(null);
   const editor = useEditor({
     immediatelyRender: false,
@@ -284,7 +284,7 @@ function VisualArticleBody({
     onTransaction: ({ transaction }) => {
       panelTarget.current.map(transaction);
       cropTarget.current.map(transaction);
-      upload.current?.target.map(transaction);
+      photoTarget.current.map(transaction);
     },
     onUpdate: ({ editor }) => {
       if (dirtyCallback.current && flushRef) {
@@ -476,17 +476,24 @@ function VisualArticleBody({
    * place of the selected photo, and then asks what it shows. */
   async function addPhoto(
     file: File,
-    target = new EditorSelectionBookmark(),
+    retry?: EditorSelectionBookmark,
   ): Promise<void> {
     if (isOff || !editor) return;
-    if (!target.resolve(editor.state.doc))
-      target.capture(editor.state.selection);
-    upload.current?.abort.abort();
-    const mine = { target, abort: new AbortController() };
+    const target = retry ?? new EditorSelectionBookmark();
+    if (!retry) target.capture(editor.state.selection);
+    photoTarget.current = target;
+    upload.current?.abort();
+    const mine = new AbortController();
     upload.current = mine;
-    const { signal } = mine.abort;
+    const { signal } = mine;
     setAdding(true);
+    const placeNow = () => {
+      const place = target.resolve(editor.state.doc);
+      if (place) return place;
+      throw new ImageInputError("The photo’s place was deleted. Add it again.");
+    };
     try {
+      placeNow();
       const decoded = await createImageBitmap(file).catch(() => {
         throw new ImageInputError(
           "This photo couldn’t be opened. Try a JPEG or PNG.",
@@ -498,11 +505,7 @@ function VisualArticleBody({
       await imageShown(src);
       signal.throwIfAborted();
       if (editor.isDestroyed) return;
-      const place = target.resolve(editor.state.doc);
-      if (!place)
-        throw new ImageInputError(
-          "The photo’s place was deleted. Add it again.",
-        );
+      const place = placeNow();
       if (imageSelection(place)) {
         editor.view.dispatch(editor.state.tr.setSelection(place));
         editor.commands.updateAttributes("image", { src });
@@ -538,7 +541,7 @@ function VisualArticleBody({
         uniqueID: "article-photo",
         isAutoHide: true,
         autoHideDuration: RETRY_VISIBLE_MS,
-        endContent: (
+        endContent: target.resolve(editor.state.doc) && (
           <Button
             label="Try again"
             size="sm"

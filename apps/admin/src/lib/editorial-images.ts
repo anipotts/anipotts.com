@@ -23,7 +23,7 @@ export class ImageInputError extends Error {}
  * once instead of again when it loads. A failure shows where it is placed. */
 export async function imageShown(src: string): Promise<void> {
   const image = new Image();
-  image.src = src;
+  image.src = editorialImagePreview(src);
   await image.decode?.().catch(() => undefined);
 }
 

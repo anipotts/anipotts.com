@@ -4,6 +4,7 @@ import { ArticleDate } from "./ArticleDate";
 import { TagInput } from "./TagInput";
 import { Selector, TextInput } from "./WritingControls";
 import { setArticleArtifactField } from "../../lib/article-artifact";
+import { setOptionalField } from "../../lib/optional-field";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -121,7 +122,9 @@ export function ArticleSettings({
         value={typeof data.opening === "string" ? data.opening : ""}
         status={fieldStatus("opening")}
         isDisabled={disabled}
-        onChange={(value) => update("opening", value || undefined)}
+        onChange={(value) =>
+          onChange(setOptionalField(source, "opening", value))
+        }
       />
       <TextInput
         label="Source or demo link"

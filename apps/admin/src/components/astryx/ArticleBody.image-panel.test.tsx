@@ -223,6 +223,33 @@ it.each(["paste", "drop"])(
   },
 );
 
+it("tries a failed photo again where it was meant to go, after more writing", async () => {
+  upload.mockRejectedValueOnce(new Error("offline"));
+  upload.mockResolvedValue("/images/new.png");
+  await mount("One\n\nTwo");
+  act(() => void editor!.commands.setTextSelection(4));
+  await pick(photo());
+  act(() => void editor!.commands.insertContentAt(1, "Before "));
+  await act(async () => toasts.at(-1)!.endContent.props.onClick());
+  expect(editor!.state.doc.child(1).type.name).toBe("image");
+  expect(editor!.state.doc.child(2).textContent).toBe("Two");
+});
+
+it("does not try again over another photo once the replaced one is gone", async () => {
+  upload.mockRejectedValueOnce(new Error("offline"));
+  await mount("![Old](/images/old.png)\n\n![Other](/images/other.png)");
+  await select("Old");
+  await pick(photo());
+  const retry = toasts.at(-1)!.endContent;
+  act(() => void editor!.commands.deleteSelection());
+  await select("Other");
+  await act(async () => retry.props.onClick());
+  expect(upload).toHaveBeenCalledOnce();
+  expect(photos()).toEqual([["/images/other.png", "Other"]]);
+  expect(toasts.at(-1)!.body).toContain("place was deleted");
+  expect(toasts.at(-1)!.endContent).toBeFalsy();
+});
+
 it("says so when a photo can’t be opened", async () => {
   vi.mocked(createImageBitmap).mockRejectedValueOnce(new Error("decode"));
   await mount("Text");
