@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { DataRead } from "../data/personal-context";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sample from "../fixtures/ops_v1.sample.json";
 import {
@@ -400,6 +401,35 @@ describe("reader wire table", () => {
         requests: [wire(path)],
       });
     }
+  });
+
+  it("data: a reader without the conversation list is told from one that is away", async () => {
+    // A browser never sees the older reader's 404: the preflight fails first,
+    // and fetch rejects as it does for any unanswered request.
+    const refused: Reply = () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const read = async (request: DataRead, reply: Reply) => {
+      const h = harness("data");
+      await h.session.start();
+      h.replies.push(reply);
+      const reader = createPrivateDataReader(h.session, { fetch: h.fetch });
+      return reader(request, new AbortController().signal);
+    };
+    const missing = { state: "invalid", unsupported: "conversations" };
+    expect(await read({ method: "conversations" }, refused)).toMatchObject(
+      missing,
+    );
+    expect(
+      await read({ method: "conversations" }, json({ error: "" }, 404)),
+    ).toMatchObject(missing);
+    expect(
+      await read({ method: "conversations" }, json({ error: "" }, 503)),
+    ).toMatchObject({ state: "unavailable", hop: "reader" });
+    expect(await read({ method: "search", q: "" }, refused)).toMatchObject({
+      state: "unavailable",
+      hop: "unanswered",
+    });
   });
 
   it("panel: one named read under its own issuance", async () => {
