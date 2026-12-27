@@ -81,6 +81,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  act(() => setHidePrivate(false));
   act(() => root.unmount());
   host.remove();
   vi.restoreAllMocks();
@@ -128,6 +129,19 @@ it("loads again immediately when interaction reopens the idle session", async ()
   expect(host.textContent).toContain("Check the invite");
 });
 
+it("reads nothing while hidden, and reads again once shown", async () => {
+  await render();
+  const before = reads;
+  await act(async () => setHidePrivate(true));
+  await act(async () => vi.advanceTimersByTimeAsync(6 * 60_000));
+  expect(reads).toBe(before);
+  expect(host.textContent).not.toContain("Check the invite");
+  expect(host.querySelectorAll("tbody tr").length).toBeGreaterThanOrEqual(3);
+  await act(async () => setHidePrivate(false));
+  expect(reads).toBe(before + 1);
+  expect(host.textContent).toContain("Check the invite");
+});
+
 describe("with room for the spreadsheet", () => {
   const frame = () => host.querySelector("iframe");
 
@@ -159,9 +173,12 @@ describe("with room for the spreadsheet", () => {
   });
 
   it("never loads the tracker while private content is hidden", async () => {
-    setHidePrivate(true);
     await render();
-    expect(reads).toBe(1);
+    expect(frame()).not.toBeNull();
+    const before = reads;
+    await act(async () => setHidePrivate(true));
+    await act(async () => vi.advanceTimersByTimeAsync(6 * 60_000));
+    expect(reads).toBe(before);
     expect(frame()).toBeNull();
     expect(host.innerHTML).not.toContain("synthetic-career-tracker");
   });

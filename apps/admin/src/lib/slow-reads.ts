@@ -1,5 +1,6 @@
 import type { PrivateReaderSession } from "./private-reader-client";
 import type { DeadlineHold } from "./private-reader-fetch";
+import { subscribeHidePrivate } from "./hide-private";
 import { ReaderNoReplyError } from "./reader-reach";
 
 /**
@@ -9,7 +10,7 @@ import { ReaderNoReplyError } from "./reader-reach";
  * to start the same search a second time beside the first. A read that misses
  * its deadline is kept here instead, and the same read made again waits on it.
  * Answers stay in memory only, go out once, and are dropped when the session
- * closes or after SLOW_READ_LIFE_MS.
+ * closes, when "Hide private" is switched, or after SLOW_READ_LIFE_MS.
  */
 export const SLOW_READ_LIFE_MS = 90_000;
 
@@ -76,10 +77,12 @@ export async function readOnce(
     }
     const stop = () => {
       clearTimeout(life);
+      unsubscribe();
       if (reads.get(path) === read) reads.delete(path);
       request.abort();
     };
     const life = setTimeout(stop, SLOW_READ_LIFE_MS);
+    const unsubscribe = subscribeHidePrivate(stop);
     const read: SlowRead = {
       answer,
       join: (next) => {
