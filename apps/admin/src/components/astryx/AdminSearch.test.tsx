@@ -300,3 +300,16 @@ it("finds no record or article while private content is hidden, whoever provided
   expect(options()).toHaveLength(3);
   for (const stop of withdraw) stop();
 });
+
+it("steps aside when a draft's guard has already handled the click", async () => {
+  const navigate = vi
+    .spyOn(clientRoutes, "clientNavigate")
+    .mockReturnValue(true);
+  const guard = (event: Event) => event.preventDefault();
+  document.addEventListener("click", guard, { capture: true, once: true });
+  await open();
+  await type("records");
+  await act(async () => options()[0]!.click());
+  expect(navigate).not.toHaveBeenCalled();
+  expect(panel()).toBeNull();
+});

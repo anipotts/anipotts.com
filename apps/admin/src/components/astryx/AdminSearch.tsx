@@ -373,6 +373,9 @@ function SearchPanel({
     event.preventDefault();
   };
   const onRowClick = (event: ReactMouseEvent, row: Row) => {
+    // An unsaved draft's guard hears a link first, asks, and goes there or
+    // stays (NewWriting.tsx). Search only steps aside, so it asks once.
+    if (event.defaultPrevented) return moveView(shut);
     // A modified click opens the link in its own tab, as anywhere else.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
