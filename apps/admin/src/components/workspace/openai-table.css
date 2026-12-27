@@ -502,7 +502,7 @@
   }
   .admin-data-table .workspace-row-mark {
     grid-area: 1 / 2;
-    margin: 2px var(--spacing-2) 0 0;
+    margin: var(--spacing-0-5) var(--spacing-2) 0 0;
   }
   .admin-data-table .workspace-row-line {
     grid-area: 1 / 3;
