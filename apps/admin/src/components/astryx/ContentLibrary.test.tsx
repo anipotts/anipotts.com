@@ -22,7 +22,7 @@ const rows = [
   },
 ];
 describe("Content library", () => {
-  it("keeps publication state while showing private changes", () => {
+  it("shows which records have edits the website does not", () => {
     const html = renderToStaticMarkup(
       <ContentLibrary
         groups={[
@@ -31,10 +31,10 @@ describe("Content library", () => {
         selectedGroup="writing"
       />,
     );
-    expect(html).toContain("Review changes");
-    // A record with nothing to act on carries no line beside its chip.
-    expect(html).not.toContain("Up to date");
-    expect(html).toContain("view=review");
+    expect(html).toContain('aria-label="Post, unpublished edits"');
+    expect(html).toContain('aria-label="Post"');
+    // A row always opens the page itself, never the Publish sheet.
+    expect(html).not.toContain("view=review");
     expect(html.indexOf("/content/writing/b?")).toBeLessThan(
       html.indexOf("/content/writing/a?"),
     );
@@ -78,7 +78,7 @@ describe("Content library", () => {
 });
 
 describe("Quiet Precision library rows", () => {
-  it("keeps public state separate from unpublished edits and provides the exact review destination", () => {
+  it("marks unpublished edits and keeps the way back to the same list", () => {
     const html = renderToStaticMarkup(
       <ContentLibrary
         initialSearch="?group=work&q=Chained&sort=updated"
@@ -103,13 +103,8 @@ describe("Quiet Precision library rows", () => {
       />,
     );
     expect(html).toContain("Listed");
-    expect(html).toContain("Unpublished changes");
-    expect(html).not.toContain("Unpublished edits");
     expect(html).toContain("editorial-pending-label");
-    expect(html).toContain(
-      'aria-label="Review changes: ChainedChat, Unpublished changes"',
-    );
-    expect(html).toContain("view=review");
+    expect(html).toContain('aria-label="ChainedChat, unpublished edits"');
     expect(html).toContain(
       "returnTo=%2Fcontent%2Fprojects%3Fq%3DChained%26sort%3Dupdated",
     );
@@ -120,7 +115,7 @@ describe("Quiet Precision library rows", () => {
     expect(html).toContain("Shared context across models");
     expect(html).not.toContain("Next step");
   });
-  it("keeps draft continuation and ordinary record opening distinct", () => {
+  it("names every row by its title alone", () => {
     const html = renderToStaticMarkup(
       <ContentLibrary
         selectedGroup="writing"
@@ -144,14 +139,14 @@ describe("Quiet Precision library rows", () => {
         ]}
       />,
     );
-    expect(html).toContain('aria-label="Continue draft: Private article"');
-    expect(html).toContain('aria-label="Open record: Published article"');
+    expect(html).toContain('aria-label="Private article"');
+    expect(html).toContain('aria-label="Published article"');
     // The Draft chip says it; no line repeats it.
     expect(html).not.toContain("Unpublished draft");
     expect(html).not.toContain("Up to date");
     expect(html).not.toContain("view=review");
   });
-  it("does not offer a review action when private draft state is unavailable", () => {
+  it("does not guess about edits when private drafts are unavailable", () => {
     const html = renderToStaticMarkup(
       <ContentLibrary
         inventoryError
@@ -176,8 +171,8 @@ describe("Quiet Precision library rows", () => {
     // A glyph named on hover, not a line of text on every row.
     expect(html).toContain('aria-label="Draft status unavailable"');
     expect(html).toContain('title="Draft status unavailable"');
-    expect(html).toContain('aria-label="Open record: Public article"');
-    expect(html).not.toContain('aria-label="Review changes:');
+    expect(html).toContain('aria-label="Public article"');
+    expect(html).not.toContain("npublished edits");
     expect(html).not.toContain("Up to date");
   });
   it("renders one shared search and filter toolbar before the table, with no resume strip", () => {
@@ -243,15 +238,13 @@ describe("Quiet Precision library rows", () => {
       />,
     );
     expect(html).toContain('href="/issues/example');
-    expect(html).toContain("Open record: 雨");
+    expect(html).toContain('aria-label="雨');
     expect(html).not.toContain("<script>");
-    expect(html).not.toContain("Continue draft");
-    expect(html).not.toContain("Review changes");
   });
 });
 
 describe("Row actions", () => {
-  it("opens changed public records in review and returns to the library route", () => {
+  it("opens changed records in the editor and returns to the library route", () => {
     const html = renderToStaticMarkup(
       <ContentLibrary
         groups={[
@@ -272,10 +265,9 @@ describe("Row actions", () => {
       />,
     );
     expect(html).toContain(
-      'href="/content/projects/example?returnTo=%2Fcontent%2Fpages&amp;view=review"',
+      'href="/content/projects/example?returnTo=%2Fcontent%2Fpages"',
     );
-    expect(html).toContain("Review changes: A revised project");
-    expect(html).not.toContain("Continue draft");
+    expect(html).toContain('aria-label="A revised project, unpublished edits"');
   });
 
   it("names the record kind even when a summary replaces the section", () => {
@@ -333,7 +325,7 @@ describe("Row actions", () => {
         ]}
       />,
     );
-    expect(html).toContain("Unpublished changes");
+    expect(html).toContain("Unpublished edits");
     expect(html).not.toContain("title, summary");
     expect(html).not.toContain("+3");
   });
@@ -362,7 +354,7 @@ describe("table language", () => {
     );
     expect(html).not.toContain('data-column="status"');
     expect(html).not.toContain('class="workspace-row-mark"');
-    expect(html).toContain("Review changes");
+    expect(html).toContain("Unpublished edits");
     expect(html).toContain("Published");
     expect(html).toContain("Drafts");
     expect(html).toMatch(/Published \/ saved|Last activity/);
@@ -371,27 +363,20 @@ describe("table language", () => {
   });
 });
 
-it("retains visibility transitions in the compact pending link name", () => {
+it("keeps deleted records out of every list but their own", () => {
+  const records = [
+    { title: "Kept", href: "/content/writing/kept", status: "draft" },
+    { title: "Gone", href: "/content/writing/gone", status: "deleted" },
+  ];
+  expect(matchingRecords(records, "", "all")).toEqual([records[0]]);
+  expect(matchingRecords(records, "gone", "all")).toEqual([]);
+  expect(matchingRecords(records, "", "deleted")).toEqual([records[1]]);
   const html = renderToStaticMarkup(
     <ContentLibrary
       selectedGroup="writing"
-      groups={[
-        {
-          name: "writing",
-          href: "/content/writing",
-          records: [
-            {
-              title: "Hide this piece",
-              href: "/content/writing/test",
-              status: "published",
-              changesPending: true,
-              intendedVisibility: "draft",
-            },
-          ],
-        },
-      ]}
+      groups={[{ name: "writing", href: "/content/writing", records }]}
     />,
   );
-  expect(html).toContain("Unpublished changes: Public to Hidden");
-  expect(html).not.toContain("editorial-record-exception");
+  expect(html).toContain("1 article");
+  expect(html).not.toContain("Gone");
 });

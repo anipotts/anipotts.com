@@ -48,6 +48,7 @@ export const LIBRARY_STATUSES = [
   "hidden",
   "archived",
   "blocked",
+  "deleted",
 ] as const;
 const statuses = new Set<string>(["all", "changes", ...LIBRARY_STATUSES]);
 /** Each sort's one name, in the menu, its tooltip and its accessible name. */

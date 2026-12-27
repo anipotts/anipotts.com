@@ -137,9 +137,6 @@ body [data-astryx-theme]:not([data-astryx-media]) {
     border-radius: 0;
     box-shadow: none;
   }
-  .editorial-workspace-shell .astryx-app-shell-header {
-    border: 0;
-  }
 }
 
 /* Desktop retains the inset frame beside the sidebar. */
@@ -282,12 +279,6 @@ body [data-astryx-theme]:not([data-astryx-media]) {
     overscroll-behavior: auto;
     padding-block-end: env(safe-area-inset-bottom);
   }
-  .editorial-workspace-shell .astryx-app-shell-header {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 30;
-    background: var(--color-background-body);
-  }
   .editorial-workspace-shell .admin-page-frame,
   .editorial-workspace-shell .editorial-content {
     padding-block: var(--spacing-3) var(--spacing-6);
@@ -298,13 +289,12 @@ body [data-astryx-theme]:not([data-astryx-media]) {
   }
 }
 
-/* A phone or tablet has one bar. On a page being edited it is the top one,
-   with inset 44px targets; everywhere else it is the bottom one, and the page
-   starts under the status bar. */
+/* A phone or tablet has one bar. On a page being edited it is the editor's own,
+   at the top (styles/editor.css); everywhere else it is this one, at the
+   bottom, and the page starts under the status bar. */
 :root {
   --admin-appbar-height: 0px;
 }
-.admin-phone-bar,
 .admin-bottom-bar {
   display: none;
 }
@@ -348,73 +338,11 @@ body [data-astryx-theme]:not([data-astryx-media]) {
     color: var(--color-text-secondary);
   }
   :root:has(.editorial-workspace-shell[data-record-page]) {
-    --admin-appbar-height: var(
-      --admin-phone-appbar-height,
-      calc(var(--spacing-11) + var(--spacing-2) * 2 + env(safe-area-inset-top))
-    );
+    --admin-appbar-height: 0px;
   }
-  .editorial-workspace-shell .astryx-app-shell-header:has(.admin-phone-bar) {
-    position: sticky;
-    top: 0;
-    z-index: var(--z-index-sticky, 10);
+  .editorial-workspace-shell[data-record-page] .editorial-content {
+    padding-block: 0 calc(env(safe-area-inset-bottom) + var(--spacing-12));
   }
-  .admin-phone-bar {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    align-items: center;
-    box-sizing: border-box;
-    min-height: var(--admin-appbar-height);
-    padding-block: calc(env(safe-area-inset-top) + var(--spacing-2))
-      var(--spacing-2);
-    padding-inline: var(--admin-gutter);
-    background: var(--color-background-body);
-    border-bottom: var(--border-width) solid var(--color-border);
-  }
-  .admin-phone-bar button:not(#\#) {
-    height: var(--spacing-11);
-    width: var(--spacing-11);
-    min-height: var(--spacing-11);
-    min-width: var(--spacing-11);
-    padding: 0;
-    justify-content: center;
-  }
-  .admin-phone-identity {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: var(--font-weight-semibold);
-    padding-inline: var(--spacing-2);
-  }
-}
-@media (min-width: 1024px) {
-  .editorial-workspace-shell .astryx-app-shell-header:has(.admin-phone-bar) {
-    display: none;
-  }
-}
-/* Astryx's native modal provides inert background, focus containment and
-   restoration. Its existing content panel owns vertical scrolling. */
-.admin-navigation-drawer > div:not(#\#) {
-  width: min(320px, calc(100vw - var(--spacing-8)));
-  max-width: min(320px, calc(100vw - var(--spacing-8)));
-  border: 0;
-  padding-block-start: env(safe-area-inset-top);
-  padding-block-end: env(safe-area-inset-bottom);
-}
-.admin-navigation-drawer > div > div:first-child {
-  border: 0;
-}
-.admin-navigation-drawer button:not(#\#),
-.admin-navigation-drawer .astryx-side-nav-item:not(#\#) {
-  min-height: var(--spacing-11);
-  min-width: var(--spacing-11);
-}
-.admin-drawer-nav:not(#\#) {
-  width: 100%;
-  min-width: 0;
-}
-.admin-drawer-nav .admin-unified-nav {
-  margin-block-end: var(--spacing-5);
 }
 
 /* The [admin] wordmark. The brackets carry the workspace accent. */
@@ -495,14 +423,5 @@ body [data-astryx-theme]:not([data-astryx-media]) {
   .admin-unified-nav[data-rail="true"] .admin-local-owner {
     width: var(--spacing-11);
     height: var(--spacing-11);
-  }
-}
-
-/* On phones the navigation sheet continues the document and safe area. */
-@media (max-width: 1023px) {
-  .admin-navigation-drawer > div:not(#\#),
-  .admin-navigation-drawer > div > div:first-child,
-  .admin-navigation-drawer .admin-drawer-nav:not(#\#) {
-    background: var(--color-background-body);
   }
 }

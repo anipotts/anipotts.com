@@ -8,6 +8,7 @@ import { productionEditor } from "./editorial-server";
 import {
   editorialInventoryGroups,
   editorialInventorySearch,
+  isDeleted,
   projectEditorialInventory,
   readInventoryDrafts,
   type EditorialInventoryStatus,
@@ -113,7 +114,7 @@ export async function loadEditorialInventory(
         : "unavailable",
   };
   return {
-    records,
+    records: records.filter((record) => !isDeleted(record)),
     groups: small ? [] : editorialInventoryGroups(records),
     searchEntries: editorialInventorySearch(records, status),
     status,

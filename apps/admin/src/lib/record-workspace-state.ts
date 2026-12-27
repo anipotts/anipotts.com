@@ -1,7 +1,7 @@
 import { libraryReturnPath } from "./content-library-state";
 
 const recordViews = ["edit", "preview", "review", "source"] as const;
-const recordPanels = ["properties", "history", "publication"] as const;
+const recordPanels = ["properties", "history"] as const;
 type RecordView = (typeof recordViews)[number];
 export type RecordPanel = (typeof recordPanels)[number];
 export type RecordWorkspaceState = {

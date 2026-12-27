@@ -77,6 +77,10 @@ function timestamp(value: number): string | undefined {
     ? new Date(value).toISOString()
     : undefined;
 }
+/** The status of a record in the bin: hidden everywhere until asked for. */
+const DELETED = "deleted";
+export const isDeleted = (record: { status: string }) =>
+  record.status === DELETED;
 /** A record's public state that keeps it on the site. */
 const LIVE_STATES = new Set(["published", "featured", "listed"]);
 
@@ -215,7 +219,6 @@ export function projectEditorialInventory(
 ): ProjectedRecord[] {
   const privateByPath = new Map<string, Draft | InventoryDraftMetadata>();
   for (const draft of drafts) {
-    if (draft.discardedAt !== null) continue;
     const previous = privateByPath.get(draft.key);
     if (!previous || draft.revision > previous.revision)
       privateByPath.set(draft.key, draft);
@@ -224,22 +227,40 @@ export function projectEditorialInventory(
   const add = (entry: InventoryEntry, isPrivateOnly = false) => {
     const identity = inventoryIdentity(entry);
     if (!identity) return;
-    const draft = privateByPath.get(editorialRecordPath(identity));
+    const stored = privateByPath.get(editorialRecordPath(identity));
+    // Only what is off the website can be deleted. Whatever a deleted draft
+    // said about something live no longer matters.
+    const isOnSite =
+      !isPrivateOnly &&
+      LIVE_STATES.has(
+        String(
+          entry.collection === "projects"
+            ? entry.data.public_state
+            : entry.collection === "writing"
+              ? entry.data.status
+              : "published",
+        ),
+      );
+    const deleted = stored != null && stored.discardedAt !== null && !isOnSite;
+    const draft = stored?.discardedAt === null || deleted ? stored : undefined;
     const privateMetadata =
       draft && ("source" in draft ? inventoryDraftMetadata(draft) : draft);
     const privateUpdatedAt = draft ? timestamp(draft.updatedAt) : undefined;
-    const changesPending = privateMetadata?.changesPending ?? false;
-    const status = isPrivateOnly
-      ? publishedUnavailable
-        ? "unknown"
-        : "draft"
-      : entry.collection === "projects"
-        ? (text(entry.data.public_state) ?? "hidden")
-        : entry.collection === "writing" &&
-            text(entry.data.status) !== "published"
-          ? // Unpublished writing keeps status draft in its hidden revision.
-            "hidden"
-          : "published";
+    const changesPending =
+      !deleted && (privateMetadata?.changesPending ?? false);
+    const status = deleted
+      ? DELETED
+      : isPrivateOnly
+        ? publishedUnavailable
+          ? "unknown"
+          : "draft"
+        : entry.collection === "projects"
+          ? (text(entry.data.public_state) ?? "hidden")
+          : entry.collection === "writing" &&
+              text(entry.data.status) !== "published"
+            ? // Unpublished writing keeps status draft in its hidden revision.
+              "hidden"
+            : "published";
     const publishedUpdated = isPrivateOnly
       ? undefined
       : latestPublishedUpdate(entry, status);
@@ -332,33 +353,35 @@ export function editorialInventorySearch(
   records: ProjectedRecord[],
   status?: EditorialInventoryStatus,
 ) {
-  return records.map((record) => ({
-    id: `content:${record.collection}:${record.id}`,
-    label: record.title,
-    domain: "content" as const,
-    kind: record.collection,
-    currentFact: record.changesPending
-      ? `${record.status}; changes pending`
-      : record.status,
-    source: record.privateRevision
-      ? "private and published content inventory"
-      : "content inventory",
-    freshness:
-      status?.published === "unavailable" ||
-      (status?.drafts !== undefined && status.drafts !== "ready")
-        ? "partial"
-        : "current",
-    href: record.href,
-    ...(record.projectIdentity
-      ? { projectIdentity: record.projectIdentity }
-      : {}),
-    keywords: [
-      record.id,
-      record.collection,
-      record.summary ?? "",
-      record.status,
-    ],
-  }));
+  return records
+    .filter((record) => !isDeleted(record))
+    .map((record) => ({
+      id: `content:${record.collection}:${record.id}`,
+      label: record.title,
+      domain: "content" as const,
+      kind: record.collection,
+      currentFact: record.changesPending
+        ? `${record.status}; changes pending`
+        : record.status,
+      source: record.privateRevision
+        ? "private and published content inventory"
+        : "content inventory",
+      freshness:
+        status?.published === "unavailable" ||
+        (status?.drafts !== undefined && status.drafts !== "ready")
+          ? "partial"
+          : "current",
+      href: record.href,
+      ...(record.projectIdentity
+        ? { projectIdentity: record.projectIdentity }
+        : {}),
+      keywords: [
+        record.id,
+        record.collection,
+        record.summary ?? "",
+        record.status,
+      ],
+    }));
 }
 
 /** The latest draft of every record; no history, media or operational sources.

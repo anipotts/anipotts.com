@@ -2,6 +2,7 @@ import type { Draft } from "../editorial/draft-store";
 import {
   HomeAutosave,
   saveNeedsComparison,
+  saveRefused,
   type SaveState,
 } from "./home-autosave";
 import { SaveScheduler } from "./save-scheduler";
@@ -12,14 +13,14 @@ type Send = ConstructorParameters<typeof HomeAutosave>[2];
 export type DraftComparison = Readonly<
   | { status: "none" | "loading" | "load-failed" }
   /** `draft` is null when the server has no saved draft. */
-  | { status: "ready" | "restore-failed"; draft: Draft | null }
+  | { status: "ready"; draft: Draft | null }
 >;
 
 /** Whether the saved draft, or the fact that there is none, is known. */
 export const comparisonLoaded = (
   comparison: DraftComparison,
 ): comparison is Extract<DraftComparison, { draft: Draft | null }> =>
-  comparison.status === "ready" || comparison.status === "restore-failed";
+  comparison.status === "ready";
 
 export type DraftSessionState = Readonly<{
   /** Null until a draft opens, and after an explicit sign out. */
@@ -42,6 +43,9 @@ export const closedDraft: DraftSessionState = {
 
 /** Matches a React ref, so a field can register how to hand over its text. */
 type Buffer = { current: (() => void) | null };
+
+/** How long to wait before trying a save that got no answer again. */
+const RETRY_MS = [3_000, 10_000, 30_000];
 
 /**
  * Owns one record's editable draft: the text, when it is saved, what a failed
@@ -68,6 +72,9 @@ export class DraftSession {
       void this.save();
   });
 
+  private retries = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+
   constructor(private notify: (state: DraftSessionState) => void) {}
 
   /** The latest text and save evidence, or null while no draft is open. */
@@ -78,9 +85,19 @@ export class DraftSession {
   /** Save in the background until the returned function is called. */
   attach() {
     this.attached = true;
+    // Phones drop a hidden page without warning, so its text goes out first.
+    // Coming back, or back online, retries what could not be sent.
+    const visibility = () =>
+      document.hidden ? this.sendNow() : this.retryNow();
+    const online = () => this.retryNow();
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("online", online);
     return () => {
       this.attached = false;
       this.scheduler.dispose();
+      clearTimeout(this.retryTimer);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("online", online);
     };
   }
 
@@ -96,6 +113,7 @@ export class DraftSession {
       (save) => {
         const typed = save.source !== this.state.save?.source;
         this.update({ save });
+        this.planRetry(save);
         if (typed && save.status === "unsaved") this.schedule();
       },
     );
@@ -112,6 +130,7 @@ export class DraftSession {
       this.held = keepText && this.current?.status !== "saved";
     } else if (!keepText) this.held = false;
     this.scheduler.dispose();
+    clearTimeout(this.retryTimer);
     this.autosave?.dispose();
     this.autosave = null;
     for (const buffer of Object.values(this.buffers)) buffer.current = null;
@@ -204,21 +223,36 @@ export class DraftSession {
     this.update({ comparison: isCurrent() ? comparison : noComparison });
   }
 
-  /** Bring back the discarded draft that is being compared. */
-  async restoreCompared(
-    restore: () => Promise<Draft>,
-    stillShown: () => boolean = () => true,
-  ) {
-    const { comparison } = this.state;
-    if (!comparisonLoaded(comparison)) return;
-    const isCurrent = this.comparisonGuard(stillShown);
-    let next: DraftComparison;
-    try {
-      next = { status: "ready", draft: await restore() };
-    } catch {
-      next = { status: "restore-failed", draft: comparison.draft };
-    }
-    if (isCurrent()) this.update({ comparison: next });
+  private sendNow() {
+    if (this.discarded) return;
+    if (this.state.buffered || this.current?.status === "unsaved")
+      void this.save();
+  }
+
+  /** Only a save that got no answer is worth sending again by itself. */
+  private canRetry(save: SaveState | null) {
+    return Boolean(
+      this.attached &&
+      save?.saveFailed &&
+      !saveRefused(save.saveFailureCode) &&
+      !saveNeedsComparison(save.saveFailureCode),
+    );
+  }
+
+  private retryNow() {
+    if (!this.canRetry(this.current)) return;
+    this.retries = 0;
+    void this.save();
+  }
+
+  private planRetry(save: SaveState) {
+    clearTimeout(this.retryTimer);
+    if (save.status === "saved") this.retries = 0;
+    if (!this.canRetry(save) || this.retries >= RETRY_MS.length) return;
+    this.retryTimer = setTimeout(() => {
+      this.retries += 1;
+      if (this.canRetry(this.current)) void this.save();
+    }, RETRY_MS[this.retries]);
   }
 
   private comparisonGuard(stillShown: () => boolean) {

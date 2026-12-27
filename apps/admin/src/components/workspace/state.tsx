@@ -325,7 +325,7 @@ export function PendingChangesIndicator({ pending }: { pending: boolean }) {
       {pending && (
         <StatusDot
           variant="warning"
-          label="Unpublished changes"
+          label="Unpublished edits"
           className="workspace-pending-dot"
         />
       )}

@@ -151,12 +151,12 @@ describe("EditorialLayout Astro rendering", () => {
       "/content/dev-catalog",
     );
     expect(status).toBe(200);
-    expect(document.querySelector("h1")?.textContent).toBe("Review changes");
+    expect(document.querySelector("h1")?.textContent).toBe("Admin components");
     const shell = document.querySelector(
       'astro-island[component-export="EditorialApp"]',
     );
     const catalog = shell?.querySelector(
-      'astro-island[component-export="DevReviewCatalog"]',
+      'astro-island[component-export="DevOpenAICatalog"]',
     );
     expect(shell?.getAttribute("client")).toBe("load");
     expect(catalog?.getAttribute("client")).toBe("load");

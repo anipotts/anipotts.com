@@ -80,7 +80,7 @@ describe("shared editor action bar", () => {
         <EditorActionBar
           back={{ href: "/content?group=writing", label: "Back to Writing" }}
           title="A deliberately long article title with enough context to identify the record"
-          save="saved-privately"
+          status="draft"
           {...props}
         />,
       ),
@@ -88,53 +88,45 @@ describe("shared editor action bar", () => {
   }
 
   it.each([false, true])(
-    "keeps full record identity and save evidence in preview at compact=%s",
+    "names the record and its status at compact=%s",
     (isCompact) => {
       compact = isCompact;
-      render({ preview: { isPressed: true, onChange: vi.fn() } });
+      render({ preview: { isPressed: false, onChange: vi.fn() } });
       expect(host.querySelector("h1")?.textContent).toBe(
         "A deliberately long article title with enough context to identify the record",
       );
       expect(host.querySelector("[data-fit]")).toBeNull();
       expect(host.querySelector(".editor-save-status")?.textContent).toBe(
-        "Saved privately",
+        "Draft",
       );
-      expect(host.querySelector(".editor-save-status .sr-only")).toBeNull();
-      expect(
-        host
-          .querySelector('button[aria-label="Preview"]')
-          ?.getAttribute("aria-pressed"),
-      ).toBe("true");
     },
   );
 
-  it("keeps phone command actions separate from scrolling identity and shared theme", () => {
+  it("puts every action but Publish in one sheet on a phone", () => {
     compact = true;
+    const history = vi.fn();
+    const preview = vi.fn();
     render({
       properties: { onClick: vi.fn() },
-      history: { onClick: vi.fn() },
-      preview: { isPressed: false, onChange: vi.fn() },
+      history: { onClick: history },
+      preview: { isPressed: false, onChange: preview },
       publish: { label: "Publish", onClick: vi.fn() },
-      menu: [{ items: [{ label: "Download", onClick: vi.fn() }] }],
+      menu: [[], [{ label: "Download a copy", onClick: vi.fn() }]],
     });
-    const identity = host.querySelector(".editor-bar-identity")!;
-    expect(identity.querySelector("h1")).not.toBeNull();
-    expect(identity.querySelector(".editor-save-status")).not.toBeNull();
-    const commands = host.querySelector(".editor-bar-actions")!;
+    const sheet = document.querySelector('dialog[aria-label="More actions"]')!;
     expect(
-      [...commands.querySelectorAll("button")].map(
-        (button) => button.getAttribute("aria-label") ?? button.textContent,
+      [...sheet.querySelectorAll(".editor-action-sheet-item")].map(
+        (item) => item.textContent,
       ),
-    ).toEqual(["Properties", "History", "Preview", "Publish", "More actions"]);
-    expect(commands.querySelector(".editor-bar-theme")).toBeNull();
-    vi.spyOn(commands, "getBoundingClientRect").mockReturnValue({
-      height: 44,
-    } as DOMRect);
-    vi.spyOn(identity, "getBoundingClientRect").mockReturnValue({
-      height: 120,
-    } as DOMRect);
-    observations.find(({ node }) => node === commands)!.notify();
-    expect(host.style.getPropertyValue("--editor-bar-height")).toBe("44px");
+    ).toEqual(["Preview", "Properties", "History", "Download a copy"]);
+    const item = (label: string) =>
+      [...sheet.querySelectorAll("button")].find(
+        (button) => button.textContent === label,
+      )!;
+    act(() => item("History").click());
+    act(() => item("Preview").click());
+    expect(history).toHaveBeenCalledOnce();
+    expect(preview).toHaveBeenCalledWith(true);
   });
 
   it("returns phone sheet focus to its trigger when a pointer click did not focus it", () => {
@@ -165,7 +157,7 @@ describe("shared editor action bar", () => {
     main.tabIndex = -1;
     document.body.append(main);
     try {
-      render({ menu: [{ items: [{ label: "Download", onClick: vi.fn() }] }] });
+      render({ menu: [[{ label: "Download", onClick: vi.fn() }]] });
       const trigger = host.querySelector<HTMLButtonElement>(
         'button[aria-label="More actions"]',
       )!;
@@ -197,19 +189,25 @@ describe("shared editor action bar", () => {
     }
   });
 
-  it("omits an empty command row and reserves no phone toolbar offset", () => {
+  it("has no menu button without anything to put in it", () => {
+    render({ menu: [[]] });
+    expect(host.querySelector('button[aria-label="More actions"]')).toBeNull();
     compact = true;
-    render({ save: undefined, menu: [{ items: [] }] });
-    expect(host.querySelector(".editor-bar-actions")).toBeNull();
-    expect(host.querySelector("h1")).not.toBeNull();
-    expect(host.style.getPropertyValue("--editor-bar-height")).toBe("0px");
-    render({ history: { onClick: vi.fn() } });
-    expect(host.querySelector('button[aria-label="History"]')).not.toBeNull();
-    expect(
-      observations.some(({ node }) =>
-        node.classList.contains("editor-bar-actions"),
-      ),
-    ).toBe(true);
+    render({ menu: [[]] });
+    expect(host.querySelector('button[aria-label="More actions"]')).toBeNull();
+  });
+
+  it("goes back to editing in place from another view", () => {
+    const edit = vi.fn();
+    render({ back: { label: "Back to editing", onClick: edit } });
+    act(() =>
+      host
+        .querySelector<HTMLButtonElement>(
+          'button[aria-label="Back to editing"]',
+        )!
+        .click(),
+    );
+    expect(edit).toHaveBeenCalledOnce();
   });
 
   it("exposes Properties and History without opening overflow and keeps their state", () => {
@@ -262,8 +260,7 @@ describe("shared editor action bar", () => {
     expect(shows).toHaveBeenCalledOnce();
   });
 
-  it("measures a wrapping header for sticky toolbar placement and restores the ancestor on disposal", () => {
-    host.style.setProperty("--editor-bar-height", "52px");
+  it("tells the text tools how tall it is, and stops when it leaves", () => {
     render();
     const bar = host.querySelector<HTMLElement>(".editor-bar")!;
     vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({
@@ -275,14 +272,14 @@ describe("shared editor action bar", () => {
     act(() => root.unmount());
     mounted = false;
     expect(observer.disconnect).toHaveBeenCalledOnce();
-    expect(host.style.getPropertyValue("--editor-bar-height")).toBe("52px");
+    expect(host.style.getPropertyValue("--editor-bar-height")).toBe("");
   });
 
   it.each([false, true])(
     "retains secondary overflow on compact=%s",
     (isCompact) => {
       compact = isCompact;
-      render({ menu: [{ items: [{ label: "Download", onClick: vi.fn() }] }] });
+      render({ menu: [[{ label: "Download", onClick: vi.fn() }]] });
       expect(
         host
           .querySelector('button[aria-label="More actions"]')

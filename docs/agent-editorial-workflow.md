@@ -161,7 +161,7 @@ History exports one revision per page to bound large source responses; use its `
 output filename for older pages. It does not automatically restore or delete.
 
 Open the same record in production Admin to inspect the saved fields, actual-page
-preview, media and review diff. Browser preview remains the way to inspect
+preview, media and what changed. Browser preview remains the way to inspect
 rendered output; the CLI does not claim visual acceptance.
 
 ## Discuss and review before publication
@@ -176,14 +176,14 @@ The file contains the exact acknowledged draft and public baseline, their
 SHA-256 hashes, expected revision, public publication ID and a new immutable
 operation ID. The command prints a confirmation digest for the entire review.
 Compare the two sources and show Ani the proposed text and metadata changes
-through the editor's diff or a suitable private discussion surface. Keep raw
+through "See what changed" in the editor's Publish sheet or a suitable private discussion surface. Keep raw
 source, destinations, dates, visibility and media changes in review even when
 the visible wording is unchanged. Record Ani's authorization and the digest in
 the task before publishing. Preparing or saving a review is not approval.
 
 New writing still needs reviewed `status: published` and publication-date metadata
 in its privately saved source; new work needs supported public visibility. Use
-the existing editor's Properties/Publish preparation or explicitly review these
+the editor's Publish button, which sets both, or explicitly review these
 source edits. The CLI never changes visibility or dates automatically.
 
 Only after Ani approves that exact review:
@@ -223,7 +223,7 @@ blocked, superseded or incomplete verification requires its own explanation.
 
 Reuse a task-owned browser session at the canonical production Admin, with Ani's
 existing authorized owner login. Read the same Content record, save privately,
-inspect History/Preview/Review changes, and stop at the publication review until
+inspect History, Preview and the Publish sheet, and stop at that sheet until
 the exact content is approved. Keep Ani's visible tab and viewport under his
 control. Do not export the browser cookie to make automation work.
 

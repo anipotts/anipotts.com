@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   publicationIssues,
   publicationIssueMessage,
-  publicationRefusal,
+  publicationProblem,
 } from "./publication-diagnostics";
 
 describe("bounded publication diagnostics", () => {
@@ -25,14 +25,16 @@ describe("bounded publication diagnostics", () => {
     ).toHaveLength(20);
     expect(publicationIssues(null)).toEqual([]);
   });
-  it("gives a precise dependency remedy and keeps validation failures distinct from unsupported actions", () => {
-    expect(publicationIssueMessage(issue)).toContain("existing project");
-    expect(publicationRefusal("unsupported_slug_change")).toContain(
-      "restore the published address",
-    );
-    expect(publicationRefusal("preflight_unavailable")).toContain(
-      "private draft is retained",
-    );
-    expect(publicationRefusal("raw provider error")).toBeNull();
+  it("says what to do, and never shows a code it does not know", () => {
+    expect(publicationIssueMessage(issue)).toContain("Choose another");
+    expect(publicationProblem("unsupported_slug_change")).toMatchObject({
+      retry: false,
+    });
+    expect(publicationProblem("reader_not_ready").retry).toBe(true);
+    const unknown = publicationProblem("raw provider error");
+    expect(unknown).toEqual({
+      message: "The website didn’t answer.",
+      retry: true,
+    });
   });
 });

@@ -1,4 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { AdminPortalScope } from "../workspace/AdminUI";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import {
@@ -27,25 +32,27 @@ type EditorMenuItem = {
   onClick: () => void;
   isDisabled?: boolean;
 };
-/** A group of overflow items. A titled group names itself; the first and
- * the last (Unpublish) stand untitled. */
-export type EditorMenuSection = { title?: string; items: EditorMenuItem[] };
+/** A group of overflow items, set apart by space. */
+export type EditorMenuSection = EditorMenuItem[];
 
 const COMPACT = below("medium");
 
-/** Phones get the overflow as an action sheet; wider screens a menu. */
-function useCompact() {
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(COMPACT);
-    const update = () => setCompact(query.matches);
-    update();
-    query.addEventListener?.("change", update);
-    return () => query.removeEventListener?.("change", update);
-  }, []);
-  return compact;
-}
+const watchCompact = (changed: () => void) => {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const query = window.matchMedia(COMPACT);
+  query.addEventListener?.("change", changed);
+  return () => query.removeEventListener?.("change", changed);
+};
+/** Phones get every action but Publish in one sheet; wider screens a menu.
+ * Known before the first paint, so the bar never redraws itself. */
+const useCompact = () =>
+  useSyncExternalStore(
+    watchCompact,
+    () =>
+      typeof window.matchMedia === "function" &&
+      window.matchMedia(COMPACT).matches,
+    () => false,
+  );
 
 type EditorPanelAction = {
   onClick: () => void;
@@ -129,9 +136,8 @@ function EditorMoreMenu({ sections }: { sections: EditorMenuSection[] }) {
         }}
         items={sections.map((section, index) => ({
           type: "section" as const,
-          id: section.title ?? `group-${index}`,
-          title: section.title,
-          items: section.items,
+          id: `group-${index}`,
+          items: section,
         }))}
       />
       {tooltip.renderTooltip(
@@ -144,9 +150,15 @@ function EditorMoreMenu({ sections }: { sections: EditorMenuSection[] }) {
 }
 
 export type EditorActionBarProps = {
-  back: { href: string; label: string };
+  /** The way out: to the library, or back to editing from another view. */
+  back: { label: string } & (
+    | { href: string; onClick?: undefined }
+    | { href?: undefined; onClick: () => void }
+  );
   title: string;
-  save?: SaveStatusState;
+  /** The page shows its own title, so the bar's is for assistive tools. */
+  isTitleHidden?: boolean;
+  status?: SaveStatusState;
   preview?: {
     isPressed: boolean;
     onChange: (pressed: boolean) => void;
@@ -155,26 +167,23 @@ export type EditorActionBarProps = {
   publish?: {
     label: string;
     onClick: () => void;
-    isLoading?: boolean;
     isDisabled?: boolean;
-    isPublished?: boolean;
   };
-  /** Frequent inspectors remain directly accessible at every width. */
   properties?: EditorPanelAction;
   history?: EditorPanelAction;
   menu?: EditorMenuSection[];
 };
 
 /**
- * The record editor's one bar, sticky at the top of every width: an icon
- * back to the library, the record's title and save evidence, then direct
- * actions. On phones the actions wrap beneath the record identity. It stands in for the page
- * header on record pages, and its title is the page's H1.
+ * The record editor's one bar, sticky at the top of every width: the way back,
+ * what state the record is in, Publish, and everything else behind one button.
+ * It is the page header on record pages, and its title is the page's H1.
  */
 export function EditorActionBar({
   back,
   title,
-  save,
+  isTitleHidden = false,
+  status,
   preview,
   publish,
   properties,
@@ -182,38 +191,41 @@ export function EditorActionBar({
   menu = [],
 }: EditorActionBarProps) {
   const compact = useCompact();
-  const sections = menu.filter((section) => section.items.length > 0);
-  const hasActions = Boolean(
-    properties || history || preview || publish || sections.length > 0,
+  const tools: EditorMenuSection = [
+    ...(preview && !preview.isPressed
+      ? [
+          {
+            label: "Preview",
+            isDisabled: preview.isDisabled,
+            onClick: () => preview.onChange(true),
+          },
+        ]
+      : []),
+    ...(properties ? [{ ...properties, label: "Properties" }] : []),
+    ...(history ? [{ ...history, label: "History" }] : []),
+  ];
+  const sections = [...(compact ? [tools] : []), ...menu].filter(
+    (section) => section.length > 0,
   );
   const barRef = useRef<HTMLElement>(null);
-  const commandRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const bar = barRef.current;
     const workspace = bar?.closest<HTMLElement>(".editor-workspace");
     if (!bar || !workspace || typeof ResizeObserver === "undefined") return;
-    const previousHeight = workspace.style.getPropertyValue(
-      "--editor-bar-height",
-    );
-    const measure = () => {
-      const height =
-        (window.matchMedia(COMPACT).matches
-          ? commandRef.current
-          : bar
-        )?.getBoundingClientRect().height ?? 0;
-      workspace.style.setProperty("--editor-bar-height", `${height}px`);
-    };
+    // The text tools stick right under the bar.
+    const measure = () =>
+      workspace.style.setProperty(
+        "--editor-bar-height",
+        `${bar.getBoundingClientRect().height}px`,
+      );
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
-    if (commandRef.current) observer.observe(commandRef.current);
     measure();
     return () => {
       observer.disconnect();
-      if (previousHeight)
-        workspace.style.setProperty("--editor-bar-height", previousHeight);
-      else workspace.style.removeProperty("--editor-bar-height");
+      workspace.style.removeProperty("--editor-bar-height");
     };
-  }, [hasActions]);
+  }, []);
   const [sheet, setSheet] = useState(false);
   const sheetTrigger = useRef<HTMLElement | null>(null);
   return (
@@ -223,90 +235,82 @@ export function EditorActionBar({
       ref={barRef}
       gap={2}
       vAlign="center"
-      wrap="wrap"
     >
-      <HStack className="editor-bar-identity" gap={2} vAlign="center">
-        <EditorIconButton
-          className="editor-bar-back"
-          label={back.label}
-          variant="ghost"
-          icon={<CaretLeftIcon weight="regular" aria-hidden="true" />}
-          href={back.href}
-        />
-        <VStack className="editor-bar-title" gap={0}>
-          <Heading level={1}>{title}</Heading>
-          {save && <SaveStatus state={save} />}
-        </VStack>
-      </HStack>
-      {hasActions && (
-        <HStack
-          className="editor-bar-actions"
-          ref={commandRef}
-          gap={1}
-          vAlign="center"
-          wrap="wrap"
-        >
-          {properties && (
-            <EditorIconButton
-              label="Properties"
-              variant="ghost"
-              icon={
-                <SlidersHorizontalIcon weight="regular" aria-hidden="true" />
-              }
-              aria-pressed={properties.isPressed}
-              isDisabled={properties.isDisabled}
-              onClick={properties.onClick}
-            />
-          )}
-          {history && (
-            <EditorIconButton
-              label="History"
-              variant="ghost"
-              icon={
-                <ClockCounterClockwiseIcon
-                  weight="regular"
-                  aria-hidden="true"
-                />
-              }
-              aria-pressed={history.isPressed}
-              isDisabled={history.isDisabled}
-              onClick={history.onClick}
-            />
-          )}
-          {preview && <PreviewButton {...preview} />}
-          {publish && (
-            <Button
-              label={publish.label}
-              className={
-                publish.isPublished
-                  ? "editor-published-action"
-                  : "editor-publish-action"
-              }
-              variant={publish.isDisabled ? "secondary" : "primary"}
-              size="sm"
-              isLoading={publish.isLoading}
-              isDisabled={publish.isDisabled}
-              onClick={publish.onClick}
-            />
-          )}
-          {sections.length > 0 &&
-            (compact ? (
+      <EditorIconButton
+        className="editor-bar-back"
+        label={back.label}
+        variant="ghost"
+        icon={<CaretLeftIcon weight="regular" aria-hidden="true" />}
+        {...(back.href === undefined
+          ? { onClick: back.onClick }
+          : { href: back.href })}
+      />
+      <VStack className="editor-bar-title" gap={0}>
+        <Heading level={1} className={isTitleHidden ? "sr-only" : undefined}>
+          {title}
+        </Heading>
+        {status && <SaveStatus state={status} />}
+      </VStack>
+      <HStack className="editor-bar-actions" gap={1} vAlign="center">
+        {tools.length > 0 && (
+          <HStack className="editor-bar-tools" gap={1} vAlign="center">
+            {properties && (
               <EditorIconButton
-                label="More actions"
+                label="Properties"
                 variant="ghost"
-                icon={<DotsThreeIcon weight="regular" aria-hidden="true" />}
-                aria-haspopup="dialog"
-                aria-expanded={sheet}
-                onClick={(event) => {
-                  sheetTrigger.current = event.currentTarget;
-                  setSheet(true);
-                }}
+                icon={
+                  <SlidersHorizontalIcon weight="regular" aria-hidden="true" />
+                }
+                aria-pressed={properties.isPressed}
+                isDisabled={properties.isDisabled}
+                onClick={properties.onClick}
               />
-            ) : (
-              <EditorMoreMenu sections={sections} />
-            ))}
-        </HStack>
-      )}
+            )}
+            {history && (
+              <EditorIconButton
+                label="History"
+                variant="ghost"
+                icon={
+                  <ClockCounterClockwiseIcon
+                    weight="regular"
+                    aria-hidden="true"
+                  />
+                }
+                aria-pressed={history.isPressed}
+                isDisabled={history.isDisabled}
+                onClick={history.onClick}
+              />
+            )}
+            {preview && <PreviewButton {...preview} />}
+          </HStack>
+        )}
+        {publish && (
+          <Button
+            label={publish.label}
+            className="editor-publish-action"
+            variant="primary"
+            size="sm"
+            isDisabled={publish.isDisabled}
+            onClick={publish.onClick}
+          />
+        )}
+        {sections.length > 0 &&
+          (compact ? (
+            <EditorIconButton
+              label="More actions"
+              variant="ghost"
+              icon={<DotsThreeIcon weight="regular" aria-hidden="true" />}
+              aria-haspopup="dialog"
+              aria-expanded={sheet}
+              onClick={(event) => {
+                sheetTrigger.current = event.currentTarget;
+                setSheet(true);
+              }}
+            />
+          ) : (
+            <EditorMoreMenu sections={sections} />
+          ))}
+      </HStack>
       {compact && sections.length > 0 && (
         <BottomSheet
           padding={0}
@@ -318,24 +322,10 @@ export function EditorActionBar({
           className="editor-action-sheet"
         >
           <AdminPortalScope>
-            <VStack gap={4} padding={3}>
+            <VStack gap={3} padding={3}>
               {sections.map((section, index) => (
-                <VStack
-                  key={section.title ?? index}
-                  gap={0}
-                  role="group"
-                  aria-label={section.title}
-                >
-                  {section.title && (
-                    <Text
-                      type="supporting"
-                      color="secondary"
-                      className="editor-action-sheet-title"
-                    >
-                      {section.title}
-                    </Text>
-                  )}
-                  {section.items.map((item) => (
+                <VStack key={index} gap={0} role="group">
+                  {section.map((item) => (
                     <Button
                       key={item.label}
                       label={item.label}

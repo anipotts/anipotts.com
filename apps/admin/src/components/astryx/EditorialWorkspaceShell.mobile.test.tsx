@@ -120,64 +120,20 @@ describe("responsive workspace navigation", () => {
     },
   );
 
-  it.each([390, 640, 641, 768, 930, 1023])(
-    "gives a record the top bar with search, theme and drawer at %ipx",
+  it.each([390, 640, 768, 1023])(
+    "leaves a page being edited to its own bar at %ipx",
     (width) => {
       Object.defineProperty(window, "innerWidth", {
         configurable: true,
         value: width,
       });
-      const change = vi.fn();
-      render(change, "shell", true);
-      const bar = host.querySelector(".admin-phone-bar")!;
-      expect(bar.closest('[role="banner"]')).not.toBeNull();
-      expect(host.querySelector(".admin-phone-pages")).toBeNull();
+      render(vi.fn(), "shell", true);
+      expect(host.querySelector('[role="banner"]')).toBeNull();
+      expect(host.querySelector(".admin-bottom-bar")).toBeNull();
       expect(host.querySelector(".astryx-app-shell-sidenav")).toBeNull();
-      const announce = vi.fn();
-      document.addEventListener("admin:search", announce);
-      act(() =>
-        (
-          bar.querySelector('[aria-label="Search"]') as HTMLButtonElement
-        ).click(),
+      expect(host.querySelector("#astryx-app-shell-main")?.textContent).toBe(
+        "Record",
       );
-      document.removeEventListener("admin:search", announce);
-      expect(announce).toHaveBeenCalledTimes(1);
-      act(() =>
-        (
-          bar.querySelector('[aria-label="Light theme"]') as HTMLButtonElement
-        ).click(),
-      );
-      expect(change).toHaveBeenCalledExactlyOnceWith("dark");
-      const menu = bar.querySelector(
-        '[aria-label="Open navigation"]',
-      ) as HTMLButtonElement;
-      act(() => menu.click());
-      expect(menu.getAttribute("aria-expanded")).toBe("true");
-      const drawer = host.querySelector(
-        "dialog.admin-navigation-drawer",
-      ) as HTMLDialogElement;
-      expect(drawer.open).toBe(true);
-      expect(drawer.id).toBe(menu.getAttribute("aria-controls"));
-      expect(drawer.querySelector('a[href="/data/records"]')).not.toBeNull();
-      expect(
-        drawer.querySelector('a[href="/observability/status"]'),
-      ).not.toBeNull();
-      // A navigation request held by unsaved edits must leave the drawer open.
-      act(() =>
-        window.dispatchEvent(
-          new CustomEvent("admin:navigate", { detail: "/content/pages" }),
-        ),
-      );
-      expect(menu.getAttribute("aria-expanded")).toBe("true");
-      act(() =>
-        drawer.dispatchEvent(
-          new Event("cancel", { bubbles: false, cancelable: true }),
-        ),
-      );
-      expect(menu.getAttribute("aria-expanded")).toBe("false");
-      act(() => menu.click());
-      act(() => window.dispatchEvent(new Event("admin:workspace-navigation")));
-      expect(menu.getAttribute("aria-expanded")).toBe("false");
     },
   );
   it.each([390, 640, 768, 1023])(
@@ -189,7 +145,6 @@ describe("responsive workspace navigation", () => {
       });
       render();
       const bar = host.querySelector(".admin-bottom-bar")!;
-      expect(host.querySelector(".admin-phone-bar")).toBeNull();
       expect(bar.querySelector("a")?.getAttribute("href")).toBe("/");
       const announce = vi.fn();
       document.addEventListener("admin:search", announce);
@@ -198,49 +153,27 @@ describe("responsive workspace navigation", () => {
       expect(announce).toHaveBeenCalledOnce();
     },
   );
-  it("crosses the inclusive 1023/1024 boundary without remounting main or leaving a drawer open", async () => {
-    Object.defineProperty(window, "innerWidth", {
-      configurable: true,
-      value: 1023,
-    });
+  it("crosses the inclusive 1023/1024 boundary without remounting main", () => {
+    const resize = (value: number) =>
+      act(() => {
+        Object.defineProperty(window, "innerWidth", {
+          configurable: true,
+          value,
+        });
+        window.dispatchEvent(new Event("resize"));
+      });
+    resize(1023);
     render(vi.fn(), "shell", true);
     const main = host.querySelector<HTMLElement>("#astryx-app-shell-main")!;
-    const toggle = host.querySelector<HTMLButtonElement>(
-      '.admin-phone-bar [aria-label="Open navigation"]',
-    )!;
-    const drawer = host.querySelector<HTMLDialogElement>(
-      "dialog.admin-navigation-drawer",
-    )!;
     expect(host.querySelector(".astryx-app-shell-sidenav")).toBeNull();
-    act(() => toggle.click());
-    expect(drawer.open).toBe(true);
-    act(() => {
-      Object.defineProperty(window, "innerWidth", {
-        configurable: true,
-        value: 1024,
-      });
-      window.dispatchEvent(new Event("resize"));
-    });
+    resize(1024);
     expect(host.querySelector(".astryx-app-shell-sidenav")).not.toBeNull();
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    // Core retains the native modal until its exit finishes, then restores focus.
-    await act(async () => {
-      await vi.waitFor(() => expect(drawer.open).toBe(false));
-    });
     expect(host.querySelector("#astryx-app-shell-main")).toBe(main);
     act(() => main.focus());
-    expect(document.activeElement).toBe(main);
-    act(() => {
-      Object.defineProperty(window, "innerWidth", {
-        configurable: true,
-        value: 1023,
-      });
-      window.dispatchEvent(new Event("resize"));
-    });
+    resize(1023);
     expect(host.querySelector(".astryx-app-shell-sidenav")).toBeNull();
     expect(host.querySelector("#astryx-app-shell-main")).toBe(main);
     expect(document.activeElement).toBe(main);
-    expect(drawer.open).toBe(false);
   });
   it.each([390, 640, 641, 768, 930, 1023])(
     "never renders the collapsed rail at %ipx, even when a rail was saved",

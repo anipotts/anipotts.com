@@ -37,10 +37,6 @@ const structuralEdges = new Set([
   ".editorial-workspace-shell #astryx-app-shell-main border-inline-start",
   // The same inset edge against the right panel, which mirrors the sidebar.
   '.editorial-workspace-shell:has( .admin-split-grid[data-panel-open="true"], .record-inspector ) #astryx-app-shell-main border-inline-end',
-  // The phone appbar's approved outer edge; content has no surrounding frame.
-  ".admin-phone-bar border-bottom",
-  // markers on a single element
-  ".publication-step border-block-end", // progress bar whose color is state
 ]);
 
 // Drawn one-sided borders by default, or the ones reset to 0 or none.
@@ -198,13 +194,11 @@ it("separates admin rows, columns and sections without border rules", () => {
 });
 
 it("keeps middots out of admin interface copy", () => {
-  // House style: separate phrases with commas, periods or parentheses. The dev
-  // review catalog's multilingual stress fixture is the one deliberate case.
+  // House style: separate phrases with commas, periods or parentheses.
   const root = new URL("..", import.meta.url).pathname;
   const offenders = readdirSync(root, { recursive: true, encoding: "utf8" })
     .filter((path) => /\.(astro|tsx?)$/.test(path))
     .filter((path) => !/\.test\.tsx?$/.test(path))
-    .filter((path) => !path.endsWith("dev-review-catalog.tsx"))
     .filter((path) => readFileSync(`${root}${path}`, "utf8").includes("·"));
   expect(offenders).toEqual([]);
 });

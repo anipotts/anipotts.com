@@ -30,9 +30,8 @@ type Props = {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /** `review` never sits inline: a wide dialog, and a tall sheet on phones.
-   * Properties and History are half-height sheets on phones. */
-  form?: "panel" | "review";
+  /** How tall the sheet is on phones: half the screen, or its content. */
+  height?: "half" | "hug";
 };
 
 /** Mount beside the document in a `data-record-workspace` region when open. */
@@ -40,7 +39,7 @@ export function RecordPanel({
   title,
   onClose,
   children,
-  form = "panel",
+  height = "half",
 }: Props) {
   const marker = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -73,14 +72,11 @@ export function RecordPanel({
   }, []);
   // Before paint, so the panel is there for its own opening (lib/motion.ts).
   useLayoutEffect(() => {
-    const measure = () => {
-      const next = recordPanelMode(window.innerWidth);
-      setMode(form === "review" && next === "inspector" ? "drawer" : next);
-    };
+    const measure = () => setMode(recordPanelMode(window.innerWidth));
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [form]);
+  }, []);
   useEffect(() => {
     if (mode === "inspector") heading.current?.focus({ preventScroll: true });
   }, [mode, title]);
@@ -144,7 +140,7 @@ export function RecordPanel({
           isOpen
           onOpenChange={dismiss}
           purpose="form"
-          height={form === "review" ? "tall" : "50dvh"}
+          height={height === "hug" ? "hug" : "50dvh"}
           className="record-panel-sheet"
         >
           <VStack gap={4} padding={3}>
@@ -169,20 +165,10 @@ export function RecordPanel({
           onOpenChange={dismiss}
           purpose="form"
           variant="standard"
-          width={
-            form === "review"
-              ? "min(64rem, calc(100vw - 2 * var(--admin-gutter, 16px)))"
-              : "min(calc(var(--spacing-10) * 10), 100vw)"
-          }
-          maxHeight={
-            form === "review"
-              ? "calc(100dvh - 2 * var(--admin-gutter, 16px) - env(safe-area-inset-top) - env(safe-area-inset-bottom))"
-              : "100dvh"
-          }
-          position={
-            form === "review" ? undefined : { top: 0, bottom: 0, end: 0 }
-          }
-          className={`record-panel-dialog${form === "review" ? " record-review-dialog" : ""}`}
+          width="min(calc(var(--spacing-10) * 10), 100vw)"
+          maxHeight="100dvh"
+          position={{ top: 0, bottom: 0, end: 0 }}
+          className="record-panel-dialog"
         >
           <Layout
             height="fill"

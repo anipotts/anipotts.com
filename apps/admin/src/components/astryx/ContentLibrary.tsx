@@ -1,7 +1,9 @@
 import { ContentRecordMark } from "../workspace/Workspace";
-import { contentDecision, decisionHref } from "../../lib/content-decision";
+import { contentDecision } from "../../lib/content-decision";
+import { restoreDeleted, takeDeleted } from "../../lib/deleted-record";
 import { recentlyUpdated } from "../../lib/editorial-recent-records";
 export { recentlyUpdated } from "../../lib/editorial-recent-records";
+import { navigateAdmin } from "../../lib/editorial-navigation";
 import React, { memo, useEffect, useState } from "react";
 import type { CatalogRecord, CatalogGroup } from "./EditorialApp";
 import { Button } from "./WritingControls";
@@ -19,6 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
+import { useToast } from "@astryxdesign/core/Toast";
 import { Text } from "@astryxdesign/core/Text";
 import {
   DropdownMenuRadioGroup,
@@ -31,7 +34,6 @@ import {
   RelativeTime,
   StickyBar,
   RowTitle,
-  StateBadge,
   StateNotice,
   WorkspacePage,
   badgeFor,
@@ -62,10 +64,11 @@ export function matchingRecords(
   const text = query.trim().toLocaleLowerCase();
   return records.filter(
     (record) =>
-      (status === "all" ||
-        (status === "changes"
-          ? record.changesPending
-          : record.status === status)) &&
+      (status === "all"
+        ? record.status !== "deleted"
+        : status === "changes"
+          ? contentDecision(record).edited
+          : record.status === status) &&
       `${record.title} ${record.summary ?? ""} ${recordSlug(record)}`
         .toLocaleLowerCase()
         .includes(text),
@@ -117,27 +120,8 @@ function statusLabel(value: string) {
   return value === "all"
     ? "All"
     : value === "changes"
-      ? "Changes pending"
+      ? "Unpublished edits"
       : badgeFor("content", value).label;
-}
-
-export function RecordStatus({
-  status,
-  changesPending,
-}: {
-  status: string;
-  changesPending?: boolean;
-}) {
-  return (
-    <VStack gap={1}>
-      <StateBadge domain="content" state={status} />
-      {changesPending && (
-        <Text type="supporting" color="secondary">
-          Changes pending
-        </Text>
-      )}
-    </VStack>
-  );
 }
 
 /** Each library's kind: its glyph, its name, its title and what it creates. */
@@ -232,6 +216,34 @@ export function ContentLibrary({
       window.removeEventListener("admin:workspace-navigation", restore);
     };
   }, [selectedGroup]);
+  const toast = useToast();
+  useEffect(() => {
+    const deleted = takeDeleted();
+    if (!deleted) return;
+    const offer = (body: string) =>
+      void toast({
+        body,
+        uniqueID: "deleted-record",
+        autoHideDuration: 12_000,
+        endContent: (
+          <Button
+            label="Undo"
+            size="sm"
+            clickAction={async () => {
+              try {
+                await restoreDeleted(deleted);
+                navigateAdmin(
+                  `/content/${deleted.record.kind === "work" ? "projects" : "writing"}/${encodeURIComponent(deleted.record.id)}`,
+                );
+              } catch {
+                offer("Couldn’t bring it back. Try again.");
+              }
+            }}
+          />
+        ),
+      });
+    offer("Deleted");
+  }, []);
   const change = (patch: Partial<LibraryState>, replace = false) => {
     const next = { ...state, ...patch };
     const url = libraryStateUrl(window.location.search, next);
@@ -278,6 +290,8 @@ export function ContentLibrary({
       </WorkspacePage>
     );
   const { q: query, status } = state;
+  // The bin is behind its own filter and counts nowhere else.
+  const kept = group.records.filter((item) => item.status !== "deleted");
   const decisions = new Map(
     group.records.map((item) => [
       item,
@@ -305,7 +319,7 @@ export function ContentLibrary({
         : recentlyUpdated(matched);
   const present = new Set(group.records.map((item) => item.status));
   const statusOptions = [
-    ...(group.records.some((item) => item.changesPending) ? ["changes"] : []),
+    ...(kept.some((item) => decisions.get(item)!.edited) ? ["changes"] : []),
     ...LIBRARY_STATUSES.filter((item) => present.has(item)),
     ...[...present]
       .filter((item) => !(LIBRARY_STATUSES as readonly string[]).includes(item))
@@ -313,25 +327,14 @@ export function ContentLibrary({
   ];
   const filtered = status !== "all" || sort !== defaultSort;
   const reset = () => change({ status: "all", sort: "attention" });
-  const rowHref = (item: CatalogRecord) => {
-    const href = recordLibraryHref(item.href, currentUrl);
-    const view = decisions.get(item)?.view;
-    return view ? decisionHref(href, view) : href;
-  };
-  const rowName = (item: CatalogRecord) =>
-    `${decisions.get(item)?.action ?? "Open record"}: ${item.title}`;
   const columns: Column<CatalogRecord>[] = [
     {
       key: "title",
       priority: 0,
       header: "Title",
       render: (item) => {
-        const decision = decisions.get(item)!;
-        const pending = item.changesPending && !decision.unavailable;
-        const transition =
-          decision.detail && decision.detail !== "Unpublished edits"
-            ? decision.detail
-            : undefined;
+        const { edited, unavailable } = decisions.get(item)!;
+        const name = edited ? `${item.title}, unpublished edits` : item.title;
         return (
           <RowTitle
             icon={group.name === "writing" ? undefined : recordGlyph(item)[0]}
@@ -342,33 +345,23 @@ export function ContentLibrary({
             }
             kind={recordGlyph(item)[1]}
             title={item.title}
-            href={rowHref(item)}
-            linkLabel={
-              pending
-                ? `${rowName(item)}, Unpublished changes${transition ? `: ${transition}` : ""}`
-                : rowName(item)
-            }
-            tooltip={
-              pending
-                ? `${rowName(item)}: ${transition ?? "Unpublished changes"}`
-                : rowName(item)
-            }
+            href={recordLibraryHref(item.href, currentUrl)}
+            linkLabel={name}
+            tooltip={name}
             wrap={true}
-            tooltipOnFocus={Boolean(pending)}
+            tooltipOnFocus={edited}
             titleIndicator={
-              pending ? (
+              edited ? (
                 <span className="editorial-pending-label">
-                  Unpublished changes
+                  Unpublished edits
                 </span>
               ) : undefined
             }
-            mobile={pending ? "Unpublished changes" : undefined}
+            mobile={edited ? "Unpublished edits" : undefined}
             secondary={
-              (decision.detail && !item.changesPending) ||
-              decision.unavailable ? (
+              unavailable ? (
                 <span className="editorial-record-exception">
-                  {decision.unavailable && <UnavailableMark />}
-                  {!item.changesPending && decision.detail}
+                  <UnavailableMark />
                 </span>
               ) : undefined
             }
@@ -408,7 +401,7 @@ export function ContentLibrary({
   return (
     <WorkspacePage
       title={heading}
-      count={inventoryError ? undefined : group.records.length}
+      count={inventoryError ? undefined : kept.length}
       countNoun={noun}
       actions={actions}
     >
@@ -522,13 +515,13 @@ export function ContentLibrary({
             title={
               inventoryError
                 ? "Records unavailable"
-                : group.records.length === 0
+                : kept.length === 0 && status === "all"
                   ? "No records yet"
                   : "No matching records"
             }
             description={
-              !inventoryError && group.records.length > 0
-                ? `0 matching of ${group.records.length}`
+              !inventoryError && kept.length > 0
+                ? `0 matching of ${kept.length}`
                 : undefined
             }
             action={

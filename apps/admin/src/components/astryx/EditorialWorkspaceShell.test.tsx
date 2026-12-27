@@ -84,11 +84,9 @@ it("writes the bottom bar into server HTML", () => {
   expect(bar.getAttribute("aria-label")).toBe("Go to");
   expect(bar.querySelector('a[aria-label="Overview"]')).not.toBeNull();
   expect(bar.querySelector("button")?.textContent).toBe("Search or go to");
-  expect(host.querySelector(".admin-phone-bar")).toBeNull();
-  expect(host.querySelector("dialog.admin-navigation-drawer")).toBeNull();
 });
 
-it("keeps the top bar and drawer on a record being edited", () => {
+it("leaves the bottom of the screen to a record being edited", () => {
   const host = document.createElement("div");
   host.innerHTML = renderToStaticMarkup(
     <EditorialWorkspaceShell
@@ -101,8 +99,6 @@ it("keeps the top bar and drawer on a record being edited", () => {
       <p>Record</p>
     </EditorialWorkspaceShell>,
   );
-  expect(host.querySelector(".admin-phone-bar")).not.toBeNull();
-  expect(host.querySelector("dialog.admin-navigation-drawer")).not.toBeNull();
   expect(host.querySelector(".admin-bottom-bar")).toBeNull();
   expect(
     host
@@ -168,7 +164,7 @@ describe("local owner indicator", () => {
     const host = document.createElement("div");
     host.innerHTML = render(true);
     const tiles = host.querySelectorAll('[data-admin-local-owner="true"]');
-    // Beside the sidebar wordmark; the phone top bar holds no device tile.
+    // Beside the sidebar wordmark.
     expect(tiles).toHaveLength(1);
     for (const tile of tiles) {
       // A laptop tile beside the wordmark, never a floating pill.
@@ -191,7 +187,7 @@ describe("local owner indicator", () => {
   });
 });
 
-it("confines collapsed geometry to the inline sidebar, excluding the modal drawer", () => {
+it("confines collapsed geometry to the inline sidebar", () => {
   const css = readFileSync(HEADER_CSS, "utf8").replace(/\s+/g, " ");
   const collapsedSelectors = css.match(
     /[^{}]*\[data-sidebar-collapsed="true"\][^{}]*\{/g,

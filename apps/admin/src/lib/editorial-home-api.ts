@@ -234,6 +234,8 @@ export async function homeEditorApi(
     const base = await readBase(record);
     if (base.publicationId !== null)
       return json({ error: "record_exists" }, 409);
+    if ((await storage.get(record))?.discardedAt != null)
+      return json({ error: "record_deleted" }, 409);
     const result = await storage.save({
       record,
       source: newRecordSource(record, input.title),

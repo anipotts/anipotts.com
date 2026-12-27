@@ -88,7 +88,16 @@ documents and in the components, which win if they disagree with this page.
   write to the tracker, Done leads its buttons, spins while it saves, then moves
   the card on and offers Undo in a toast above the bottom bar.
 - Phones and tablets have one bar, at the bottom: Overview and "Search or go to".
-  A page that edits one article or project has its own top bar instead.
+  A page being edited has the editor's bar at the top instead, and no other.
+- The editor's bar is one row: back, one word for the state, Publish, and a menu.
+  Publish is always tappable. Its sheet says what and where, lists what is still
+  missing as links to those fields, and has one button. Reading the edits is
+  optional and in words, never Markdown or a diff.
+- What can be undone happens at once and offers Undo in a toast. Taking a page
+  off the website, clearing and deleting ask once first, and say what happens to
+  the live page. Deleted records are kept under the library's Deleted filter.
+- The editor saves by itself and retries by itself. It asks the author only when
+  two different texts exist.
 - A list row is one line on a wide screen and two on a phone. An app's icon names
   its source, so the source gets no column.
 - On a phone a row has no columns: the title with one short fact at the end of its

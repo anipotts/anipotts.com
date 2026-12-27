@@ -1,9 +1,7 @@
+import { verifiedPublication } from "./publication-tracker";
 import { describe, it, expect } from "vitest";
 import { publicationSourceHash } from "@anipotts/content/editorial/publication-contract";
-import {
-  reconcilePublishedBaseline,
-  verifiedPublication,
-} from "./published-baseline";
+import { reconcilePublishedBaseline } from "./published-baseline";
 import type { DirectPublicationStatus } from "./editorial-publication-status";
 
 describe("verified public comparison", () => {

@@ -27,7 +27,6 @@ describe("shared Data and Observability shell", () => {
     const bar = host.querySelector(".admin-bottom-bar")!;
     expect(bar.querySelector("a")?.getAttribute("href")).toBe("/");
     expect(bar.textContent).toContain("Search or go to");
-    expect(host.querySelector(".admin-phone-bar")).toBeNull();
     for (const wordmark of wordmarks) {
       expect(wordmark.getAttribute("href")).toBe("/");
       expect(wordmark.getAttribute("aria-label")).toBe("Overview");
@@ -133,11 +132,8 @@ describe("local owner indicator in Data and Observability", () => {
         </AdminShell>,
       );
       const tiles = host.querySelectorAll("[data-admin-local-owner]");
-      // Beside the sidebar wordmark only: the phone bar holds no device tile.
+      // Beside the sidebar wordmark only.
       expect(tiles).toHaveLength(1);
-      expect(
-        host.querySelector(".admin-phone-bar [data-admin-local-owner]"),
-      ).toBeNull();
       for (const tile of tiles) {
         expect(tile.closest(".editorial-identity-end")).not.toBeNull();
         expect(

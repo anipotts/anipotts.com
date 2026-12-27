@@ -716,8 +716,7 @@ h3.wiki-article-heading {
   .wiki-article-anchor,
   .wiki-article-uses,
   .wiki-article-card,
-  body:has(.wiki-article)
-    :is(.astryx-app-shell-sidenav, .astryx-app-shell-header) {
+  body:has(.wiki-article) .astryx-app-shell-sidenav {
     display: none !important;
   }
 

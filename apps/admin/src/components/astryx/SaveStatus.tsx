@@ -1,123 +1,89 @@
 import React from "react";
 import type { DirectPublicationStatus } from "../../lib/editorial-publication-status";
 import type { SaveState } from "../../lib/home-autosave";
+import { publicationStage } from "../../lib/publication-tracker";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 
 export type SaveStatusState =
-  | "live"
-  | "unchanged"
-  | "changed"
+  | "unsaved"
   | "saving"
-  | "saved-locally"
-  | "saved-privately"
   | "save-failed"
   | "conflict"
-  | "session-expired"
-  | "discarded";
+  | "deleted"
+  | "publishing"
+  | "publish-failed"
+  | "draft"
+  | "hidden"
+  | "edited"
+  | "live";
 
 const states = {
-  live: { label: "Verified live", variant: "success" },
-  unchanged: { label: "No changes", variant: "neutral" },
-  changed: { label: "Unsaved changes", variant: "neutral" },
+  unsaved: { label: "Saving…", variant: "neutral" },
   saving: { label: "Saving…", variant: "neutral" },
-  "saved-locally": { label: "Saved locally", variant: "success" },
-  "saved-privately": { label: "Saved privately", variant: "success" },
-  "save-failed": { label: "Save failed", variant: "error" },
-  conflict: { label: "Resolve conflict", variant: "warning" },
-  "session-expired": { label: "Session expired", variant: "warning" },
-  discarded: { label: "Draft discarded", variant: "neutral" },
+  "save-failed": { label: "Not saved", variant: "error" },
+  conflict: { label: "Pick a version", variant: "warning" },
+  deleted: { label: "Deleted", variant: "neutral" },
+  publishing: { label: "Publishing…", variant: "neutral" },
+  "publish-failed": { label: "Didn’t publish", variant: "error" },
+  draft: { label: "Draft", variant: "neutral" },
+  hidden: { label: "Off the site", variant: "neutral" },
+  edited: { label: "Unpublished edits", variant: "warning" },
+  live: { label: "Live", variant: "success" },
 } as const;
 
-export type SaveStatusProps = {
-  /**
-   * Evidence for the current editor contents, supplied by the save controller.
-   * Use a saved state only after those exact contents are persisted at the
-   * named destination. An unchanged base is not evidence of a saved draft.
-   * This component does not infer persistence from time, connectivity or mode.
-   */
-  state: SaveStatusState;
-  showLabel?: boolean;
-  /** ID of an existing explanation or recovery message, when applicable. */
-  describedBy?: string;
-};
-
-/** Shared presentation of the current autosave controller evidence. */
-export function saveStatusFromController(
+/** The one thing to know about a record right now. Trouble comes first, then
+ * what is still happening, then where the text is: every state after "saving"
+ * means the text on screen is saved. */
+export function recordStatus(
   state: SaveState,
   {
-    discarded = false,
-    bodyDirty = false,
-    localPreview = false,
-    publication,
-    publicationStale = false,
+    deleted = false,
+    buffered = false,
+    publication = null,
+    site,
   }: {
-    discarded?: boolean;
-    bodyDirty?: boolean;
-    localPreview?: boolean;
+    deleted?: boolean;
+    /** A field holds typing it has not handed over yet. */
+    buffered?: boolean;
     publication?: DirectPublicationStatus | null;
-    publicationStale?: boolean;
-  } = {},
+    /** What the website shows for this record. `current` is this very text. */
+    site: "never" | "hidden" | "older" | "current";
+  },
 ): SaveStatusState {
-  if (discarded) return "discarded";
+  if (deleted) return "deleted";
   if (state.status === "conflict") return "conflict";
   if (state.saveFailed) return "save-failed";
-  if (bodyDirty) return "changed";
+  if (buffered || state.status === "unsaved") return "unsaved";
   if (state.status === "saving") return "saving";
-  if (state.status !== "saved") return "changed";
-  // Only the current acknowledged revision may replace private save evidence
-  // with live verification. Later edits and uncertain receipts stay distinct.
-  if (
-    !localPreview &&
-    !publicationStale &&
-    publication?.action !== "unpublish" &&
-    publication?.revision === state.revision &&
-    publication.phase === "live" &&
-    publication.publicationId &&
-    publication.verifiedAt != null &&
-    !publication.blocked &&
-    !publication.superseded
-  )
-    return "live";
-  if (state.revision === 0) return "unchanged";
-  return localPreview ? "saved-locally" : "saved-privately";
+  if (publicationStage(publication) === "publishing")
+    return publication?.blocked ? "publish-failed" : "publishing";
+  if (site === "never") return "draft";
+  if (site === "hidden") return "hidden";
+  return site === "older" ? "edited" : "live";
 }
 
-/** Visible persistence evidence for the current draft. Publication and
- * public verification are separate. Compact callers may hide the label. */
-export function SaveStatus({
-  state,
-  describedBy,
-  showLabel = true,
-}: SaveStatusProps) {
+export function SaveStatus({ state }: { state: SaveStatusState }) {
   const { label, variant } = states[state];
   return (
     <HStack
       role="status"
-      aria-label={state === "live" ? "Publication status" : "Draft save status"}
+      aria-label="Status"
       aria-live="polite"
       aria-atomic="true"
-      aria-describedby={describedBy}
       className="editor-save-status"
       gap={1}
       vAlign="center"
-      data-show-label={showLabel ? "true" : "false"}
       data-save-state={state}
     >
-      {state !== "unchanged" && (
-        <StatusDot
-          variant={variant}
-          label={label}
-          aria-hidden="true"
-          isPulsing={state === "saving"}
-        />
-      )}
-      <Text
-        type="supporting"
-        color="secondary"
-        className={showLabel ? "editor-save-label" : "sr-only"}
-      >
+      <StatusDot
+        variant={variant}
+        label={label}
+        aria-hidden="true"
+        isPulsing={["unsaved", "saving", "publishing"].includes(state)}
+      />
+      <Text type="supporting" color="secondary" className="editor-save-label">
         {label}
       </Text>
     </HStack>

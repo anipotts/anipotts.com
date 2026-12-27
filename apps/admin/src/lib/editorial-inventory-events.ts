@@ -209,17 +209,21 @@ export function applyEditorialRecordSaved(
     : undefined;
   const revisions = { ...current.revisions };
   for (const href of matched) revisions[href] = saved.revision;
-  const status = (item: { status: string }) =>
+  const status = (item: Pick<CatalogRecord, "status" | "publishedUpdated">) =>
     published && visibilityIsStatus && publicVisibility
       ? publicVisibility
-      : item.status;
+      : item.status === "deleted"
+        ? // Restored: a draft again, or off the site if it was ever on it.
+          item.publishedUpdated
+          ? "hidden"
+          : "draft"
+        : item.status;
   const update = (item: CatalogRecord): CatalogRecord =>
     matched.has(item.href)
       ? {
           ...item,
-          ...(publishedUpdated
-            ? { status: status(item), publishedUpdated }
-            : {}),
+          status: status(item),
+          ...(publishedUpdated ? { publishedUpdated } : {}),
           title: saved.title,
           summary: saved.summary,
           ...(saved.projectIdentity !== undefined

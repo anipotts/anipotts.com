@@ -6,7 +6,6 @@ import {
 import React, {
   useEffect,
   useMemo,
-  useId,
   useRef,
   useState,
   type ReactNode,
@@ -25,8 +24,6 @@ import { Button } from "@astryxdesign/core/Button";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
-import { NavigationIconScope } from "./adminThemeIcons";
-import { MobileNav } from "@astryxdesign/core/MobileNav";
 import {
   SideNav,
   SideNavItem,
@@ -44,7 +41,6 @@ import { AdminSearch, type SearchAction } from "./AdminSearch";
 import type { AdminSearchResult } from "../../data/admin-search";
 import { provideSearchEntries } from "../../lib/admin-search-index";
 import {
-  COMPACT_MAX_WIDTH,
   COMPACT_QUERY,
   RAIL_QUERY,
   savedSidebarCollapsed,
@@ -52,7 +48,7 @@ import {
 } from "../../lib/admin-sidebar";
 import { setHidePrivate, useHidePrivate } from "../../lib/hide-private";
 import { moveView } from "../../lib/motion";
-import { THEME_CYCLE, nextTheme } from "../../lib/admin-theme";
+import { THEME_CYCLE } from "../../lib/admin-theme";
 import { navigateAdmin } from "../../lib/editorial-navigation";
 import { onClientLinkClick } from "../../lib/client-routes";
 import {
@@ -155,87 +151,6 @@ function LocalOwnerTile() {
     <span className="admin-local-owner" data-admin-local-owner="true">
       <BrandTile id="ap-pro" size={24} label="Local owner" />
     </span>
-  );
-}
-
-/** The top bar of a page being edited, whose own controls hold the bottom of
- * the screen. It stays outside the writing SDK boundary. */
-function PhoneBar({
-  mode,
-  changeTheme,
-  openNavigation,
-  navigationOpen,
-  navigationId,
-}: {
-  mode: ThemePreference;
-  changeTheme: (mode: ThemePreference) => void;
-  openNavigation: () => void;
-  navigationOpen: boolean;
-  navigationId: string;
-}) {
-  const bar = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const element = bar.current;
-    if (!element) return;
-    const measure = () => {
-      const height = element.getBoundingClientRect().height;
-      if (height > 0)
-        document.documentElement.style.setProperty(
-          "--admin-phone-appbar-height",
-          `${height}px`,
-        );
-      else
-        document.documentElement.style.removeProperty(
-          "--admin-phone-appbar-height",
-        );
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    measure();
-    return () => {
-      observer.disconnect();
-      document.documentElement.style.removeProperty(
-        "--admin-phone-appbar-height",
-      );
-    };
-  }, []);
-  const ThemeIcon = THEME_ICONS[mode];
-  return (
-    <div ref={bar} className="admin-phone-bar">
-      <Button
-        label="Open navigation"
-        tooltip="Open navigation"
-        isIconOnly
-        variant="ghost"
-        size="md"
-        aria-expanded={navigationOpen}
-        aria-controls={navigationId}
-        icon={<SidebarSimpleIcon size={20} aria-hidden="true" />}
-        onClick={openNavigation}
-      />
-      <span className="admin-phone-identity">
-        <AdminWordmark label="Admin" />
-      </span>
-      <Button
-        label="Search"
-        tooltip="Search"
-        isIconOnly
-        variant="ghost"
-        size="md"
-        icon={<MagnifyingGlassIcon size={20} aria-hidden="true" />}
-        onClick={openSearch}
-      />
-      <Button
-        className="admin-theme-cycle"
-        label={`${THEME_NAMES[mode]} theme`}
-        tooltip={`${THEME_NAMES[mode]} theme. Switch to ${THEME_NAMES[nextTheme(mode)].toLowerCase()}`}
-        isIconOnly
-        variant="ghost"
-        size="md"
-        icon={<ThemeIcon size={20} aria-hidden="true" />}
-        onClick={() => changeTheme(nextTheme(mode))}
-      />
-    </div>
   );
 }
 
@@ -402,34 +317,14 @@ export function EditorialWorkspaceShell({
   /** Path and query of an Observability or Data page, which selects its item.
    * Content pages select from their own record and library state instead. */
   currentRoute?: string;
-  /** A page being edited: on a phone it has the top bar and its drawer, and
-   * every other page has the bottom bar. */
+  /** A page being edited: its own bar is the only one on a phone, where every
+   * other page has the bottom bar. */
   recordPage?: boolean;
   /** Matching managed www preview in development, public site in production. */
   siteUrl?: string;
 }) {
   const compact = useMediaQuery(COMPACT_QUERY);
   const [rail, setRail] = useState(false);
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const navigationId = useId();
-  useEffect(() => {
-    // A requested route can still be held by the editor's unsaved-change guard.
-    // Close only after the route actually commits, or the viewport leaves the
-    // temporary-navigation range. Native dialog owns focus restoration.
-    const committed = () => setNavigationOpen(false);
-    const resize = () => {
-      if (window.innerWidth > COMPACT_MAX_WIDTH) committed();
-    };
-    resize();
-    window.addEventListener("admin:workspace-navigation", committed);
-    window.addEventListener("popstate", committed);
-    window.addEventListener("resize", resize);
-    return () => {
-      window.removeEventListener("admin:workspace-navigation", committed);
-      window.removeEventListener("popstate", committed);
-      window.removeEventListener("resize", resize);
-    };
-  }, []);
   const [userCollapsed, setUserCollapsed] = useState<boolean | null>(null);
   // False until the client has chosen the rail. Until then the prepaint
   // script's choice on the root element holds the sidebar geometry.
@@ -503,10 +398,6 @@ export function EditorialWorkspaceShell({
     };
   }, [railReady, userCollapsed]);
   const changeCollapsed = (collapsed: boolean) => {
-    if (window.innerWidth <= 640) {
-      setNavigationOpen(!collapsed);
-      return;
-    }
     moveView(() => {
       setUserCollapsed(collapsed);
       setRail(collapsed);
@@ -594,17 +485,6 @@ export function EditorialWorkspaceShell({
         // breakpoints are strict (<640 for sm); the supported `none` option
         // prevents a second policy while our existing drawer owns navigation.
         mobileNav={{ breakpoint: "none", hasToggle: false, content: NO_DRAWER }}
-        banner={
-          recordPage ? (
-            <PhoneBar
-              mode={mode}
-              changeTheme={changeTheme}
-              openNavigation={() => setNavigationOpen(true)}
-              navigationOpen={navigationOpen}
-              navigationId={navigationId}
-            />
-          ) : undefined
-        }
         sideNav={
           compact ? undefined : (
             <SideNav
@@ -635,35 +515,6 @@ export function EditorialWorkspaceShell({
           )
         }
       >
-        {recordPage && (
-          <NavigationIconScope value>
-            <MobileNav
-              id={navigationId}
-              className="admin-navigation-drawer"
-              label="Admin navigation"
-              header="Navigation"
-              side="start"
-              width={320}
-              isOpen={navigationOpen}
-              onOpenChange={setNavigationOpen}
-            >
-              <SideNav
-                className="editorial-workspace-nav admin-drawer-nav"
-                aria-label="Admin"
-              >
-                <UnifiedNavigation
-                  rail={false}
-                  activeGroup={workspace}
-                  knowledgeEnabled={knowledgeEnabled}
-                  selected={selected}
-                  contentHref={destination}
-                  groupCounts={groupCounts}
-                />
-                <WorkspaceUtilities rail={false} siteUrl={siteUrl} />
-              </SideNav>
-            </MobileNav>
-          </NavigationIconScope>
-        )}
         {children}
         {!recordPage && (
           <BottomBar here={selected === overviewDestination.id} />

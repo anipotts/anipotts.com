@@ -42,7 +42,7 @@ const productionFiles = collect(adminSource).filter(
 // only through lib/shell-fixtures.ts, which loads them dynamically under
 // import.meta.env.DEV. No other production module may import a fixture.
 const FIXTURE_IMPORT =
-  /(?:from\s+|import\s*\(\s*)["'][^"']*(?:\/fixtures\/|dev-review-catalog|\.synthetic(?:\.json)?["'])/;
+  /(?:from\s+|import\s*\(\s*)["'][^"']*(?:\/fixtures\/|\.synthetic(?:\.json)?["'])/;
 const shellFixtures = join(adminSource, "lib/shell-fixtures.ts");
 const fixtureImporters = productionFiles.filter((file) =>
   FIXTURE_IMPORT.test(readFileSync(file, "utf8")),
@@ -167,25 +167,6 @@ assert.match(catalogRoute, /if \(!import\.meta\.env\.DEV\)\s*\{/);
 assert.match(catalogRoute, /return new Response\(null,\s*\{\s*status: 404/);
 assert.match(catalogRoute, /inventoryProjection=\{inventoryProjection\}/);
 assert.doesNotMatch(catalogRoute, /loadEditorialInventory\s*\(/);
-const catalogConsumers = collect(adminSource).filter((file) => {
-  if (file.endsWith(".test.tsx")) return false;
-  return /from\s+["'][^"']*dev-review-catalog["']/.test(
-    readFileSync(file, "utf8"),
-  );
-});
-assert.deepEqual(catalogConsumers, [
-  join(adminSource, "dev/dev-catalog.astro"),
-]);
-const catalogFixture = readFileSync(
-  join(adminSource, "components/astryx/dev-review-catalog.tsx"),
-  "utf8",
-);
-assert.doesNotMatch(
-  catalogFixture,
-  /\b(?:fetch|localStorage|sessionStorage|indexedDB|localDraftStorage)\b/,
-  "the review catalog must not call private APIs or persist synthetic drafts",
-);
-
 console.log(
   `admin fixture boundary passed for ${productionFiles.length} production modules` +
     (existsSync(dist) ? ` and ${distFiles} built files` : " (no dist built)"),

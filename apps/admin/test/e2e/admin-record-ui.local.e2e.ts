@@ -5,7 +5,7 @@ type Fixtures = Pick<TestFixtures, "app" | "screen"> & { browser: Browser };
 
 // e2e.admin.config.ts gives these synthetic drafts a disposable local DO/D1.
 // Publication mutations are refused even on loopback; opening review may save
-// a private candidate, but these tests never click Publish now or sign in.
+// a private candidate, but these tests never press the Publish sheet's own button or sign in.
 async function syntheticArticle({ app, browser, screen }: Fixtures) {
   let publicationWrites = 0;
   await browser.route(
@@ -66,7 +66,7 @@ async function viewSource({ screen }: Fixtures, browser: Browser) {
           'dialog[aria-label="More actions"]',
         );
         const button = Array.from(sheet?.querySelectorAll("button") ?? []).find(
-          (target) => target.textContent?.trim() === "View source",
+          (target) => target.textContent?.trim() === "Edit as Markdown",
         );
         if (!sheet || !button || button.disabled) {
           stableFrames = 0;
@@ -105,7 +105,7 @@ async function viewSource({ screen }: Fixtures, browser: Browser) {
     });
   await screen
     .getByRole(compact ? "button" : "menuitem", {
-      name: "View source",
+      name: "Edit as Markdown",
       exact: true,
     })
     .click();
@@ -182,7 +182,7 @@ test(
     await expect(source).toContainText("artifact_label: Open synthetic demo");
     await expect(source).toContainText("artifact_type: demo");
     await screen
-      .getByRole("button", { name: "Close source", exact: true })
+      .getByRole("button", { name: "Back to editing", exact: true })
       .click();
 
     const editorWidth = () =>
@@ -193,37 +193,29 @@ test(
             .getBoundingClientRect().width,
       );
     const closedWidth = await editorWidth();
-    // Publish opens the existing review. Activation is a separate control that
-    // this test never presses, and the network guard would refuse its mutation.
+    // Publish opens a sheet. Its own button is a separate control that this
+    // test never presses, and the network guard would refuse its mutation.
     await screen.getByRole("button", { name: "Publish", exact: true }).click();
-    const review = screen.getByRole("complementary", {
-      name: "Review changes",
+    const sheet = screen.getByRole("complementary", {
+      name: "Publish",
       exact: true,
     });
-    await expect(review).toBeVisible();
-    await expect(
-      review.getByRole("region", { name: "Source or demo link", exact: true }),
-    ).toContainText("/work/synthetic-demo", { timeout: 20_000 });
-    await expect(
-      review.getByRole("region", { name: "Link label", exact: true }),
-    ).toContainText("Open synthetic demo");
-    await expect(
-      review.getByRole("region", { name: "Link type", exact: true }),
-    ).toContainText("demo");
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText("Publishing is turned off here.");
     expect(await editorWidth()).toBe(closedWidth);
     expect(
       await browser.evaluate(() => {
         const action = document
-          .querySelector(".editor-review-footer .editor-publish-action")
+          .querySelector(".publish-sheet-main")
           ?.getBoundingClientRect();
         return Boolean(
           action && action.top >= 0 && action.bottom <= window.innerHeight,
         );
       }),
     ).toBe(true);
-    await app.screenshot("synthetic-article-proof-link-review");
+    await app.screenshot("synthetic-article-proof-link-publish");
     await screen
-      .getByRole("button", { name: "Close review changes", exact: true })
+      .getByRole("button", { name: "Close publish", exact: true })
       .click();
     await screen
       .getByRole("button", { name: "Properties", exact: true })
@@ -341,7 +333,7 @@ test(
       )
       .toContain("Synthetic record acceptance only.");
     await screen
-      .getByRole("button", { name: "Close source", exact: true })
+      .getByRole("button", { name: "Back to editing", exact: true })
       .click();
     await observeLoading(browser);
     let releaseFailure!: () => void;
@@ -512,7 +504,7 @@ test(
       .toBeGreaterThan(0);
     await app.screenshot("synthetic-source-keyboard-scroll");
     await screen
-      .getByRole("button", { name: "Close source", exact: true })
+      .getByRole("button", { name: "Back to editing", exact: true })
       .click();
     const text = screen.getByRole("textbox", {
       name: "Article body",
@@ -797,101 +789,6 @@ test(
       .getByRole("button", { name: "Close properties", exact: true })
       .click();
     expect(article.publicationWrites()).toBe(0);
-  },
-);
-
-test(
-  "Astryx migration preserves native Core fields and nested selector focus and relationships",
-  { timeout: 120_000 },
-  async ({ app, browser, screen }) => {
-    let publicationWrites = 0;
-    await browser.route(
-      /\/api\/editorial\/(?:publish|unpublish|retry-publication|cancel-publication)(?:\?|$)/,
-      async (route) => {
-        if (route.request.method === "GET") return route.continue();
-        publicationWrites++;
-        await route.fulfill({
-          status: 409,
-          json: { error: "synthetic_test_no_publication" },
-        });
-      },
-    );
-    // The DEV-only catalog inherits the ordinary legacy boundary. It renders
-    // real native Core controls inside the same RecordPanel as the editor,
-    // without forcing any production route back out of its migrated SDK UI.
-    await app.open("/content/dev-catalog");
-    // The opener is server-rendered; wait for its real event handler before
-    // the one click whose focus and selector behavior this case verifies.
-    await expect
-      .poll(
-        () =>
-          browser.evaluate(
-            () =>
-              document
-                .querySelector(
-                  'astro-island[component-url*="dev-review-catalog"]',
-                )
-                ?.hasAttribute("ssr") === false,
-          ),
-        { timeout: 20_000 },
-      )
-      .toBe(true);
-    expect(
-      await browser.evaluate(
-        () =>
-          location.protocol === "http:" &&
-          ["localhost", "127.0.0.1"].includes(location.hostname) &&
-          Boolean(location.port),
-      ),
-    ).toBe(true);
-    await screen
-      .getByRole("button", { name: "Open native Core fields", exact: true })
-      .click();
-    const nativeYear = screen.getByRole("textbox", {
-      name: "Synthetic Core year",
-      exact: true,
-    });
-    await expect(nativeYear).toBeVisible();
-    await nativeYear.fill("2027");
-    await expect(nativeYear).toHaveValue("2027");
-    await assertMigrationTypography(browser, ["Synthetic Core year"], false);
-    await assertOwnedSheetInset(browser);
-    expect(await panelRelationships(browser)).toEqual([]);
-    const selector = screen.getByRole("combobox", {
-      name: "Synthetic Core category",
-      exact: true,
-    });
-    await expect(selector).toHaveAttribute("aria-expanded", "false");
-    await selector.click();
-    await expect(
-      screen.getByRole("option", { name: "Product", exact: true }),
-    ).toBeVisible();
-    await expect(selector).toHaveAttribute("aria-expanded", "true");
-    await expect(selector).toHaveAttribute("aria-controls");
-    expect(await panelRelationships(browser)).toEqual([]);
-    await screen.getByRole("option", { name: "Product", exact: true }).click();
-    await expect(selector).toContainText("Product");
-    await expect(selector).toBeFocused();
-    await expect(
-      screen.getByRole("textbox", { name: "Synthetic Core year", exact: true }),
-    ).toBeVisible();
-    expect(await panelRelationships(browser)).toEqual([]);
-    await selector.click();
-    await expect(
-      screen.getByRole("option", { name: "Product", exact: true }),
-    ).toBeVisible();
-    await browser.keyboard.press("Escape");
-    await expect(selector).toHaveAttribute("aria-expanded", "false");
-    await expect(selector).toBeFocused();
-    await expect(
-      screen.getByRole("textbox", { name: "Synthetic Core year", exact: true }),
-    ).toBeVisible();
-    expect(await panelRelationships(browser)).toEqual([]);
-    await app.screenshot("astryx-family-core-properties");
-    await screen
-      .getByRole("button", { name: "Close native core fields", exact: true })
-      .click();
-    expect(publicationWrites).toBe(0);
   },
 );
 
@@ -1306,7 +1203,7 @@ test(
       )
       .toBe(true);
     await screen
-      .getByRole("button", { name: "Close source", exact: true })
+      .getByRole("button", { name: "Back to editing", exact: true })
       .click();
     expect(await projectStoredImage(browser, preview.id)).toEqual({
       ...preview,
@@ -1346,7 +1243,7 @@ test(
       .click();
     await screen.getByRole("button", { name: "History", exact: true }).click();
     await expect(
-      screen.getByRole("button", { name: /^Compare revision / }).first(),
+      screen.getByRole("list", { name: "Earlier versions", exact: true }),
     ).toBeVisible({ timeout: 20_000 });
     await screen
       .getByRole("button", { name: "Close history", exact: true })
@@ -1415,32 +1312,26 @@ test(
     ).toBeVisible();
     await screen.getByRole("button", { name: "Preview", exact: true }).click();
     await screen.getByRole("button", { name: "Publish", exact: true }).click();
+    const sheet = screen.getByRole("complementary", {
+      name: "Publish",
+      exact: true,
+    });
+    await expect(sheet).toBeVisible();
+    // A local copy refuses to publish even when nothing is missing.
+    await expect(sheet).toContainText("Publishing is turned off here.");
     await expect(
-      screen.getByRole("complementary", {
-        name: "Review changes",
-        exact: true,
-      }),
-    ).toBeVisible();
-    // Local review deliberately refuses activation even for a valid candidate.
-    await expect(
-      screen.getByRole("button", { name: "Publish now", exact: true }),
+      sheet.getByRole("button", { name: "Publish", exact: true }),
     ).toBeDisabled();
-    await expect(
-      screen.getByText(
-        "Publishing is available in the production editor. This draft stays local.",
-        { exact: true },
-      ),
-    ).toBeVisible();
     await app.screenshot("projects-sdk-review-no-publication");
     await screen
-      .getByRole("button", { name: "Close review changes", exact: true })
+      .getByRole("button", { name: "Close publish", exact: true })
       .click();
     const saved = await readSyntheticProject(browser, project.path);
     expect(saved.hasPublication).toBe(false);
     expect(saved.hasPublishedBase).toBe(false);
     expect(project.evidence.publicationWrites).toBe(0);
     await app.open("/content/projects");
-    const linkName = `Review changes: ${project.title}, Unpublished changes: Hidden to Listed`;
+    const linkName = project.title;
     const listed = screen
       .getByRole("main")
       .getByRole("link", { name: linkName, exact: true });
@@ -1495,16 +1386,14 @@ test(
       .poll(() => project.evidence.refusedSaves, { timeout: 20_000 })
       .toBeGreaterThan(0);
     await expect(
-      screen.getByRole("status", { name: "Draft save status", exact: true }),
-    ).toContainText("Save failed");
+      screen.getByRole("status", { name: "Status", exact: true }),
+    ).toContainText("Not saved");
     await expect(title).toHaveValue(recovered);
     const beforeSave = await readSyntheticProject(browser, project.path);
     expect(beforeSave.source).toBe(original.source);
     expect(beforeSave.revision).toBe(original.revision);
     project.refuseSaves(false);
-    await screen
-      .getByRole("button", { name: "Retry save", exact: true })
-      .click();
+    await screen.getByRole("button", { name: "Try now", exact: true }).click();
     await expect
       .poll(
         async () => (await readSyntheticProject(browser, project.path)).source,

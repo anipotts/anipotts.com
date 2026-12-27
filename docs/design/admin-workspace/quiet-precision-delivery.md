@@ -38,7 +38,7 @@ The original local visual packet and annotation ledger remain preserved in
 
 | Retained study      | Implementation responsibility                                 |
 | ------------------- | ------------------------------------------------------------- |
-| Content review      | Wide conventional diffs, exact revisions, field Edit/Expand   |
+| Content review      | Retired on 2026-12-27 for one Publish sheet (docs/DESIGN.md)  |
 | Publication outcome | Saved versus activated versus verified, expandable evidence   |
 | Command palette     | Fixed input geometry, compact results, real keyboard behavior |
 | Sidebar controls    | Menu containment, stable icon column, consistent theme/logout |
@@ -47,11 +47,9 @@ The original local visual packet and annotation ledger remain preserved in
 | Life library        | Consistent record rows and capability-aware views             |
 | Life record/context | Provenance, corrections, distinct source and fetch dates      |
 
-The latest review annotation places a content-width SaveStatus to the right of
-the Review changes heading and legend. Actions belong below. At narrow widths,
-wrapping is deliberate; the token does not stretch to a fixed width. Field-level
-editing uses one editor/save/undo session and invalidates approval on first edit.
-Saved changes never imply review approval.
+Publishing asks once, on one small sheet, and checks the live version again
+before replacing it. Field-level editing uses one editor/save/undo session.
+Saved changes never publish themselves.
 
 Catalog fixtures must render real components with synthetic data. Choose
 acceptance cases proportional to the changed behavior and affected contracts.
