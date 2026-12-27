@@ -1354,8 +1354,11 @@ test(
     await screen.getByRole("button", { name: "Publish", exact: true }).click();
     const sheet = await publishSheet(fixtures);
     await expect(sheet).toBeVisible();
-    // A local copy refuses to publish even when nothing is missing.
-    await expect(sheet).toContainText("Publishing is turned off here.");
+    // The preview opened without a summary; publishing asks for it.
+    await expect(sheet).toContainText("Finish these first:");
+    await expect(
+      sheet.getByRole("button", { name: "Add summary", exact: true }),
+    ).toBeVisible();
     await expect(
       sheet.getByRole("button", { name: "Publish", exact: true }),
     ).toBeDisabled();
