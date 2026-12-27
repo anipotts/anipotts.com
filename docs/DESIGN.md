@@ -70,6 +70,9 @@ documents and in the components, which win if they disagree with this page.
   click.
 - A chip marks an exception. The normal state (OK, Published, live) is a quiet
   dot, a plain word or nothing.
+- A list row is one line on a wide screen and two on a phone. An app's icon names
+  its source, so the source gets no column.
+- Times read on a 12-hour Eastern clock everywhere, as the page clock does.
 - Say a fact once. A header does not count what the list under it already
   groups, and a status line appears only when it says something the page does
   not.

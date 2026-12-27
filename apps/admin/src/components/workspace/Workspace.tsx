@@ -36,6 +36,9 @@
  * | PartDown        | names what failed above the page's still layout        |
  * | Withheld        | a private value's place while Hide private is on       |
  * | TierMark        | a tier as a globe, shield or lock glyph                |
+ * | Chart           | bars for a day's total, a line for a reading, with the |
+ * |                 | chosen point read out above; ChartSpark for a row      |
+ * | ChartKey        | what each chart colour stands for, in words            |
  *
  * The table convention. The lead column (RowTitle) is the one flexible
  * column; a table may add one more flexible column, a DetailText, and the
@@ -68,6 +71,8 @@
 // The kit's styles follow the tile's, so its own sizes win.
 import "../brand-tile.css";
 import "./workspace.css";
+import "../../themes/chart-colors.css";
+import "./chart.css";
 export { WorkspacePage, WorkspaceSection } from "./page";
 export { easternClockText, easternClockTitle, EasternClock } from "./clock";
 export { SEARCH_DEBOUNCE_MS, FilterBar, FilterMenu } from "./filters";
@@ -128,6 +133,14 @@ export {
   AdminMenuContent,
   AdminPortalScope,
 } from "./AdminUI";
+export {
+  type ChartKind,
+  type ChartPoint,
+  type ChartTone,
+  Chart,
+  ChartKey,
+  ChartSpark,
+} from "./Chart";
 export { RecordHeader } from "./RecordHeader";
 export { PublishingReviewPanel } from "./PublishingReviewPanel";
 export { ContentRecordMark } from "./ContentRecordMark";
