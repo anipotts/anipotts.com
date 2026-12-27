@@ -26,6 +26,9 @@ export type Column<T> = {
   hideBelow?: "large" | "wide";
   /** The highest number gives way first where the table is too narrow. */
   priority?: number;
+  /** Line 2 of the lead says this on a phone (`phoneDetails`), so the column
+   * is not drawn there too. */
+  phoneLine?: boolean;
   render: (row: T) => ReactNode;
 };
 
@@ -40,6 +43,8 @@ export const CELL_WIDTHS = {
   time: 116,
   /** Figure and Duration. */
   figure: 80,
+  /** A time of day, "10:48 PM". */
+  clock: 96,
   /** A lone 24px tile, such as a device. */
   tile: 56,
 } as const;

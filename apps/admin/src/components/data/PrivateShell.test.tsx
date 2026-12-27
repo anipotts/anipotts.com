@@ -165,10 +165,12 @@ describe("the overview and Data shell", () => {
       `a[href="/data/records/${recordId}"]`,
     )!;
     expect(link.textContent).toBe("Synthetic note");
-    // The row leads with the kind tile alone and names its source on line 2.
+    // The row leads with the kind tile alone and names its source in its label.
     const row = link.closest("tr")!;
     expect(row.querySelectorAll(".workspace-kind")).toHaveLength(0);
-    expect(row.querySelector('.data-source[title="synthetic"]')).not.toBeNull();
+    expect(row.querySelector(".workspace-row-mark")!.textContent).toBe(
+      "Record, Synthetic",
+    );
     // Nothing on the overview ends the session; Records and Sources do.
     expect(host.querySelector('[aria-label="Lock session"]')).toBeNull();
     await act(async () => link.click());

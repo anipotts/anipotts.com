@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataReader } from "../../lib/data-read-session";
 import { setHidePrivate } from "../../lib/hide-private";
+import { conversationName } from "../../lib/record-line";
 import { foldConversations, parseRecord } from "./data-model";
 import { RecordPanel } from "./RecordPanel";
 
@@ -186,6 +187,29 @@ describe("a day of one conversation in the list", () => {
       [id(6)],
       [id(5)],
     ]);
+  });
+
+  it("is one row across days when the list goes by person", () => {
+    const rows = foldConversations(
+      [message(9), message(5, { occurred_at: "2026-09-20T16:00:00Z" })].map(
+        (item) => parseRecord(item)!,
+      ),
+      "person",
+    );
+    expect(rows.map((row) => row.members)).toEqual([[id(9), id(5)]]);
+  });
+
+  it("puts texts to yourself after the day's real conversations", () => {
+    const self = { ...chat, id: "self-chat", group: false, self: true };
+    const rows = foldConversations(
+      [
+        message(9, { conversation: self }),
+        message(8),
+        message(5, { occurred_at: "2026-09-20T16:00:00Z" }),
+      ].map((item) => parseRecord(item)!),
+    );
+    expect(rows.map((row) => row.members)).toEqual([[id(8)], [id(9)], [id(5)]]);
+    expect(conversationName(rows[1]!.conversation!)).toBe("Texts to yourself");
   });
 
   it("keeps every message its own row when the reader serves no conversations", () => {
