@@ -42,7 +42,7 @@
     block-size: 100%;
   }
   .workspace-page[data-fill] > :last-child {
-    flex: 1 0 22rem;
+    flex: 1 0 calc(var(--spacing-11) * 8);
     min-block-size: 0;
   }
 }
