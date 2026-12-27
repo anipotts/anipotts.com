@@ -57,7 +57,6 @@ const MOVING: [string, string][] = [
   [".experience-feature", "featured work"],
   [".work-card", "work card"],
   [".writing-card", "writing card"],
-  [".coding-agent-card", "guide card"],
 ];
 const STILL: [string, string][] = [
   [".detail-waves", "article header waves: still, morph on open"],

@@ -20,6 +20,7 @@ import {
   opsDetailDisk,
   opsDetailText,
   opsHostFacts,
+  opsPlainDetail,
   opsUnverified,
 } from "../../lib/ops-view";
 import {
@@ -37,11 +38,14 @@ import {
   CELL_WIDTHS,
   DataTable,
   DetailText,
+  LOADING_PAGE_ROWS,
+  Loading,
   RelativeTime,
   RowTitle,
   StateBadge,
   StateNotice,
   TitleText,
+  Withheld,
   WorkspaceSection,
   badgeFor,
   type Column,
@@ -93,7 +97,7 @@ function asLastKnown(service: OpsServiceView): OpsServiceView {
       state: "unknown",
       detail: service.missingStatus
         ? "No status row from System"
-        : `Last known ${stateLabel(service.status.state).toLowerCase()}: ${service.status.detail}`,
+        : `Last known ${stateLabel(service.status.state).toLowerCase()}: ${opsPlainDetail(service.status.detail)}`,
     },
     missingStatus: false,
   };
@@ -127,8 +131,8 @@ const NO_PAST: StatusPast = {
 };
 
 /** Why an entry is not ok, on at most two lines, ending after a whole word
- * (its full text on hover), then a non-zero exit and how long it has been
- * so. On line 2 (phones, medium) it reads whole. An ok entry says nothing:
+ * (its full text on hover), then a non-zero exit the words do not already
+ * say (the panel always has it) and how long it has been so. On line 2 (phones, medium) it reads whole. An ok entry says nothing:
  * its dot already did. */
 function Reason({
   service,
@@ -142,10 +146,11 @@ function Reason({
   if (service.status.state === "ok" && !opsUnverified(service)) return null;
   const exit = service.status.last_exit;
   const alert = past.alerts.get(service.id);
+  const detail = detailOf(service);
   return (
     <span className="ops-reason">
-      <DetailText lines={2}>{detailOf(service)}</DetailText>
-      {exit !== null && exit !== 0 && (
+      <DetailText lines={2}>{detail}</DetailText>
+      {exit !== null && exit !== 0 && detail !== "Last run failed" && (
         <span className="ops-exit workspace-figure">exit {exit}</span>
       )}
       {alert && (alert.since || alert.startedBefore) && (
@@ -270,71 +275,6 @@ export function statusColumns(
     lastSuccess,
     next,
   ];
-}
-
-/** Non-ok states, most severe first, as the Status summary's order. */
-const EXCEPTIONS: readonly OpsState[] = [
-  "failing",
-  "degraded",
-  "stale",
-  "unknown",
-  "asleep",
-];
-
-/** One count chip per non-ok state, and one for entries never proven
- * (Unverified, which is never ok), so the summary never reads all clear
- * while a restore is unproven. They sit on the title line beside the clock
- * (WorkspacePage `status`) and follow every snapshot. An unverified entry counts once, as its row
- * reads. Problems first, then Unverified, then what is only unknown. */
-function ExceptionCounts({ services }: { services: OpsServiceView[] }) {
-  const unverified = services.filter(opsUnverified).length;
-  const paused = services.filter(opsPaused).length;
-  const counts = opsRenderedCounts(
-    services.filter(
-      (service) => !opsUnverified(service) && !opsPaused(service),
-    ),
-  );
-  const shown = EXCEPTIONS.filter((state) => counts[state] > 0);
-  if (!shown.length && !unverified && !paused) return null;
-  const chip = (state: OpsState) => {
-    const badge = badgeFor("ops", state);
-    const Glyph = badge.icon;
-    return (
-      <li key={state}>
-        <StateBadge
-          tone={badge.tone}
-          label={`${counts[state]} ${badge.label}`}
-          icon={
-            Glyph ? (
-              <Glyph
-                weight="regular"
-                aria-hidden="true"
-                className="workspace-state-mark"
-              />
-            ) : undefined
-          }
-        />
-      </li>
-    );
-  };
-  const problem = (state: OpsState) =>
-    state === "failing" || state === "degraded" || state === "stale";
-  return (
-    <ul className="ops-counts" aria-label="Not ok">
-      {shown.filter(problem).map(chip)}
-      {unverified > 0 && (
-        <li key="unverified">
-          <UnverifiedBadge count={unverified} />
-        </li>
-      )}
-      {shown.filter((state) => !problem(state)).map(chip)}
-      {paused > 0 && (
-        <li key="paused">
-          <PausedBadge count={paused} />
-        </li>
-      )}
-    </ul>
-  );
 }
 
 /** A plain click opens in place; a modified one stays the browser's. */
@@ -558,6 +498,32 @@ function Machines({
   );
 }
 
+/** The machines on their way: two cards, each with a few checks. */
+function MachinesLoading() {
+  return (
+    <WorkspaceSection title="Machines">
+      <Loading>
+        <ul className="ops-cards ops-hosts">
+          {[0, 1].map((card) => (
+            <li key={card} className="ops-card">
+              <div className="ops-card-link">
+                <span className="ops-card-body">
+                  <span className="ops-card-line">
+                    <Withheld size="title" />
+                  </span>
+                  <span className="ops-card-line ops-card-meta">
+                    <Withheld size="line" />
+                  </span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Loading>
+    </WorkspaceSection>
+  );
+}
+
 /** A link into Status lands on its row: scrolled to, tinted for a moment
  * and focused. The rows draw only once the snapshot arrives, so the browser
  * cannot do this on load. */
@@ -599,7 +565,7 @@ const NEED_GROUPS = {
 } as const;
 const GROUP_TITLES: Readonly<Record<string, string>> = {
   [NEED_GROUPS.attention]: "Needs attention",
-  [NEED_GROUPS.unproven]: "Nothing to judge yet",
+  [NEED_GROUPS.unproven]: "No data yet",
   [NEED_GROUPS.paused]: "Paused on purpose",
 };
 const SEVERITY: readonly OpsState[] = ["failing", "degraded", "stale"];
@@ -636,6 +602,7 @@ export function statusRows(
 }
 
 function StatusList({
+  loading,
   past,
   stopped,
   services,
@@ -644,6 +611,7 @@ function StatusList({
   panelOpen,
   names,
 }: {
+  loading: boolean;
   past: StatusPast;
   /** The sampler stopped, so nothing is judged and nothing is sorted out. */
   stopped: boolean;
@@ -668,10 +636,16 @@ function StatusList({
   useAnchorLanding(services.length > 0);
   return (
     <VStack gap={6}>
-      <Machines machines={machines} now={now} select={select} />
-      {rows.length ? (
+      {loading ? (
+        <MachinesLoading />
+      ) : (
+        <Machines machines={machines} now={now} select={select} />
+      )}
+      {loading || rows.length ? (
         <DataTable
           tableId="ops-status"
+          loading={loading}
+          loadingRows={LOADING_PAGE_ROWS}
           phoneDetails
           rows={rows}
           columns={columns}
@@ -690,9 +664,12 @@ function StatusList({
 
 export function StatusView({
   data,
+  loading = false,
   initial,
 }: {
   data: OpsData;
+  /** No snapshot has been read yet. */
+  loading?: boolean;
   initial: string | null;
 }) {
   const services = useMemo(
@@ -714,7 +691,7 @@ export function StatusView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [histories, data.snapshot, data.serverNow],
   );
-  const { selected, open, close, panel } = useOpsSelection(initial, {
+  const { selected, open, close, panelRef } = useOpsSelection(initial, {
     path: STATUS_PATH,
     param: "entry",
   });
@@ -726,14 +703,15 @@ export function StatusView({
     <OpsPage
       data={data}
       view="status"
-      count={services.length}
-      retained
-      status={!data.stopped && <ExceptionCounts services={services} />}
+      count={loading ? undefined : services.length}
+      loading={loading}
+      retained={!loading}
     >
       <SplitView
         className="ops-split"
         list={
           <StatusList
+            loading={loading}
             past={past}
             stopped={data.stopped}
             services={services}
@@ -750,7 +728,7 @@ export function StatusView({
               service={current}
               data={data}
               onClose={close}
-              panelRef={panel}
+              panelRef={panelRef}
               backLabel="Back to status"
             />
           )

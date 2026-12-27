@@ -66,8 +66,8 @@ export const TILE_GLYPHS: Readonly<Record<GlyphKind, Icon>> = {
 
 export type BrandTileSize = 20 | 24 | 28;
 
-/** Whether a plate is dark (GitHub's, X's) or light, so a dark plate can
- * keep a faint rim on the dark theme's canvas. */
+/** Whether a plate is dark (GitHub's, X's) or light: a white plate has no
+ * edge on a white surface, so its glyph is drawn larger. */
 export function plateTone(hex: string): "dark" | "light" {
   const value = Number.parseInt(hex.slice(1), 16);
   const [r, g, b] = [value >> 16, (value >> 8) & 255, value & 255];
@@ -78,6 +78,7 @@ export function BrandTile({
   id,
   artwork,
   artworkTone,
+  artworkFit = "plate",
   kind = "unknown",
   glyph,
   size,
@@ -89,6 +90,11 @@ export function BrandTile({
   /** Existing local project artwork, emitted as a cached asset URL. */
   artwork?: string | null;
   artworkTone?: "default" | "light" | "adaptive";
+  /** `free` artwork has its own outline (a mascot, an open mark), so it is
+   * drawn whole: no plate behind it and no corner cut off it. `opaque`
+   * artwork fills its square, so it is clipped with no plate to bleed
+   * through at the corners. */
+  artworkFit?: "plate" | "opaque" | "free";
   /** The Phosphor fallback when `id` has no mark. */
   kind?: GlyphKind;
   glyph?: Icon;
@@ -102,7 +108,7 @@ export function BrandTile({
   const mark = brandMark(id);
   const style = {
     // Transparent project artwork keeps its authored dark ink readable in both themes.
-    ...(artwork
+    ...(artwork && artworkFit === "plate"
       ? {
           backgroundColor:
             artworkTone === "light"
@@ -128,7 +134,15 @@ export function BrandTile({
       data-mark={mark?.id ?? kind}
       data-kind={mark?.kind}
       data-artwork-tone={artwork ? artworkTone : undefined}
-      data-fit={artwork ? "fill" : mark ? mark.fit : "glyph"}
+      data-fit={
+        artwork
+          ? artworkFit === "free"
+            ? "free"
+            : "fill"
+          : mark
+            ? mark.fit
+            : "glyph"
+      }
       data-plate={mark?.plate ? plateTone(mark.plate) : undefined}
       style={style}
       {...naming}
@@ -159,8 +173,9 @@ export function BrandTile({
         <picture>
           <source
             type="image/webp"
-            srcSet={`${mark.art.webp56} 56w, ${mark.art.webp112} 112w`}
-            sizes={`${size ?? 28}px`}
+            srcSet={`${mark.art.webp40} 40w, ${mark.art.webp56} 56w, ${mark.art.webp112} 112w`}
+            // `auto` reads the laid-out tile, so a 20px row gets its exact 2x file.
+            sizes={size ? `${size}px` : "auto, 28px"}
           />
           <img
             className="brand-tile-art"

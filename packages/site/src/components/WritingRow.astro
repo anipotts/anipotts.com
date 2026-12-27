@@ -1,64 +1,85 @@
 ---
 import InlineText from "./InlineText.astro";
-import CardAction from "./CardAction.astro";
 import { formatDate, writingSlug, type Writing } from "../lib/content";
 import AmbientFlow from "./AmbientFlow.astro";
 
 interface Props {
   item: Writing;
-  flowVariant?: number;
 }
 
-const { item, flowVariant } = Astro.props;
+const { item } = Astro.props;
 const slug = writingSlug(item);
 const { title, summary, published_at } = item.data;
 ---
 
 <a
   href={`/writing/${slug}`}
-  class="card writing-card"
+  class="writing-card"
+  data-admin-motion-action
   data-astro-prefetch="viewport"
 >
-  <AmbientFlow kind="writing" seed={slug} variant={flowVariant} />
-  <span class="writing-card__header">
-    <span class="card-title-group">
-      <span class="title">{title}</span>
-      {published_at && <time class="date" datetime={published_at.toISOString()}>
-        {formatDate(published_at)}
-      </time>}
-    </span>
-    <CardAction label="read" showMark={false} />
-  </span>
+  <AmbientFlow kind="writing" seed={slug} />
+  <span class="title">{title}</span>
+  {published_at && <time class="date" datetime={published_at.toISOString()}>
+    {formatDate(published_at)}
+  </time>}
   <span class="sub"><InlineText text={summary} links={false} /></span>
 </a>
 
 <style is:global>
+  /* A row on the writing sheet, which paints the paper and the waves. */
   .writing-card {
-    position: relative;
-    isolation: isolate;
-    contain: paint;
-    overflow: hidden;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: var(--card-content-gap) var(--card-header-gap);
-    border-radius: var(--paper-radius);
-    background: var(--paper-surface);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.375rem var(--s-4);
+    padding: calc(var(--card-inset) - 0.375rem) var(--card-inset);
+    border: 0 solid transparent;
     color: var(--paper-ink);
-    box-shadow: var(--paper-shadow);
     text-decoration: none;
-    transition: background 0.2s;
+  }
+
+  /* The row's own crop is what the article's header waves grow from and fold
+     back into. It stays drawn and unseen: side by side, crops show a seam. */
+  .writing-sheet > .writing-card:has(> .ambient-flow) {
+    background: transparent;
+  }
+
+  .writing-card > .ambient-flow {
+    visibility: hidden;
+  }
+
+  /* The sheet's own edge room, inside the row so the waves reach the edge. */
+  .writing-sheet > .ambient-flow + .writing-card {
+    padding-top: var(--card-inset);
+  }
+
+  .writing-card:last-child {
+    padding-bottom: var(--card-inset);
+  }
+
+  /* The pointer's tint, over the waves and under the text. */
+  .writing-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0.375rem 0.5rem;
+    border-radius: var(--card-ui-radius);
+    background: color-mix(in srgb, var(--paper-accent) 10%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    html:not([data-touch-input]) .writing-card:hover {
-      background: var(--paper-surface-hover);
+    html:not([data-touch-input]) .writing-card:hover::before {
+      opacity: 1;
     }
   }
 
-  .writing-card > :not(.ambient-flow) {
-    position: relative;
-    z-index: 1;
+  /* The tapped row stays tinted while its article loads. */
+  .writing-card[data-writing-pending]::before {
+    opacity: 1;
   }
 
   .writing-card .title {
@@ -71,65 +92,25 @@ const { title, summary, published_at } = item.data;
     text-wrap: pretty;
   }
 
-  .writing-card__header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: var(--card-header-gap);
+  .writing-card .date {
+    white-space: nowrap;
+    color: var(--paper-muted);
+    font-size: var(--control-size);
+    font-weight: var(--card-copy-weight);
+    font-variant-numeric: tabular-nums;
   }
 
   .writing-card .sub {
     grid-column: 1 / -1;
-    position: relative;
-    z-index: 1;
     color: var(--paper-muted);
     font-size: var(--card-copy-size);
     font-weight: var(--card-copy-weight);
     line-height: var(--card-copy-leading);
   }
 
-  .writing-card > .ambient-flow {
-    inset: 0;
-    height: 100%;
-    border-radius: inherit;
-  }
-
-  .writing-card .date {
-    align-self: center;
-    white-space: nowrap;
-    color: var(--paper-muted);
-    font-size: var(--control-size);
-    font-weight: var(--card-copy-weight);
-  }
-</style>
-
-<style>
-  @media (max-width: 1023px) {
-    .writing-card {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: var(--card-content-gap) var(--card-header-gap);
-    }
-    .writing-card__header,
-    .writing-card .card-title-group {
-      display: contents;
-    }
-    .writing-card .title {
-      grid-column: 1 / -1;
-      grid-row: 1;
-    }
-    .writing-card .sub {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-    .writing-card .date {
-      grid-column: 1;
-      grid-row: 3;
-      font-size: 0.75rem;
-    }
-    .writing-card :global(.card-action) {
-      grid-column: 2;
-      grid-row: 3;
-      justify-self: end;
+  @media (prefers-reduced-motion: reduce) {
+    .writing-card::before {
+      transition: none;
     }
   }
 </style>

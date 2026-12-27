@@ -1,0 +1,30 @@
+---
+import AmbientFlow from "./AmbientFlow.astro";
+import WritingRow from "./WritingRow.astro";
+import { type Writing } from "../lib/content";
+
+interface Props {
+  items: Writing[];
+}
+const { items } = Astro.props;
+---
+
+<div class="writing-sheet">
+  <AmbientFlow kind="writing" seed="writing" />
+  {items.map((item) => (
+    <WritingRow item={item} />
+  ))}
+</div>
+
+<style>
+  /* One crop of the current for the whole list, under every row. */
+  .writing-sheet {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    overflow: hidden;
+    border-radius: var(--paper-radius);
+    background: var(--paper-surface);
+    box-shadow: var(--paper-shadow);
+  }
+</style>

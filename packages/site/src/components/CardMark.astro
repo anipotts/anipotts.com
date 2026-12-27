@@ -1,0 +1,23 @@
+---
+import { Icon } from "astro-icon/components";
+interface Props {
+  logoSrc?: string;
+  icon?: string;
+  adaptive?: boolean;
+}
+const { logoSrc, icon, adaptive = false } = Astro.props;
+---
+
+{logoSrc ? (
+  <img
+    class:list={["card-mark", { "site-action__mark--adaptive": adaptive }]}
+    src={logoSrc}
+    alt=""
+    width="22"
+    height="22"
+    loading="lazy"
+    decoding="async"
+  />
+) : (
+  <Icon name={`ph:${icon ?? "globe"}`} class="card-mark" aria-hidden="true" />
+)}

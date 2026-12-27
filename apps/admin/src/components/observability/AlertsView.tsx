@@ -21,7 +21,11 @@ import {
   type OpsAlert,
   type OpsEventLog,
 } from "../../lib/ops-events";
-import { opsDetailText, opsDistinctNames } from "../../lib/ops-view";
+import {
+  opsDetailText,
+  opsDistinctNames,
+  opsPlainDetail,
+} from "../../lib/ops-view";
 import {
   opsServices,
   type OpsServiceView,
@@ -39,6 +43,7 @@ import {
   DetailText,
   Figure,
   FilterBar,
+  LOADING_PAGE_ROWS,
   FilterMenu,
   RelativeTime,
   RowTitle,
@@ -97,7 +102,7 @@ export type AlertRow = OpsAlert & {
  * Alerts the snapshot shows that no transition opened (A-31): an entry in a
  * problem state whose episode began before the events held, or whose change
  * is not read yet. System keeps events 35 days, so a problem older than
- * that would otherwise leave Alerts reading "Nothing firing" while Status
+ * that would otherwise leave Alerts reading "No open alerts" while Status
  * shows it failing. Its start was never observed, so none is made up: it
  * started before the oldest event held when the entry has no transition in
  * the log, and is unknown otherwise.
@@ -225,6 +230,7 @@ export function opsAlertRows(
     const entry = catalog.get(alert.subject);
     return {
       ...alert,
+      detail: alert.detail && opsPlainDetail(alert.detail),
       name: entry ? entryNaming(entry, names).name : alert.subject,
       keep: entry ? entryKeep(entry, names) : undefined,
       kind: entry?.kind ?? null,
@@ -485,10 +491,11 @@ export function AlertsTable({
           rows={rows}
           loading={loading}
           loadingRows={loadingRows}
+          loadingLines={full ? "phone" : undefined}
           columns={columns}
           rowKey="subject"
           phoneDetails={full}
-          label={resolved ? "Resolved alerts" : "Firing alerts"}
+          label={resolved ? "Resolved alerts" : "Open alerts"}
           noun={["alert", "alerts"]}
         />
       </div>
@@ -498,9 +505,12 @@ export function AlertsTable({
 
 export function AlertsView({
   data,
+  loading = false,
   initial,
 }: {
   data: OpsData;
+  /** No event has been read yet. */
+  loading?: boolean;
   initial: string | null;
 }) {
   const [query, setQuery] = useState("");
@@ -513,7 +523,7 @@ export function AlertsView({
     [history, data.snapshot],
   );
   const histories = useOpsHistories(data);
-  const { selected, open, close, panel } = useOpsSelection(initial, {
+  const { selected, open, close, panelRef } = useOpsSelection(initial, {
     path: ALERTS_PATH,
     param: "alert",
   });
@@ -563,8 +573,8 @@ export function AlertsView({
   );
   const shownSelection = current ? selected : null;
   return (
-    <OpsPage data={data} view="alerts" retained>
-      {rows.length ? (
+    <OpsPage data={data} view="alerts" loading={loading} retained={!loading}>
+      {loading || rows.length ? (
         <SplitView
           className="ops-split"
           list={
@@ -655,12 +665,14 @@ export function AlertsView({
                 )}
               </FilterBar>
               <WorkspaceSection
-                title="Firing"
+                title="Open"
                 meta={firing.length ? String(firing.length) : undefined}
               >
-                {firing.length ? (
+                {loading || firing.length ? (
                   <AlertsTable
                     rows={firing}
+                    loading={loading}
+                    loadingRows={4}
                     startWidth={startWidth}
                     incidents
                     histories={histories}
@@ -674,18 +686,20 @@ export function AlertsView({
                     kind="empty"
                     icon={BellSimpleIcon}
                     title={
-                      filtered ? "No matching firing alerts" : "Nothing firing"
+                      filtered ? "No matching open alerts" : "No open alerts"
                     }
                   />
                 )}
               </WorkspaceSection>
-              {resolved.length > 0 && (
+              {(loading || resolved.length > 0) && (
                 <WorkspaceSection
                   title="Recently resolved"
-                  meta={String(resolved.length)}
+                  meta={loading ? undefined : String(resolved.length)}
                 >
                   <AlertsTable
                     rows={resolved}
+                    loading={loading}
+                    loadingRows={LOADING_PAGE_ROWS}
                     startWidth={startWidth}
                     resolved
                     incidents
@@ -707,7 +721,7 @@ export function AlertsView({
                 alert={current}
                 data={data}
                 onClose={close}
-                panelRef={panel}
+                panelRef={panelRef}
                 backLabel="Back to alerts"
               />
             )

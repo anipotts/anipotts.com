@@ -72,6 +72,28 @@ test("a published article is discoverable from writing", async ({
   await expect(screen.getByRole("link", { name: "all writing" })).toBeVisible();
 });
 
+test("the writing list keeps its waves after an article closes", async ({
+  app,
+  screen,
+  browser,
+}) => {
+  const waves = () =>
+    browser.evaluate(
+      () =>
+        document.querySelector<HTMLElement>(".writing-sheet > .ambient-flow")
+          ?.dataset.currentReady ?? "missing",
+    );
+  await app.open("/writing");
+  await expect.poll(waves).toBe("true");
+  await screen
+    .getByRole("link", { name: /awareness is really alpha/i })
+    .click();
+  await expect(browser).toHaveURL("/writing/awareness-is-alpha");
+  await screen.getByRole("link", { name: "all writing" }).click();
+  await expect(browser).toHaveURL("/writing");
+  await expect.poll(waves).toBe("true");
+});
+
 test("a published project is discoverable from work", async ({
   app,
   screen,
