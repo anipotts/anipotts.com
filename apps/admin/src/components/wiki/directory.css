@@ -80,7 +80,7 @@
 .wiki-dir-bars li > * {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: var(--wiki-bars, 5rem) auto;
+  grid-template-rows: var(--wiki-bars, calc(var(--spacing-10) * 2)) auto;
   gap: var(--spacing-2);
   align-items: end;
   min-width: 0;

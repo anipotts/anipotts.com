@@ -1,4 +1,4 @@
 /* The first page: its years are a filter, so they stay low. */
 .wiki-main {
-  --wiki-bars: 2.5rem;
+  --wiki-bars: var(--spacing-10);
 }
