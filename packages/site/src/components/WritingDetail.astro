@@ -162,7 +162,7 @@ const articleLd = {
   }
   .byline {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--card-copy-size);
   }
   .byline a {
     font-size: inherit;
@@ -180,11 +180,11 @@ const articleLd = {
     overflow-wrap: anywhere;
   }
   .summary {
-    max-width: 46rem;
+    max-width: var(--text-width);
     margin: 0;
     color: var(--ink-muted);
     font-size: var(--d-lede);
-    line-height: 1.52;
+    line-height: var(--d-lede-leading);
     text-wrap: pretty;
   }
   .article-body {

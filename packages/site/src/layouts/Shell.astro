@@ -257,7 +257,8 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         adminEntry ? "admin-entry-mount" : "frame page",
         {
           "page--listing":
-            !adminEntry && ["/systems", "/work", "/writing"].includes(path),
+            !adminEntry &&
+            ["/business", "/systems", "/work", "/writing"].includes(path),
         },
       ]}
     >

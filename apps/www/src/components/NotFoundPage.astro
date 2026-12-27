@@ -1,5 +1,6 @@
 ---
 import Shell from "@anipotts/site/layouts/Shell.astro";
+import PageHero from "@anipotts/site/components/PageHero.astro";
 import { Icon } from "astro-icon/components";
 ---
 
@@ -9,11 +10,11 @@ import { Icon } from "astro-icon/components";
   path="/404"
   robots="noindex,follow"
 >
-  <section data-rise>
-    <h1 class="hero-title">nothing here.</h1>
-    <p class="hero-summary">
-      this route has moved or retired. the index can get you back on track.
-    </p>
+  <section>
+    <PageHero
+      title="nothing here."
+      summary="this route has moved or retired. the index can get you back on track."
+    />
     <a href="/" class="button button--main home">
       <Icon name="ph:arrow-bend-up-left" /> back home
     </a>
@@ -21,12 +22,6 @@ import { Icon } from "astro-icon/components";
 </Shell>
 
 <style>
-  .hero-title {
-    margin-bottom: var(--s-4);
-    font-size: var(--d-hero-compact);
-    letter-spacing: -0.03em;
-  }
-
   .home {
     margin-top: var(--s-5);
   }

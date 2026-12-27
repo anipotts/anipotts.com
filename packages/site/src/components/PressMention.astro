@@ -65,7 +65,7 @@ const { essayHref } = Astro.props;
   }
   .press-mention__title {
     font-family: var(--display);
-    font-size: 1.3rem;
+    font-size: var(--card-title-size);
     font-weight: var(--card-title-weight);
     line-height: 1.1;
     letter-spacing: -0.015em;
@@ -73,8 +73,8 @@ const { essayHref } = Astro.props;
   .press-mention__copy {
     margin: 0;
     color: var(--paper-muted);
-    font-size: 0.95rem;
-    line-height: 1.4;
+    font-size: var(--card-copy-size);
+    line-height: var(--card-copy-leading);
   }
   .press-mention > .press-mention__links {
     position: static;
@@ -85,7 +85,7 @@ const { essayHref } = Astro.props;
     gap: 0.5rem;
     min-height: 2.75rem;
     color: var(--paper-ink);
-    font-size: 0.95rem;
+    font-size: var(--card-copy-size);
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;

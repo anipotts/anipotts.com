@@ -64,21 +64,22 @@ const organizationLd = {
 <style>
   .business {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: var(--s-6) clamp(2rem, 6vw, 5rem);
+    gap: var(--s-5);
+    max-width: var(--text-width);
   }
 
   .business__about {
     margin: 0;
-    font-size: 1.15rem;
-    line-height: 1.65;
+    color: var(--ink-muted);
+    font-size: var(--d-read);
+    line-height: var(--d-read-leading);
     text-wrap: pretty;
   }
 
   .business__facts {
     display: grid;
-    align-content: start;
-    gap: var(--s-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--s-4) var(--grid-gap);
     margin: 0;
   }
 
@@ -88,9 +89,9 @@ const organizationLd = {
 
   .business__facts dd {
     margin: 0;
-    font-size: 1.15rem;
+    font-size: var(--card-copy-size);
     font-weight: 600;
-    line-height: 1.5;
+    line-height: var(--card-copy-leading);
   }
 
   .business__facts a {

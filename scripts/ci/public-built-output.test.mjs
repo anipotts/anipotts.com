@@ -506,9 +506,11 @@ assert.deepEqual(
 // stops growing so a title never re-wraps between 1024 and 1920.
 const displayTokens = [
   "--d-hero",
-  "--d-hero-compact",
   "--d-hero-detail",
+  "--d-heading",
   "--d-lede",
+  "--d-read",
+  "--text-width",
 ];
 // The leading dot is its own boundary, so a compound selector such as
 // h1.hero-title is caught alongside a descendant one.

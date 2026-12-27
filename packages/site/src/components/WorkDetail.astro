@@ -328,11 +328,11 @@ const displayTitle =
   }
 
   .project-summary {
-    max-width: 46rem;
+    max-width: var(--text-width);
     margin: 0;
     color: var(--paper-muted);
     font-size: var(--d-lede);
-    line-height: 1.55;
+    line-height: var(--d-lede-leading);
     text-wrap: pretty;
   }
 
@@ -343,15 +343,15 @@ const displayTitle =
 
   .project-overview {
     display: grid;
-    grid-template-columns: minmax(0, 65ch);
+    grid-template-columns: minmax(0, var(--text-width));
     justify-content: start;
   }
 
   .project-prose,
   .project-fallback {
-    max-width: 65ch;
-    font-size: clamp(1.05rem, 1.8vw, 1.2rem);
-    line-height: 1.75;
+    max-width: var(--text-width);
+    font-size: var(--d-read);
+    line-height: var(--d-read-leading);
   }
 
   .project-fallback {
@@ -360,13 +360,13 @@ const displayTitle =
   }
 
   .project-prose :global(h2) {
-    line-height: 1.2;
-    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    font-size: var(--d-heading);
   }
 
   .project-prose :global(h3) {
-    line-height: 1.25;
-    font-size: 1.35rem;
+    line-height: 1.15;
+    font-size: var(--card-title-size);
   }
 
   .project-prose :global(a) {
@@ -390,7 +390,7 @@ const displayTitle =
   }
 
   .story-copy {
-    width: min(100%, 65ch);
+    width: min(100%, var(--text-width));
     margin-inline: 0;
     display: grid;
     gap: 1.15rem;
@@ -399,13 +399,13 @@ const displayTitle =
   .story-index {
     color: var(--paper-muted);
     font-family: var(--mono);
-    font-size: 0.8rem;
+    font-size: var(--control-size);
     font-variant-numeric: tabular-nums;
   }
 
   .story-copy h2 {
-    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
-    line-height: 1.13;
+    font-size: var(--d-heading);
+    line-height: 1.15;
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
@@ -413,8 +413,8 @@ const displayTitle =
   .story-copy p {
     margin: 0;
     color: var(--paper-muted);
-    font-size: clamp(1.05rem, 1.8vw, 1.2rem);
-    line-height: 1.75;
+    font-size: var(--d-read);
+    line-height: var(--d-read-leading);
     text-wrap: pretty;
   }
 
@@ -439,7 +439,7 @@ const displayTitle =
   }
 
   .project-detail-card h3 {
-    font-size: 1.35rem;
+    font-size: var(--d-sub);
     line-height: 1.15;
     letter-spacing: -0.01em;
   }
@@ -447,7 +447,8 @@ const displayTitle =
   .project-detail-card p {
     margin: 0;
     color: var(--paper-muted);
-    line-height: 1.7;
+    font-size: var(--card-copy-size);
+    line-height: var(--card-copy-leading);
   }
 
   .project-roadmap {
@@ -456,7 +457,7 @@ const displayTitle =
     padding: 0;
     display: grid;
     gap: 0.75rem;
-    max-width: 65ch;
+    max-width: var(--text-width);
   }
 
   .project-roadmap li {

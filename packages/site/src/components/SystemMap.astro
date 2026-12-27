@@ -117,7 +117,7 @@ const { workflow } = Astro.props;
     gap: 0.75rem;
     min-height: 2.5em;
     font-family: var(--display);
-    font-size: clamp(1.05rem, 1.7vw, 1.35rem);
+    font-size: var(--d-sub);
     font-weight: var(--card-title-weight);
     letter-spacing: -0.01em;
     line-height: 1.25;
@@ -144,8 +144,8 @@ const { workflow } = Astro.props;
     box-sizing: border-box;
   }
   .step p {
-    font-size: 0.95rem;
-    line-height: 1.55;
+    font-size: var(--card-copy-size);
+    line-height: var(--card-copy-leading);
     color: var(--ink-muted);
     margin: 0;
   }
@@ -180,7 +180,7 @@ const { workflow } = Astro.props;
     transform: rotate(45deg);
   }
   .feedback {
-    font-size: 0.95rem;
+    font-size: var(--card-copy-size);
     color: var(--ink-muted);
     margin: 0;
     max-width: 100%;
@@ -231,7 +231,6 @@ const { workflow } = Astro.props;
       align-items: start;
       justify-items: center;
       min-height: 0;
-      font-size: clamp(1rem, 1.5vw, 1.18rem);
       white-space: nowrap;
     }
     .step-mark {
@@ -242,7 +241,7 @@ const { workflow } = Astro.props;
     .workflow {
       --step-inset: 4rem;
       --step-padding: 1.35rem;
-      --step-title-size: 1.18rem;
+      --step-title-size: var(--d-sub);
       --step-title-leading: 1.25;
       /* Step border + padding + half the first title's line box. */
       --return-top: calc(
@@ -351,7 +350,7 @@ const { workflow } = Astro.props;
     }
     .feedback {
       max-width: none;
-      font-size: 0.8rem;
+      font-size: var(--control-size);
       line-height: 1.4;
       white-space: nowrap;
       writing-mode: vertical-rl;
