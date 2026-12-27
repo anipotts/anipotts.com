@@ -73,6 +73,8 @@ export type AdminAppProps = {
   dataEnabled: boolean;
   /** Career's own reader mode is on (PRIVATE_READER_CAREER_ENABLED). */
   careerEnabled?: boolean;
+  /** Steps can be marked done (PRIVATE_READER_CAREER_WRITE_ENABLED). */
+  careerWriteEnabled?: boolean;
   /** The service panels' reader mode is on (PRIVATE_READER_PANELS_ENABLED). */
   panelsEnabled?: boolean;
   /** Knowledge's entity reads are on (PRIVATE_READER_KNOWLEDGE_ENABLED). */
@@ -98,6 +100,7 @@ export function AdminApp({
   contentInventoryUrl,
   dataEnabled,
   careerEnabled,
+  careerWriteEnabled,
   panelsEnabled,
   knowledgeEnabled,
   dataFixture,
@@ -283,6 +286,7 @@ export function AdminApp({
     <FixtureOriginContext.Provider value={ops.fixtureOrigin ?? SAMPLE_ORIGIN}>
       <CareerSnapshotProvider
         enabled={careerEnabled ?? false}
+        marks={careerWriteEnabled ?? false}
         wanted={CAREER_VIEWS.has(route.view)}
       >
         <div ref={surface} onClick={onClientLinkClick}>

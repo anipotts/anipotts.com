@@ -23,6 +23,7 @@ type AdminEnv = {
   /** Private reader issuance stays off unless exactly "true". */
   PRIVATE_READER_ENABLED?: string;
   PRIVATE_READER_CAREER_ENABLED?: string;
+  PRIVATE_READER_CAREER_WRITE_ENABLED?: string;
   /** Observability ops:read issuance and reads; off unless exactly "true". */
   PRIVATE_READER_OPS_ENABLED?: string;
   /** Service panels' panel:read issuance and reads; off unless exactly "true". */

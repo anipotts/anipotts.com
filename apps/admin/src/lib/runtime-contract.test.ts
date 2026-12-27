@@ -50,6 +50,7 @@ describe("admin runtime contract evaluation", () => {
         private_reader_ops: available,
         private_reader_career: available,
         // Unset in production: switched off, not missing anything.
+        private_reader_career_write: { state: "disabled", missing: [] },
         private_reader_panels: { state: "disabled", missing: [] },
         private_reader_knowledge: { state: "disabled", missing: [] },
         private_reader_canary: { state: "disabled", missing: [] },
@@ -97,6 +98,7 @@ describe("admin runtime contract evaluation", () => {
           private_reader: { state: "disabled", missing: [] },
           private_reader_ops: { state: "disabled", missing: [] },
           private_reader_career: { state: "disabled", missing: [] },
+          private_reader_career_write: { state: "disabled", missing: [] },
           private_reader_panels: { state: "disabled", missing: [] },
           private_reader_knowledge: { state: "disabled", missing: [] },
           private_reader_canary: { state: "disabled", missing: [] },
@@ -471,6 +473,7 @@ describe("admin runtime contract logging", () => {
         private_reader: available,
         private_reader_ops: available,
         private_reader_career: available,
+        private_reader_career_write: { state: "disabled", missing: [] },
         private_reader_panels: { state: "disabled", missing: [] },
         private_reader_knowledge: { state: "disabled", missing: [] },
         private_reader_canary: { state: "disabled", missing: [] },
@@ -513,6 +516,7 @@ describe("admin runtime contract logging", () => {
       "private_reader",
       "private_reader_ops",
       "private_reader_career",
+      "private_reader_career_write",
       "private_reader_panels",
       "private_reader_knowledge",
       "private_reader_canary",
@@ -628,6 +632,7 @@ function declaredRuntimeNames(text: string): Declared {
 
 /** Feature flags left unset in production until their access is approved. */
 const UNSET_IN_PRODUCTION: readonly RuntimeName[] = [
+  "PRIVATE_READER_CAREER_WRITE_ENABLED",
   "PRIVATE_READER_CANARY_ENABLED",
 ];
 
@@ -666,7 +671,7 @@ describe("admin wrangler.toml runtime contract drift", () => {
     expect(undeclared(declaredRuntimeNames(wrangler))).toEqual([]);
   });
 
-  it("leaves the canary flag unset", () => {
+  it("leaves the canary and tracker write flags unset", () => {
     const declared = declaredRuntimeNames(wrangler);
     for (const name of UNSET_IN_PRODUCTION)
       expect(declared.vars).not.toContain(name);
@@ -875,7 +880,7 @@ const GOLDEN: [
     release,
     "info",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "ACCESS_POLICY_AUD missing",
@@ -883,7 +888,7 @@ const GOLDEN: [
     release,
     "warn",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":false,"missing":["ACCESS_POLICY_AUD"],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":false,"missing":["ACCESS_POLICY_AUD"],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "A-34 as today: reader flags on with a blank signing key",
@@ -891,7 +896,7 @@ const GOLDEN: [
     release,
     "warn",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"unavailable","missing":["PRIVATE_READER_SIGNING_KEY"]},"private_reader_ops":{"state":"unavailable","missing":["PRIVATE_READER_SIGNING_KEY"]},"private_reader_career":{"state":"unavailable","missing":["PRIVATE_READER_SIGNING_KEY"]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"unavailable","missing":["PRIVATE_READER_SIGNING_KEY"]},"private_reader_ops":{"state":"unavailable","missing":["PRIVATE_READER_SIGNING_KEY"]},"private_reader_career":{"state":"unavailable","missing":["PRIVATE_READER_SIGNING_KEY"]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "the ops flag on while PRIVATE_READER_ENABLED is off",
@@ -899,7 +904,7 @@ const GOLDEN: [
     release,
     "warn",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"disabled","missing":[]},"private_reader_ops":{"state":"unavailable","missing":["PRIVATE_READER_ENABLED"]},"private_reader_career":{"state":"unavailable","missing":["PRIVATE_READER_ENABLED"]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"disabled","missing":[]},"private_reader_ops":{"state":"unavailable","missing":["PRIVATE_READER_ENABLED"]},"private_reader_career":{"state":"unavailable","missing":["PRIVATE_READER_ENABLED"]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "every reader flag on with the canary configured",
@@ -907,7 +912,7 @@ const GOLDEN: [
     release,
     "info",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_panels":{"state":"available","missing":[]},"private_reader_knowledge":{"state":"available","missing":[]},"private_reader_canary":{"state":"available","missing":[]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"available","missing":[]},"private_reader_knowledge":{"state":"available","missing":[]},"private_reader_canary":{"state":"available","missing":[]}}}',
   ],
   [
     "the canary on without its audience and client id",
@@ -915,7 +920,7 @@ const GOLDEN: [
     release,
     "warn",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"unavailable","missing":["PRIVATE_READER_CANARY_ACCESS_AUD","PRIVATE_READER_CANARY_CLIENT_ID"]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"available","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"unavailable","missing":["PRIVATE_READER_CANARY_ACCESS_AUD","PRIVATE_READER_CANARY_CLIENT_ID"]}}}',
   ],
   [
     "editorial switched off",
@@ -923,7 +928,7 @@ const GOLDEN: [
     release,
     "info",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"disabled","missing":[]},"editorial_publishing":{"state":"disabled","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"disabled","missing":[]},"editorial_publishing":{"state":"disabled","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "the publishing kill switch off",
@@ -931,7 +936,7 @@ const GOLDEN: [
     release,
     "info",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"disabled","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"disabled","missing":[]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "a dev release",
@@ -939,7 +944,7 @@ const GOLDEN: [
     "dev",
     "warn",
     "dev",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"unavailable","missing":["PUBLIC_RELEASE_SHA"]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"unavailable","missing":["PUBLIC_RELEASE_SHA"]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "a release that is not a commit",
@@ -947,7 +952,7 @@ const GOLDEN: [
     "<script>v9</script>",
     "warn",
     "dev",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"unavailable","missing":["PUBLIC_RELEASE_SHA"]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"available","missing":[]},"editorial_publishing":{"state":"unavailable","missing":["PUBLIC_RELEASE_SHA"]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "a throwing CONTENT_DB getter",
@@ -955,7 +960,7 @@ const GOLDEN: [
     release,
     "warn",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":true,"missing":[],"features":{"editorial":{"state":"unavailable","missing":["CONTENT_DB"]},"editorial_publishing":{"state":"unavailable","missing":["CONTENT_DB"]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":true,"missing":[],"features":{"editorial":{"state":"unavailable","missing":["CONTENT_DB"]},"editorial_publishing":{"state":"unavailable","missing":["CONTENT_DB"]},"private_reader":{"state":"available","missing":[]},"private_reader_ops":{"state":"available","missing":[]},"private_reader_career":{"state":"available","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "a null environment",
@@ -963,7 +968,7 @@ const GOLDEN: [
     release,
     "warn",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":false,"missing":["ASSETS","ACCESS_TEAM_DOMAIN","ACCESS_POLICY_AUD"],"features":{"editorial":{"state":"disabled","missing":[]},"editorial_publishing":{"state":"disabled","missing":[]},"private_reader":{"state":"disabled","missing":[]},"private_reader_ops":{"state":"disabled","missing":[]},"private_reader_career":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":false,"missing":["ASSETS","ACCESS_TEAM_DOMAIN","ACCESS_POLICY_AUD"],"features":{"editorial":{"state":"disabled","missing":[]},"editorial_publishing":{"state":"disabled","missing":[]},"private_reader":{"state":"disabled","missing":[]},"private_reader_ops":{"state":"disabled","missing":[]},"private_reader_career":{"state":"disabled","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
   [
     "a hostile environment proxy",
@@ -971,7 +976,7 @@ const GOLDEN: [
     release,
     "warn",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    '{"ok":false,"missing":["ASSETS","ACCESS_TEAM_DOMAIN","ACCESS_POLICY_AUD"],"features":{"editorial":{"state":"disabled","missing":[]},"editorial_publishing":{"state":"disabled","missing":[]},"private_reader":{"state":"disabled","missing":[]},"private_reader_ops":{"state":"disabled","missing":[]},"private_reader_career":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
+    '{"ok":false,"missing":["ASSETS","ACCESS_TEAM_DOMAIN","ACCESS_POLICY_AUD"],"features":{"editorial":{"state":"disabled","missing":[]},"editorial_publishing":{"state":"disabled","missing":[]},"private_reader":{"state":"disabled","missing":[]},"private_reader_ops":{"state":"disabled","missing":[]},"private_reader_career":{"state":"disabled","missing":[]},"private_reader_career_write":{"state":"disabled","missing":[]},"private_reader_panels":{"state":"disabled","missing":[]},"private_reader_knowledge":{"state":"disabled","missing":[]},"private_reader_canary":{"state":"disabled","missing":[]}}}',
   ],
 ];
 
@@ -1026,6 +1031,7 @@ describe("admin runtime contract golden records", () => {
       "PRIVATE_READER_SIGNING_KEY",
       "PRIVATE_READER_OPS_ENABLED",
       "PRIVATE_READER_CAREER_ENABLED",
+      "PRIVATE_READER_CAREER_WRITE_ENABLED",
       "PRIVATE_READER_PANELS_ENABLED",
       "PRIVATE_READER_KNOWLEDGE_ENABLED",
       "PRIVATE_READER_CANARY_ENABLED",
@@ -1044,6 +1050,7 @@ describe("admin runtime contract golden records", () => {
       "PRIVATE_READER_SIGNING_KEY",
       "PRIVATE_READER_OPS_ENABLED",
       "PRIVATE_READER_CAREER_ENABLED",
+      "PRIVATE_READER_CAREER_WRITE_ENABLED",
       "PRIVATE_READER_PANELS_ENABLED",
       "PRIVATE_READER_KNOWLEDGE_ENABLED",
       "PRIVATE_READER_CANARY_ENABLED",

@@ -17,6 +17,12 @@ let refused: boolean;
 let attention: object[];
 let upNext: unknown;
 let reads: number;
+let canFinish: boolean | undefined;
+let writes: { path: string; init: RequestInit }[];
+let answers: (() => Response | Promise<Response>)[];
+const UNDO = "0123456789abcdef".repeat(2);
+const doneReply = (undo: string | null = UNDO) =>
+  Response.json({ version: "career_done_v1", undo });
 
 const step = (action: string, due: string | null = "2026-01-02") => ({
   company: "Example Labs",
@@ -32,6 +38,9 @@ beforeEach(() => {
   refused = false;
   reads = 0;
   upNext = undefined;
+  canFinish = undefined;
+  writes = [];
+  answers = [];
   attention = [
     step("Send the follow-up. They answered on Friday."),
     step("Finish the test"),
@@ -39,7 +48,7 @@ beforeEach(() => {
   ];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
       if (input === "/api/editorial/csrf")
         return Response.json({ csrf: "synthetic" });
       if (input === "/api/private-reader/career-credential")
@@ -48,6 +57,16 @@ beforeEach(() => {
           scope: ["career:read"],
           expiresAt: Math.floor(Date.now() / 1000) + 60,
         });
+      if (input === "/api/private-reader/career-write-credential")
+        return Response.json({
+          credential: "synthetic-write",
+          scope: ["career:write"],
+          expiresAt: Math.floor(Date.now() / 1000) + 60,
+        });
+      if (init.method === "POST") {
+        writes.push({ path: new URL(String(input)).pathname, init });
+        return answers.shift()!();
+      }
       reads++;
       if (refused)
         return Response.json({ error: "forbidden" }, { status: 403 });
@@ -59,6 +78,7 @@ beforeEach(() => {
         tracker: "synthetic-career-tracker",
         attention,
         upNext,
+        canFinish,
       });
     }),
   );
@@ -79,14 +99,16 @@ afterEach(() => {
 const overview = (
   <AdminOverview enabled={false} dataEnabled={false} careerEnabled />
 );
-const show = async (page: ReactNode = overview) => {
+const show = async (page: ReactNode = overview, marks = false) => {
   await act(async () =>
     root.render(
-      <CareerSnapshotProvider enabled wanted>
+      <CareerSnapshotProvider enabled wanted marks={marks}>
         {page}
       </CareerSnapshotProvider>,
     ),
   );
+  // Done comes in a file of its own, only where it is offered.
+  if (marks) await act(async () => void (await import("./mark-done")));
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 };
 const card = () => host.querySelector<HTMLElement>(".next-step")!;
@@ -216,6 +238,156 @@ it("gives the card a heading that fits and says when it is due", () => {
   expect(stepDue("2026-12-04", now)).toBe("Due tomorrow");
   expect(stepDue("2026-12-02", now)).toBe("Overdue, was due yesterday");
   expect(stepDue(null, now)).toBe("No date");
+});
+
+const settle = () => act(() => new Promise((done) => setTimeout(done, 20)));
+const inToast = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>("button")].find(
+    (each) => !card().contains(each) && each.textContent === name,
+  );
+
+it("offers Done only where admin and ap-mini can both write", async () => {
+  canFinish = true;
+  await show();
+  expect(button("Done")).toBeUndefined();
+  act(() => root.unmount());
+  root = createRoot(host);
+  canFinish = undefined;
+  await show(overview, true);
+  expect(button("Done").hasAttribute("disabled")).toBe(true);
+  await act(async () => button("Done").click());
+  expect(writes).toEqual([]);
+});
+
+it("marks the step done, moves on, and takes it back", async () => {
+  canFinish = true;
+  const [first, ...rest] = attention;
+  await show(overview, true);
+  answers.push(() => {
+    attention = rest;
+    return doneReply();
+  });
+  await act(async () => button("Done").click());
+  await settle();
+  expect(title()).toBe("Finish the test");
+  expect(card().textContent).toContain("1 of 2");
+  const { path, init } = writes[0]!;
+  expect(path).toBe("/v1/career/done");
+  expect(new Headers(init.headers).get("authorization")).toBe(
+    "Bearer synthetic-write",
+  );
+  // The step's words and nothing that names a row or a cell.
+  expect(JSON.parse(String(init.body))).toEqual({
+    company: "Example Labs",
+    role: "Engineer",
+    action: "Send the follow-up. They answered on Friday.",
+    due: "2026-01-02",
+  });
+  answers.push(() => {
+    attention = [first!, ...rest];
+    return doneReply(null);
+  });
+  await act(async () => inToast("Undo")!.click());
+  await settle();
+  expect(writes[1]!.path).toBe("/v1/career/undo");
+  expect(JSON.parse(String(writes[1]!.init.body))).toEqual({ undo: UNDO });
+  expect(title()).toBe("Send the follow-up");
+});
+
+it("keeps Undo within reach when it could not be sent", async () => {
+  canFinish = true;
+  const all = attention;
+  await show(overview, true);
+  answers.push(() => {
+    attention = all.slice(1);
+    return doneReply();
+  });
+  await act(async () => button("Done").click());
+  await settle();
+  answers.push(() => Promise.reject(new TypeError("offline")));
+  await act(async () => inToast("Undo")!.click());
+  await settle();
+  expect(title()).toBe("Finish the test");
+  answers.push(() => {
+    attention = all;
+    return doneReply(null);
+  });
+  await act(async () => inToast("Try undo again")!.click());
+  await settle();
+  expect(JSON.parse(String(writes[2]!.init.body))).toEqual({ undo: UNDO });
+  expect(title()).toBe("Send the follow-up");
+  // Once the tracker has moved on, asking again cannot help.
+  answers.push(() => {
+    attention = all.slice(1);
+    return doneReply();
+  });
+  await act(async () => button("Done").click());
+  await settle();
+  answers.push(() => Response.json({ error: "changed" }, { status: 409 }));
+  await act(async () => inToast("Undo")!.click());
+  await settle();
+  expect(document.body.textContent).toContain("The tracker has changed");
+  expect(inToast("Try undo again")).toBeUndefined();
+});
+
+it("can still be undone when the tracker's answer was lost", async () => {
+  canFinish = true;
+  const all = attention;
+  await show(overview, true);
+  answers.push(() => {
+    attention = all.slice(1);
+    return Promise.reject(new TypeError("lost"));
+  });
+  await act(async () => button("Done").click());
+  await settle();
+  expect(title()).toBe("Finish the test");
+  answers.push(() => doneReply());
+  await act(async () => inToast("Try again")!.click());
+  await settle();
+  expect(writes[1]!.init.body).toBe(writes[0]!.init.body);
+  expect(title()).toBe("Finish the test");
+  expect(inToast("Undo")).toBeDefined();
+});
+
+it("goes to the step after the one marked done, not back to a skipped one", async () => {
+  canFinish = true;
+  await show(overview, true);
+  await act(async () => button("Later").click());
+  answers.push(() => {
+    attention = [attention[0]!, attention[2]!];
+    return doneReply();
+  });
+  await act(async () => button("Done").click());
+  await settle();
+  expect(title()).toBe("Book the call");
+});
+
+it.each([
+  [
+    "the tracker changed",
+    () => Response.json({ error: "changed" }, { status: 409 }),
+    "The tracker has changed",
+  ],
+  [
+    "the job is off",
+    () => Response.json({ error: "x" }, { status: 503 }),
+    "safe to try again",
+  ],
+  [
+    "no answer came",
+    () => Promise.reject(new TypeError("failed")),
+    "safe to try again",
+  ],
+  ["the answer is not one", () => doneReply("row 7"), "safe to try again"],
+])("keeps the step and says so when %s", async (_, answer, words) => {
+  canFinish = true;
+  await show(overview, true);
+  answers.push(answer);
+  await act(async () => button("Done").click());
+  await settle();
+  expect(title()).toBe("Send the follow-up");
+  expect(document.body.textContent).toContain(words);
+  expect(button("Done").hasAttribute("disabled")).toBe(false);
 });
 
 it("has an address of its own inside Career", () => {

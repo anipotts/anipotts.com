@@ -84,7 +84,9 @@ documents and in the components, which win if they disagree with this page.
   one fact, never a list to work through.
 - The next step (`NextStep`) keeps the same box on Overview, on Career below the
   desktop width and on its own page (`/career?step=next`). Moving between them
-  holds it still while the rest fades (`moveView` with `card`).
+  holds it still while the rest fades (`moveView` with `card`). Where ap-mini can
+  write to the tracker, Done leads its buttons, spins while it saves, then moves
+  the card on and offers Undo in a toast above the bottom bar.
 - Phones and tablets have one bar, at the bottom: Overview and "Search or go to".
   A page that edits one article or project has its own top bar instead.
 - A list row is one line on a wide screen and two on a phone. An app's icon names

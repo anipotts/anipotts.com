@@ -54,6 +54,7 @@
   padding-block: var(--spacing-3);
 }
 .next-step-actions .astryx-button:not(#\#) {
+  flex: none;
   min-block-size: var(--spacing-11);
   padding-inline: var(--spacing-4);
   background-color: color-mix(in srgb, var(--color-on-dark) 15%, transparent);
@@ -63,6 +64,10 @@
   flex: 1;
   background-color: var(--color-on-dark);
   color: var(--next-step-ground);
+}
+/* Wide enough for either of its labels, so the row holds still. */
+.next-step-actions .next-step-onward:not(#\#) {
+  min-inline-size: calc(var(--spacing-11) * 2);
 }
 /* A button with nothing to do keeps its place. */
 .next-step-actions .astryx-button:is(:disabled, [aria-disabled="true"]) {

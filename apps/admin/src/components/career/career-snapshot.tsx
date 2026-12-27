@@ -47,6 +47,8 @@ export type Snapshot = {
   /** Missed steps, then the ones still ahead, once the reader sends them. */
   upNext?: { overdue: Action[]; upcoming: Action[] };
   tracker: string;
+  /** ap-mini can mark a step done right now. */
+  canFinish?: boolean;
   /** The Today board's address, once the reader sends one. */
   board?: string;
 };
@@ -107,6 +109,8 @@ function parseSnapshot(value: Snapshot): Snapshot {
     !value.attention.every(isAction)
   )
     throw new Error("Invalid Career snapshot");
+  if (value.canFinish !== undefined && typeof value.canFinish !== "boolean")
+    throw new Error("Invalid Career snapshot");
   if (value.board !== undefined && !boardAddress.test(value.board))
     throw new Error("Invalid Career snapshot");
   const { upNext, ...rest } = value;
@@ -114,6 +118,26 @@ function parseSnapshot(value: Snapshot): Snapshot {
   return isDated(upNext?.overdue, 3) && isDated(upNext?.upcoming, 5)
     ? { ...rest, upNext }
     : rest;
+}
+
+/** The snapshot without one step, for the moment before it is read again. */
+function without(snapshot: Snapshot, step: Action): Snapshot {
+  const keep = (row: Action) =>
+    row.company !== step.company ||
+    row.role !== step.role ||
+    row.action !== step.action ||
+    row.due !== step.due;
+  const { attention, upNext } = snapshot;
+  return {
+    ...snapshot,
+    attention: attention.filter(keep),
+    ...(upNext && {
+      upNext: {
+        overdue: upNext.overdue.filter(keep),
+        upcoming: upNext.upcoming.filter(keep),
+      },
+    }),
+  };
 }
 
 const withIds = (rows: Action[]): ActionRow[] =>
@@ -148,15 +172,18 @@ const Shared = createContext<CareerSnapshot | null>(null);
 export function CareerSnapshotProvider({
   enabled,
   wanted,
+  marks = false,
   children,
 }: {
   enabled: boolean;
+  /** Admin may ask ap-mini to mark steps done. */
+  marks?: boolean;
   wanted: boolean;
   children: ReactNode;
 }) {
   const [started, setStarted] = useState(wanted);
   if (wanted && !started) setStarted(true);
-  const snapshot = useOwnSnapshot(enabled && started);
+  const snapshot = useOwnSnapshot(enabled && started, marks);
   return <Shared value={snapshot}>{children}</Shared>;
 }
 
@@ -167,7 +194,7 @@ export function useCareerSnapshot(enabled: boolean): CareerSnapshot {
   return shared ?? own;
 }
 
-function useOwnSnapshot(enabled: boolean) {
+function useOwnSnapshot(enabled: boolean, marks = false) {
   const session = useMemo(
     () =>
       createPrivateReaderSession({
@@ -318,5 +345,22 @@ function useOwnSnapshot(enabled: boolean) {
     setStatus("loading");
     setAttempt((value) => value + 1);
   };
-  return { snapshot, status, links, stale, live, covered, refresh };
+  /** Reads again with what is on screen left as it is. */
+  const reread = () => setAttempt((value) => value + 1);
+  const drop = (step: Action) => {
+    setSnapshot((held) => held && without(held, step));
+    reread();
+  };
+  return {
+    snapshot,
+    status,
+    links,
+    stale,
+    live,
+    covered,
+    marks,
+    refresh,
+    reread,
+    drop,
+  };
 }

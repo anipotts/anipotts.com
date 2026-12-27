@@ -10,12 +10,14 @@ import {
   PRIVATE_READER_OPS_PATH,
   PRIVATE_READER_PANEL_PATH,
   PRIVATE_READER_CAREER_PATH,
+  PRIVATE_READER_CAREER_WRITE_PATH,
   PRIVATE_READER_ISSUER,
   PRIVATE_READER_AUDIENCE,
   PRIVATE_READER_SCOPES,
   PRIVATE_READER_OPS_SCOPES,
   PRIVATE_READER_PANEL_SCOPES,
   PRIVATE_READER_CAREER_SCOPES,
+  PRIVATE_READER_CAREER_WRITE_SCOPES,
   PRIVATE_READER_MAX_LIFETIME_SECONDS,
   PRIVATE_READER_MAX_BODY_BYTES as MAX_BODY_BYTES,
   PRIVATE_READER_ALGORITHM,
@@ -62,6 +64,12 @@ export const PRIVATE_READER_MODES = {
     scope: PRIVATE_READER_CAREER_SCOPES,
     flag: "PRIVATE_READER_CAREER_ENABLED",
   },
+  /** The only mode that can change anything: one tracker step at a time. */
+  careerWrite: {
+    path: PRIVATE_READER_CAREER_WRITE_PATH,
+    scope: PRIVATE_READER_CAREER_WRITE_SCOPES,
+    flag: "PRIVATE_READER_CAREER_WRITE_ENABLED",
+  },
   panel: {
     path: PRIVATE_READER_PANEL_PATH,
     scope: PRIVATE_READER_PANEL_SCOPES,
@@ -75,6 +83,9 @@ export type PrivateReaderConfig = {
   ACCESS_POLICY_AUD?: string;
   PRIVATE_READER_ENABLED?: string;
   PRIVATE_READER_CAREER_ENABLED?: string;
+  /** Marking a tracker step done also needs this, exactly "true". Unset in
+   * production. */
+  PRIVATE_READER_CAREER_WRITE_ENABLED?: string;
   /** Ops issuance also needs this, exactly "true". */
   PRIVATE_READER_OPS_ENABLED?: string;
   /** Panel issuance also needs this, exactly "true". Unset in production. */
@@ -123,6 +134,8 @@ export function privateShellFlags(
   panelsEnabled: boolean;
   knowledgeEnabled: boolean;
   careerEnabled: boolean;
+  /** The next step can be marked done from here. */
+  careerWriteEnabled: boolean;
   /** Ops reads (the overview's alerts, Sources' jobs). */
   enabled: boolean;
 } {
@@ -133,6 +146,9 @@ export function privateShellFlags(
     knowledgeEnabled:
       dataEnabled && config.PRIVATE_READER_KNOWLEDGE_ENABLED === "true",
     careerEnabled: privateReaderModeEnabled(config, "career"),
+    careerWriteEnabled:
+      privateReaderModeEnabled(config, "career") &&
+      privateReaderModeEnabled(config, "careerWrite"),
     enabled: privateReaderOpsEnabled(config),
   };
 }

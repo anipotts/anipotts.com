@@ -4,12 +4,13 @@ export const CONTRACT_SOURCE = {
   "contract_version": "1",
   "owner": "system",
   "definition": "contracts/private-reader.schema.json",
-  "source_revision": "git-blob:e9c3d55ef4d56d6d5a8144dbb6b60fd1bd73c4fd",
-  "sha256": "45d5f4315e72b49197599ddd6cc9635f292e8f0c558127f5092765e13c06e853"
+  "source_revision": "git-blob:a74a1daee9ebbb084032795d3de23754decd014d",
+  "sha256": "8c4dbb4074eeba1f4ce9e9c54a1c1025fa4ebc03981c0d7b4041d289d13f86d9"
 } as const;
 export const PRIVATE_READER_PATH = "/api/private-reader/credential" as const;
 export const PRIVATE_READER_OPS_PATH = "/api/private-reader/ops-credential" as const;
 export const PRIVATE_READER_CAREER_PATH = "/api/private-reader/career-credential" as const;
+export const PRIVATE_READER_CAREER_WRITE_PATH = "/api/private-reader/career-write-credential" as const;
 export const PRIVATE_READER_PANEL_PATH = "/api/private-reader/panel-credential" as const;
 export const PRIVATE_READER_ISSUER = "https://admin.anipotts.com" as const;
 export const PRIVATE_READER_AUDIENCE = "https://ap-mini.tail060490.ts.net" as const;
@@ -22,6 +23,9 @@ export const PRIVATE_READER_OPS_SCOPES = [
 ] as const;
 export const PRIVATE_READER_CAREER_SCOPES = [
   "career:read"
+] as const;
+export const PRIVATE_READER_CAREER_WRITE_SCOPES = [
+  "career:write"
 ] as const;
 export const PRIVATE_READER_PANEL_SCOPES = [
   "panel:read"

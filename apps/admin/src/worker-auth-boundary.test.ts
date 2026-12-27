@@ -104,6 +104,7 @@ beforeAll(async () => {
     PRIVATE_READER_ENABLED: "true",
     PRIVATE_READER_OPS_ENABLED: "true",
     PRIVATE_READER_CAREER_ENABLED: "true",
+    PRIVATE_READER_CAREER_WRITE_ENABLED: "true",
     PRIVATE_READER_CANARY_ENABLED: "true",
     PRIVATE_READER_CANARY_ACCESS_AUD: "b".repeat(64),
     PRIVATE_READER_CANARY_CLIENT_ID: `${"d".repeat(32)}.access`,
@@ -139,9 +140,11 @@ beforeEach(() => {
             ? "ops"
             : url.pathname.includes("panel-")
               ? "panel"
-              : url.pathname.includes("career-")
-                ? "career"
-                : "data",
+              : url.pathname.includes("career-write-")
+                ? "careerWrite"
+                : url.pathname.includes("career-")
+                  ? "career"
+                  : "data",
         );
       if (url.pathname === "/api/editorial/media")
         return editorialMediaApi(request, effects);
@@ -311,6 +314,7 @@ describe("Worker, signed identity and actual handler composition", () => {
         "/api/editorial/media",
         "/api/private-reader/credential",
         "/api/private-reader/career-credential",
+        "/api/private-reader/career-write-credential",
       ]) {
         const response = await dispatch(
           request(path, await sign(), mutation(headers)),
@@ -376,11 +380,12 @@ describe("Worker, signed identity and actual handler composition", () => {
     privateResponse(response);
     noEffects();
   });
-  it("preserves separate data, ops and career scopes and parent expiry and refuses panels when disabled", async () => {
+  it("preserves separate data, ops, career and tracker write scopes and parent expiry and refuses a mode whose flag is unset", async () => {
     for (const [path, scope] of [
       ["credential", "data:read activity:read"],
       ["ops-credential", "ops:read"],
       ["career-credential", "career:read"],
+      ["career-write-credential", "career:write"],
     ]) {
       const response = await dispatch(
         request(
@@ -400,17 +405,16 @@ describe("Worker, signed identity and actual handler composition", () => {
       expect(payload.scope).toBe(scope);
       expect(payload.exp! - payload.iat!).toBeLessThanOrEqual(30);
     }
-    expect(
-      (
-        await dispatch(
-          request(
-            "/api/private-reader/panel-credential",
-            await sign(),
-            mutation(),
-          ),
-        )
-      ).status,
-    ).toBe(503);
+    delete fixture.config.PRIVATE_READER_CAREER_WRITE_ENABLED;
+    for (const path of ["panel-credential", "career-write-credential"])
+      expect(
+        (
+          await dispatch(
+            request(`/api/private-reader/${path}`, await sign(), mutation()),
+          )
+        ).status,
+      ).toBe(503);
+    fixture.config.PRIVATE_READER_CAREER_WRITE_ENABLED = "true";
   });
   it("keeps canary identity separate from owner and signs only canary:read", async () => {
     const service = await sign({

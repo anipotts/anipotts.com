@@ -40,6 +40,8 @@ export const RUNTIME_CONTRACT = {
   EDITORIAL_PUBLISH_ENABLED: { source: "vars", check: "flag" },
   PRIVATE_READER_ENABLED: { source: "vars", check: "flag" },
   PRIVATE_READER_CAREER_ENABLED: { source: "vars", check: "flag" },
+  /** Marking a tracker step done. Unset in production until System serves it. */
+  PRIVATE_READER_CAREER_WRITE_ENABLED: { source: "vars", check: "flag" },
   PRIVATE_READER_OPS_ENABLED: { source: "vars", check: "flag" },
   /** Service panels' panel:read issuance and reads. */
   PRIVATE_READER_PANELS_ENABLED: { source: "vars", check: "flag" },
@@ -100,6 +102,11 @@ export const RUNTIME_FEATURES = {
   private_reader_career: {
     flags: ["PRIVATE_READER_CAREER_ENABLED"],
     requires: ["PRIVATE_READER_ENABLED"],
+    needs: ["PRIVATE_READER_SIGNING_KEY"],
+  },
+  private_reader_career_write: {
+    flags: ["PRIVATE_READER_CAREER_WRITE_ENABLED"],
+    requires: ["PRIVATE_READER_ENABLED", "PRIVATE_READER_CAREER_ENABLED"],
     needs: ["PRIVATE_READER_SIGNING_KEY"],
   },
   private_reader_panels: {
