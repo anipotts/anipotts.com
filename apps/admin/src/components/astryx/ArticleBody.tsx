@@ -1,52 +1,64 @@
-import { ToggleButton } from "./WritingControls";
-import { EditorSelectionBookmark } from "../../lib/editor-selection-bookmark";
-import { SelectionOverlay } from "./SelectionOverlay";
+import React, {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { TextSelection, NodeSelection, type Selection } from "@tiptap/pm/state";
+import { Markdown } from "@tiptap/markdown";
 import {
   CommandPalette,
   CommandPaletteInput,
 } from "@astryxdesign/core/CommandPalette";
 import { createStaticSource } from "@astryxdesign/core/Typeahead";
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
-import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
-import { TextSelection, NodeSelection, type Selection } from "@tiptap/pm/state";
+import { Field } from "@astryxdesign/core/Field";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { useToast } from "@astryxdesign/core/Toast";
+import { Toolbar } from "@astryxdesign/core/Toolbar";
+import { VStack } from "@astryxdesign/core/VStack";
+import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
+  ImageIcon,
+  LinkIcon,
+  ListBulletsIcon,
+  ListNumbersIcon,
+  QuotesIcon,
+  TextBIcon,
+  TextHThreeIcon,
+  TextHTwoIcon,
+  TextItalicIcon,
+} from "@phosphor-icons/react";
+import { safeInlineUrl } from "@anipotts/content/public/inline";
 import {
   articleExtensions,
   needsMarkdownEditor,
 } from "../../lib/article-markdown";
-import { Markdown } from "@tiptap/markdown";
-import { VStack } from "@astryxdesign/core/VStack";
-import { HStack } from "@astryxdesign/core/HStack";
-import { Toolbar } from "@astryxdesign/core/Toolbar";
-import { DropdownMenu } from "./WritingControls";
-import { Button } from "./WritingControls";
-import { TextInput } from "./WritingControls";
-import { TextArea } from "./WritingControls";
-import { FormLayout } from "@astryxdesign/core/FormLayout";
-import { Text } from "@astryxdesign/core/Text";
-import { Field } from "@astryxdesign/core/Field";
-import { Banner } from "./WritingControls";
-import { ToggleButtonGroup } from "./WritingControls";
+import { EditorSelectionBookmark } from "../../lib/editor-selection-bookmark";
 import {
-  TextBIcon,
-  TextItalicIcon,
-  ListBulletsIcon,
-  ListNumbersIcon,
-  QuotesIcon,
-  LinkIcon,
-  ImageIcon,
-  TextHIcon,
-  TextHTwoIcon,
-  TextHThreeIcon,
-  TextTIcon,
-  PlusIcon,
-  CheckIcon,
-  ArrowCounterClockwiseIcon,
-  ArrowClockwiseIcon,
-} from "@phosphor-icons/react";
-import { safeInlineUrl } from "@anipotts/content/public/inline";
-import { ArticleImageUpload } from "./ArticleImageUpload";
-import type { EditorialImages } from "../../lib/editorial-images";
-import { editorialImagePreviewUri } from "../../lib/editorial-media";
+  ImageInputError,
+  imageShown,
+  type EditorialImages,
+} from "../../lib/editorial-images";
+import { editorialMediaPrefix } from "../../lib/editorial-media";
+import { completeUrl, looksLikeMarkdown } from "../../lib/typed-text";
+import { ImageCropDialog } from "./ImageCropDialog";
+import { SelectionOverlay } from "./SelectionOverlay";
+import {
+  Banner,
+  Button,
+  TextArea,
+  TextInput,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "./WritingControls";
+
+const IMAGE_TYPES = "image/jpeg,image/png,image/webp,image/gif";
+/** How long a failed photo keeps its retry on screen. */
+const RETRY_VISIBLE_MS = 15_000;
 
 const imageSelection = (selection: Selection): selection is NodeSelection =>
   selection instanceof NodeSelection && selection.node.type.name === "image";
@@ -60,9 +72,15 @@ const insertionSource = createStaticSource([
   { id: "bulletList", label: "Bullet list" },
   { id: "orderedList", label: "Numbered list" },
   { id: "blockquote", label: "Quote" },
-  { id: "image", label: "Image" },
+  { id: "image", label: "Photo" },
   { id: "link", label: "Link" },
 ]);
+
+const firstImage = (files?: FileList | null) =>
+  Array.from(files ?? []).find((file) => file.type.startsWith("image/"));
+/** Phones have no slash menu: "/" there is only a character. */
+const hasTouchKeyboard = () =>
+  Boolean(window.matchMedia?.("(pointer: coarse)").matches);
 
 export function ArticleBody({
   value,
@@ -157,7 +175,7 @@ function VisualArticleBody({
   focusOnMount?: boolean;
 }) {
   const id = useId();
-  const panelSelection = useRef(new EditorSelectionBookmark());
+  const toast = useToast();
   const lastValue = useRef(value);
   const lastReset = useRef(resetGeneration);
   const change = useRef(onChange);
@@ -165,26 +183,28 @@ function VisualArticleBody({
   const dirty = useRef(false);
   const dirtyCallback = useRef(onDirty);
   dirtyCallback.current = onDirty;
-  const [panel, setPanel] = useState<"link" | "image" | null>(null);
-  const [url, setUrl] = useState("");
-  const [alt, setAlt] = useState("");
-  const [error, setError] = useState("");
-  const [imageMode, setImageMode] = useState<
-    "insert" | "replace" | "crop" | "alt"
-  >("insert");
-  const [imagePending, setImagePending] = useState(false);
-  const [cropSrc, setCropSrc] = useState("");
   const [focused, setFocused] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
-  const [panelGeneration, setPanelGeneration] = useState(0);
-  const [incomingImage, setIncomingImage] = useState<File | null>(null);
-  /** Whether the panel's opening target is an image, not the live selection. */
-  const [updatingImage, setUpdatingImage] = useState(false);
-  const urlInput = useRef<HTMLInputElement>(null);
+  /** What the small panel at the text edits, and the place it opened on. */
+  const [panel, setPanel] = useState<"link" | "alt" | null>(null);
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const panelTarget = useRef(new EditorSelectionBookmark());
+  const panelInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (panel === "link") urlInput.current?.focus();
+    if (panel) panelInput.current?.focus();
   }, [panel]);
+  const [cropping, setCropping] = useState<string | null>(null);
+  const cropTarget = useRef(new EditorSelectionBookmark());
+  /** Where the photo being added goes. It outlives a failed upload, so Try
+   * again still finds the place after more writing. */
+  const photoTarget = useRef(new EditorSelectionBookmark());
+  /** A photo on its way in. A newer one replaces it. */
+  const [adding, setAdding] = useState(false);
+  const upload = useRef<AbortController | null>(null);
+  useEffect(() => () => upload.current?.abort(), []);
+  const picker = useRef<HTMLInputElement>(null);
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
@@ -193,20 +213,21 @@ function VisualArticleBody({
     contentType: "markdown",
     editable: !disabled,
     editorProps: {
-      handleKeyDown: (_view, event) => {
-        if (!_view.editable || event.isComposing) return false;
+      handleKeyDown: (view, event) => {
+        if (!view.editable || event.isComposing) return false;
         if (
           (event.metaKey || event.ctrlKey) &&
           event.key.toLowerCase() === "k"
         ) {
           event.preventDefault();
           event.stopPropagation();
-          open("link");
+          openPanel("link");
           return true;
         }
         if (
           event.key === "/" &&
-          _view.state.selection.$from.parent.textContent === ""
+          !hasTouchKeyboard() &&
+          view.state.selection.$from.parent.textContent === ""
         ) {
           event.preventDefault();
           setCommandsOpen(true);
@@ -214,29 +235,28 @@ function VisualArticleBody({
         }
         return false;
       },
-      handlePaste: (_view, event) => {
-        if (!_view.editable) return false;
-        const file = Array.from(event.clipboardData?.files ?? []).find((file) =>
-          file.type.startsWith("image/"),
-        );
-        if (!file) return false;
+      handlePaste: (view, event) => {
+        if (!view.editable) return false;
+        const file = firstImage(event.clipboardData?.files);
+        if (file) {
+          event.preventDefault();
+          void addPhoto(file);
+          return true;
+        }
+        const pasted = event.clipboardData?.getData?.("text/plain") ?? "";
+        if (
+          view.state.selection.$from.parent.type.spec.code ||
+          event.clipboardData?.getData?.("text/html") ||
+          !looksLikeMarkdown(pasted)
+        )
+          return false;
         event.preventDefault();
-        panelSelection.current.capture(_view.state.selection);
-        setUpdatingImage(imageSelection(_view.state.selection));
-        setPanelGeneration((current) => current + 1);
-        setImageMode("insert");
-        setUrl("");
-        setAlt("");
-        setError("");
-        setIncomingImage(file);
-        setPanel("image");
+        editor?.commands.insertContent(pasted, { contentType: "markdown" });
         return true;
       },
       handleDrop: (view, event) => {
         if (!view.editable) return false;
-        const file = Array.from(event.dataTransfer?.files ?? []).find((file) =>
-          file.type.startsWith("image/"),
-        );
+        const file = firstImage(event.dataTransfer?.files);
         if (!file) return false;
         event.preventDefault();
         const point = view.posAtCoords({
@@ -249,15 +269,7 @@ function VisualArticleBody({
               TextSelection.near(view.state.doc.resolve(point.pos)),
             ),
           );
-        panelSelection.current.capture(view.state.selection);
-        setUpdatingImage(imageSelection(view.state.selection));
-        setPanelGeneration((current) => current + 1);
-        setImageMode("insert");
-        setUrl("");
-        setAlt("");
-        setError("");
-        setIncomingImage(file);
-        setPanel("image");
+        void addPhoto(file);
         return true;
       },
       attributes: {
@@ -265,10 +277,15 @@ function VisualArticleBody({
         role: "textbox",
         "aria-label": "Article body",
         "aria-multiline": "true",
+        "data-placeholder": "Write",
         spellcheck: "true",
       },
     },
-    onTransaction: ({ transaction }) => panelSelection.current.map(transaction),
+    onTransaction: ({ transaction }) => {
+      panelTarget.current.map(transaction);
+      cropTarget.current.map(transaction);
+      photoTarget.current.map(transaction);
+    },
     onUpdate: ({ editor }) => {
       if (dirtyCallback.current && flushRef) {
         dirty.current = true;
@@ -280,7 +297,7 @@ function VisualArticleBody({
       }
     },
   });
-  const toolbarState = useEditorState({
+  const state = useEditorState({
     editor,
     selector: ({ editor }) =>
       editor
@@ -290,9 +307,9 @@ function VisualArticleBody({
             wordCount: countWords(editor.getText({ blockSeparator: " " })),
             bold: editor.isActive("bold"),
             italic: editor.isActive("italic"),
+            link: editor.isActive("link"),
             heading: editor.isActive("heading", { level: 2 }),
             subheading: editor.isActive("heading", { level: 3 }),
-            paragraph: editor.isActive("paragraph"),
             bulletList: editor.isActive("bulletList"),
             orderedList: editor.isActive("orderedList"),
             blockquote: editor.isActive("blockquote"),
@@ -301,9 +318,8 @@ function VisualArticleBody({
           }
         : null,
   });
-  const selectedImage = toolbarState?.image ?? false;
   const wordCount =
-    toolbarState?.wordCount ??
+    state?.wordCount ??
     countWords(editor?.getText({ blockSeparator: " " }) ?? "");
   useEffect(() => {
     if (focusOnMount) editor?.view.focus();
@@ -340,110 +356,212 @@ function VisualArticleBody({
   useEffect(() => {
     editor?.setEditable(!disabled, false);
   }, [editor, disabled]);
-  const format = [
+  const command = () => editor?.chain().focus();
+  const marks = [
     {
       name: "bold",
       label: "Bold",
       icon: <TextBIcon />,
-      run: () => editor?.chain().focus().toggleBold().run(),
+      run: () => command()?.toggleBold().run(),
     },
     {
       name: "italic",
       label: "Italic",
       icon: <TextItalicIcon />,
-      run: () => editor?.chain().focus().toggleItalic().run(),
+      run: () => command()?.toggleItalic().run(),
     },
+  ] as const;
+  const blocks = [
     {
       name: "heading",
       label: "Heading",
       icon: <TextHTwoIcon />,
-      run: () => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
+      run: () => command()?.toggleHeading({ level: 2 }).run(),
     },
     {
       name: "subheading",
       label: "Subheading",
       icon: <TextHThreeIcon />,
-      run: () => editor?.chain().focus().toggleHeading({ level: 3 }).run(),
+      run: () => command()?.toggleHeading({ level: 3 }).run(),
     },
     {
       name: "bulletList",
       label: "Bullet list",
       icon: <ListBulletsIcon />,
-      run: () => editor?.chain().focus().toggleBulletList().run(),
+      run: () => command()?.toggleBulletList().run(),
     },
     {
       name: "orderedList",
       label: "Numbered list",
       icon: <ListNumbersIcon />,
-      run: () => editor?.chain().focus().toggleOrderedList().run(),
+      run: () => command()?.toggleOrderedList().run(),
     },
     {
       name: "blockquote",
       label: "Quote",
       icon: <QuotesIcon />,
-      run: () => editor?.chain().focus().toggleBlockquote().run(),
+      run: () => command()?.toggleBlockquote().run(),
     },
-  ];
-  function open(
-    next: "link" | "image",
-    mode: "insert" | "replace" | "crop" | "alt" = "insert",
-  ) {
+  ] as const;
+  const isOff = disabled || !editor;
+
+  function openPanel(next: "link" | "alt") {
     if (!editor) return;
-    panelSelection.current.capture(editor.state.selection);
-    setUpdatingImage(imageSelection(editor.state.selection));
-    setPanelGeneration((current) => current + 1);
-    const attrs =
-      next === "image" && !selectedImage ? {} : editor.getAttributes(next);
-    setUrl(String(attrs[next === "link" ? "href" : "src"] ?? ""));
-    setAlt(String(attrs.alt ?? ""));
-    // The crop source belongs to the opening target, like the bookmark above.
-    setCropSrc(mode === "crop" ? String(attrs.src ?? "") : "");
+    panelTarget.current.capture(editor.state.selection);
+    setText(
+      String(
+        (next === "link"
+          ? editor.getAttributes("link").href
+          : editor.getAttributes("image").alt) ?? "",
+      ),
+    );
     setError("");
-    setIncomingImage(null);
-    setImageMode(mode);
     setPanel(next);
   }
+  /** Writing goes on under the photo. Typing never replaces it. */
+  function continueBelow(image: number) {
+    if (!editor) return;
+    editor
+      .chain()
+      .focus(undefined, { scrollIntoView: false })
+      .setTextSelection(Math.min(image + 1, editor.state.doc.content.size))
+      .run();
+  }
+  function closePanel() {
+    setPanel(null);
+    if (panel !== "alt" || !editor) return;
+    const { selection } = editor.state;
+    if (imageSelection(selection)) continueBelow(selection.from);
+  }
   function applyPanel() {
-    if (disabled || imagePending) return;
-    const href = url.trim();
-    if (!safeInlineUrl(href, panel === "image") || !href) {
-      setError("Enter a valid HTTPS address or site path.");
+    if (isOff || !editor) return;
+    const selection = panelTarget.current.resolve(editor.state.doc);
+    if (!selection) {
+      setError("What this was for is gone. Close this and pick a new place.");
       return;
     }
-    if (!editor) return;
-    const selection = panelSelection.current.resolve(editor.state.doc);
-    if (!selection) {
-      setError(
-        "This editing target was removed. Cancel and select a new position.",
-      );
+    if (panel === "alt") {
+      if (!imageSelection(selection)) return;
+      editor.view.dispatch(editor.state.tr.setSelection(selection));
+      editor.commands.updateAttributes("image", { alt: text.trim() });
+      setPanel(null);
+      continueBelow(selection.from);
+      return;
+    }
+    const href = completeUrl(text);
+    if (!href || !safeInlineUrl(href)) {
+      setError("That address doesn’t look right.");
       return;
     }
     editor.view.dispatch(editor.state.tr.setSelection(selection));
-    if (panel === "image") {
-      if (imageSelection(selection))
-        editor
-          .chain()
-          .focus()
-          .updateAttributes("image", { src: href, alt })
-          .run();
-      else editor?.chain().focus().setImage({ src: href, alt }).run();
-    } else if (editor?.state.selection.empty && !editor.isActive("link"))
-      editor
-        .chain()
-        .focus()
-        .insertContent({
+    if (selection.empty && !editor.isActive("link"))
+      command()
+        ?.insertContent({
           type: "text",
-          text: href,
+          text: text.trim(),
           marks: [{ type: "link", attrs: { href } }],
         })
         .run();
-    else
-      editor?.chain().focus().extendMarkRange("link").setLink({ href }).run();
-    setIncomingImage(null);
+    else command()?.extendMarkRange("link").setLink({ href }).run();
     setPanel(null);
   }
+  function removeLink() {
+    const selection = editor && panelTarget.current.resolve(editor.state.doc);
+    if (isOff || !editor || !selection) return;
+    editor.view.dispatch(editor.state.tr.setSelection(selection));
+    command()?.extendMarkRange("link").unsetLink().run();
+    setPanel(null);
+  }
+  /** Picking a photo is the whole job: it lands where the cursor was, or in
+   * place of the selected photo, and then asks what it shows. */
+  async function addPhoto(
+    file: File,
+    retry?: EditorSelectionBookmark,
+  ): Promise<void> {
+    if (isOff || !editor) return;
+    const target = retry ?? new EditorSelectionBookmark();
+    if (!retry) target.capture(editor.state.selection);
+    photoTarget.current = target;
+    upload.current?.abort();
+    const mine = new AbortController();
+    upload.current = mine;
+    const { signal } = mine;
+    setAdding(true);
+    const placeNow = () => {
+      const place = target.resolve(editor.state.doc);
+      if (place) return place;
+      throw new ImageInputError("The photo’s place was deleted. Add it again.");
+    };
+    try {
+      placeNow();
+      const decoded = await createImageBitmap(file).catch(() => {
+        throw new ImageInputError(
+          "This photo couldn’t be opened. Try a JPEG or PNG.",
+        );
+      });
+      decoded.close();
+      signal.throwIfAborted();
+      const src = await images.upload(file, signal);
+      await imageShown(src);
+      signal.throwIfAborted();
+      if (editor.isDestroyed) return;
+      const place = placeNow();
+      if (imageSelection(place)) {
+        editor.view.dispatch(editor.state.tr.setSelection(place));
+        editor.commands.updateAttributes("image", { src });
+        return;
+      }
+      editor.commands.insertContentAt(place.to, {
+        type: "image",
+        attrs: { src, alt: "" },
+      });
+      let added: number | null = null;
+      editor.state.doc.descendants((node, position) => {
+        if (node.type.name === "image" && node.attrs.src === src)
+          if (
+            added === null ||
+            Math.abs(position - place.to) < Math.abs(added - place.to)
+          )
+            added = position;
+      });
+      if (added === null) return;
+      editor.commands.setNodeSelection(added);
+      const photo = editor.view.nodeDOM(added);
+      if (photo instanceof HTMLElement)
+        photo.scrollIntoView?.({ block: "center" });
+      openPanel("alt");
+    } catch (reason) {
+      if (signal.aborted) return;
+      void toast({
+        type: "error",
+        body:
+          reason instanceof ImageInputError
+            ? reason.message
+            : "Couldn’t save the photo.",
+        uniqueID: "article-photo",
+        isAutoHide: true,
+        autoHideDuration: RETRY_VISIBLE_MS,
+        endContent: target.resolve(editor.state.doc) && (
+          <Button
+            label="Try again"
+            size="sm"
+            onClick={() => void addPhoto(file, target)}
+          />
+        ),
+      });
+    } finally {
+      if (upload.current === mine) {
+        upload.current = null;
+        setAdding(false);
+      }
+    }
+  }
+  const editsImage = Boolean(state?.image && focused);
+  const canCrop =
+    state?.imageSrc.startsWith(editorialMediaPrefix) &&
+    !/\.gif(?:[?#]|$)/iu.test(state.imageSrc);
   return (
-    <Field label="Article body" inputID={id}>
+    <Field label="Article body" isLabelHidden inputID={id}>
       <VStack
         gap={0}
         className="article-composer"
@@ -457,175 +575,123 @@ function VisualArticleBody({
           label="Article formatting"
           size="sm"
           className="document-editor-toolbar"
+          // The text keeps its cursor, and a phone its keyboard.
+          onMouseDown={(event) => event.preventDefault()}
           startContent={
-            <HStack gap={1} wrap="wrap" className="editor-toolbar-controls">
-              <DropdownMenu
-                button={{
-                  label: "Style",
-                  tooltip: "Style",
-                  isIconOnly: true,
-                  icon: <TextHIcon aria-hidden="true" />,
-                  variant: "ghost",
-                  isDisabled: disabled || !editor,
-                }}
-                hasChevron={false}
-                items={[
-                  {
-                    label: "Paragraph",
-                    icon: <TextTIcon />,
-                    endContent: toolbarState?.paragraph ? (
-                      <CheckIcon aria-label="Current" />
-                    ) : undefined,
-                    onClick: () => editor?.chain().focus().setParagraph().run(),
-                  },
-                  ...format
-                    .filter((item) => !["bold", "italic"].includes(item.name))
-                    .map((item) => ({
-                      label: item.label,
-                      icon: item.icon,
-                      endContent: toolbarState?.[
-                        item.name as keyof typeof toolbarState
-                      ] ? (
-                        <CheckIcon aria-label="Current" />
-                      ) : undefined,
-                      onClick: item.run,
-                    })),
-                ]}
-              />
-              <HStack gap={1} className="editor-toolbar-group">
-                <ToggleButtonGroup
-                  label="Text style"
-                  type="multiple"
-                  isDisabled={disabled || !editor}
-                  value={format
-                    .slice(0, 2)
-                    .filter((item) => editor?.isActive(item.name))
-                    .map((item) => item.name)}
-                  onChange={(values) => {
-                    const changed = format
-                      .slice(0, 2)
-                      .find(
-                        (item) =>
-                          values.includes(item.name) !==
-                          Boolean(editor?.isActive(item.name)),
-                      );
-                    changed?.run();
-                  }}
-                >
-                  {format.slice(0, 2).map((item) => (
-                    <ToggleButton
-                      key={item.name}
-                      value={item.name}
-                      label={item.label}
-                      tooltip={item.label}
-                      icon={item.icon}
-                      isIconOnly
-                      isDisabled={disabled || !editor}
-                      onMouseDown={(event) => event.preventDefault()}
-                    />
-                  ))}
-                </ToggleButtonGroup>
-              </HStack>
-              <DropdownMenu
-                button={{
-                  label: "Insert",
-                  tooltip: "Insert",
-                  isIconOnly: true,
-                  icon: <PlusIcon aria-hidden="true" />,
-                  variant: "ghost",
-                  isDisabled: disabled || !editor,
-                }}
-                hasChevron={false}
-                items={[
-                  {
-                    label: "Image",
-                    icon: <ImageIcon />,
-                    onClick: () => open("image"),
-                  },
-                  {
-                    label: "Link",
-                    icon: <LinkIcon />,
-                    onClick: () => open("link"),
-                  },
-                ]}
-              />
+            editsImage ? (
               <HStack
                 gap={1}
-                className="editor-toolbar-group editor-history-tools"
+                className="editor-toolbar-controls"
+                role="group"
+                aria-label="Selected photo"
               >
                 <Button
-                  label="Undo"
-                  tooltip="Undo"
-                  icon={<ArrowCounterClockwiseIcon />}
-                  isIconOnly
+                  label="Describe"
+                  size="sm"
                   variant="ghost"
-                  isDisabled={disabled || !toolbarState?.undo}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => editor?.chain().focus().undo().run()}
+                  isDisabled={isOff}
+                  onClick={() => openPanel("alt")}
                 />
                 <Button
-                  label="Redo"
-                  tooltip="Redo"
-                  icon={<ArrowClockwiseIcon />}
-                  isIconOnly
+                  label="Replace"
+                  size="sm"
                   variant="ghost"
-                  isDisabled={disabled || !toolbarState?.redo}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => editor?.chain().focus().redo().run()}
+                  isDisabled={isOff}
+                  isLoading={adding}
+                  onClick={() => picker.current?.click()}
+                />
+                {canCrop && (
+                  <Button
+                    label="Crop"
+                    size="sm"
+                    variant="ghost"
+                    isDisabled={isOff}
+                    onClick={() => {
+                      cropTarget.current.capture(editor!.state.selection);
+                      setCropping(state!.imageSrc);
+                    }}
+                  />
+                )}
+                <Button
+                  label="Remove"
+                  size="sm"
+                  variant="ghost"
+                  isDisabled={isOff}
+                  onClick={() => command()?.deleteSelection().run()}
                 />
               </HStack>
-            </HStack>
+            ) : (
+              <HStack gap={1} className="editor-toolbar-controls">
+                <Formats
+                  label="Text style"
+                  items={marks}
+                  active={state}
+                  isDisabled={isOff}
+                />
+                <Button
+                  label="Link"
+                  tooltip="Link"
+                  icon={<LinkIcon />}
+                  isIconOnly
+                  variant="ghost"
+                  aria-pressed={Boolean(state?.link)}
+                  isDisabled={isOff}
+                  onClick={() => openPanel("link")}
+                />
+                <Button
+                  label="Photo"
+                  tooltip="Photo"
+                  icon={<ImageIcon />}
+                  isIconOnly
+                  variant="ghost"
+                  isDisabled={isOff}
+                  isLoading={adding}
+                  onClick={() => picker.current?.click()}
+                />
+                <Formats
+                  label="Paragraph style"
+                  items={blocks}
+                  active={state}
+                  isDisabled={isOff}
+                />
+                <HStack gap={1} className="editor-toolbar-group">
+                  <Button
+                    label="Undo"
+                    tooltip="Undo"
+                    icon={<ArrowCounterClockwiseIcon />}
+                    isIconOnly
+                    variant="ghost"
+                    isDisabled={isOff || !state?.undo}
+                    onClick={() => command()?.undo().run()}
+                  />
+                  <Button
+                    label="Redo"
+                    tooltip="Redo"
+                    icon={<ArrowClockwiseIcon />}
+                    isIconOnly
+                    variant="ghost"
+                    isDisabled={isOff || !state?.redo}
+                    onClick={() => command()?.redo().run()}
+                  />
+                </HStack>
+              </HStack>
+            )
           }
         />
-        {selectedImage && focused && (
-          <HStack
-            gap={2}
-            wrap="wrap"
-            className="article-image-actions"
-            role="group"
-            aria-label="Selected image"
-          >
-            <Button
-              isDisabled={disabled}
-              label="Replace image"
-              size="sm"
-              variant="ghost"
-              onClick={() => open("image", "replace")}
-            />
-            {!/\.gif(?:[?#]|$)/iu.test(toolbarState?.imageSrc ?? "") && (
-              <Button
-                label="Crop image"
-                size="sm"
-                variant="ghost"
-                isDisabled={disabled}
-                onClick={() => open("image", "crop")}
-              />
-            )}
-            <Button
-              label="Alt text"
-              size="sm"
-              variant="ghost"
-              isDisabled={disabled}
-              onClick={() => open("image", "alt")}
-            />
-            <Button
-              label="View full size"
-              size="sm"
-              variant="ghost"
-              href={editorialImagePreviewUri(
-                String(editor?.getAttributes("image").src ?? ""),
-              )}
-              target="_blank"
-            />
-            <Button
-              isDisabled={disabled}
-              label="Remove image"
-              size="sm"
-              variant="ghost"
-              onClick={() => editor?.chain().focus().deleteSelection().run()}
-            />
-          </HStack>
-        )}
+        <input
+          ref={picker}
+          type="file"
+          accept={IMAGE_TYPES}
+          aria-label="Choose a photo"
+          hidden
+          disabled={isOff}
+          onChange={(event) => {
+            const file = firstImage(event.currentTarget.files);
+            // The same photo can be picked again.
+            event.currentTarget.value = "";
+            if (file) void addPhoto(file);
+          }}
+        />
         <CommandPalette
           isOpen={commandsOpen}
           onOpenChange={(next) => {
@@ -649,141 +715,76 @@ function VisualArticleBody({
             setCommandsOpen(false);
             setCommandQuery("");
             if (disabled) return;
-            if (id === "image" || id === "link") open(id);
-            else if (id === "paragraph")
-              editor?.chain().focus().setParagraph().run();
-            else format.find((item) => item.name === id)?.run();
+            if (id === "image") picker.current?.click();
+            else if (id === "link") openPanel("link");
+            else if (id === "paragraph") command()?.setParagraph().run();
+            else blocks.find((item) => item.name === id)?.run();
           }}
         />
         {panel && (
           <SelectionOverlay
             editor={editor}
-            enabled={panel === "link"}
-            onClose={() => setPanel(null)}
+            label={panel === "link" ? "Edit link" : "Describe this photo"}
+            onClose={closePanel}
             onApply={applyPanel}
           >
-            <VStack
-              gap={3}
-              padding={4}
-              onKeyDown={(event) => {
-                if (
-                  panel === "image" &&
-                  event.key === "Escape" &&
-                  !event.nativeEvent.isComposing &&
-                  event.nativeEvent.keyCode !== 229 &&
-                  !event.defaultPrevented &&
-                  !imagePending
-                ) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setIncomingImage(null);
-                  setPanel(null);
-                  editor?.commands.focus();
-                }
-              }}
-            >
-              {panel === "image" && imageMode !== "alt" && (
-                <ArticleImageUpload
-                  images={images}
-                  key={panelGeneration}
-                  existingSrc={imageMode === "crop" ? cropSrc : undefined}
-                  startCropping={imageMode === "crop"}
-                  initialFile={incomingImage}
-                  onPendingChange={setImagePending}
-                  disabled={disabled}
-                  onUploaded={(src) => {
-                    setUrl(src);
-                    setError("");
-                  }}
-                />
-              )}
-              {panel === "image" &&
-                !imagePending &&
-                safeInlineUrl(url, true) && (
-                  <img
-                    className="article-image-preview"
-                    src={editorialImagePreviewUri(url)}
-                    alt={alt}
-                  />
-                )}
-              <FormLayout>
-                {imageMode !== "alt" || panel !== "image" ? (
-                  <TextInput
-                    isDisabled={disabled || imagePending}
-                    ref={urlInput}
-                    label={panel === "image" ? "Image URL" : "Link URL"}
-                    value={url}
-                    onChange={(v) => {
-                      setUrl(v);
-                      setError("");
-                    }}
-                    status={
-                      error ? { type: "error", message: error } : undefined
-                    }
-                  />
-                ) : null}
-                {panel === "image" && (
-                  <TextInput
-                    isDisabled={disabled}
-                    label="Alt text"
-                    value={alt}
-                    onChange={setAlt}
-                  />
-                )}
-              </FormLayout>
+            <VStack gap={3} padding={4}>
+              <TextInput
+                ref={panelInput}
+                label={panel === "link" ? "Link" : "What does this photo show?"}
+                placeholder={panel === "link" ? "example.com" : undefined}
+                value={text}
+                isDisabled={disabled}
+                onChange={(next) => {
+                  setText(next);
+                  setError("");
+                }}
+                status={error ? { type: "error", message: error } : undefined}
+              />
               <HStack gap={2} wrap="wrap">
                 <Button
-                  label={
-                    panel === "image"
-                      ? updatingImage
-                        ? "Update image"
-                        : "Insert image"
-                      : "Apply link"
-                  }
-                  isDisabled={disabled || imagePending}
+                  label="Done"
                   size="sm"
                   variant="primary"
-                  type={panel === "link" ? "submit" : "button"}
-                  onClick={panel === "link" ? undefined : applyPanel}
+                  type="submit"
+                  isDisabled={disabled}
                 />
-                {panel === "link" && editor?.isActive("link") && (
+                {panel === "link" && state?.link ? (
                   <Button
                     label="Remove link"
                     size="sm"
                     variant="ghost"
-                    onClick={() => {
-                      if (disabled) return;
-                      const selection = panelSelection.current.resolve(
-                        editor.state.doc,
-                      );
-                      if (!selection) return;
-                      editor.view.dispatch(
-                        editor.state.tr.setSelection(selection),
-                      );
-                      editor
-                        .chain()
-                        .focus()
-                        .extendMarkRange("link")
-                        .unsetLink()
-                        .run();
-                      setIncomingImage(null);
-                      setPanel(null);
-                    }}
+                    onClick={removeLink}
+                  />
+                ) : (
+                  <Button
+                    label={panel === "link" ? "Cancel" : "Skip"}
+                    size="sm"
+                    variant="ghost"
+                    onClick={closePanel}
                   />
                 )}
-                <Button
-                  label="Cancel"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setIncomingImage(null);
-                    setPanel(null);
-                    editor?.commands.focus();
-                  }}
-                />
               </HStack>
             </VStack>
           </SelectionOverlay>
+        )}
+        {cropping && (
+          <ImageCropDialog
+            src={cropping}
+            images={images}
+            onClose={() => {
+              setCropping(null);
+              editor?.commands.focus(undefined, { scrollIntoView: false });
+            }}
+            onCropped={(src) => {
+              if (isOff || !editor) return;
+              const selection = cropTarget.current.resolve(editor.state.doc);
+              if (!selection || !imageSelection(selection))
+                throw new ImageInputError("This photo is no longer here.");
+              editor.view.dispatch(editor.state.tr.setSelection(selection));
+              editor.commands.updateAttributes("image", { src });
+            }}
+          />
         )}
         <EditorContent editor={editor} />
       </VStack>
@@ -791,5 +792,57 @@ function VisualArticleBody({
         {wordCount} {wordCount === 1 ? "word" : "words"}
       </Text>
     </Field>
+  );
+}
+
+type Format = {
+  readonly name: string;
+  readonly label: string;
+  readonly icon: React.ReactNode;
+  readonly run: () => void;
+};
+/** One tap turns a style on, another turns it off. */
+function Formats({
+  label,
+  items,
+  active,
+  isDisabled,
+}: {
+  label: string;
+  items: readonly Format[];
+  active: Record<string, unknown> | null;
+  isDisabled: boolean;
+}) {
+  return (
+    <HStack gap={1} className="editor-toolbar-group">
+      <ToggleButtonGroup
+        label={label}
+        type="multiple"
+        isDisabled={isDisabled}
+        value={items
+          .filter((item) => active?.[item.name])
+          .map((item) => item.name)}
+        onChange={(values) =>
+          items
+            .find(
+              (item) =>
+                values.includes(item.name) !== Boolean(active?.[item.name]),
+            )
+            ?.run()
+        }
+      >
+        {items.map((item) => (
+          <ToggleButton
+            key={item.name}
+            value={item.name}
+            label={item.label}
+            tooltip={item.label}
+            icon={item.icon}
+            isIconOnly
+            isDisabled={isDisabled}
+          />
+        ))}
+      </ToggleButtonGroup>
+    </HStack>
   );
 }

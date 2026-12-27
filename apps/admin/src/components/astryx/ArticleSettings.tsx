@@ -1,10 +1,11 @@
 import React from "react";
+import { AutoSizeTextArea } from "./AutoSizeTextArea";
 import { ArticleDate } from "./ArticleDate";
 import { TagInput } from "./TagInput";
 import { Selector, TextInput } from "./WritingControls";
 import { setArticleArtifactField } from "../../lib/article-artifact";
+import { setOptionalField } from "../../lib/optional-field";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
-import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { IconButton } from "./WritingControls";
@@ -113,6 +114,17 @@ export function ArticleSettings({
         disabled={disabled}
         error={errors.get("tags")}
         onChange={(tags) => update("tags", tags)}
+      />
+      <AutoSizeTextArea
+        label="Opening note"
+        description="A line in italics above the article."
+        size="sm"
+        value={typeof data.opening === "string" ? data.opening : ""}
+        status={fieldStatus("opening")}
+        isDisabled={disabled}
+        onChange={(value) =>
+          onChange(setOptionalField(source, "opening", value))
+        }
       />
       <TextInput
         label="Source or demo link"

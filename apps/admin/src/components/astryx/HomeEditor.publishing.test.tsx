@@ -570,12 +570,15 @@ it("deletes a live page by taking it down first", async () => {
     expect(leave).toHaveBeenCalledWith("/content/writing"),
   );
   window.removeEventListener(RECORD_SAVED_EVENT, listen);
-  expect(told.at(-1)!.detail).toMatchObject({
-    record,
-    revision: site.draft.revision,
-    deleted: true,
-    changesPending: false,
-  });
+  // An older event may still follow it; every tab keeps the newer revision.
+  expect(told.map((event) => event.detail)).toContainEqual(
+    expect.objectContaining({
+      record,
+      revision: site.draft.revision,
+      deleted: true,
+      changesPending: false,
+    }),
+  );
   expect(posts.map((post) => post.action)).toEqual(["unpublish", "discard"]);
   expect(takeDeleted()).toEqual({ record, revision: site.draft.revision });
 });

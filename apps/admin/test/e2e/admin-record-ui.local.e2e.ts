@@ -33,7 +33,7 @@ async function syntheticArticle({ app, browser, screen }: Fixtures) {
   await expect(field).toBeVisible({ timeout: 20_000 });
   await field.fill(title);
   await screen
-    .getByRole("button", { name: "Create draft", exact: true })
+    .getByRole("button", { name: "Start writing", exact: true })
     .click();
   await expect(
     screen.getByRole("textbox", { name: "Article body", exact: true }),
@@ -905,7 +905,7 @@ async function syntheticProject({ app, browser, screen }: Fixtures) {
   await expect(titleField).toBeVisible({ timeout: 20_000 });
   await titleField.fill(title);
   await screen
-    .getByRole("button", { name: "Create draft", exact: true })
+    .getByRole("button", { name: "Start writing", exact: true })
     .click();
   await expect
     .poll(async () => new URL(await browser.url()).pathname)

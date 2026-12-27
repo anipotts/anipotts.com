@@ -123,36 +123,27 @@ it("applies formatting from keyboard-focused controls to the original selection 
   expect(changed).toHaveBeenLastCalledWith("**Original** article");
 });
 
-it("exposes paragraph, heading and insertion effects through the stable menus", async () => {
+it("turns a style on with one tap and off with another", async () => {
   await render();
-  act(() => control("Style").click());
   act(() => control("Heading").click());
   expect(editor!.isActive("heading", { level: 2 })).toBe(true);
-  act(() => control("Style").click());
-  act(() => control("Paragraph").click());
+  expect(control("Heading").getAttribute("aria-pressed")).toBe("true");
+  act(() => control("Subheading").click());
+  expect(editor!.isActive("heading", { level: 3 })).toBe(true);
+  act(() => control("Subheading").click());
   expect(editor!.isActive("paragraph")).toBe(true);
-  act(() => control("Insert").click());
   act(() => control("Bullet list").click());
   expect(editor!.isActive("bulletList")).toBe(true);
 });
 
-it("keeps the same top toolbar mounted across menu and image panel interactions", async () => {
+it("keeps the cursor and a phone's keyboard when a tool is pressed", async () => {
   await render();
-  const toolbar = host.querySelector(
-    '[role="toolbar"][aria-label="Article formatting"]',
-  );
-  expect(toolbar).not.toBeNull();
-  act(() => control("Style").click());
-  expect(
-    host.querySelector('[role="toolbar"][aria-label="Article formatting"]'),
-  ).toBe(toolbar);
-  act(() => control("Heading").click());
-  act(() => control("Insert").click());
-  act(() => control("Image").click());
-  expect(
-    host.querySelector('[role="toolbar"][aria-label="Article formatting"]'),
-  ).toBe(toolbar);
-  expect(editor!.isActive("heading", { level: 2 })).toBe(true);
+  const press = new MouseEvent("mousedown", {
+    bubbles: true,
+    cancelable: true,
+  });
+  control("Heading").dispatchEvent(press);
+  expect(press.defaultPrevented).toBe(true);
 });
 
 it("preserves pending typing through parent renders and discards it only for an explicit authoritative reset", async () => {
@@ -182,7 +173,7 @@ it("does not intercept IME composition as a formatting shortcut", async () => {
     ).toBe(false);
     expect(event.defaultPrevented).toBe(false);
   }
-  expect(host.textContent).not.toContain("Apply link");
+  expect(document.querySelector(".editor-link-overlay")).toBeNull();
 });
 
 it("disables formatting with the editor while retaining its stable layout", async () => {

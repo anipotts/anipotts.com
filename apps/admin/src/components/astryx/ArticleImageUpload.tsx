@@ -14,7 +14,6 @@ export function ArticleImageUpload({
   disabled,
   onUploaded,
   onPendingChange,
-  initialFile,
   existingSrc,
   startCropping = false,
 }: {
@@ -22,7 +21,6 @@ export function ArticleImageUpload({
   disabled?: boolean;
   onUploaded: (src: string) => void;
   onPendingChange: (pending: boolean) => void;
-  initialFile?: File | null;
   existingSrc?: string;
   startCropping?: boolean;
 }) {
@@ -44,12 +42,7 @@ export function ArticleImageUpload({
   const [cropping, setCropping] = useState(false);
   const [original, setOriginal] = useState("");
   useEffect(() => {
-    if (
-      !existingSrc?.startsWith(editorialMediaPrefix) ||
-      initialFile ||
-      disabled
-    )
-      return;
+    if (!existingSrc?.startsWith(editorialMediaPrefix) || disabled) return;
     const controller = new AbortController();
     let loading = true;
     setBusy(true);
@@ -80,13 +73,7 @@ export function ArticleImageUpload({
       // Once the load settles, busy may belong to an upload in progress.
       if (loading) setBusy(false);
     };
-  }, [images, existingSrc, initialFile, disabled, startCropping]);
-  useEffect(() => {
-    if (initialFile && !disabled) {
-      setFile(initialFile);
-      void upload(initialFile);
-    }
-  }, [initialFile, disabled]);
+  }, [images, existingSrc, disabled, startCropping]);
   useEffect(() => {
     onPendingChange(busy || cropping);
   }, [busy, cropping, onPendingChange]);

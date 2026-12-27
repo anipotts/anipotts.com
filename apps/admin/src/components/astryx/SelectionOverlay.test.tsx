@@ -27,14 +27,17 @@ it("does not apply a link during IME composition, and submits once after composi
   const apply = vi.fn();
   const editor = {
     isDestroyed: false,
-    view: { coordsAtPos: () => ({ left: 20, bottom: 20 }) },
+    view: {
+      coordsAtPos: () => ({ left: 20, bottom: 20 }),
+      dom: document.createElement("div"),
+    },
     state: { selection: { from: 1 } },
   } as unknown as Editor;
   act(() =>
     root.render(
       <SelectionOverlay
         editor={editor}
-        enabled
+        label="Edit link"
         onClose={() => {}}
         onApply={apply}
       >
@@ -78,14 +81,17 @@ it.each(["inside", "outside", "destroyed"] as const)(
     const editor = {
       isDestroyed: false,
       commands: { focus },
-      view: { coordsAtPos: () => ({ left: 20, bottom: 20 }) },
+      view: {
+        coordsAtPos: () => ({ left: 20, bottom: 20 }),
+        dom: document.createElement("div"),
+      },
       state: { selection: { from: 1 } },
     } as unknown as Editor;
     act(() =>
       root.render(
         <SelectionOverlay
           editor={editor}
-          enabled
+          label="Edit link"
           onClose={close}
           onApply={() => {}}
         >
@@ -112,3 +118,40 @@ it.each(["inside", "outside", "destroyed"] as const)(
     outside.remove();
   },
 );
+
+it("hands focus back to the text without moving the page", () => {
+  const host = document.createElement("div");
+  const text = document.createElement("div");
+  text.tabIndex = 0;
+  document.body.append(host, text);
+  const focus = vi.spyOn(text, "focus");
+  const root = createRoot(host);
+  act(() =>
+    root.render(
+      <SelectionOverlay
+        editor={
+          {
+            isDestroyed: false,
+            commands: { focus: vi.fn() },
+            view: {
+              coordsAtPos: () => ({ left: 20, bottom: 20 }),
+              dom: text,
+            },
+            state: { selection: { from: 1 } },
+          } as unknown as Editor
+        }
+        label="Edit link"
+        onClose={() => {}}
+        onApply={() => {}}
+      >
+        <input />
+      </SelectionOverlay>,
+    ),
+  );
+  host.querySelector("input")!.focus();
+  act(() => root.unmount());
+  expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  expect(document.activeElement).toBe(text);
+  host.remove();
+  text.remove();
+});

@@ -269,10 +269,42 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
 .rich-inspector {
   padding: var(--spacing-4);
 }
+/* Core's reset sizes paragraphs itself; here they follow their field. */
+.tiptap :is(p, li) {
+  font-size: inherit;
+  line-height: inherit;
+}
+/* An empty field says what goes in it. */
+.tiptap[data-placeholder]:has(
+    > p:only-child > br.ProseMirror-trailingBreak:only-child
+  )::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+/* Its tools share the label's line, so showing them moves nothing. */
+.rich-field-quiet .rich-field-surface {
+  position: relative;
+  overflow: visible;
+}
+.rich-field-quiet .document-editor-toolbar:not(#\#) {
+  position: absolute;
+  inset-block: auto 100%;
+  inset-inline-end: 0;
+  padding: 0;
+}
+.rich-field-quiet
+  .rich-field-surface:not(:focus-within, [data-toolbar-open])
+  > .document-editor-toolbar {
+  visibility: hidden;
+}
 
 /* The article body: borderless, on the page. */
 .article-composer .tiptap {
-  min-height: calc(var(--spacing-8) * 3);
+  /* The rest of the page is for writing: tapping it starts a line. */
+  min-height: 45dvh;
   padding-block: var(--spacing-3);
   outline: none;
   font-size: var(--font-size-lg);
@@ -367,6 +399,15 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
       var(--editor-bar-height, var(--spacing-11))
   );
   z-index: 10;
+}
+/* One row on every width. A phone swipes it sideways. */
+.article-composer .editor-toolbar-controls {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.article-composer .editor-toolbar-controls > * {
+  flex: none;
 }
 .document-editor-toolbar .astryx-button,
 .document-editor-toolbar .astryx-toggle-button,
@@ -734,9 +775,6 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
 [id^="home-field-"],
 #home-featured-writing {
   scroll-margin-block-start: calc(var(--spacing-12) * 2 + var(--spacing-4));
-}
-.editor-create-hint {
-  color: var(--color-text-secondary);
 }
 @media (max-width: 640px) {
   [id^="home-field-"]

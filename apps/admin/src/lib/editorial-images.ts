@@ -5,6 +5,7 @@ import {
   editorialMediaPrefix,
 } from "./editorial-media";
 import { protectedAdminJson } from "./protected-admin-json";
+import { webPhoto } from "./web-photo";
 
 /** How the form saves and reopens images. The editor passes it down, so the
  * fields never call the server themselves. */
@@ -17,6 +18,14 @@ export interface EditorialImages {
 
 /** A message the author can act on. Other failures stay generic. */
 export class ImageInputError extends Error {}
+
+/** Resolves once the browser can draw this image, so placing it moves the text
+ * once instead of again when it loads. A failure shows where it is placed. */
+export async function imageShown(src: string): Promise<void> {
+  const image = new Image();
+  image.src = editorialImagePreview(src);
+  await image.decode?.().catch(() => undefined);
+}
 
 function fileBase64(file: Blob, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
@@ -42,9 +51,11 @@ function fileBase64(file: Blob, signal: AbortSignal): Promise<string> {
 }
 
 export async function uploadEditorialImage(
-  file: Blob,
+  picked: Blob,
   signal: AbortSignal = new AbortController().signal,
 ): Promise<string> {
+  signal.throwIfAborted();
+  const file = await webPhoto(picked);
   signal.throwIfAborted();
   if (file.size > 10 * 1024 * 1024)
     throw new ImageInputError(

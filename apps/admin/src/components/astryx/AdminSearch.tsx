@@ -117,6 +117,9 @@ const toRow = (entry: AdminSearchResult): Row => ({
     (entry.domain === "content" ? BrowserIcon : FileTextIcon),
 });
 
+/** Starting something new is what search is opened for most, so it is first. */
+const startsSomething = (row: Row) => row.id.startsWith("action:new-");
+
 const actionRow = ({
   id,
   label,
@@ -378,9 +381,13 @@ function SearchPanel({
         },
       ].filter(({ rows }) => rows.length);
     return [
+      { name: "Start", rows: commands.filter(startsSomething) },
       { name: "Go to", rows: pages },
-      ...(commands.length ? [{ name: "Actions", rows: commands }] : []),
-    ];
+      {
+        name: "Actions",
+        rows: commands.filter((row) => !startsSomething(row)),
+      },
+    ].filter(({ rows }) => rows.length);
   }, [words, index, pages, commands, hidePrivate, knowledgeEnabled]);
   const rows = groups.flatMap((group) => group.rows);
   const unmatched = Boolean(words) && groups[0]?.name !== "Best matches";

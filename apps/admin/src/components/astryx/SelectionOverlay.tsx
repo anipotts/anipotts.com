@@ -1,5 +1,10 @@
 import { AdminPortalScope } from "../workspace/AdminUI";
-import React, { useEffect, useRef, type ReactNode } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import type { Editor } from "@tiptap/react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { usePopover } from "@astryxdesign/core/Popover";
@@ -7,20 +12,26 @@ import { usePopover } from "@astryxdesign/core/Popover";
 /** Astryx owns dismissal and focus trapping; the editor selection supplies the anchor. */
 export function SelectionOverlay({
   editor,
-  enabled,
+  label,
   onClose,
   onApply,
   children,
 }: {
   editor: Editor | null;
-  enabled: boolean;
+  /** What the panel is for, read out when it opens. */
+  label: string;
   onClose: () => void;
   onApply: () => void;
   children: ReactNode;
 }) {
-  if (!enabled || !editor) return children;
+  if (!editor) return null;
   return (
-    <LinkOverlay editor={editor} onClose={onClose} onApply={onApply}>
+    <LinkOverlay
+      editor={editor}
+      label={label}
+      onClose={onClose}
+      onApply={onApply}
+    >
       {children}
     </LinkOverlay>
   );
@@ -33,11 +44,13 @@ const PANEL_WIDTH = `min(calc(var(--spacing-10) * 9), calc(100vw - 2 * ${GUTTER}
 
 function LinkOverlay({
   editor,
+  label,
   onClose,
   onApply,
   children,
 }: {
   editor: Editor;
+  label: string;
   onClose: () => void;
   onApply: () => void;
   children: ReactNode;
@@ -45,8 +58,20 @@ function LinkOverlay({
   const composing = useRef(false);
   const close = useRef(onClose);
   close.current = onClose;
+  const panel = useRef<HTMLFormElement>(null);
+  useLayoutEffect(
+    () => () => {
+      // Core hands focus back too, but that jumps a long article to its top.
+      if (
+        !editor.isDestroyed &&
+        panel.current?.contains(document.activeElement)
+      )
+        editor.view.dom.focus({ preventScroll: true });
+    },
+    [editor],
+  );
   const popover = usePopover({
-    dialogLabel: "Edit link",
+    dialogLabel: label,
     hasCloseButton: false,
     onHide: () => {
       const active = document.activeElement;
@@ -95,6 +120,7 @@ function LinkOverlay({
       />
       {popover.render(
         <form
+          ref={panel}
           onCompositionStart={() => {
             composing.current = true;
           }}
