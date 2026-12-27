@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setHidePrivate } from "../../lib/hide-private";
+import { tile } from "../workspace/board.fixture";
 import { CareerWorkspace } from "./CareerWorkspace";
 
 const csrf = "/api/editorial/csrf";
@@ -93,9 +95,9 @@ async function render() {
   await act(async () => root.render(<CareerWorkspace enabled />));
 }
 
-async function refresh() {
+async function retry() {
   await act(async () =>
-    host.querySelector<HTMLButtonElement>("button")!.click(),
+    host.querySelector<HTMLButtonElement>(".next-step-main")!.click(),
   );
 }
 
@@ -103,10 +105,21 @@ it("clears due items after access is refused", async () => {
   await render();
   expect(host.textContent).toContain("Check the invite");
   rejected = true;
-  await refresh();
+  await act(async () => vi.advanceTimersByTimeAsync(5 * 60 * 1000));
   expect(host.textContent).not.toContain("Check the invite");
-  expect(host.textContent).not.toContain("Open tracker");
+  expect(host.innerHTML).not.toContain("synthetic-career-tracker");
   expect(host.textContent).toContain("The tracker is unavailable");
+});
+
+it("leads with the next step on a phone, then today's count", async () => {
+  await render();
+  const card = host.querySelector(".board-cell")!;
+  expect(card.querySelector("h2")?.textContent).toBe("Check the invite");
+  expect(card.textContent).toContain("Example, Engineer");
+  expect(tile(host, "Applications").getAttribute("href")).toMatch(
+    /synthetic-career-tracker\/edit$/,
+  );
+  expect(host.textContent).toContain("Nothing else is due");
 });
 
 it("retries after credential issuance reaches its deadline", async () => {
@@ -115,17 +128,27 @@ it("retries after credential issuance reaches its deadline", async () => {
   await act(async () => vi.advanceTimersByTimeAsync(10_001));
   expect(host.textContent).toContain("The tracker is unavailable");
   stall = false;
-  await refresh();
+  await retry();
   expect(host.textContent).toContain("Check the invite");
 });
 
-it("loads again immediately when interaction reopens the idle session", async () => {
+it("stays open without interaction, and loads again after time away", async () => {
   await render();
-  await act(async () => vi.advanceTimersByTimeAsync(15 * 60 * 1000));
-  expect(host.textContent).not.toContain("Check the invite");
+  await act(async () => vi.advanceTimersByTimeAsync(20 * 60 * 1000));
+  expect(host.textContent).toContain("Check the invite");
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  const change = () =>
+    act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  await change();
+  // A phone stops the page's timers while it is away.
+  vi.setSystemTime(Date.now() + 8 * 60 * 60 * 1000);
+  hidden.mockReturnValue(false);
   const before = reads;
-  await act(async () => window.dispatchEvent(new Event("keydown")));
-  expect(reads).toBe(before + 1);
+  await change();
+  expect(reads).toBeGreaterThan(before);
   expect(host.textContent).toContain("Check the invite");
 });
 
@@ -156,7 +179,7 @@ describe("with room for the spreadsheet", () => {
     expect(host.textContent).not.toContain("Check the invite");
   });
 
-  it("keeps the same frame when the page goes idle during an edit", async () => {
+  it("keeps the same frame through a long edit", async () => {
     await render();
     const before = frame();
     await act(async () => vi.advanceTimersByTimeAsync(20 * 60 * 1000));
@@ -190,4 +213,14 @@ describe("with room for the spreadsheet", () => {
     expect(frame()).toBeNull();
     expect(host.textContent).toContain("The tracker is unavailable");
   });
+});
+
+it("draws both sizes on the server, so a phone never starts on the spreadsheet", () => {
+  const page = new DOMParser().parseFromString(
+    renderToString(<CareerWorkspace enabled />),
+    "text/html",
+  );
+  expect(page.querySelector(".career-wide .career-tracker")).not.toBeNull();
+  expect(page.querySelector(".career-narrow .next-step")).not.toBeNull();
+  expect(page.querySelector(".career-narrow .career-tracker")).toBeNull();
 });

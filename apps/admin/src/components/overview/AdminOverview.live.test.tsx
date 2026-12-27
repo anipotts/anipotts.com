@@ -12,7 +12,7 @@ import {
   OPS_EVENTS_POLL_MS,
   createOpsStatusController,
 } from "../../lib/ops-reader";
-import { columnWidths } from "../workspace/column-widths.fixture";
+import { tile, tileText } from "../workspace/board.fixture";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 // Response bodies resolve on real macrotasks; let them run between steps.
@@ -24,11 +24,6 @@ const settle = async () => {
   }
 };
 afterEach(() => vi.useRealTimers());
-
-const alertsSection = (host: HTMLElement) =>
-  [...host.querySelectorAll("section[aria-labelledby]")].find(
-    (section) => section.querySelector("h2")?.textContent === "Alerts",
-  );
 
 const transition = (seq: number, from: string, to: string, at: string) => ({
   seq,
@@ -42,93 +37,99 @@ const transition = (seq: number, from: string, to: string, at: string) => ({
   detail: to === "ok" ? "last pass completed" : "last pass failed",
 });
 
-describe("initial recent records", () => {
-  it.each(["records", "sources"] as const)(
-    "waits for both reads when %s arrives first",
-    async (first) => {
-      vi.useFakeTimers();
-      const resolve: Partial<
-        Record<"records" | "sources", (reply: Response) => void>
-      > = {};
-      const fetcher = vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === "/api/private-reader/credential")
-          return Response.json({
-            credential: "synthetic",
-            scope: ["data:read"],
-            expiresAt: Math.floor(Date.now() / 1000) + 60,
-          });
-        const url = new URL(String(input), "https://admin.invalid");
-        return new Promise<Response>((done) => {
-          resolve[url.pathname.endsWith("/sources") ? "sources" : "records"] =
-            done;
+describe("private reads", () => {
+  function reader() {
+    const paths: string[] = [];
+    const reply: Record<string, (reply: Response) => void> = {};
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === "/api/private-reader/credential")
+        return Response.json({
+          credential: "synthetic",
+          scope: ["data:read"],
+          expiresAt: Math.floor(Date.now() / 1000) + 3600,
         });
-      }) as unknown as typeof fetch;
-      const session = createPrivateReaderSession({
-        fetch: fetcher,
-        csrf: async () => "csrf",
+      const { pathname } = new URL(String(input), "https://admin.invalid");
+      const name = pathname.endsWith("/sources") ? "sources" : "records";
+      paths.push(name);
+      return new Promise<Response>((done) => (reply[name] = done));
+    }) as unknown as typeof fetch;
+    const session = createPrivateReaderSession({
+      fetch: fetcher,
+      csrf: async () => "csrf",
+    });
+    const answer = (items: unknown[]) =>
+      Response.json({
+        schema: "personal_context_data_v1",
+        response_observed_at: new Date().toISOString(),
+        data: { items, total: items.length, next_offset: null },
       });
-      const host = document.createElement("div");
-      const root = createRoot(host);
-      await act(async () =>
-        root.render(
-          <AdminOverview
-            content={[]}
-            enabled={false}
-            dataEnabled
-            session={session}
-            fetch={fetcher}
-          />,
-        ),
-      );
-      await settle();
-      const pendingTable = host.querySelector(
-        'table[aria-label="recent records"]',
-      );
-      expect(
-        [...pendingTable!.querySelectorAll("thead th")].map(
-          (cell) => cell.textContent,
-        ),
-      ).toEqual(["Record", "What it says", "Occurred"]);
-      expect(pendingTable!.querySelectorAll("[data-loading-row]")).toHaveLength(
-        5,
-      );
-      const schema = (table: Element) => ({
-        titles: [...table.querySelectorAll("thead th")].map(
-          (cell) => cell.textContent,
-        ),
-        widths: columnWidths(table),
-      });
-      const pendingSchema = schema(pendingTable!);
-      const answer = (kind: "records" | "sources") =>
-        Response.json({
-          schema: "personal_context_data_v1",
-          response_observed_at: new Date().toISOString(),
-          data: {
-            items: kind === "records" ? [data.records[0]] : data.sources,
-            total: kind === "records" ? 1 : data.sources.length,
-            next_offset: null,
-          },
-        });
-      await act(async () => resolve[first]!(answer(first)));
-      await settle();
-      expect(
-        host.querySelector('[aria-label="Loading recent records"]'),
-      ).not.toBeNull();
-      expect(host.textContent).not.toContain(data.records[0]!.title);
-      const second = first === "records" ? "sources" : "records";
-      await act(async () => resolve[second]!(answer(second)));
-      await settle();
-      expect(
-        host.querySelector('[aria-label="Loading recent records"]'),
-      ).toBeNull();
-      expect(host.textContent).toContain(data.records[0]!.title);
-      expect(
-        schema(host.querySelector('table[aria-label="Recent records"]')!),
-      ).toEqual(pendingSchema);
-      await act(async () => root.unmount());
-      session.logout();
-    },
-  );
+    const view = (
+      <AdminOverview
+        enabled={false}
+        dataEnabled
+        session={session}
+        fetch={fetcher}
+      />
+    );
+    return { paths, reply, session, answer, view };
+  }
+
+  it("reads records first, and each tile shows as soon as its own read is in", async () => {
+    vi.useFakeTimers();
+    const { paths, reply, session, answer, view } = reader();
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(view));
+    await settle();
+    expect(paths).toEqual(["records"]);
+    await act(async () => reply.records!(answer([data.records[0]])));
+    await settle();
+    expect(tileText(host, "Records")).toContain("Robin Example");
+    expect(paths).toEqual(["records", "sources"]);
+    expect(tile(host, "Sources").getAttribute("aria-busy")).toBe("true");
+    await act(async () => reply.sources!(answer(data.sources)));
+    await settle();
+    expect(tileText(host, "Sources")).toMatch(/^\d+ sources/);
+    await act(async () => root.unmount());
+    session.logout();
+  });
+
+  it("holds no other tile back when records cannot be read", async () => {
+    vi.useFakeTimers();
+    const { paths, reply, session, answer, view } = reader();
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(view));
+    await settle();
+    await act(async () => reply.records!(new Response(null, { status: 500 })));
+    await settle();
+    expect(tileText(host, "Records")).toBe("Couldn’t load");
+    expect(paths).toContain("sources");
+    await act(async () => reply.sources!(answer(data.sources)));
+    await settle();
+    expect(tileText(host, "Sources")).toMatch(/^\d+ sources/);
+    await act(async () => root.unmount());
+    session.logout();
+  });
+
+  it("shows what it had at once on return, and forgets it with the session", async () => {
+    vi.useFakeTimers();
+    const { paths, reply, session, answer, view } = reader();
+    const host = document.createElement("div");
+    let root = createRoot(host);
+    await act(async () => root.render(view));
+    await settle();
+    await act(async () => reply.records!(answer([data.records[0]])));
+    await settle();
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await act(async () => root.render(view));
+    expect(tileText(host, "Records")).toContain("Robin Example");
+    expect(paths.filter((path) => path === "records")).toHaveLength(1);
+    await act(async () => session.logout());
+    expect(host.textContent).not.toContain("Robin Example");
+    await act(async () => root.unmount());
+  });
 });
 
 describe("live alerts on the overview", () => {
@@ -171,33 +172,12 @@ describe("live alerts on the overview", () => {
     const root = createRoot(host);
     await act(async () =>
       root.render(
-        <AdminOverview
-          content={[]}
-          dataEnabled={false}
-          enabled
-          controller={controller}
-        />,
+        <AdminOverview dataEnabled={false} enabled controller={controller} />,
       ),
     );
     await settle();
-    expect(
-      host.querySelector('[aria-label="Loading open alerts"]'),
-    ).not.toBeNull();
-    expect(
-      host
-        .querySelector('table[aria-label="Open alerts"]')
-        ?.getAttribute("aria-busy"),
-    ).toBe("true");
-    expect(
-      [
-        ...host.querySelectorAll('table[aria-label="Open alerts"] thead th'),
-      ].map((cell) => cell.textContent),
-    ).toEqual(["Alert", "State", "Since"]);
-    expect(
-      host.querySelectorAll(
-        'table[aria-label="Open alerts"] [data-loading-row]',
-      ),
-    ).toHaveLength(3);
+    const loading = () => tile(host, "Alerts").getAttribute("aria-busy");
+    expect(loading()).toBe("true");
     await act(async () =>
       first(
         Response.json({
@@ -208,24 +188,7 @@ describe("live alerts on the overview", () => {
       ),
     );
     await settle();
-    expect(
-      host.querySelector('[aria-label="Loading open alerts"]'),
-    ).not.toBeNull();
-    expect(
-      host
-        .querySelector('table[aria-label="Open alerts"]')
-        ?.getAttribute("aria-busy"),
-    ).toBe("true");
-    expect(
-      [
-        ...host.querySelectorAll('table[aria-label="Open alerts"] thead th'),
-      ].map((cell) => cell.textContent),
-    ).toEqual(["Alert", "State", "Since"]);
-    expect(
-      host.querySelectorAll(
-        'table[aria-label="Open alerts"] [data-loading-row]',
-      ),
-    ).toHaveLength(3);
+    expect(loading()).toBe("true");
     expect(waits).toEqual([null, null]);
     await act(async () =>
       last(
@@ -238,8 +201,8 @@ describe("live alerts on the overview", () => {
     );
     await settle();
     expect(controller.getState().eventsInitial).toBe("ready");
-    expect(host.querySelector('[aria-label="Loading open alerts"]')).toBeNull();
-    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
+    expect(loading()).toBeNull();
+    expect(tileText(host, "Alerts")).toMatch(/^None open/);
     await act(async () => root.unmount());
     controller.dispose();
     host.remove();
@@ -291,30 +254,22 @@ describe("live alerts on the overview", () => {
     const root = createRoot(host);
     await act(async () =>
       root.render(
-        <AdminOverview
-          content={[]}
-          dataEnabled={false}
-          enabled
-          controller={controller}
-        />,
+        <AdminOverview dataEnabled={false} enabled controller={controller} />,
       ),
     );
     await settle();
-    // Everything is ok at first sight: no alerts section at all.
-    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
+    // Everything is ok at first sight.
+    expect(tileText(host, "Alerts")).toMatch(/^None open/);
 
     pending = [transition(last + 1, "ok", "failing", "2026-09-21T18:00:05Z")];
     await act(() => vi.advanceTimersByTimeAsync(OPS_EVENTS_POLL_MS));
     await settle();
-    const table = host.querySelector('table[aria-label="Open alerts"]');
-    expect(table?.querySelector("tbody tr")?.textContent).toContain(
-      "Personal context writer",
-    );
+    expect(tileText(host, "Alerts")).toBe("1 openPersonal context writer");
 
     pending = [transition(last + 2, "failing", "ok", "2026-09-21T18:00:08Z")];
     await act(() => vi.advanceTimersByTimeAsync(OPS_EVENTS_POLL_MS));
     await settle();
-    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
+    expect(tileText(host, "Alerts")).toMatch(/^None open/);
     await act(async () => root.unmount());
     host.remove();
   });
@@ -347,21 +302,15 @@ describe("live alerts on the overview", () => {
     const root = createRoot(host);
     await act(async () =>
       root.render(
-        <AdminOverview
-          content={[]}
-          dataEnabled={false}
-          enabled
-          controller={controller}
-        />,
+        <AdminOverview dataEnabled={false} enabled controller={controller} />,
       ),
     );
     await settle();
-    const section = alertsSection(host);
     // The request failed at once with no reply: a block and a refused
     // connection look the same, so ap-mini is not called unreachable.
-    expect(section?.textContent).toContain("No answer from ap-mini");
-    expect(section?.textContent).toContain("Try again");
-    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
+    for (const name of ["Alerts", "Status", "Activity"])
+      expect(tileText(host, name)).toContain("No answer from ap-mini");
+    expect(host.textContent).not.toContain("All clear");
     await act(async () => root.unmount());
     host.remove();
   });
@@ -401,25 +350,14 @@ describe("live alerts on the overview", () => {
     const root = createRoot(host);
     await act(async () =>
       root.render(
-        <AdminOverview
-          content={[]}
-          dataEnabled={false}
-          enabled
-          controller={controller}
-        />,
+        <AdminOverview dataEnabled={false} enabled controller={controller} />,
       ),
     );
     await settle();
     expect(controller.getState().eventsStale).toBe(true);
-    const section = alertsSection(host);
-    expect(section?.textContent).toContain("Events not current");
-    // System's sample has pc.inference failing: it fires from the snapshot.
-    const table = host.querySelector('table[aria-label="Open alerts"]');
-    expect(
-      [...(table?.querySelectorAll("a.workspace-row-link") ?? [])]
-        .map((link) => link.getAttribute("title"))
-        .join(" "),
-    ).toContain("pc.inference");
+    // System's sample has pc.inference failing: it counts from the snapshot.
+    expect(tileText(host, "Alerts")).toMatch(/^\d+ open/);
+    expect(tileText(host, "Activity")).toContain("Events not current");
     await act(async () => root.unmount());
     host.remove();
   });
@@ -470,18 +408,12 @@ describe("live alerts on the overview", () => {
     const root = createRoot(host);
     await act(async () =>
       root.render(
-        <AdminOverview
-          content={[]}
-          dataEnabled={false}
-          enabled
-          controller={controller}
-        />,
+        <AdminOverview dataEnabled={false} enabled controller={controller} />,
       ),
     );
     await settle();
-    const section = alertsSection(host);
-    expect(section?.textContent).toContain("Sampler stopped 2h ago");
-    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
+    expect(tileText(host, "Alerts")).toBe("Not knownLast checked 2h ago");
+    expect(tileText(host, "Status")).toBe("Last checked 2h ago");
     await act(async () => root.unmount());
     host.remove();
   });

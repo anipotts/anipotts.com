@@ -137,8 +137,7 @@ describe("editorial catalog", () => {
         `>Writing</span><span[^>]*><span[^>]*aria-label="${records.length} records">${records.length}<`,
       ),
     );
-    // Desktop, controlled drawer and phone expose the same theme cycle.
-    expect(html.match(/aria-label="Light theme"/g)).toHaveLength(3);
+    expect(html.match(/aria-label="Light theme"/g)).toHaveLength(1);
     expect(html).not.toContain("Visit site");
     expect(html).not.toContain("Log out");
     expect(html).not.toContain("·");
@@ -227,7 +226,7 @@ it("titles each library page with its own name and no Overview heading", () => {
   }
 });
 
-it("keeps shared phone navigation on new and open records without retired tabs", () => {
+it("has the bottom bar on a library and the top bar on a record being edited", () => {
   const page = (props: Partial<React.ComponentProps<typeof EditorialApp>>) =>
     renderToStaticMarkup(
       <EditorialApp
@@ -241,16 +240,16 @@ it("keeps shared phone navigation on new and open records without retired tabs",
     selectedGroup: "writing",
     groups: [{ name: "writing", href: "/content/writing", records }],
   });
-  expect(library).toContain("admin-phone-bar");
-  expect(library).toContain("admin-navigation-drawer");
-  expect(library).not.toContain("admin-phone-pages");
-  expect(library).toContain('aria-label="Open navigation"');
+  expect(library).toContain("admin-bottom-bar");
+  expect(library).not.toContain("admin-phone-bar");
+  expect(library).not.toContain("admin-navigation-drawer");
   const locked = page({ newWriting: true });
   const record = page({ editorRecord: { kind: "writing", id: "agent-notes" } });
   expect(locked).toContain('placeholder="Title"');
   expect(record).toContain("editor-bar");
   for (const html of [locked, record]) {
     expect(html).toContain("admin-phone-bar");
+    expect(html).not.toContain("admin-bottom-bar");
     expect(html).toContain("admin-navigation-drawer");
     expect(html).toContain('data-record-page="true"');
     expect(html).toContain('aria-label="Open navigation"');

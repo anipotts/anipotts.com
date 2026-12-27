@@ -49,8 +49,8 @@ import {
  * runs every 30 seconds and only while the tab is visible, and a state change
  * or a finished run in the events feed reads the snapshot at once (a 304
  * when nothing moved) rather than waiting for the next poll. The session
- * follows the shared idle rule (lib/private-session-store.ts); a session the
- * rule opens again resumes polling. The React binding is
+ * follows the shared return rule (lib/private-session-store.ts); one it opens
+ * again is read at once. The React binding is
  * components/hooks/useOpsStatus.ts.
  *
  * Nothing here runs unless PRIVATE_READER_ENABLED and
@@ -241,6 +241,8 @@ type Timer = number | ReturnType<typeof setTimeout>;
 
 export type OpsStatusOptions = {
   session: PrivateReaderSession;
+  /** The return rule is opening a lapsed session again. */
+  reopening?: () => boolean;
   fetch?: typeof fetch;
   isHidden?: () => boolean;
   now?: () => number;
@@ -283,7 +285,6 @@ export function createOpsStatusController(options: OpsStatusOptions) {
   let timer: Timer | null = null;
   let inflight: AbortController | null = null;
   let running = false;
-  let paused = false;
   /** Forgets a paused snapshot. Apart from `timer`, which a hidden tab clears. */
   let expiry: Timer | null = null;
   let lastAttempt = -Infinity;
@@ -469,6 +470,11 @@ export function createOpsStatusController(options: OpsStatusOptions) {
         if (started.status !== "ready") {
           if (started.status === "cleared" && started.reason === "denied")
             return stop("denied");
+          // Tried again in a moment: still opening, not yet a failure.
+          if (options.reopening?.()) {
+            if (!state.snapshot) set({ connection: "connecting" });
+            return;
+          }
           // Admin's own credential route failed; ap-mini was never asked.
           set({ connection: "unissued", hop: undefined });
           return;
@@ -675,16 +681,12 @@ export function createOpsStatusController(options: OpsStatusOptions) {
   }
 
   // Logout, denial and expiry clear the snapshot along with the credential.
-  // Only the idle rule opens a session this controller has stopped, on the
-  // owner's next interaction, and polling resumes with it.
+  // A lapsed session the return rule opened again is read at once.
   const unsubscribe = session.subscribe(() => {
     const next = session.getState();
-    // Reopened while no page shows it: the next start reads again.
-    if (paused && next.status === "ready" && state.connection === "ended")
-      return set({ connection: "connecting" });
-    if (next.status === "ready" && !running && state.connection === "ended") {
-      running = true;
-      if (!inflight) schedule(0);
+    if (next.status === "ready") {
+      if (running && !inflight && state.connection === "connecting")
+        schedule(0);
       return;
     }
     if (next.status !== "cleared") return;
@@ -696,7 +698,13 @@ export function createOpsStatusController(options: OpsStatusOptions) {
       cancelEvents();
       eventsRead = false;
       drop("connecting");
-    }
+    } else if (
+      running &&
+      !inflight &&
+      state.connection === "connecting" &&
+      !options.reopening?.()
+    )
+      set({ connection: "unissued", hop: undefined });
   });
 
   return {
@@ -709,18 +717,16 @@ export function createOpsStatusController(options: OpsStatusOptions) {
     start() {
       if (disposed) return;
       running = true;
-      paused = false;
       cancelExpiry();
       if (!inflight) schedule(0);
       if (eventsRead && !eventsInflight) scheduleEvents(0);
     },
     /** Stops reading while no page shows it, and keeps the session and what
      * it read for the next start, until that is too old to show as current.
-     * The idle rule still closes the session. */
+     * The session stays open. */
     pause() {
       if (disposed) return;
       running = false;
-      paused = true;
       cancel();
       expiry = setTimer(() => {
         expiry = null;

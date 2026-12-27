@@ -29,7 +29,7 @@ import {
 } from "../../lib/view-scroll";
 import type { DataNavigate } from "../data/DataWorkspace";
 import { PANEL_MIN_WIDTH } from "../astryx/SplitView";
-import type { CatalogRecord } from "../astryx/EditorialApp";
+import { CareerSnapshotProvider } from "../career/career-snapshot";
 import type { OpsViewProps } from "../observability/frame";
 import { useHoldOpsSession } from "../hooks/useOpsStatus";
 import { FixtureOriginContext, SAMPLE_ORIGIN } from "../workspace/Workspace";
@@ -51,6 +51,13 @@ const SELF_ROUTED: ReadonlySet<AdminView> = new Set([
   "health",
 ]);
 
+/** Views that show the job search's next step, from one read. */
+const CAREER_VIEWS: ReadonlySet<AdminView> = new Set([
+  "overview",
+  "career",
+  "step",
+]);
+
 /** What a page's scroll is kept under. A list and the row it opens can share a
  * path, so the query counts, except where the view moves within itself. */
 function placeKey(url: URL, view: AdminView): string {
@@ -62,8 +69,6 @@ const OTHER_VIEWS_MS = 1500;
 
 export type AdminAppProps = {
   initialPath: string;
-  /** The overview's Content, for a caller that already holds it. */
-  content?: CatalogRecord[];
   contentInventoryUrl?: string;
   dataEnabled: boolean;
   /** Career's own reader mode is on (PRIVATE_READER_CAREER_ENABLED). */
@@ -90,7 +95,6 @@ export type AdminAppProps = {
  */
 export function AdminApp({
   initialPath,
-  content,
   contentInventoryUrl,
   dataEnabled,
   careerEnabled,
@@ -158,6 +162,22 @@ export function AdminApp({
     stopRestoring.current = restoreViewScroll(to);
   }, [route]);
   useEffect(() => () => stopRestoring.current?.(), []);
+  // A page left for a while reads again on return, from its loading layout,
+  // and comes back to where it was. Safari would otherwise start at the top.
+  useEffect(() => {
+    let left: ViewScroll | null = null;
+    const change = () => {
+      if (document.hidden) {
+        stopRestoring.current?.();
+        left = readViewScroll();
+      } else if (left && !inactive.current) {
+        stopRestoring.current = restoreViewScroll(left, { hold: true });
+        left = null;
+      }
+    };
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, []);
   const previousView = useRef(route.view);
   useLayoutEffect(() => {
     if (previousView.current === route.view) return;
@@ -205,7 +225,13 @@ export function AdminApp({
           else if (!beside && (page || !event)) pageTop();
           setRoute(next);
         },
-        { event, page },
+        {
+          event,
+          page,
+          card:
+            CAREER_VIEWS.has(previousView.current) &&
+            CAREER_VIEWS.has(next.view),
+        },
       );
     };
     const unregister = registerClientRoutes({
@@ -255,24 +281,28 @@ export function AdminApp({
   }
   return (
     <FixtureOriginContext.Provider value={ops.fixtureOrigin ?? SAMPLE_ORIGIN}>
-      <div ref={surface} onClick={onClientLinkClick}>
-        {drawView({
-          route,
-          navigate,
-          inventory,
-          content,
-          contentInventoryUrl,
-          dataEnabled,
-          careerEnabled,
-          panelsEnabled,
-          knowledgeEnabled,
-          dataFixture,
-          session,
-          panelSession,
-          fetch: fetcher,
-          ops,
-        })}
-      </div>
+      <CareerSnapshotProvider
+        enabled={careerEnabled ?? false}
+        wanted={CAREER_VIEWS.has(route.view)}
+      >
+        <div ref={surface} onClick={onClientLinkClick}>
+          {drawView({
+            route,
+            navigate,
+            inventory,
+            contentInventoryUrl,
+            dataEnabled,
+            careerEnabled,
+            panelsEnabled,
+            knowledgeEnabled,
+            dataFixture,
+            session,
+            panelSession,
+            fetch: fetcher,
+            ops,
+          })}
+        </div>
+      </CareerSnapshotProvider>
     </FixtureOriginContext.Provider>
   );
 }

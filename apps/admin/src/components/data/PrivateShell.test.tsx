@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { tile } from "../workspace/board.fixture";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,10 +13,6 @@ import {
 } from "../../lib/private-reader-credential";
 import { clientNavigate } from "../../lib/client-routes";
 import { PRIVATE_READER_ROUTES } from "../../lib/private-reader-fetch";
-import {
-  PRIVATE_SESSION_IDLE_MS,
-  trackPrivateSession,
-} from "../../lib/private-session-store";
 import { createPrivateReaderSession } from "../../lib/private-reader-client";
 import { providedSearchEntries } from "../../lib/admin-search-index";
 import { PANEL_CREDENTIAL_ENDPOINT } from "../../lib/private-reader-panel";
@@ -147,34 +144,23 @@ describe("the overview and Data shell", () => {
     expect(route("/content/pages")).toBeNull();
   });
 
-  it("opens a record from the overview without opening the session again", async () => {
+  it("goes from the overview to a record without opening the session again", async () => {
     vi.stubGlobal("fetch", network());
     await act(async () =>
-      root.render(
-        <PrivateShell
-          initialPath="/"
-          content={[]}
-          dataEnabled
-          enabled={false}
-        />,
-      ),
+      root.render(<PrivateShell initialPath="/" dataEnabled enabled={false} />),
     );
     await settle();
     expect(issued).toBe(1);
-    const link = host.querySelector<HTMLAnchorElement>(
-      `a[href="/data/records/${recordId}"]`,
-    )!;
-    expect(link.textContent).toBe("Synthetic note");
-    // The row leads with the kind tile alone and names its source in its label.
-    const row = link.closest("tr")!;
-    expect(row.querySelectorAll(".workspace-kind")).toHaveLength(0);
-    expect(row.querySelector(".workspace-row-mark")!.textContent).toBe(
-      "Record, Synthetic",
-    );
-    // Nothing on the overview ends the session; Records and Sources do.
-    expect(host.querySelector('[aria-label="Lock session"]')).toBeNull();
-    await act(async () => link.click());
-    await settle();
+    const open = async (href: string) => {
+      await act(async () =>
+        host.querySelector<HTMLAnchorElement>(`a[href="${href}"]`)!.click(),
+      );
+      await settle();
+    };
+    const records = tile(host, "Records");
+    expect(records.textContent).toContain("Synthetic note");
+    await open("/data/records");
+    await open(`/data/records/${recordId}`);
     expect(window.location.pathname).toBe(`/data/records/${recordId}`);
     expect(
       host.querySelector('[aria-label="Synthetic note details"] h1')
@@ -188,48 +174,74 @@ describe("the overview and Data shell", () => {
   });
 });
 
-describe("private session idle rule", () => {
-  it("closes after 15 idle minutes and opens again on the next interaction", async () => {
-    const timers: Array<{ callback: () => void; ms: number }> = [];
+describe("coming back to the page", () => {
+  afterEach(() => {
+    act(() => setHidePrivate(false));
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Records, open and read, on a clock the test moves. */
+  async function openRecords() {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const timers: Array<() => void> = [];
     const fetcher = network();
+    vi.stubGlobal("fetch", fetcher);
     const session = createPrivateReaderSession({
       fetch: fetcher as unknown as typeof fetch,
       csrf: async () => "c".repeat(64),
-    });
-    const policy = trackPrivateSession(session, {
-      setTimer: (callback, ms) => {
-        timers.push({ callback, ms });
-        return timers.length;
-      },
+      // A phone stops a page's timers while it is away.
+      setTimer: (callback) => timers.push(callback),
       clearTimer: () => {},
     });
-    await session.start();
-    expect(session.getState().status).toBe("ready");
-    const idle = timers.find((timer) => timer.ms === PRIVATE_SESSION_IDLE_MS)!;
-    idle.callback();
-    expect(session.getState()).toEqual({ status: "cleared", reason: "logout" });
-    expect(policy.idle).toBe(true);
-    window.dispatchEvent(new Event("pointerdown"));
+    await act(async () =>
+      root.render(
+        <PrivateShell
+          initialPath="/data/records"
+          dataEnabled
+          enabled={false}
+          session={session}
+        />,
+      ),
+    );
     await settle();
-    expect(session.getState().status).toBe("ready");
-    expect(policy.idle).toBe(false);
+    expect(host.textContent).toContain("Synthetic note");
+    return { fetcher, session };
+  }
+  const visible = async (is: boolean) => {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(!is);
+    await act(async () =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await settle();
+  };
+
+  it("shows the records again on its own, however long it was away", async () => {
+    await openRecords();
+    await visible(false);
+    vi.setSystemTime(Date.now() + 8 * 60 * 60 * 1000);
+    await visible(true);
+    expect(host.textContent).toContain("Synthetic note");
+    expect(host.textContent).not.toMatch(/locked|ended|expired|unlock/i);
+    expect(host.querySelector('[aria-label="Lock session"]')).toBeNull();
   });
 
-  it("stays closed after the owner ends it", async () => {
-    const session = createPrivateReaderSession({
-      fetch: network() as unknown as typeof fetch,
-      csrf: async () => "c".repeat(64),
-    });
-    const policy = trackPrivateSession(session, {
-      setTimer: () => 0,
-      clearTimer: () => {},
-    });
-    await session.start();
-    policy.endedByOwner = true;
-    session.logout();
-    window.dispatchEvent(new Event("keydown"));
+  it("keeps private words hidden when Hide private is on", async () => {
+    const { fetcher } = await openRecords();
+    await act(async () => setHidePrivate(true));
     await settle();
-    expect(session.getState().status).toBe("cleared");
+    expect(host.textContent).not.toContain("Synthetic note");
+    await visible(false);
+    vi.setSystemTime(Date.now() + 8 * 60 * 60 * 1000);
+    fetcher.mockClear();
+    await visible(true);
+    const searches = fetcher.mock.calls
+      .map(([input]) => new URL(String(input), "https://admin.anipotts.com"))
+      .filter((url) => url.pathname === PRIVATE_READER_ROUTES.search);
+    expect(searches.length).toBeGreaterThan(0);
+    for (const url of searches)
+      expect(url.searchParams.get("covered")).toBe("1");
+    expect(host.textContent).not.toContain("Synthetic note");
   });
 });
 
@@ -320,7 +332,6 @@ describe("Health and Knowledge", () => {
     view.querySelector(".workspace-clock")?.remove();
     expect(view.textContent).not.toMatch(/\d/);
     expect(host.querySelector("table")).toBeNull();
-    expect(host.querySelector('[aria-label="Lock session"]')).toBeNull();
     expect(fetcher).not.toHaveBeenCalled();
   });
 
@@ -369,7 +380,6 @@ describe("Health and Knowledge", () => {
     expect(dayTable().textContent).toContain("8,412");
     expect(dayTable().textContent).toContain("Nothing arrived");
     expect(host.textContent).toContain("2 of 30 days");
-    expect(host.querySelector('[aria-label="Lock session"]')).not.toBeNull();
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
   });
@@ -680,7 +690,6 @@ describe("Health and Knowledge", () => {
     });
     // Exactly the index page's props, with the panels flag on.
     await render("/", {
-      content: [],
       panelSession,
       ...privateShellFlags({
         PRIVATE_READER_ENABLED: "true",
@@ -696,6 +705,47 @@ describe("Health and Knowledge", () => {
     expect(host.querySelector("h1")?.textContent).toBe("Health");
     expect(host.textContent).not.toContain("Health not connected");
     expect(host.textContent).toContain("8,412");
+  });
+
+  it("shows Health on Overview when the records session cannot open", async () => {
+    const panels = panelNetwork(panelReply([steps(["2026-09-20", 8412])]));
+    const fetcher = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) =>
+        String(input) === "/api/private-reader/credential"
+          ? json({ error: "fixture" }, 503)
+          : panels(input, init),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const panelSession = createPrivateReaderSession({
+      fetch: fetcher as unknown as typeof fetch,
+      csrf: async () => "c".repeat(64),
+      endpoint: PANEL_CREDENTIAL_ENDPOINT,
+    });
+    const session = createPrivateReaderSession({
+      fetch: fetcher as unknown as typeof fetch,
+      csrf: async () => "c".repeat(64),
+    });
+    await render("/", { session, panelSession, panelsEnabled: true });
+    await settle();
+    expect(tile(host, "Records").textContent).toContain("Can’t be reached");
+    expect(tile(host, "Health").textContent).toContain("8,412");
+  });
+
+  it("keeps a metric's decimals in Overview's daily average", async () => {
+    const fetcher = panelNetwork(
+      panelReply([
+        metric("Distance", [["2026-09-20", 0.4]], { unit: "mi", digits: 1 }),
+      ]),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const panelSession = createPrivateReaderSession({
+      fetch: fetcher as unknown as typeof fetch,
+      csrf: async () => "c".repeat(64),
+      endpoint: PANEL_CREDENTIAL_ENDPOINT,
+    });
+    await render("/", { panelSession, panelsEnabled: true });
+    await settle();
+    expect(tile(host, "Health").textContent).toContain("0.4 mi a day");
   });
 
   it("A-1: keeps Knowledge to one notice and no request while its flag is off", async () => {

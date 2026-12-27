@@ -231,7 +231,7 @@ export async function readPanel(
 let shared: PrivateReaderSession | null = null;
 
 /** The document's panel session, one for every panel: its own credential,
- * under the same idle rule, page-hide logout and memory-only custody as the
+ * under the same return rule, page-hide logout and memory-only custody as the
  * Data session. */
 export function sharedPanelSession(): PrivateReaderSession {
   if (!shared) {

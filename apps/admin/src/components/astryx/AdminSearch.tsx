@@ -185,9 +185,10 @@ function Matched({ label, typed }: { label: string; typed: string }) {
 /**
  * Admin's one search. It opens in the sidebar's place with Cmd+K, Ctrl+K or
  * the `admin:search` event (the sidebar and phone search buttons), and the
- * sheet slides over to make room (AdminSearch.css). Phones and tablets have
- * no sidebar, so there it takes the screen. The page beside it stays live: a
- * click on it, Escape or Cmd+K again puts the sidebar back.
+ * sheet slides over to make room (AdminSearch.css). The page beside it stays
+ * live: a click on it, Escape or Cmd+K again puts the sidebar back. Phones
+ * and tablets have no sidebar, so there it lies over the page as a sheet
+ * with every page in it, and typing gives it the whole screen.
  *
  * It finds every sidebar destination, whatever the workspaces have provided
  * (lib/admin-search-index.ts) and the shell's actions. What is typed stays in
@@ -207,17 +208,19 @@ export function AdminSearch({
   const field = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const returnFocus = useRef(false);
+  // A tap on a phone asks for the pages, so the keyboard waits for the field.
+  const toField = useRef(true);
 
-  const open = useCallback(() => {
+  const open = useCallback((event?: Event) => {
     if (panel.current) {
       field.current?.focus({ preventScroll: true });
       field.current?.select();
       return;
     }
     opener.current = document.activeElement as HTMLElement | null;
-    // A phone shows its keyboard only for a field focused within the tap.
-    if (window.matchMedia(COMPACT_QUERY).matches)
-      flushSync(() => setIsOpen(true));
+    const compact = window.matchMedia(COMPACT_QUERY).matches;
+    toField.current = !compact || !event;
+    if (compact) flushSync(() => setIsOpen(true));
     else moveView(() => setIsOpen(true));
   }, []);
   const shut = useCallback(() => setIsOpen(false), []);
@@ -227,7 +230,10 @@ export function AdminSearch({
   }, [shut]);
 
   useLayoutEffect(() => {
-    if (isOpen) return field.current?.focus({ preventScroll: true });
+    if (isOpen)
+      return (toField.current ? field : panel).current?.focus({
+        preventScroll: true,
+      });
     if (returnFocus.current && opener.current?.isConnected)
       opener.current.focus({ preventScroll: true });
     returnFocus.current = false;
@@ -275,15 +281,18 @@ export function AdminSearch({
 
   if (!isOpen) return null;
   return (
-    <SearchPanel
-      panel={panel}
-      field={field}
-      knowledgeEnabled={knowledgeEnabled}
-      siteUrl={siteUrl}
-      actions={actions}
-      close={close}
-      shut={shut}
-    />
+    <>
+      <div className="admin-search-dim" aria-hidden="true" />
+      <SearchPanel
+        panel={panel}
+        field={field}
+        knowledgeEnabled={knowledgeEnabled}
+        siteUrl={siteUrl}
+        actions={actions}
+        close={close}
+        shut={shut}
+      />
+    </>
   );
 }
 
@@ -310,6 +319,8 @@ function SearchPanel({
   const [typed, setTyped] = useState("");
   // The row Return opens. Nothing is chosen until something is typed.
   const [at, setAt] = useState(-1);
+  // Once the field is used, the phone's sheet takes the screen and keeps it.
+  const [typing, setTyping] = useState(false);
   const [reading, setReading] = useState(true);
   const list = useRef<HTMLElement>(null);
   const hidePrivate = useHidePrivate();
@@ -374,6 +385,19 @@ function SearchPanel({
   const rows = groups.flatMap((group) => group.rows);
   const unmatched = Boolean(words) && groups[0]?.name !== "Best matches";
   const chosen = Math.min(at, rows.length - 1);
+
+  // Under the phone's sheet the page keeps its place and takes no input.
+  useLayoutEffect(() => {
+    const shell = document.querySelector(".editorial-workspace-shell");
+    const compact = window.matchMedia(COMPACT_QUERY);
+    const cover = () => shell?.toggleAttribute("inert", compact.matches);
+    cover();
+    compact.addEventListener("change", cover);
+    return () => {
+      compact.removeEventListener("change", cover);
+      shell?.removeAttribute("inert");
+    };
+  }, []);
 
   useEffect(() => {
     // On a phone the keyboard covers the bottom of the screen; the list
@@ -447,6 +471,8 @@ function SearchPanel({
       className="admin-search"
       role="search"
       aria-label="Search admin"
+      tabIndex={-1}
+      data-typing={typing || Boolean(typed) || undefined}
       onKeyDown={onKeyDown}
     >
       <HStack vAlign="center" className="admin-search-bar">
@@ -469,6 +495,7 @@ function SearchPanel({
             spellCheck={false}
             placeholder="Search"
             value={typed}
+            onFocus={() => setTyping(true)}
             onChange={(event) => search(event.currentTarget.value)}
           />
           {typed && (
@@ -516,6 +543,9 @@ function SearchPanel({
             <VStack
               key={group.name}
               role="group"
+              className={
+                group.rows === pages ? "admin-search-pages" : undefined
+              }
               aria-labelledby={`${id}-${group.name}`}
             >
               <Text
@@ -538,6 +568,11 @@ function SearchPanel({
                     className="admin-search-row"
                     role="option"
                     aria-selected={here === chosen}
+                    aria-current={
+                      !words && row.href === window.location.pathname
+                        ? "page"
+                        : undefined
+                    }
                     href={row.href || undefined}
                     tabIndex={-1}
                     // Focus stays in the field, so typing carries on.

@@ -298,15 +298,52 @@ body [data-astryx-theme]:not([data-astryx-media]) {
   }
 }
 
-/* Shared phone appbar with inset 44px targets on every workspace route. */
+/* A phone or tablet has one bar. On a page being edited it is the top one,
+   with inset 44px targets; everywhere else it is the bottom one, and the page
+   starts under the status bar. */
 :root {
   --admin-appbar-height: 0px;
 }
-.admin-phone-bar {
+.admin-phone-bar,
+.admin-bottom-bar {
   display: none;
 }
 @media (max-width: 1023px) {
   :root {
+    --admin-appbar-height: env(safe-area-inset-top);
+    --admin-bottom-bar-height: calc(
+      var(--spacing-12) + var(--spacing-2) * 2 + env(safe-area-inset-bottom)
+    );
+  }
+  .editorial-workspace-shell:not([data-record-page]) #astryx-app-shell-main {
+    padding-block: env(safe-area-inset-top) var(--admin-bottom-bar-height);
+  }
+  .admin-bottom-bar:not(#\#) {
+    position: fixed;
+    inset-block-end: 0;
+    inset-inline: 0;
+    z-index: 30;
+    display: flex;
+    box-sizing: border-box;
+    block-size: var(--admin-bottom-bar-height);
+    padding-block: var(--spacing-2)
+      calc(env(safe-area-inset-bottom) + var(--spacing-2));
+    padding-inline: max(var(--spacing-3), env(safe-area-inset-left))
+      max(var(--spacing-3), env(safe-area-inset-right));
+    background: var(--color-background-body);
+  }
+  .admin-bottom-bar .astryx-button:not(#\#) {
+    flex: none;
+    block-size: var(--spacing-12);
+    min-inline-size: var(--spacing-12);
+    background: var(--color-background-surface);
+  }
+  .admin-bottom-bar .admin-bottom-search:not(#\#) {
+    flex: 1;
+    justify-content: flex-start;
+    color: var(--color-text-secondary);
+  }
+  :root:has(.editorial-workspace-shell[data-record-page]) {
     --admin-appbar-height: var(
       --admin-phone-appbar-height,
       calc(var(--spacing-11) + var(--spacing-2) * 2 + env(safe-area-inset-top))
