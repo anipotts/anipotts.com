@@ -16,6 +16,7 @@ import {
   opsPaused,
   opsRoutine,
   opsRunDays,
+  opsStories,
 } from "./ops-insights";
 
 // Synthetic values only, in System's shapes.
@@ -454,5 +455,72 @@ describe("run time by day", () => {
       { day: "2026-09-20", ms: null, runs: 0 },
       { day: "2026-09-21", ms: 4000, runs: 1 },
     ]);
+  });
+});
+
+describe("a problem and its fix as one row", () => {
+  it("keeps what broke, how long it held and when it worked again together", () => {
+    const { rows, used } = opsStories([
+      change(1, "2026-09-21T12:00:00Z", "ok", "degraded"),
+      change(2, "2026-09-21T12:10:00Z", "degraded", "failing"),
+      run(3, "2026-09-21T12:12:00Z", 1),
+      run(4, "2026-09-21T12:20:00Z", 0),
+      change(5, "2026-09-21T12:25:00Z", "failing", "ok"),
+      run(6, "2026-09-21T13:00:00Z", 1),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.story).toMatchObject({
+      worst: "failing",
+      state: "ok",
+      open: false,
+      times: 1,
+      ms: 25 * 60_000,
+    });
+    // The run that worked, and the failure after the fix, stay their own.
+    expect([...used].sort()).toEqual([1, 2, 3, 5]);
+  });
+
+  it("puts a fix that came the next day in one row, on the day it was fixed", () => {
+    const { rows } = opsStories([
+      change(1, "2026-09-20T14:00:00Z", "ok", "failing"),
+      change(2, "2026-09-21T14:00:00Z", "failing", "ok"),
+    ]);
+    expect(rows.map((row) => row.day)).toEqual(["2026-09-21"]);
+    expect(rows[0]!.story.ms).toBe(24 * HOUR);
+  });
+
+  it("counts the times it broke in a day and adds up only the bad time", () => {
+    const { rows } = opsStories([
+      change(1, "2026-09-21T10:00:00Z", "ok", "stale"),
+      change(2, "2026-09-21T10:05:00Z", "stale", "ok"),
+      change(3, "2026-09-21T15:00:00Z", "ok", "stale"),
+      change(4, "2026-09-21T15:10:00Z", "stale", "ok"),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.story).toMatchObject({ times: 2, ms: 15 * 60_000 });
+  });
+
+  it("keeps an open problem open, under its newest failure", () => {
+    const { rows } = opsStories([
+      change(1, "2026-09-20T14:00:00Z", "ok", "failing"),
+      run(2, "2026-09-21T14:00:00Z", 1),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      day: "2026-09-21",
+      story: { open: true, ms: null, since: "2026-09-20T14:00:00Z" },
+    });
+  });
+
+  it("makes up no start for a problem older than the events, and no fix for one that went quiet", () => {
+    const [fixed] = opsStories([
+      change(1, "2026-09-21T14:00:00Z", "failing", "ok"),
+    ]).rows;
+    expect(fixed!.story).toMatchObject({ since: null, ms: null, state: "ok" });
+    const [quiet] = opsStories([
+      change(1, "2026-09-21T14:00:00Z", "ok", "failing"),
+      change(2, "2026-09-21T15:00:00Z", "failing", "unknown"),
+    ]).rows;
+    expect(quiet!.story).toMatchObject({ open: false, state: "unknown" });
   });
 });
