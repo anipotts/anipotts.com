@@ -499,13 +499,12 @@ export function opsStories(events: readonly OpsEvent[]): {
   const episodes = new Map<string, Episode[]>();
   for (const event of ordered) {
     if (event.kind !== "transition") continue;
-    if (!isBroken(event.to) && !isBroken(event.from)) continue;
     const list = episodes.get(event.subject) ?? [];
     episodes.set(event.subject, list);
     const last = list.at(-1);
-    const continues = last && isBroken(last.events.at(-1)!.to);
-    if (continues) last.events.push(event);
-    else
+    // Going quiet ends nothing: only OK does, however much later it is seen.
+    if (last && last.events.at(-1)!.to !== "ok") last.events.push(event);
+    else if (isBroken(event.to) || isBroken(event.from))
       list.push({
         // From nothing is a first sight: it may have been broken for days.
         since: event.from === null || isBroken(event.from) ? null : event.at,
@@ -545,7 +544,8 @@ export function opsStories(events: readonly OpsEvent[]): {
       const open = isBroken(latest.to);
       const failed = told
         .flatMap((episode) => failedIn(episode, subject))
-        .filter((run) => !used.has(run.seq));
+        // One run can be inside a problem and just before the next.
+        .filter((run) => !used.has(run.seq) && used.add(run.seq));
       const all: OpsEvent[] = [...changes, ...failed].sort(
         (a, b) => at(b) - at(a) || b.seq - a.seq,
       );
@@ -555,7 +555,11 @@ export function opsStories(events: readonly OpsEvent[]): {
           isBroken(state),
         ),
       );
-      const known = told.every((episode) => episode.since !== null);
+      // Nobody saw how it was while quiet, so that time is not counted.
+      const known = told.every(
+        ({ since, events: held }) =>
+          since !== null && held.slice(0, -1).every(({ to }) => isBroken(to)),
+      );
       rows.push({
         key: `story:${latest.seq}`,
         events: all,
@@ -582,7 +586,9 @@ export function opsStories(events: readonly OpsEvent[]): {
                   0,
                 ),
           reason:
-            changes.findLast((event) => isBroken(event.to) && event.detail)
+            told
+              .at(-1)!
+              .events.findLast((event) => isBroken(event.to) && event.detail)
               ?.detail ?? null,
         },
       });

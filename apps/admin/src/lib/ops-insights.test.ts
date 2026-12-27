@@ -564,4 +564,34 @@ describe("a problem and its fix as one row", () => {
     });
     expect(opsStoriesOn(rows, "2026-09-19")).toEqual([]);
   });
+
+  it("sees the fix that came after it went quiet, without counting the quiet", () => {
+    const { rows, used } = opsStories([
+      change(1, "2026-09-21T12:00:00Z", "ok", "failing"),
+      change(2, "2026-09-21T12:10:00Z", "failing", "unknown"),
+      change(3, "2026-09-21T13:00:00Z", "unknown", "ok"),
+      change(4, "2026-09-21T14:00:00Z", "ok", "unknown"),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.story).toMatchObject({
+      state: "ok",
+      ms: null,
+      until: "2026-09-21T13:00:00Z",
+    });
+    expect([...used].sort()).toEqual([1, 2, 3]);
+  });
+
+  it("holds a run once, and gives a new problem only its own reason", () => {
+    const { rows } = opsStories([
+      {
+        ...change(1, "2026-09-21T12:00:00Z", "ok", "failing"),
+        detail: "file missing",
+      },
+      run(2, "2026-09-21T12:02:00Z", 1),
+      change(3, "2026-09-21T12:05:00Z", "failing", "ok"),
+      change(4, "2026-09-21T12:10:00Z", "ok", "stale"),
+    ]);
+    expect(rows[0]!.events.map((event) => event.seq)).toEqual([4, 3, 2, 1]);
+    expect(rows[0]!.story).toMatchObject({ open: true, reason: null });
+  });
 });
