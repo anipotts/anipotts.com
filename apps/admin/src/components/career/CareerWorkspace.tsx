@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { BuildingsIcon, ClockIcon } from "@phosphor-icons/react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@astryxdesign/core/Button";
@@ -26,6 +27,23 @@ import {
 } from "./career-snapshot";
 import { TrackerFrame, useTrackerRoom } from "./TrackerFrame";
 import { dayKey } from "../workspace/format";
+
+/** A step's note under its company on a phone: two lines, and a tap shows
+ * the rest, since the row opens nothing. */
+function PhoneNote({ children }: { children: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <button
+      type="button"
+      className="career-note"
+      aria-expanded={open}
+      onClick={() => setOpen(!open)}
+    >
+      <span className="workspace-detail-text">{children}</span>
+    </button>
+  );
+}
+
 const actionColumns = (covered: boolean): Column<ActionRow>[] => [
   {
     key: "company",
@@ -41,9 +59,9 @@ const actionColumns = (covered: boolean): Column<ActionRow>[] => [
           covered ? (
             <Withheld size="line" />
           ) : (
-            <DetailText lines={2}>
+            <PhoneNote>
               {row.role ? `${row.role}, ${row.action}` : row.action}
-            </DetailText>
+            </PhoneNote>
           )
         }
       />

@@ -109,6 +109,15 @@ it("clears due items after access is refused", async () => {
   expect(host.textContent).toContain("The tracker is unavailable");
 });
 
+it("opens a step's whole note with a tap on a phone", async () => {
+  await render();
+  const note = host.querySelector<HTMLButtonElement>(".career-note")!;
+  expect(note.textContent).toBe("Engineer, Check the invite");
+  expect(note.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => note.click());
+  expect(note.getAttribute("aria-expanded")).toBe("true");
+});
+
 it("retries after credential issuance reaches its deadline", async () => {
   stall = true;
   await render();

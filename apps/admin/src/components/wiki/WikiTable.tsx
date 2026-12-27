@@ -242,17 +242,24 @@ export function ChangeTable({
       rowKey="id"
       groupBy={({ at }) => easternDay(at)}
       groupLabel={(day) => <time dateTime={day}>{dayLabel(day)}</time>}
+      phoneDetails
       collapsibleGroups={false}
       columns={[
         {
           key: "article",
           header: "Article",
-          render: ({ slug }) => <ArticleTitle article={bySlug.get(slug)!} />,
+          render: ({ slug, summary }) => (
+            <ArticleTitle
+              article={bySlug.get(slug)!}
+              mobile={<LineCell>{summary}</LineCell>}
+            />
+          ),
         },
         {
           key: "change",
           header: "Change",
           share: 0.6,
+          offPhone: true,
           render: ({ summary }) => (
             <LineCell title={summary}>{summary}</LineCell>
           ),

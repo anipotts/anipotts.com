@@ -64,6 +64,21 @@
 .career-tracker > iframe[data-loaded="false"] {
   opacity: 0;
 }
+/* A step's note on a phone (CareerWorkspace.tsx). */
+.career-note:not(#\#) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.career-note[aria-expanded="true"] > .workspace-detail-text:not(#\#) {
+  display: block;
+  max-block-size: none;
+}
 /* The title line is as tall as its largest action (36px, 44px on touch and
    phones), whether the page has one or not, and the actions and the clock
    sit on it, so the title never moves between sibling pages and the meta
@@ -1080,6 +1095,15 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   row-gap: var(--spacing-2);
+}
+/* On a phone an action too wide for the title's line takes its own, so it
+   never squeezes the title. */
+@media (max-width: 640px) {
+  .workspace-page-line {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--spacing-1);
+  }
 }
 /* Status chips wrap beside an open panel; the title never does. */
 @media (min-width: 1024px) {

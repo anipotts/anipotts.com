@@ -55,7 +55,8 @@
   font-weight: var(--font-weight-normal, 400);
 }
 @media (max-width: 640px) {
-  .sources-account {
+  /* The row's parts are its own grid's there, so the row is indented. */
+  .admin-data-table tr:has(.sources-account):not(#\#) {
     padding-inline-start: calc(var(--spacing-7) + var(--spacing-3));
   }
 }

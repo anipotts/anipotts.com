@@ -79,6 +79,9 @@ documents and in the components, which win if they disagree with this page.
   dot, a plain word or nothing.
 - A list row is one line on a wide screen and two on a phone. An app's icon names
   its source, so the source gets no column.
+- On a phone a row has no columns: the title with one short fact at the end of its
+  line, then the detail under both at full width, two lines each at most. Give long
+  text to `RowTitle`'s `mobile` and mark its column `offPhone`.
 - Times read on a 12-hour Eastern clock everywhere, as the page clock does.
 - Say a fact once. A header does not count what the list under it already
   groups, and a status line appears only when it says something the page does
