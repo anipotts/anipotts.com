@@ -322,6 +322,16 @@ it.each([
   expect(body()!.value).toContain("Retained private body.");
 });
 
+it("does not undo over what was written since", async () => {
+  await mount();
+  await click("Use the other one");
+  const undo = toasts.at(-1)!.endContent.props.onClick;
+  await type("Written after choosing.");
+  await act(async () => undo());
+  expect(body()!.value).toBe("Written after choosing.");
+  expect(toasts.at(-1)!.body).toContain("You’ve written since then.");
+});
+
 it("keeps what was typed while the question was on screen", async () => {
   await mount();
   await type("Typed after the question.");

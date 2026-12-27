@@ -128,7 +128,7 @@ async function chooseMore({ browser, screen }: Fixtures, name: string) {
     .click();
 }
 
-async function viewSource(fixtures: Fixtures, browser: Browser) {
+async function viewSource(fixtures: Fixtures) {
   const { screen } = fixtures;
   await chooseMore(fixtures, "Edit as Markdown");
   const source = screen.getByRole("textbox", {
@@ -197,7 +197,7 @@ test(
     await screen
       .getByRole("button", { name: "Close properties", exact: true })
       .click();
-    const source = await viewSource(fixtures, browser);
+    const source = await viewSource(fixtures);
     await expect(source).toContainText("artifact_url: /work/synthetic-demo");
     await expect(source).toContainText("artifact_label: Open synthetic demo");
     await expect(source).toContainText("artifact_type: demo");
@@ -244,7 +244,7 @@ test(
     await screen
       .getByRole("button", { name: "Close properties", exact: true })
       .click();
-    await viewSource(fixtures, browser);
+    await viewSource(fixtures);
     await expect
       .poll(
         async () => (await readSyntheticDraft(browser, article.path)).source,
@@ -343,7 +343,7 @@ test(
     const article = await syntheticArticle(fixtures);
     // Flush the synthetic subtitle through the ordinary guarded save before a
     // full document navigation, preserving the application's leave lifecycle.
-    await viewSource(fixtures, browser);
+    await viewSource(fixtures);
     await expect
       .poll(
         async () => (await readSyntheticDraft(browser, article.path)).source,
@@ -458,7 +458,7 @@ test(
   async ({ app, browser, screen }) => {
     const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
-    const source = await viewSource(fixtures, browser);
+    const source = await viewSource(fixtures);
     // Reference definitions intentionally use the existing Markdown-preserving
     // textarea rather than asking the visual editor to round-trip that syntax.
     const body =
@@ -1197,7 +1197,7 @@ test(
       .getByRole("textbox", { name: "Roadmap item 1", exact: true })
       .fill("Review this synthetic project");
     await projectChoice(fixtures, "Roadmap item 1 status", "Done");
-    await viewSource(fixtures, browser);
+    await viewSource(fixtures);
     await expect
       .poll(
         async () => {

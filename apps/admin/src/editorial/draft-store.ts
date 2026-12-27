@@ -321,9 +321,21 @@ export class EditorialDraftStore extends DurableObject<unknown> {
     record: EditorialRecord,
     expectedRevision: number,
   ): Promise<Draft> {
-    return this.#recovery.writer("discard", () =>
-      this.#drafts((store) => store.lifecycle(record, expectedRevision, true)),
-    );
+    return this.#recovery.writer("discard", async () => {
+      // A publication that can still go live would publish a deleted draft.
+      const latest = await this.latestDirectPublication(record);
+      if (
+        latest &&
+        latest.action !== "unpublish" &&
+        latest.publicationId === null &&
+        latest.phase !== "cancelled" &&
+        (!latest.blocked || latest.blocked === "publishing_disabled")
+      )
+        throw new Error("publication_in_progress");
+      return this.#drafts((store) =>
+        store.lifecycle(record, expectedRevision, true),
+      );
+    });
   }
 
   async restore(

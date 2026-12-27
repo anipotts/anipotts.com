@@ -589,6 +589,44 @@ it("deletes nothing when the page cannot be taken down", async () => {
   expect(leave).not.toHaveBeenCalled();
 });
 
+it("waits for a page on its way to the website, then takes it down", async () => {
+  const leave = vi
+    .spyOn(navigation, "commitAdminNavigation")
+    .mockImplementation(() => {});
+  site.job = job({ phase: "commit" });
+  await mount();
+  await choose("Delete");
+  await click("Delete", dialog());
+  expect(sent("discard")).toEqual([]);
+  site.base = {
+    source: article("Original title", "published"),
+    publicationId: "arrived",
+  };
+  site.job = job({ publicationId: "arrived", verifiedAt: 1000 });
+  await eventually(() => expect(leave).toHaveBeenCalled());
+  expect(posts.map((post) => post.action)).toEqual(["unpublish", "discard"]);
+});
+
+it("deletes nothing while the latest text isn’t saved", async () => {
+  const leave = vi
+    .spyOn(navigation, "commitAdminNavigation")
+    .mockImplementation(() => {});
+  answer = ({ action }) =>
+    action === "save" ? reply({ error: "unavailable" }, 503) : undefined;
+  await mount();
+  await type(field()!, "Only on this screen.");
+  await choose("Delete");
+  await click("Delete", dialog());
+  await eventually(() =>
+    expect(toasts.map((toast) => toast.body)).toContain(
+      "Nothing was deleted. Your latest edits aren’t saved yet.",
+    ),
+  );
+  expect(sent("discard")).toEqual([]);
+  expect(leave).not.toHaveBeenCalled();
+  expect(field()!.value).toBe("Only on this screen.");
+});
+
 it("restores a deleted page where it stands and tells the library", async () => {
   site.draft.discardedAt = 1;
   const saved: CustomEvent[] = [];

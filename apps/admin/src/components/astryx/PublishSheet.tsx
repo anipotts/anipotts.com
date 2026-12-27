@@ -81,7 +81,7 @@ export function PublishSheet({
           <Text>Finish these first:</Text>
           <VStack gap={0} role="list">
             {fixes.map((fix) => (
-              <div key={fix.key} role="listitem">
+              <VStack key={fix.key} role="listitem">
                 <Button
                   variant="ghost"
                   className="publish-sheet-fix"
@@ -92,7 +92,7 @@ export function PublishSheet({
                     <CaretRightIcon weight="regular" aria-hidden="true" />
                   }
                 />
-              </div>
+              </VStack>
             ))}
           </VStack>
         </VStack>

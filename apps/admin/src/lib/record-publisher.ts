@@ -150,7 +150,8 @@ export class RecordPublisher {
     );
   }
 
-  private async saved(): Promise<SavedDraft> {
+  /** Resolves once everything on screen is stored; throws when it is not. */
+  async saved(): Promise<SavedDraft> {
     const { session } = this.editor;
     // Typing may go on while a save is out, so look again a few times.
     for (let attempt = 0; attempt < 4; attempt += 1) {

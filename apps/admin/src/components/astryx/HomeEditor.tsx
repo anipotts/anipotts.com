@@ -1092,6 +1092,17 @@ function HomeEditorImpl({
       autoHideDuration: undo || siteHref ? UNDO_MS : undefined,
       endContent: undo && <Button label="Undo" size="sm" onClick={undo} />,
     });
+  /** Undo a replacement, unless the author has written on top of it. */
+  const putBack = (before: string, replacement: string, elsewhere: string) => {
+    session.handOver();
+    if (session.current?.source !== replacement) {
+      warn(`You’ve written since then. ${elsewhere}`);
+      return;
+    }
+    session.replaceBuffers();
+    session.edit(before);
+    done("Your text is back");
+  };
   /** Swap the whole text, and offer the old one back. */
   const replaceText = (next: string, message: string) => {
     session.replaceBuffers();
@@ -1099,16 +1110,9 @@ function HomeEditorImpl({
     if (before === undefined || before === next) return;
     session.edit(next);
     setTab("edit");
-    done(message, () => {
-      session.handOver();
-      if (session.current?.source !== next) {
-        warn("You’ve written since then. The old version is in History.");
-        return;
-      }
-      session.replaceBuffers();
-      session.edit(before);
-      done("Your text is back");
-    });
+    done(message, () =>
+      putBack(before, next, "The old version is in History."),
+    );
   };
   /** Take the author to what needs their attention, wherever it lives. */
   const goToField = (key: string) => {
@@ -1183,9 +1187,11 @@ function HomeEditorImpl({
     }
   };
   const remove = async () => {
-    if (isLive) await publisher.unpublish();
-    await session.ensureDraft();
-    const revision = session.current?.revision;
+    // The latest text has to be stored first, or restoring would lose it.
+    await publisher.saved();
+    // Even a page that isn't live yet may have a publication on its way.
+    await publisher.unpublish();
+    const { revision } = await publisher.saved();
     const result = await post("discard", { expectedRevision: revision });
     if (!result.draft)
       throw new PublishError(
@@ -1542,10 +1548,13 @@ function HomeEditorImpl({
                         session.replaceBuffers();
                         const mine = session.current!.source;
                         session.resolve(storedDraft, false);
-                        done("Using the other version", () => {
-                          session.replaceBuffers();
-                          session.edit(mine);
-                        });
+                        done("Using the other version", () =>
+                          putBack(
+                            mine,
+                            storedDraft.source,
+                            "Your new text stays.",
+                          ),
+                        );
                       }}
                     />
                   </HStack>
