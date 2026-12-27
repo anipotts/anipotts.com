@@ -80,8 +80,11 @@ function acquireOps(events: boolean): OpsLease {
       csrf: readEditorialCsrf,
       endpoint: OPS_CREDENTIAL_ENDPOINT,
     });
-    trackPrivateSession(session);
-    const controller = createOpsStatusController({ session });
+    const policy = trackPrivateSession(session);
+    const controller = createOpsStatusController({
+      session,
+      reopening: () => policy.reopening,
+    });
     const visibility = () => controller.visibilityChanged();
     const hide = () => controller.end();
     document.addEventListener("visibilitychange", visibility);
@@ -131,8 +134,8 @@ function acquireOps(events: boolean): OpsLease {
 /**
  * The Observability binding for lib/ops-reader.ts. With the reader off,
  * nothing is created and no request is made. Otherwise polling starts on
- * mount, follows tab visibility, closes after 15 idle minutes like Data, and
- * the private session ends on page hide (bfcache) and unmount.
+ * mount and follows tab visibility, a session that lapsed opens again when the
+ * page is back, and it ends on page hide (bfcache) and unmount.
  */
 export function useOpsStatus({
   enabled,

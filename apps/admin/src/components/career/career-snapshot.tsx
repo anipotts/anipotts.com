@@ -158,9 +158,8 @@ export function useCareerSnapshot(enabled: boolean) {
   // Hidden, the tracker is not read and nothing read before is kept.
   const covered = useHidePrivate();
   const live = enabled && !covered;
-  /** Kept apart from the snapshot. Work inside the spreadsheet's frame is
-   * invisible to this page, so the idle rule would otherwise take the sheet
-   * away in the middle of an edit. Google holds that session, not ours. */
+  /** Kept apart from the snapshot. A credential that runs out
+   * would otherwise take the sheet away in the middle of an edit. Google holds that session, not ours. */
   const [links, setLinks] = useState<Pick<Snapshot, "tracker" | "board">>();
 
   useEffect(() => {
@@ -172,7 +171,9 @@ export function useCareerSnapshot(enabled: boolean) {
       setSnapshot(null);
       if (state.reason === "denied" || sessionPolicy(session).endedByOwner)
         setLinks(undefined);
-      if (state.reason === "denied" || state.reason === "unavailable")
+      if (state.reason === "expired" || sessionPolicy(session).reopening)
+        setStatus("loading");
+      else if (state.reason === "denied" || state.reason === "unavailable")
         setStatus("unavailable");
     });
     return () => {
@@ -197,7 +198,6 @@ export function useCareerSnapshot(enabled: boolean) {
         document.hidden ||
         pending ||
         policy.endedByOwner ||
-        policy.idle ||
         (state.status === "cleared" && state.reason === "denied")
       )
         return;
@@ -205,6 +205,8 @@ export function useCareerSnapshot(enabled: boolean) {
       try {
         if (state.status !== "ready") await session.start();
         if (controller.signal.aborted) return;
+        // Opened again in a moment, and read then.
+        if (policy.reopening) return;
         const signal = AbortSignal.any([
           controller.signal,
           AbortSignal.timeout(timeout),
