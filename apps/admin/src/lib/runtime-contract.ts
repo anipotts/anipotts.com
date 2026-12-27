@@ -32,6 +32,9 @@ export const RUNTIME_CONTRACT = {
   ACCESS_POLICY_AUD: { source: "vars", check: "text" },
   CONTENT_DB: { source: "d1", check: "prepare" },
   CONTENT_MEDIA: { source: "r2", check: "getPut" },
+  /** Private drafts and images. Only this Worker binds them. */
+  DRAFTS_DB: { source: "d1", check: "prepare" },
+  DRAFTS_MEDIA: { source: "r2", check: "getPut" },
   EDITORIAL: { source: "durable_objects", check: "getByName" },
   EDITORIAL_ENABLED: { source: "vars", check: "flag" },
   EDITORIAL_PUBLISH_ENABLED: { source: "vars", check: "flag" },
@@ -72,11 +75,18 @@ export const RUNTIME_REQUIRED = [
 export const RUNTIME_FEATURES = {
   editorial: {
     flags: ["EDITORIAL_ENABLED"],
-    needs: ["EDITORIAL", "CONTENT_DB"],
+    needs: ["EDITORIAL", "CONTENT_DB", "DRAFTS_DB"],
   },
   editorial_publishing: {
     flags: ["EDITORIAL_ENABLED", "EDITORIAL_PUBLISH_ENABLED"],
-    needs: ["EDITORIAL", "CONTENT_DB", "CONTENT_MEDIA", "PUBLIC_RELEASE_SHA"],
+    needs: [
+      "EDITORIAL",
+      "CONTENT_DB",
+      "CONTENT_MEDIA",
+      "DRAFTS_DB",
+      "DRAFTS_MEDIA",
+      "PUBLIC_RELEASE_SHA",
+    ],
   },
   private_reader: {
     flags: ["PRIVATE_READER_ENABLED"],

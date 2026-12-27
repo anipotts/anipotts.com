@@ -37,7 +37,9 @@ safety, and native approval owns consequential effects.
 
 `apps/admin` is the only migration owner. Its `CONTENT_DB` binding points at
 `apps/admin/migrations/content-publication`, and a release migrates only that
-database, `anipotts-content`.
+database, `anipotts-content`. The private drafts database, `anipotts-drafts`, is
+migrated by hand from `apps/admin/migrations/drafts` before the release that
+needs it.
 
 The manifest there records the hash of each applied file and the schema they
 produce. `pnpm test:migration-local` replays the files into an empty local

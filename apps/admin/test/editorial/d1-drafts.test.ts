@@ -64,20 +64,21 @@ it("stores new immutable uploads in private R2", async () => {
   const saved = await instance.saveMedia(bytes);
   expect(saved.ok).toBe(true);
   expect(
-    await env.CONTENT_MEDIA.head(`editorial-private/${admission.media.id}`),
+    await env.DRAFTS_MEDIA.head(`editorial-private/${admission.media.id}`),
   ).not.toBeNull();
   expect((await instance.readMedia(admission.media.id))?.bytes).toEqual(bytes);
   const broken = bytes.slice();
   broken[broken.length - 1] = 0;
   expect(inspectEditorialMediaAdmission(broken).ok).toBe(false);
   await expect(
-    env.CONTENT_DB.prepare("DELETE FROM editorial_draft_history").run(),
+    env.DRAFTS_DB.prepare("DELETE FROM editorial_draft_history").run(),
   ).rejects.toThrow();
 });
 
 it("rejects legacy conflict request IDs reused across records", async () => {
   const instance = env.EDITORIAL.getByName(crypto.randomUUID());
   const request = input("same text", 0);
+  // Left by a release before the move, so it arrives with the first call.
   await env.CONTENT_DB.prepare(
     "INSERT INTO editorial_draft_conflicts VALUES (?,?,?,?,?,?)",
   )
@@ -122,7 +123,7 @@ it("moves a draft base forward only, and never touches authored text", async () 
   const instance = env.EDITORIAL.getByName(crypto.randomUUID());
   const saved = await instance.save(input("authored"));
   if (!saved.ok) throw new Error("fixture");
-  const drafts = new D1DraftRepository(env.CONTENT_DB, instance.id.toString());
+  const drafts = new D1DraftRepository(env.DRAFTS_DB, instance.id.toString());
   await drafts.updateBase(record, "public two", "publication-2", 2);
   const current = await instance.get(record);
   expect(current).toEqual({
@@ -139,16 +140,16 @@ it("no longer writes the old Git fields", async () => {
   const instance = env.EDITORIAL.getByName(crypto.randomUUID());
   const store = instance.id.toString();
   await instance.save(input("one"));
-  const drafts = new D1DraftRepository(env.CONTENT_DB, store);
+  const drafts = new D1DraftRepository(env.DRAFTS_DB, store);
   await drafts.updateBase(record, "public", "publication-1", 1);
   expect(
-    await env.CONTENT_DB.prepare(
+    await env.DRAFTS_DB.prepare(
       "SELECT baseCommit,baseFileHash FROM editorial_drafts WHERE store=?",
     )
       .bind(store)
       .first(),
   ).toEqual({ baseCommit: "0".repeat(40), baseFileHash: null });
-  const entry = await env.CONTENT_DB.prepare(
+  const entry = await env.DRAFTS_DB.prepare(
     "SELECT snapshot FROM editorial_draft_history WHERE store=?",
   )
     .bind(store)
