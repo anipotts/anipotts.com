@@ -6,6 +6,7 @@ import { XIcon } from "@phosphor-icons/react";
 import { AdminSearch } from "./AdminSearch";
 import { provideSearchEntries } from "../../lib/admin-search-index";
 import { setHidePrivate } from "../../lib/hide-private";
+import { takeSearch } from "../../lib/search-handoff";
 import * as clientRoutes from "../../lib/client-routes";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -13,6 +14,7 @@ let host: HTMLDivElement;
 let opener: HTMLButtonElement;
 let outside: HTMLInputElement;
 let root: Root;
+let stopRoutes: () => void;
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({
@@ -24,6 +26,10 @@ beforeEach(async () => {
     "fetch",
     vi.fn(async () => new Response("{}", { status: 503 })),
   );
+  stopRoutes = clientRoutes.registerClientRoutes({
+    handles: (url) => /^\/(data|wiki)\//.test(url.pathname),
+    show() {},
+  });
   host = document.createElement("div");
   opener = document.createElement("button");
   outside = document.createElement("input");
@@ -34,6 +40,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   setHidePrivate(false);
+  stopRoutes();
   host.remove();
   opener.remove();
   outside.remove();
@@ -198,11 +205,11 @@ it("finds what the workspaces provide, says what it is, and withdraws it with th
   ]);
   await open();
   await type("snap");
-  expect(labels()).toEqual(["Snapshot notes"]);
+  expect(labels()).toEqual(["Snapshot notes", "Search records for “snap”"]);
   expect(options()[0]!.querySelector("mark")!.textContent).toBe("Snap");
   expect(options()[0]!.textContent).toContain("Post in Content");
   await act(async () => withdraw());
-  expect(options()).toEqual([]);
+  expect(labels()).toEqual(["Search records for “snap”"]);
   expect(panel()!.querySelector(".admin-search-none")!.textContent).toMatch(
     /Looking|No matches/,
   );
@@ -289,7 +296,7 @@ it("finds no record or article while private content is hidden, whoever provided
   ];
   await open();
   await type("quartz");
-  expect(options()).toHaveLength(3);
+  expect(options()).toHaveLength(4);
   // The switch works on a search that is already open.
   await act(async () => setHidePrivate(true));
   expect(options().map((option) => option.getAttribute("href"))).toEqual([
@@ -297,7 +304,7 @@ it("finds no record or article while private content is hidden, whoever provided
   ]);
   expect(panel()!.textContent).not.toMatch(/Quartz (data|wiki)/);
   await act(async () => setHidePrivate(false));
-  expect(options()).toHaveLength(3);
+  expect(options()).toHaveLength(4);
   for (const stop of withdraw) stop();
 });
 
@@ -312,4 +319,52 @@ it("steps aside when a draft's guard has already handled the click", async () =>
   await act(async () => options()[0]!.click());
   expect(navigate).not.toHaveBeenCalled();
   expect(panel()).toBeNull();
+});
+
+it("carries the words on to Records or Wiki, outside the address", async () => {
+  await act(async () => root.render(<AdminSearch knowledgeEnabled />));
+  const navigate = vi
+    .spyOn(clientRoutes, "clientNavigate")
+    .mockReturnValue(true);
+  await open();
+  await type(" quartz vein ");
+  expect(labels()).toEqual([
+    "Search records for “quartz vein”",
+    "Search wiki text for “quartz vein”",
+  ]);
+  expect(options().map((option) => option.hasAttribute("href"))).toEqual([
+    false,
+    false,
+  ]);
+  // Nothing else matched, so Return carries on.
+  await press("Enter");
+  expect(navigate).toHaveBeenLastCalledWith("/data/records");
+  expect(panel()).toBeNull();
+  expect(takeSearch("records")).toBe("quartz vein");
+
+  await open();
+  await type("quartz");
+  await act(async () => options()[1]!.click());
+  expect(navigate).toHaveBeenLastCalledWith("/wiki/special:search");
+  expect(takeSearch("wiki")).toBe("quartz");
+});
+
+it("offers no search further in while private content is hidden", async () => {
+  await act(async () => root.render(<AdminSearch knowledgeEnabled />));
+  await act(async () => setHidePrivate(true));
+  await open();
+  await type("quartz");
+  expect(options()).toEqual([]);
+  expect(panel()!.querySelector(".admin-search-none")!.textContent).toMatch(
+    /Looking|No matches/,
+  );
+});
+
+it("offers no search further in where the words would be lost on the way", async () => {
+  // Content draws only its own lists, so Records loads a new document.
+  stopRoutes();
+  await act(async () => root.render(<AdminSearch knowledgeEnabled />));
+  await open();
+  await type("quartz");
+  expect(options()).toEqual([]);
 });
