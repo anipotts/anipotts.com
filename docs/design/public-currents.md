@@ -72,7 +72,7 @@ blue, so the change behind it is never seen.
 Light is ocean, dark is deep. White text on the top of the light tide is 5:1,
 and card text stays above 4.5:1 on every blue of the ribbon. Check both before
 changing a value. In dark, every blue of the ribbon is lighter than the page's
-lightest (`--tide-1`) and leans toward sky, so a card never looks like a hole in
+lightest (`--tide-1`) and is a clearer royal blue, so a card never looks like a hole in
 the page. `scripts/ci/landscape.test.mjs` holds both rules.
 
 ## small screens, reduced motion and pauses

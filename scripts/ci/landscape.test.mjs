@@ -11,6 +11,7 @@ import {
 const component = (name) =>
   readFileSync(`packages/site/src/components/${name}.astro`, "utf8");
 const flow = component("AmbientFlow");
+const shell = readFileSync("packages/site/src/layouts/Shell.astro", "utf8");
 const LAYERS = 15;
 assert.ok(flow.includes('preserveAspectRatio="xMidYMid slice"'));
 assert.equal(flow.includes('preserveAspectRatio="none"'), false);
@@ -29,13 +30,13 @@ for (const color of [
   "#98c0f8",
   "#8bb1f5",
   "#87a9f3",
-  "#2068b5",
-  "#1d61ae",
-  "#1a59a3",
-  "#185097",
-  "#164789",
+  "#3a62cc",
+  "#345ac0",
+  "#2f51b1",
+  "#2a48a1",
+  "#253f90",
 ]) {
-  assert.ok(flow.includes(color), `keep the ocean and sky ribbons: ${color}`);
+  assert.ok(flow.includes(color), `keep the ocean and royal ribbons: ${color}`);
 }
 // In dark, the ribbon once shared a blue with the page and cards looked cut
 // through. Every blue now sits above the page's lightest, and still takes text.
@@ -50,9 +51,14 @@ for (const color of [
   const contrast = (a, b) => (light(a) + 0.05) / (light(b) + 0.05);
   const dark = flow.slice(flow.indexOf('html[data-theme="dark"]'));
   const value = (name) => dark.match(new RegExp(`${name}: (#[0-9a-f]{6})`))[1];
-  const page = readFileSync("packages/brand/src/tokens.css", "utf8").match(
-    /--brand-dark-background: (#[0-9a-f]{6})/,
-  )[1];
+  const tokens = readFileSync("packages/brand/src/tokens.css", "utf8");
+  const page = tokens
+    .slice(tokens.indexOf('[data-theme="dark"]'))
+    .match(/--tide-1: (#[0-9a-f]{6})/)[1];
+  assert.ok(
+    shell.includes(`background: ${page};`),
+    "the first paint in dark is the page's own blue",
+  );
   const blues = [1, 2, 3, 4, 5].map((i) => value(`--flow-${i}`));
   for (const blue of blues) {
     assert.ok(contrast(blue, page) > 1, `${blue} is lighter than the page`);
@@ -66,7 +72,6 @@ assert.equal(
   false,
   "a card is opaque: its ribbon never lets the page through",
 );
-const shell = readFileSync("packages/site/src/layouts/Shell.astro", "utf8");
 const currents = readFileSync(
   "packages/site/src/lib/shared-currents.ts",
   "utf8",

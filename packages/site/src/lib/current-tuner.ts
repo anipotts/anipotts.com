@@ -22,15 +22,15 @@ const FIELDS: [Field, string, number, number, number][] = [
  * never painted over. */
 const LOOKS = {
   waves: {
-    sky: ["#2068b5", "#1d61ae", "#1a59a3", "#185097", "#164789"],
     royal: ["#3a62cc", "#345ac0", "#2f51b1", "#2a48a1", "#253f90"],
+    sky: ["#2068b5", "#1d61ae", "#1a59a3", "#185097", "#164789"],
     lagoon: ["#0b7090", "#0c6687", "#0d5a7c", "#0e4e70", "#0f4265"],
     indigo: ["#4a55cf", "#424bbd", "#3a42ab", "#323999", "#2b3187"],
     before: ["#24509c", "#1f4490", "#1c3a86", "#1a327c", "#172b70"],
   },
   page: {
-    now: ["#1f4298", "#193682", "#142b6c", "#0f2158", "#0a1843"],
     deeper: ["#152f73", "#112662", "#0e1f53", "#0b1845", "#081236"],
+    lighter: ["#1f4298", "#193682", "#142b6c", "#0f2158", "#0a1843"],
     darkest: ["#101f4c", "#0d1a43", "#0b163a", "#091231", "#070e28"],
   },
 } satisfies Record<string, Record<string, string[]>>;
@@ -66,8 +66,12 @@ function save() {
   } catch {}
 }
 
-const chosen = (look: Look) =>
-  saved.looks?.[look] ?? Object.keys(LOOKS[look])[0];
+const chosen = (look: Look) => {
+  const names = Object.keys(LOOKS[look]);
+  const name = saved.looks?.[look];
+  // A tab can remember a color that has since been renamed.
+  return name && names.includes(name) ? name : names[0];
+};
 /** The colors to paint, or nothing for the site's own. */
 const blues = (look: Look) =>
   Object.entries(LOOKS[look])

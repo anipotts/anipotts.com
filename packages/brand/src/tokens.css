@@ -89,12 +89,12 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --tide-1: var(--brand-dark-background);
-  --tide-2: #193682;
-  --tide-3: #142b6c;
-  --tide-4: #0f2158;
-  --tide-5: #0a1843;
-  --color-background: var(--brand-dark-background);
+  --tide-1: #152f73;
+  --tide-2: #112662;
+  --tide-3: #0e1f53;
+  --tide-4: #0b1845;
+  --tide-5: #081236;
+  --color-background: var(--tide-1);
   --color-surface: var(--brand-elevated-surface);
   --color-surface-elevated: var(--brand-elevated-surface);
   --color-text: var(--brand-primary-text);
