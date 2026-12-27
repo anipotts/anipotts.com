@@ -229,8 +229,16 @@ export type RecordMark = Omit<Naming, "tile"> & {
   tile: TileRef | null;
 };
 
+const MESSAGES = "messages";
+
 export function recordMark(record: DataRecord, now?: number): RecordMark {
-  const naming = recordNaming(record, now);
+  // A listed conversation names no source; every one comes from Messages.
+  const naming = recordNaming(
+    record.source || !record.conversation
+      ? record
+      : { ...record, source: MESSAGES },
+    now,
+  );
   const [glyph, kindName] = kindGlyph(record.kind);
   const generic = naming.tile.id === null && naming.tile.kind === "source";
   return {
@@ -455,7 +463,50 @@ export function recordDay(record: DataRecord): string {
 
 /** One listed row: a record, or a conversation (a day of it, or all of it)
  * led by its newest message. `members` holds every record the row stands for. */
-export type RecordRow = DataRecord & { members: readonly string[] };
+export type RecordRow = DataRecord & {
+  members: readonly string[];
+  /** How many messages it holds, when the reader counted them. */
+  count?: number;
+};
+
+/** A conversation from the reader's list, as a row led by its newest message.
+ * That message comes in the short form a conversation is read in. */
+export function parseConversationRow(value: unknown): RecordRow | null {
+  const { latest, messages, ...conversation } = object(value) ?? {};
+  const line = object(latest);
+  if (!line) return null;
+  const record = parseRecord({
+    ...line,
+    status: text(line.status) ?? "observed",
+    date_precision: text(line.date_precision) ?? "second",
+    ...(conversation.covered
+      ? {}
+      : {
+          conversation,
+          metadata: {
+            direction: line.direction,
+            attachments: Array(
+              Math.min(count(line.attachments) ?? 0, 100),
+            ).fill({}),
+          },
+        }),
+  });
+  return (
+    record && {
+      ...record,
+      members: [record.id],
+      count: count(messages) ?? undefined,
+    }
+  );
+}
+
+/** Conversations in the reader's order, with texts to ani's own number last. */
+export function selfLast(rows: readonly RecordRow[]): RecordRow[] {
+  return [
+    ...rows.filter((row) => !row.conversation?.self),
+    ...rows.filter((row) => row.conversation?.self),
+  ];
+}
 
 /** A day's messages with one person are one row, so a chat does not bury
  * the rest of the day. The list's own order stays. Only a reader that serves

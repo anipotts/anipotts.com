@@ -371,6 +371,11 @@ describe("reader wire table", () => {
         `/v1/data/records/${recordId}?body_offset=0&body_limit=32000`,
       ],
       [
+        { method: "conversations", limit: 60, offset: 60 },
+        json(LIST),
+        "/v1/data/conversations?limit=60&offset=60",
+      ],
+      [
         { method: "activity", after: 7 },
         json(ACTIVITY),
         "/v1/observability/activity?after=7&limit=100",

@@ -71,7 +71,7 @@ export type DataTableProps<T extends Record<string, unknown>> = {
   rowKey: keyof T & string;
   label: string;
   /** Singular and plural for the count strip. */
-  noun: [string, string];
+  noun: readonly [string, string];
   /** On a phone each row keeps its second line (RowTitle's `mobile` and
    * `secondary`), for a table whose columns give way there. */
   phoneDetails?: boolean;
