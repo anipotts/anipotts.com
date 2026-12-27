@@ -15,12 +15,16 @@ const announce = () => {
   for (const listener of listeners) listener();
 };
 
-/** Provides `entries` under `source`, replacing what it provided before.
- * Returns a function that withdraws exactly these entries. */
+/** Provides `entries` under `source`, replacing what it provided before. A
+ * page's own rows also replace the ones search read for itself
+ * (`content:search`), which may be older. Returns a function that withdraws
+ * exactly these entries. */
 export function provideSearchEntries(
   source: string,
   entries: readonly AdminSearchResult[],
 ): () => void {
+  const [name, part] = source.split(":");
+  if (part !== "search") sources.delete(`${name}:search`);
   sources.set(source, entries);
   announce();
   return () => {

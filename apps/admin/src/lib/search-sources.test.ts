@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import wiki from "../fixtures/wiki_v1.synthetic.json";
+import type { AdminSearchResult } from "../data/admin-search";
 import type { DataFixture } from "./data-fixture-reader";
 
 const json = (value: unknown) =>
   new Response(JSON.stringify(value), {
     headers: { "content-type": "application/json" },
   });
-const page = {
+const page: AdminSearchResult = {
   id: "content:pages:home",
   label: "home",
   domain: "content",
@@ -51,6 +52,18 @@ it("tries a failed read again the next time", async () => {
   expect(labels()).toEqual([]);
   await sources.readSearchSources({ fetch: fetcher, wiki: false });
   expect(labels()).toEqual(["home"]);
+});
+it("lets a page's newer rows replace the ones search read", async () => {
+  const old = { ...page, id: "content:pages:old", label: "old page" };
+  const fetcher = vi.fn<typeof fetch>(async () =>
+    json({ searchEntries: [page, old] }),
+  );
+  await sources.readSearchSources({ fetch: fetcher, wiki: false });
+  expect(labels()).toEqual(["home", "old page"]);
+  index.provideSearchEntries("content:overview", [
+    { ...page, label: "renamed home" },
+  ]);
+  expect(labels()).toEqual(["renamed home"]);
 });
 it("finds no article or record while private content is hidden", async () => {
   const fetcher = vi.fn<typeof fetch>(async () =>
