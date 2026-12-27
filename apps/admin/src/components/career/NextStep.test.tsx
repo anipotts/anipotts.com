@@ -330,6 +330,25 @@ it("keeps Undo within reach when it could not be sent", async () => {
   expect(inToast("Try undo again")).toBeUndefined();
 });
 
+it("can still be undone when the tracker's answer was lost", async () => {
+  canFinish = true;
+  const all = attention;
+  await show(overview, true);
+  answers.push(() => {
+    attention = all.slice(1);
+    return Promise.reject(new TypeError("lost"));
+  });
+  await act(async () => button("Done").click());
+  await settle();
+  expect(title()).toBe("Finish the test");
+  answers.push(() => doneReply());
+  await act(async () => inToast("Try again")!.click());
+  await settle();
+  expect(writes[1]!.init.body).toBe(writes[0]!.init.body);
+  expect(title()).toBe("Finish the test");
+  expect(inToast("Undo")).toBeDefined();
+});
+
 it("goes to the step after the one marked done, not back to a skipped one", async () => {
   canFinish = true;
   await show(overview, true);

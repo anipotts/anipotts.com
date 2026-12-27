@@ -37,8 +37,8 @@ export default function MarkDone({
 }) {
   const toast = useToast();
 
-  /** `again` keeps the way to ask once more, where asking can still work. */
-  const failed = (error: unknown, again?: () => void) => {
+  /** The answer may be lost after the write, so the way to ask again stays here, not on a card that may have moved on. */
+  const failed = (error: unknown, label: string, again: () => void) => {
     reread();
     const changed =
       error instanceof CareerWriteError && error.reason === "changed";
@@ -46,8 +46,8 @@ export default function MarkDone({
       type: "error",
       body: problem(error),
       uniqueID: TOAST,
-      endContent: again && !changed && (
-        <Button label="Try undo again" size="sm" onClick={again} />
+      endContent: !changed && (
+        <Button label={label} size="sm" onClick={again} />
       ),
     });
   };
@@ -64,7 +64,7 @@ export default function MarkDone({
       reread();
       toast({ body: "Back on your list", uniqueID: TOAST });
     } catch (error) {
-      failed(error, () => void takeBack(step, key));
+      failed(error, "Try undo again", () => void takeBack(step, key));
     }
   };
 
@@ -87,7 +87,7 @@ export default function MarkDone({
         ),
       });
     } catch (error) {
-      failed(error);
+      failed(error, "Try again", () => void markDone(step));
     } finally {
       setSaving(false);
     }
