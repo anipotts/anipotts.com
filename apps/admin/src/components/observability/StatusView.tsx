@@ -67,7 +67,7 @@ import {
 } from "./cells";
 import { EntryPanel, OPS_PANEL_ID } from "./EntryPanel";
 import { OpsPage, useOpsHistories, type OpsData } from "./frame";
-import { HealthStrip } from "./HealthStrip";
+import { HealthStrip, HealthStripKey } from "./HealthStrip";
 import { opsAlertRows, type AlertRow } from "./AlertsView";
 import { opsSelectionHref, useOpsSelection } from "./selection";
 
@@ -368,7 +368,7 @@ function Fact({
   );
 }
 
-/** Disk use as a figure and a small meter in the host's own tone. */
+/** Disk use as a bar filling toward its limit, in the host's own tone. */
 function Disk({ percent, state }: { percent: number; state: OpsState }) {
   return (
     <Fact icon={HardDrivesIcon} label="Disk used">
@@ -642,19 +642,22 @@ function StatusList({
         <Machines machines={machines} now={now} select={select} />
       )}
       {loading || rows.length ? (
-        <DataTable
-          tableId="ops-status"
-          loading={loading}
-          loadingRows={LOADING_PAGE_ROWS}
-          phoneDetails
-          rows={rows}
-          columns={columns}
-          rowKey="id"
-          label="Status entries"
-          noun={["entry", "entries"]}
-          groupBy={stopped ? (row) => row.group : statusGroup}
-          groupLabel={(key) => GROUP_TITLES[key] ?? sentenceCase(key)}
-        />
+        <VStack gap={3}>
+          <DataTable
+            tableId="ops-status"
+            loading={loading}
+            loadingRows={LOADING_PAGE_ROWS}
+            phoneDetails
+            rows={rows}
+            columns={columns}
+            rowKey="id"
+            label="Status entries"
+            noun={["entry", "entries"]}
+            groupBy={stopped ? (row) => row.group : statusGroup}
+            groupLabel={(key) => GROUP_TITLES[key] ?? sentenceCase(key)}
+          />
+          {!narrow && past.histories && <HealthStripKey />}
+        </VStack>
       ) : (
         <StateNotice kind="empty" title="No services in the catalog" />
       )}

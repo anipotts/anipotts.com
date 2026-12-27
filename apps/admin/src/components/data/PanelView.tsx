@@ -1,9 +1,15 @@
-import React, { useEffect, useMemo, useState, type ReactNode } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-} from "@astryxdesign/core/DropdownMenu";
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@astryxdesign/core/SegmentedControl";
 import {
   ArrowClockwiseIcon,
   BarbellIcon,
@@ -40,7 +46,6 @@ import {
   USUAL_DAYS,
   changeText,
   hasReading,
-  panelFigure,
   panelLevel,
   panelNoun,
   panelValue,
@@ -65,7 +70,6 @@ import {
   DefinitionList,
   EasternClock,
   FactSection,
-  FilterMenu,
   Loading,
   LoadingMeta,
   LoadingSkeleton,
@@ -199,55 +203,115 @@ function PanelMeta({ data, days }: { data: Panel; days: string[] }) {
   );
 }
 
-/** One reading's tile: what it stands at, how that compares with the range
- * before, and its trend. A reading that stopped arriving keeps its last value
- * and says when that was. Choosing it draws its chart. */
-function MetricTile({
-  level,
+type ReadingRow = { key: string; level: PanelLevel } & Record<string, unknown>;
+
+/** Where a reading stands now. A total is judged by its average day beside
+ * it, so its latest is the day that is still filling up. */
+const latestText = ({ metric }: PanelLevel) =>
+  panelValue(metric, metric.latest!.value);
+
+/** How the range compares with the one before it, or when a reading that
+ * stopped arriving was last seen. */
+function changeCell({ metric, change, days }: PanelLevel): string | null {
+  if (metric.stale || days === 0)
+    return `Last on ${shortDate(metric.latest!.date)}`;
+  if (change === null) return null;
+  const percent = Math.round(Math.abs(change) * 100);
+  if (percent === 0) return "About the same";
+  return `${change > 0 ? "Up" : "Down"} ${percent}%`;
+}
+
+/** Every reading beside the others: its trend, where it stands, its average
+ * and its change. Choosing a row draws it in the chart above. */
+function ReadingsTable({
+  levels,
   days,
-  isChosen,
+  chosen,
   onChoose,
 }: {
-  level: PanelLevel;
+  levels: PanelLevel[];
   days: string[];
-  isChosen: boolean;
-  onChoose: () => void;
+  chosen: PanelLevel;
+  onChoose: (key: string) => void;
 }) {
-  const { metric, average } = level;
-  const { latest, stale } = metric;
-  const Glyph = glyph(metric);
-  // A total is judged by its average day, a level by where it stands.
-  const daily = metric.kind === "total" && average !== null;
-  const value = daily ? average : latest!.value;
-  const unit = [metric.unit, daily && "a day"].filter(Boolean).join(" ");
-  const note =
-    stale || level.days === 0
-      ? `Last on ${shortDate(latest!.date)}`
-      : (changeText(level.change, days.length) ??
-        (daily
-          ? `${level.days} of ${days.length} days`
-          : shortDate(latest!.date)));
+  const columns: Column<ReadingRow>[] = [
+    {
+      key: "reading",
+      priority: 0,
+      header: "Reading",
+      render: ({ level }) => (
+        <RowTitle
+          icon={glyph(level.metric)}
+          kind={level.metric.group}
+          title={level.metric.label}
+          onSelect={() => onChoose(level.metric.key)}
+          isPressed={level === chosen}
+        />
+      ),
+    },
+    {
+      key: "trend",
+      priority: 2,
+      header: `Last ${days.length} days`,
+      share: 0.45,
+      render: ({ level }) => <PanelSpark days={days} metric={level.metric} />,
+    },
+    {
+      key: "latest",
+      priority: 1,
+      header: "Latest",
+      width: 104,
+      numeric: true,
+      render: ({ level }) => (
+        <span className="workspace-figure">
+          <Private>{latestText(level)}</Private>
+        </span>
+      ),
+    },
+    {
+      key: "average",
+      priority: 4,
+      header: "Average",
+      width: 104,
+      numeric: true,
+      hideBelow: "large",
+      render: ({ level }) =>
+        level.average === null ? null : (
+          <span className="workspace-figure">
+            <Private>{panelValue(level.metric, level.average)}</Private>
+          </span>
+        ),
+    },
+    {
+      key: "change",
+      priority: 3,
+      header: "Change",
+      width: 132,
+      align: "end",
+      render: ({ level }) => {
+        const text = changeCell(level);
+        return (
+          text && (
+            <span title={changeText(level.change, days.length) ?? undefined}>
+              <Private size="note">{text}</Private>
+            </span>
+          )
+        );
+      },
+    },
+  ];
   return (
-    <button
-      type="button"
-      className="panel-tile"
-      aria-pressed={isChosen}
-      data-quiet={stale || level.days === 0 || undefined}
-      onClick={onChoose}
-    >
-      <span className="panel-tile-name">
-        <Glyph weight="regular" aria-hidden="true" />
-        {metric.label}
-      </span>
-      <span className="panel-tile-value">
-        <Private>{panelFigure(metric, value)}</Private>
-        {unit && <span>{unit}</span>}
-      </span>
-      <span className="panel-tile-note">
-        <Private size="note">{note}</Private>
-      </span>
-      <PanelSpark days={days} metric={metric} />
-    </button>
+    <DataTable
+      tableId="data-panel-readings"
+      rows={levels.map((level): ReadingRow => ({
+        key: level.metric.key,
+        level,
+      }))}
+      rowKey="key"
+      label="Readings"
+      noun={["reading", "readings"]}
+      columns={columns}
+    />
   );
 }
 
@@ -257,9 +321,10 @@ function LevelFacts({ level, days }: { level: PanelLevel; days: string[] }) {
   if (!high) return null;
   const weekday = metric.kind === "total" ? topWeekday(days, metric) : null;
   const facts: Array<[label: string, value: string, note: string]> = [];
-  if (average !== null)
+  // A total's average is the chart's own readout.
+  if (average !== null && metric.kind === "level")
     facts.push([
-      metric.kind === "total" ? "Average day" : "Average",
+      "Average",
       panelValue(metric, average),
       `${level.days} of ${days.length} days`,
     ]);
@@ -477,6 +542,7 @@ function PanelBody({
   days: string[];
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
+  const chart = useRef<HTMLDivElement>(null);
   const { selected, open, close, panelRef } = useOpsSelection(
     // Read once the page is live: the server draws no day.
     typeof window === "undefined"
@@ -505,6 +571,11 @@ function PanelBody({
     levels.find(({ metric }) => metric.key === chosen) ??
     levels.find((each) => each.days > 0) ??
     levels[0]!;
+  const choose = (key: string) => {
+    moveView(() => setChosen(key));
+    // From a row far down, the chart it changed comes back into view.
+    chart.current?.scrollIntoView?.({ block: "nearest" });
+  };
   const never = main.filter(({ latest }) => !latest);
   const day = selected && hasReading(data, selected) ? selected : null;
   return (
@@ -512,35 +583,35 @@ function PanelBody({
       listClassName="panel-list"
       list={
         <div className="panel-body">
-          <div className="panel-tiles" role="group" aria-label="Readings">
-            {levels.map((each) => (
-              <MetricTile
-                key={each.metric.key}
-                level={each}
+          <div ref={chart}>
+            <WorkspaceSection
+              title={level.metric.label}
+              meta={
+                level.change !== null && (
+                  <Private size="note">
+                    {changeText(level.change, days.length)}
+                  </Private>
+                )
+              }
+            >
+              <PanelChart
+                // Another reading or range starts with nothing pointed at.
+                key={`${level.metric.key}:${days.length}`}
                 days={days}
-                isChosen={each === level}
-                onChoose={() => moveView(() => setChosen(each.metric.key))}
+                level={level}
+                metrics={data.metrics}
+                onOpen={open}
               />
-            ))}
+              <LevelFacts level={level} days={days} />
+            </WorkspaceSection>
           </div>
-          <WorkspaceSection
-            title={level.metric.label}
-            meta={
-              level.change !== null && (
-                <Private size="note">
-                  {changeText(level.change, days.length)}
-                </Private>
-              )
-            }
-          >
-            <PanelChart
-              // Another reading or range starts with nothing pointed at.
-              key={`${level.metric.key}:${days.length}`}
+          <WorkspaceSection title="Readings">
+            <ReadingsTable
+              levels={levels}
               days={days}
-              metric={level.metric}
-              onOpen={open}
+              chosen={level}
+              onChoose={choose}
             />
-            <LevelFacts level={level} days={days} />
           </WorkspaceSection>
           {never.length > 0 && (
             <p className="panel-never">
@@ -575,28 +646,12 @@ function PanelBody({
 }
 
 /** The page's own shape, before or without a reply. Only the reply names
- * readings, so here the tiles, the chart and the day table have no labels. */
+ * readings, so here the chart and both tables have no labels. */
 function PanelShape() {
   return (
     <VStack className="panel-list">
       <VStack className="panel-body">
-        <VStack className="panel-tiles">
-          {Array.from({ length: 8 }, (_, tile) => (
-            <VStack key={tile} className="panel-tile panel-tile-still">
-              <span className="panel-tile-name">
-                <Withheld size="date" />
-              </span>
-              <span className="panel-tile-value">
-                <Withheld />
-              </span>
-              <span className="panel-tile-note">
-                <Withheld size="date" />
-              </span>
-              <span className="panel-spark" />
-            </VStack>
-          ))}
-        </VStack>
-        <WorkspaceSection title="Readings">
+        <WorkspaceSection title="Reading">
           <VStack className="panel-chart-still" />
           <dl className="panel-facts">
             {Array.from({ length: 4 }, (_, fact) => (
@@ -613,6 +668,9 @@ function PanelShape() {
               </div>
             ))}
           </dl>
+        </WorkspaceSection>
+        <WorkspaceSection title="Readings">
+          <LoadingSkeleton label="readings" rows={8} columns={5} />
         </WorkspaceSection>
         <WorkspaceSection title="Days">
           <LoadingSkeleton label="days" rows={DEFAULT_RANGE} columns={6} />
@@ -659,30 +717,24 @@ function RangeMenu({
   onChange: (range: Range) => void;
 }) {
   return (
-    <FilterMenu
+    <SegmentedControl
       label="Range"
-      icon={CalendarDotsIcon}
-      value={RANGE_LABELS[range]}
-      isActive={range !== DEFAULT_RANGE}
+      size="sm"
+      value={String(range)}
+      onChange={(next) => {
+        const days = Number(next);
+        if ((RANGES as readonly number[]).includes(days))
+          onChange(days as Range);
+      }}
     >
-      <DropdownMenuRadioGroup
-        label="Range"
-        value={String(range)}
-        onChange={(next) => {
-          const days = Number(next);
-          if ((RANGES as readonly number[]).includes(days))
-            onChange(days as Range);
-        }}
-      >
-        {RANGES.map((days) => (
-          <DropdownMenuRadioItem
-            key={days}
-            value={String(days)}
-            label={RANGE_LABELS[days]}
-          />
-        ))}
-      </DropdownMenuRadioGroup>
-    </FilterMenu>
+      {RANGES.map((days) => (
+        <SegmentedControlItem
+          key={days}
+          value={String(days)}
+          label={RANGE_LABELS[days]}
+        />
+      ))}
+    </SegmentedControl>
   );
 }
 
