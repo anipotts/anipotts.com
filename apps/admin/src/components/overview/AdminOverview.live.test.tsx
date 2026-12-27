@@ -12,7 +12,7 @@ import {
   OPS_EVENTS_POLL_MS,
   createOpsStatusController,
 } from "../../lib/ops-reader";
-import { tile, tileText } from "./board.fixture";
+import { tile, tileText } from "../workspace/board.fixture";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 // Response bodies resolve on real macrotasks; let them run between steps.

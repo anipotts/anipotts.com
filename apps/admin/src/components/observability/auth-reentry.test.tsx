@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 // Transform the shared UI graphs during collection, before timed setup.
 import "../astryx/ObservabilityWorkspace";
 import "../overview/AdminOverview";
-import { tile, tileText } from "../overview/board.fixture";
+import { tile, tileText } from "../workspace/board.fixture";
 import snapshot from "../../fixtures/ops_v1.sample.json";
 import events from "../../fixtures/ops_events_v1.synthetic.json";
 

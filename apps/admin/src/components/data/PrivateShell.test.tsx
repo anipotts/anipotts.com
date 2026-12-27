@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { tile } from "../overview/board.fixture";
+import { tile } from "../workspace/board.fixture";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -705,6 +705,23 @@ describe("Health and Knowledge", () => {
     expect(host.querySelector("h1")?.textContent).toBe("Health");
     expect(host.textContent).not.toContain("Health not connected");
     expect(host.textContent).toContain("8,412");
+  });
+
+  it("keeps a metric's decimals in Overview's daily average", async () => {
+    const fetcher = panelNetwork(
+      panelReply([
+        metric("Distance", [["2026-09-20", 0.4]], { unit: "mi", digits: 1 }),
+      ]),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const panelSession = createPrivateReaderSession({
+      fetch: fetcher as unknown as typeof fetch,
+      csrf: async () => "c".repeat(64),
+      endpoint: PANEL_CREDENTIAL_ENDPOINT,
+    });
+    await render("/", { panelSession, panelsEnabled: true });
+    await settle();
+    expect(tile(host, "Health").textContent).toContain("0.4 mi a day");
   });
 
   it("A-1: keeps Knowledge to one notice and no request while its flag is off", async () => {

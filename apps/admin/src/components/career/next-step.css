@@ -1,5 +1,5 @@
 /* The next step (NextStep.tsx). One box, one size, wherever it is shown: its
-   place in the grid is the board's (overview/board.css), and every line in it
+   place in the grid is the board's (workspace/board.css), and every line in it
    has a set height, so a new step only changes the words. */
 .next-step:not(#\#) {
   /* Lines sit where they are given; nothing in here pushes another. */

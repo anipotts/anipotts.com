@@ -43,6 +43,15 @@ import type {
 import { recordLine } from "../../lib/record-line";
 import { useHidePrivate } from "../../lib/hide-private";
 import {
+  Board,
+  BoardCell,
+  Tile,
+  TileBars,
+  TileDots,
+  TileDown,
+  TileFigure,
+  TileLines,
+  type DotTone,
   HiddenBadge,
   RelativeTime,
   SampleBadge,
@@ -67,17 +76,6 @@ import {
   useCareerSnapshot,
   type CareerSnapshot,
 } from "../career/career-snapshot";
-import {
-  Board,
-  BoardCell,
-  Tile,
-  TileBars,
-  TileDots,
-  TileDown,
-  TileFigure,
-  TileLines,
-  type DotTone,
-} from "./Board";
 import { useBoardRead, type BoardOwner, type BoardRead } from "./board-reads";
 
 const pages = {
@@ -406,7 +404,7 @@ function HealthBars({ panel }: { panel: Panel | null }) {
       caption={
         average === null
           ? metric.label
-          : `${panelValue(metric, Math.round(average))}${unit} a day`
+          : `${panelValue(metric, average)}${unit} a day`
       }
     />
   );

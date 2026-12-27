@@ -1,15 +1,16 @@
 import { KanbanIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@astryxdesign/core/Button";
-import { HiddenBadge, WorkspacePage } from "../workspace/Workspace";
-import { dayKey } from "../workspace/format";
 import {
   Board,
   BoardCell,
   Tile,
   TileDown,
   TileFigure,
-} from "../overview/Board";
+  HiddenBadge,
+  WorkspacePage,
+} from "../workspace/Workspace";
+import { dayKey } from "../workspace/format";
 import { ComingUp } from "./ComingUp";
 import { NextStep, trackerHref } from "./NextStep";
 import { DAILY_TARGET, useCareerSnapshot } from "./career-snapshot";

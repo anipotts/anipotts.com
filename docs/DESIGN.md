@@ -78,7 +78,7 @@ documents and in the components, which win if they disagree with this page.
   click.
 - A chip marks an exception. The normal state (OK, Published, live) is a quiet
   dot, a plain word or nothing.
-- Overview is a board (`components/overview/Board.tsx`): the next step first, then
+- Overview is a board (`components/workspace/Board.tsx`): the next step first, then
   one tile for each page. Every box has a set size, so loading, hidden, failed and
   loaded states change only the words inside it. A tile opens its page and shows
   one fact, never a list to work through.

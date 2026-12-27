@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setHidePrivate } from "../../lib/hide-private";
-import { tile } from "../overview/board.fixture";
+import { tile } from "../workspace/board.fixture";
 import { CareerWorkspace } from "./CareerWorkspace";
 
 const csrf = "/api/editorial/csrf";

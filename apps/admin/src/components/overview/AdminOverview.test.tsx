@@ -11,7 +11,7 @@ import { setHidePrivate } from "../../lib/hide-private";
 import { AlertsTable } from "../astryx/ObservabilityWorkspace";
 import { columnWidths } from "../workspace/column-widths.fixture";
 import { AdminOverview } from "./AdminOverview";
-import { tileText, tile } from "./board.fixture";
+import { tileText, tile } from "../workspace/board.fixture";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const NOW = Date.parse("2026-09-21T18:00:00Z");

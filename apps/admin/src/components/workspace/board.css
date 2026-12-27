@@ -28,7 +28,17 @@
   grid-column: span 2;
   grid-row: auto / span 2;
 }
+/* The note is as long as the step's text: its rows grow, the card does not. */
+.board-grid:has(> [data-span="beside"]) {
+  grid-auto-rows: minmax(8.25rem, auto);
+}
 @container board (min-width: 37.5rem) {
+  .board-grid:has(> [data-span="beside"]) {
+    grid-auto-rows: minmax(11.375rem, auto);
+  }
+  .board-grid:has(> [data-span="beside"]) > [data-span="next"] {
+    block-size: calc(11.375rem * 2 + var(--spacing-4));
+  }
   .board-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: none;

@@ -1,7 +1,7 @@
-/** The board's boxes. What goes in each is AdminOverview's. */
+/** The board's boxes, for Overview, Career and the next step's page. */
 import type { ReactNode } from "react";
 import type { Icon } from "@phosphor-icons/react";
-import { Withheld } from "../workspace/Workspace";
+import { Withheld } from "./still";
 import "./board.css";
 
 /** The grid. On Overview it is a list of tiles; around a single step it is

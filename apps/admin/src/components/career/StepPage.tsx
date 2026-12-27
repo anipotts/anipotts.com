@@ -1,12 +1,13 @@
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
+  Board,
+  BoardCell,
   DefinitionList,
   HiddenBadge,
   Withheld,
   WorkspacePage,
 } from "../workspace/Workspace";
-import { Board, BoardCell } from "../overview/Board";
 import { ComingUp } from "./ComingUp";
 import { NextStep } from "./NextStep";
 import { DueDay, nextRows, useCareerSnapshot } from "./career-snapshot";

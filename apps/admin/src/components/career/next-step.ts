@@ -14,8 +14,12 @@ const listeners = new Set<() => void>();
 let stopWatching: (() => void) | null = null;
 
 /** A step without its place in the list, which moves as others are done. */
-const stepKey = ({ company, role, action }: ActionRow) =>
-  JSON.stringify([company, role, action]);
+const stepKey = ({ company, role, action, due }: ActionRow) =>
+  JSON.stringify([company, role, action, due]);
+/** A step entered twice counts once, or Later could never pass it. */
+const distinct = (rows: readonly ActionRow[]) => [
+  ...new Map(rows.map((row) => [stepKey(row), row])).values(),
+];
 
 export function chooseStep(row: ActionRow | null): void {
   chosen = row && stepKey(row);
@@ -44,7 +48,8 @@ export type Steps = {
   total: number;
 };
 
-export function useSteps(rows: readonly ActionRow[] = []): Steps {
+export function useSteps(listed: readonly ActionRow[] = []): Steps {
+  const rows = distinct(listed);
   const key = useSyncExternalStore(subscribe, read, onServer);
   const at = Math.max(
     0,

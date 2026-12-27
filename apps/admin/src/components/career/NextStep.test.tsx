@@ -6,7 +6,7 @@ import { setHidePrivate } from "../../lib/hide-private";
 import { NEXT_STEP_PATH, adminRoute } from "../../lib/admin-routes";
 import { dayKey } from "../workspace/format";
 import { AdminOverview } from "../overview/AdminOverview";
-import { tileText } from "../overview/board.fixture";
+import { tileText } from "../workspace/board.fixture";
 import { CareerSnapshotProvider } from "./career-snapshot";
 import { StepPage } from "./StepPage";
 import { chooseStep, stepDue, stepTitle } from "./next-step";
@@ -175,6 +175,20 @@ it("takes missed steps, then the ones ahead, when the reader sends both", async 
   expect(title()).toBe("Missed");
   await act(async () => button("Later").click());
   expect(title()).toBe("Ahead");
+});
+
+it("tells repeats of one step apart by their date, and skips a true copy", async () => {
+  const again = (due: string) => step("Follow up", due);
+  upNext = {
+    overdue: [again("2026-12-01"), again("2026-12-01")],
+    upcoming: [again("2026-12-09"), step("Last", "2026-12-10")],
+  };
+  await show();
+  expect(card().textContent).toContain("1 of 3");
+  await act(async () => button("Later").click());
+  expect(card().textContent).toContain("2 of 3");
+  await act(async () => button("Later").click());
+  expect(title()).toBe("Last");
 });
 
 it.each([
