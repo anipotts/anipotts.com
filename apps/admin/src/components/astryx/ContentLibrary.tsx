@@ -362,6 +362,7 @@ export function ContentLibrary({
                 </span>
               ) : undefined
             }
+            mobile={pending ? "Unpublished changes" : undefined}
             secondary={
               (decision.detail && !item.changesPending) ||
               decision.unavailable ? (
@@ -487,6 +488,7 @@ export function ContentLibrary({
         {records.length ? (
           <DataTable
             tableId={`content-${group.name}`}
+            phoneDetails
             groupTotals={Object.fromEntries(
               [...new Set(group.records.map((record) => record.status))].map(
                 (status) => [

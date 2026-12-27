@@ -212,6 +212,14 @@
   }
 }
 
+/* The last year ends at the edge, so the smallest phones have no room for the
+   label before it. */
+@media (max-width: 360px) {
+  .wiki-dir-bars li:nth-last-child(5) .wiki-dir-bar-year {
+    visibility: hidden;
+  }
+}
+
 @media (max-width: 640px) {
   .wiki-dir-letters button {
     min-width: var(--spacing-11);

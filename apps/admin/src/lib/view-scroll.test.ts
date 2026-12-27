@@ -37,4 +37,17 @@ it("returns to the place once a page that was too short grows, whichever part gr
   watched.get(document.getElementById("page")!)!();
   expect(top).toBe(300);
   expect(watched.size).toBe(0);
+
+  // Back after time away: tall still, then its loading layout, then tall.
+  const stop = restoreViewScroll({ main: 300, document: 0 }, { hold: true });
+  const resized = () => watched.get(document.getElementById("page")!)!();
+  room = 0;
+  main.scrollTop = 0;
+  resized();
+  expect(top).toBe(0);
+  room = 1000;
+  resized();
+  expect(top).toBe(300);
+  stop();
+  expect(watched.size).toBe(0);
 });

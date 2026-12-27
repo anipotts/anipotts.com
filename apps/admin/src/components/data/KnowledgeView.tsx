@@ -53,11 +53,7 @@ import {
 } from "../workspace/Workspace";
 import { ADMIN_TIME_ZONE } from "../workspace/format";
 import { kindGlyph } from "./data-model";
-import {
-  DataSessionControl,
-  SessionNotice,
-  type DataNavigate,
-} from "./DataNotices";
+import { SessionNotice, type DataNavigate } from "./DataNotices";
 import { useDataSession } from "./useDataSession";
 import { CoveredWiki } from "../wiki/CoveredWiki";
 import { WikiShape } from "../wiki/WikiShapes";
@@ -518,13 +514,11 @@ function EntityArticle({
   id,
   onClose,
   badge,
-  actions,
 }: {
   reader: KnowledgeReader;
   id: string;
   onClose: () => void;
   badge?: React.ReactNode;
-  actions?: React.ReactNode;
 }) {
   const article = useRef<HTMLElement>(null);
   const [attempt, setAttempt] = useState(0);
@@ -574,7 +568,6 @@ function EntityArticle({
         />
         <HStack gap={3} vAlign="center">
           {badge}
-          {actions}
           <EasternClock />
         </HStack>
       </HStack>
@@ -614,12 +607,10 @@ function EntityArticle({
 function Page({
   count,
   badge,
-  actions,
   children,
 }: {
   count?: number;
   badge?: React.ReactNode;
-  actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -628,7 +619,6 @@ function Page({
       count={count}
       countNoun={["page", "pages"]}
       badge={badge}
-      actions={actions}
     >
       {children}
     </WorkspacePage>
@@ -640,13 +630,11 @@ function KnowledgeWorkspace({
   route,
   navigate,
   badge,
-  actions,
 }: {
   reader: KnowledgeReader;
   route: KnowledgeRoute;
   navigate: DataNavigate;
   badge?: React.ReactNode;
-  actions?: React.ReactNode;
 }) {
   const [count, setCount] = useState<number | undefined>(undefined);
   const [q, setQ] = useState("");
@@ -672,11 +660,10 @@ function KnowledgeWorkspace({
           reader={reader}
           id={route.id}
           badge={badge}
-          actions={actions}
           onClose={() => navigate(knowledgeHref(route.kind), { replace: true })}
         />
       ) : (
-        <Page count={count} badge={badge} actions={actions}>
+        <Page count={count} badge={badge}>
           <EntityList
             reader={reader}
             route={route}
@@ -737,10 +724,9 @@ function LiveKnowledge({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ready, base, fetcher, session.generation],
   );
-  const actions = <DataSessionControl session={session} />;
   if (!reader || !wiki)
     return (
-      <WikiWaiting route={route} actions={actions}>
+      <WikiWaiting route={route}>
         <SessionNotice session={session} label="wiki">
           <WikiShape place={wikiPlace(route)} />
         </SessionNotice>
@@ -752,7 +738,6 @@ function LiveKnowledge({
       reader={reader}
       route={route}
       navigate={navigate}
-      actions={actions}
     />
   );
   if (wikiPlace(route).page === "record") return directory;
@@ -762,7 +747,6 @@ function LiveKnowledge({
       reader={wiki}
       route={route}
       navigate={navigate}
-      actions={actions}
       failureTitle={failureTitle}
       fallback={(error) =>
         notServed(error) && !route.id ? directory : undefined

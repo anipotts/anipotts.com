@@ -68,7 +68,7 @@ describe("Website workspace navigation", () => {
   });
 });
 
-it("writes shared phone chrome and the unified drawer into server HTML", () => {
+it("writes the bottom bar into server HTML", () => {
   const host = document.createElement("div");
   host.innerHTML = renderToStaticMarkup(
     <EditorialWorkspaceShell
@@ -80,19 +80,15 @@ it("writes shared phone chrome and the unified drawer into server HTML", () => {
       <p>Record</p>
     </EditorialWorkspaceShell>,
   );
-  const bar = host.querySelector('[role="banner"] .admin-phone-bar')!;
-  expect(bar).not.toBeNull();
-  expect(bar.querySelector('[aria-label="Open navigation"]')).not.toBeNull();
-  expect(bar.querySelector('[aria-label="Search"]')).not.toBeNull();
-  expect(bar.querySelector('[aria-label="Light theme"]')).not.toBeNull();
-  expect(bar.querySelector(".admin-phone-identity")?.textContent).toBe(
-    "[admin]",
-  );
-  expect(host.querySelector(".admin-phone-pages")).toBeNull();
-  expect(host.querySelector("dialog.admin-navigation-drawer")).not.toBeNull();
+  const bar = host.querySelector(".admin-bottom-bar")!;
+  expect(bar.getAttribute("aria-label")).toBe("Go to");
+  expect(bar.querySelector('a[aria-label="Overview"]')).not.toBeNull();
+  expect(bar.querySelector("button")?.textContent).toBe("Search or go to");
+  expect(host.querySelector(".admin-phone-bar")).toBeNull();
+  expect(host.querySelector("dialog.admin-navigation-drawer")).toBeNull();
 });
 
-it("keeps shared phone chrome on record routes", () => {
+it("keeps the top bar and drawer on a record being edited", () => {
   const host = document.createElement("div");
   host.innerHTML = renderToStaticMarkup(
     <EditorialWorkspaceShell
@@ -106,7 +102,8 @@ it("keeps shared phone chrome on record routes", () => {
     </EditorialWorkspaceShell>,
   );
   expect(host.querySelector(".admin-phone-bar")).not.toBeNull();
-  expect(host.querySelector(".admin-phone-pages")).toBeNull();
+  expect(host.querySelector("dialog.admin-navigation-drawer")).not.toBeNull();
+  expect(host.querySelector(".admin-bottom-bar")).toBeNull();
   expect(
     host
       .querySelector(".editorial-workspace-shell")

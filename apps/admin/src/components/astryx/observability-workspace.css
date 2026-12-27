@@ -588,6 +588,10 @@ html[data-astryx-theme] .ops-day:focus-visible {
   }
 }
 @media (max-width: 640px) {
+  /* A phone has room for every fourth. */
+  .ops-day-label:not([data-major]) {
+    visibility: hidden;
+  }
   .ops-day-label {
     inline-size: 0;
     display: flex;
@@ -815,7 +819,6 @@ html[data-astryx-theme] .ops-day:focus-visible {
   flex-wrap: wrap;
 }
 @media (max-width: 640px) {
-  .ops-alerts .workspace-row-detail,
   .ops-panel .workspace-transition {
     display: flex;
     flex-wrap: wrap;
@@ -830,21 +833,5 @@ html[data-astryx-theme] .ops-day:focus-visible {
 @media (min-width: 641px) and (max-width: 1023px) {
   .ops-when-device {
     display: contents;
-  }
-}
-
-/* Phones: what a row has to say (why it is not ok, what changed) is its line
-   2, read whole. The state and the time keep their columns. */
-@media (max-width: 640px) {
-  .observability-workspace
-    .admin-data-table[data-phone-details]
-    .workspace-row-meta {
-    padding-block-end: var(--spacing-1);
-  }
-  .observability-workspace .admin-data-table .workspace-row-detail {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-1) var(--spacing-2);
-    white-space: normal;
   }
 }

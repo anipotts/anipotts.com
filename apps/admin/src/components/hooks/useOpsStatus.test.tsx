@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sample from "../../fixtures/ops_v1.sample.json";
 import { OPS_CREDENTIAL_ENDPOINT, OPS_POLL_MS } from "../../lib/ops-reader";
-import { PRIVATE_SESSION_IDLE_MS } from "../../lib/private-session-store";
 import { useOpsStatus } from "./useOpsStatus";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -46,7 +45,7 @@ describe("the ops session binding", () => {
     await act(async () => root.unmount());
   });
 
-  it("closes after 15 idle minutes like Data, and reopens on the next interaction", async () => {
+  it("stays open without interaction, and reads again after time away", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-21T18:00:10Z"));
     const issued = vi.fn();
@@ -60,7 +59,7 @@ describe("the ops session binding", () => {
           return Response.json({
             credential: "cred",
             scope: ["ops:read"],
-            expiresAt: Math.floor(Date.now() / 1000) + 30 * 60,
+            expiresAt: Math.floor(Date.now() / 1000) + 60,
           });
         }
         return new Response(JSON.stringify(sample), {
@@ -75,18 +74,23 @@ describe("the ops session binding", () => {
     expect(host.textContent).toBe("connected:snapshot");
     expect(issued).toHaveBeenCalledTimes(1);
 
-    await act(() => vi.advanceTimersByTimeAsync(PRIVATE_SESSION_IDLE_MS));
+    await act(() => vi.advanceTimersByTimeAsync(20 * 60_000));
     await settle();
-    // Nothing read survives the session.
-    expect(host.textContent).toBe("ended:none");
-    const reads = vi.mocked(fetch).mock.calls.length;
-    await act(() => vi.advanceTimersByTimeAsync(OPS_POLL_MS * 2));
-    expect(vi.mocked(fetch).mock.calls.length).toBe(reads);
-
-    await act(async () => window.dispatchEvent(new Event("pointerdown")));
-    await settle();
-    expect(issued).toHaveBeenCalledTimes(2);
     expect(host.textContent).toBe("connected:snapshot");
+
+    // Away with the timers stopped, as a phone does, then back.
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const change = () =>
+      act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    await change();
+    const before = issued.mock.calls.length;
+    vi.setSystemTime(Date.now() + 8 * 60 * 60_000);
+    hidden.mockReturnValue(false);
+    await change();
+    await settle();
+    expect(issued).toHaveBeenCalledTimes(before + 1);
+    expect(host.textContent).toBe("connected:snapshot");
+    hidden.mockRestore();
     await act(async () => root.unmount());
   });
 });
@@ -143,7 +147,7 @@ it("shares one controller until the final consumer releases its session", async 
     await act(async () => a.unmount());
     const reads = vi.mocked(fetch).mock.calls.length;
     await act(async () => window.dispatchEvent(new Event("pointerdown")));
-    await act(() => vi.advanceTimersByTimeAsync(PRIVATE_SESSION_IDLE_MS));
+    await act(() => vi.advanceTimersByTimeAsync(15 * 60_000));
     await settle();
     expect(vi.mocked(fetch).mock.calls.length).toBe(reads);
   } finally {

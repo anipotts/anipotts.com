@@ -1,97 +1,29 @@
-import { BuildingsIcon, ClockIcon } from "@phosphor-icons/react";
+import { KanbanIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@astryxdesign/core/Button";
 import {
-  DataTable,
-  DefinitionList,
-  DetailText,
-  InlineNotice,
-  LoadingSkeleton,
-  RelativeTime,
-  RowTitle,
-  StateNotice,
-  WorkspacePage,
-  WorkspaceSection,
+  Board,
+  BoardCell,
+  Tile,
+  TileDown,
+  TileFigure,
   HiddenBadge,
-  PartDown,
-  Withheld,
-  type Column,
+  WorkspacePage,
 } from "../workspace/Workspace";
-import {
-  DAILY_TARGET,
-  DueDay,
-  careerRows,
-  useCareerSnapshot,
-  type ActionRow,
-} from "./career-snapshot";
-import { TrackerFrame, useTrackerRoom } from "./TrackerFrame";
 import { dayKey } from "../workspace/format";
-const actionColumns = (covered: boolean): Column<ActionRow>[] => [
-  {
-    key: "company",
-    header: "Company",
-    priority: 0,
-    render: (row) => (
-      <RowTitle
-        icon={BuildingsIcon}
-        kind="Application"
-        title={row.company}
-        withheld={covered}
-        mobile={
-          covered ? (
-            <Withheld size="line" />
-          ) : (
-            <DetailText lines={2}>
-              {row.role ? `${row.role}, ${row.action}` : row.action}
-            </DetailText>
-          )
-        }
-      />
-    ),
-  },
-  {
-    key: "role",
-    header: "Role",
-    width: 180,
-    priority: 2,
-    render: (row) =>
-      covered ? (
-        <Withheld size="date" />
-      ) : (
-        <DetailText>{row.role || "Not recorded"}</DetailText>
-      ),
-  },
-  {
-    key: "action",
-    header: "Next step",
-    priority: 3,
-    share: 0.5,
-    render: (row) =>
-      covered ? (
-        <Withheld size="note" />
-      ) : (
-        <DetailText lines={2}>{row.action}</DetailText>
-      ),
-  },
-  {
-    key: "due",
-    header: "Due",
-    width: 132,
-    priority: 1,
-    render: (row) =>
-      covered ? <Withheld size="date" /> : <DueDay day={row.due} />,
-  },
-];
+import { ComingUp } from "./ComingUp";
+import { NextStep, trackerHref } from "./NextStep";
+import { DAILY_TARGET, useCareerSnapshot } from "./career-snapshot";
+import { TrackerFrame, useTrackerRoom } from "./TrackerFrame";
 
+/** The job search. Where it fits, the tracker itself; on a phone or tablet
+ * the next step first, in the place Overview has it, then today and what
+ * comes after. */
 export function CareerWorkspace({ enabled }: { enabled: boolean }) {
-  const { snapshot, status, links, stale, live, covered, refresh } =
-    useCareerSnapshot(enabled);
+  const career = useCareerSnapshot(enabled);
+  const { snapshot, status, links, covered } = career;
   const room = useTrackerRoom();
-  const columns = actionColumns(covered);
-  const tracker =
-    links && !covered
-      ? `https://docs.google.com/spreadsheets/d/${links.tracker}/edit`
-      : null;
+  const tracker = trackerHref(career);
   const board = !covered && links?.board;
   const boardLink = board && (
     <Button
@@ -104,8 +36,8 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
 
   // The spreadsheet itself, wherever it fits. It opens on its own summary, so
   // nothing here repeats it.
-  if (enabled && room && (links || status === "loading"))
-    return (
+  const wide =
+    enabled && room !== false && (links || status === "loading") ? (
       <WorkspacePage
         title="Career"
         fill
@@ -126,77 +58,73 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
       >
         <TrackerFrame tracker={tracker} covered={covered} />
       </WorkspacePage>
-    );
+    ) : null;
+  if (room && wide) return wide;
 
-  const rows = careerRows(snapshot, covered && enabled);
-
-  return (
-    <WorkspacePage
-      title="Career"
-      badge={<HiddenBadge />}
-      meta={
-        snapshot && (
-          <>
-            Updated <RelativeTime value={snapshot.updatedAt} />
-          </>
-        )
-      }
-      actions={
-        live && (
-          <>
-            <Button label="Refresh" onClick={refresh} />
-            {tracker && (
-              <Button
-                label="Open tracker"
-                href={`${tracker}#gid=26031203`}
-                target="_blank"
-                rel="noopener noreferrer"
-              />
-            )}
-          </>
-        )
-      }
-    >
+  const counted = snapshot?.day === dayKey(Date.now());
+  const hidden = enabled && covered;
+  const state = hidden
+    ? "hidden"
+    : enabled && !snapshot && status === "loading"
+      ? "loading"
+      : "ready";
+  const steps = (
+    <WorkspacePage title="Career" badge={<HiddenBadge />}>
       <VStack gap={8}>
-        {stale && (
-          <InlineNotice
-            tone="warning"
-            icon={ClockIcon}
-            title="These details may be out of date"
-          />
-        )}
-        <WorkspaceSection title="Due" actions={boardLink}>
-          {rows?.length ? (
-            <DataTable
-              rows={rows}
-              columns={columns}
-              rowKey="id"
-              tableId="career-actions"
-              phoneDetails
-              label="Career actions due"
-              noun={["action", "actions"]}
-            />
-          ) : rows ? (
-            <StateNotice kind="empty" title="No actions due" />
-          ) : !enabled ? (
-            <StateNotice
-              kind="not-connected"
-              title="The tracker is not connected"
-            />
-          ) : status === "loading" ? (
-            <LoadingSkeleton
-              rows={3}
-              columns={columns}
-              label="career actions"
-            />
-          ) : (
-            <PartDown title="The tracker is unavailable">
-              <LoadingSkeleton rows={3} columns={4} label="career actions" />
-            </PartDown>
-          )}
-        </WorkspaceSection>
-        <WorkspaceSection
-          title="Today"
+        <Board label="Career">
+          <BoardCell span="next">
+            <NextStep enabled={enabled} career={career} />
+          </BoardCell>
+          <Tile
+            name="Applications"
+            icon={PaperPlaneTiltIcon}
+            href={tracker}
+            external
+            span="wide"
+            state={state}
+          >
+            {snapshot && !hidden ? (
+              <TileFigure
+                figure={
+                  counted
+                    ? `${snapshot.submitted} of ${DAILY_TARGET}`
+                    : `${DAILY_TARGET} to send`
+                }
+                caption={counted ? "sent today" : "none counted yet today"}
+              />
+            ) : state === "ready" ? (
+              <TileDown>
+                {enabled ? "Tracker unavailable" : "Not connected"}
+              </TileDown>
+            ) : (
+              <TileFigure figure={null} caption={null} />
+            )}
+          </Tile>
+          <Tile
+            name="Today board"
+            icon={KanbanIcon}
+            href={board || null}
+            external
+            span="wide"
+            state={state}
+          >
+            {state === "ready" ? (
+              <TileDown>
+                {board
+                  ? "Everything made for today"
+                  : links || !enabled
+                    ? "No board to open"
+                    : "Tracker unavailable"}
+              </TileDown>
+            ) : (
+              <TileFigure figure={null} caption={null} />
+            )}
+          </Tile>
+        </Board>
+        <ComingUp
+          enabled={enabled}
+          career={career}
+          title="Coming up"
           actions={
             tracker && (
               <Button
@@ -209,27 +137,18 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
               />
             )
           }
-        >
-          <VStack className="workspace-detail">
-            <DefinitionList
-              label="Today"
-              items={[
-                [
-                  "Applications",
-                  covered ? (
-                    <Withheld key="count" size="title" />
-                  ) : (
-                    snapshot &&
-                    (snapshot.day === dayKey(Date.now())
-                      ? `${snapshot.submitted} of ${DAILY_TARGET} submitted`
-                      : "Not counted yet today")
-                  ),
-                ],
-              ]}
-            />
-          </VStack>
-        </WorkspaceSection>
+        />
       </VStack>
     </WorkspacePage>
   );
+  // Until the browser says how wide it is, both are drawn and the styles show
+  // the one that fits, so a phone never starts on the spreadsheet's rows.
+  if (room === null && wide)
+    return (
+      <>
+        <div className="career-wide">{wide}</div>
+        <div className="career-narrow">{steps}</div>
+      </>
+    );
+  return steps;
 }

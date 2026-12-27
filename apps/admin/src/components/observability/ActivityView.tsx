@@ -644,6 +644,7 @@ function DayChart({
                   className="ops-day-label"
                   aria-hidden="true"
                   data-minor={(days.length - 1 - index) % 2 === 1 || undefined}
+                  data-major={(days.length - 1 - index) % 4 === 0 || undefined}
                 >
                   {index === days.length - 1 ? "Today" : shortDay(day.day)}
                 </span>
@@ -686,6 +687,7 @@ function DayChartLoading() {
                 <span
                   className="ops-day-label"
                   data-minor={(OPS_STRIP_DAYS - 1 - day) % 2 === 1 || undefined}
+                  data-major={(OPS_STRIP_DAYS - 1 - day) % 4 === 0 || undefined}
                 >
                   <Withheld />
                 </span>
