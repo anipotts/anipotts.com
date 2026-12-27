@@ -83,7 +83,7 @@ describe("initial recent records", () => {
         [...pendingTable!.querySelectorAll("thead th")].map(
           (cell) => cell.textContent,
         ),
-      ).toEqual(["Record", "Source", "Occurred"]);
+      ).toEqual(["Record", "What it says", "Occurred"]);
       expect(pendingTable!.querySelectorAll("[data-loading-row]")).toHaveLength(
         5,
       );
@@ -176,21 +176,21 @@ describe("live alerts on the overview", () => {
     );
     await settle();
     expect(
-      host.querySelector('[aria-label="Loading firing alerts"]'),
+      host.querySelector('[aria-label="Loading open alerts"]'),
     ).not.toBeNull();
     expect(
       host
-        .querySelector('table[aria-label="Firing alerts"]')
+        .querySelector('table[aria-label="Open alerts"]')
         ?.getAttribute("aria-busy"),
     ).toBe("true");
     expect(
       [
-        ...host.querySelectorAll('table[aria-label="Firing alerts"] thead th'),
+        ...host.querySelectorAll('table[aria-label="Open alerts"] thead th'),
       ].map((cell) => cell.textContent),
     ).toEqual(["Alert", "State", "Since"]);
     expect(
       host.querySelectorAll(
-        'table[aria-label="Firing alerts"] [data-loading-row]',
+        'table[aria-label="Open alerts"] [data-loading-row]',
       ),
     ).toHaveLength(3);
     await act(async () =>
@@ -204,21 +204,21 @@ describe("live alerts on the overview", () => {
     );
     await settle();
     expect(
-      host.querySelector('[aria-label="Loading firing alerts"]'),
+      host.querySelector('[aria-label="Loading open alerts"]'),
     ).not.toBeNull();
     expect(
       host
-        .querySelector('table[aria-label="Firing alerts"]')
+        .querySelector('table[aria-label="Open alerts"]')
         ?.getAttribute("aria-busy"),
     ).toBe("true");
     expect(
       [
-        ...host.querySelectorAll('table[aria-label="Firing alerts"] thead th'),
+        ...host.querySelectorAll('table[aria-label="Open alerts"] thead th'),
       ].map((cell) => cell.textContent),
     ).toEqual(["Alert", "State", "Since"]);
     expect(
       host.querySelectorAll(
-        'table[aria-label="Firing alerts"] [data-loading-row]',
+        'table[aria-label="Open alerts"] [data-loading-row]',
       ),
     ).toHaveLength(3);
     expect(waits).toEqual([null, null]);
@@ -233,10 +233,8 @@ describe("live alerts on the overview", () => {
     );
     await settle();
     expect(controller.getState().eventsInitial).toBe("ready");
-    expect(
-      host.querySelector('[aria-label="Loading firing alerts"]'),
-    ).toBeNull();
-    expect(host.querySelector('table[aria-label="Firing alerts"]')).toBeNull();
+    expect(host.querySelector('[aria-label="Loading open alerts"]')).toBeNull();
+    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
     await act(async () => root.unmount());
     controller.dispose();
     host.remove();
@@ -298,12 +296,12 @@ describe("live alerts on the overview", () => {
     );
     await settle();
     // Everything is ok at first sight: no alerts section at all.
-    expect(host.querySelector('table[aria-label="Firing alerts"]')).toBeNull();
+    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
 
     pending = [transition(last + 1, "ok", "failing", "2026-09-21T18:00:05Z")];
     await act(() => vi.advanceTimersByTimeAsync(OPS_EVENTS_POLL_MS));
     await settle();
-    const table = host.querySelector('table[aria-label="Firing alerts"]');
+    const table = host.querySelector('table[aria-label="Open alerts"]');
     expect(table?.querySelector("tbody tr")?.textContent).toContain(
       "Personal context writer",
     );
@@ -311,7 +309,7 @@ describe("live alerts on the overview", () => {
     pending = [transition(last + 2, "failing", "ok", "2026-09-21T18:00:08Z")];
     await act(() => vi.advanceTimersByTimeAsync(OPS_EVENTS_POLL_MS));
     await settle();
-    expect(host.querySelector('table[aria-label="Firing alerts"]')).toBeNull();
+    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
     await act(async () => root.unmount());
     host.remove();
   });
@@ -359,7 +357,7 @@ describe("live alerts on the overview", () => {
     // connection look the same, so ap-mini is not called unreachable.
     expect(section?.textContent).toContain("No answer from ap-mini");
     expect(section?.textContent).toContain("Try again");
-    expect(host.querySelector('table[aria-label="Firing alerts"]')).toBeNull();
+    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
     await act(async () => root.unmount());
     host.remove();
   });
@@ -413,7 +411,7 @@ describe("live alerts on the overview", () => {
     expect(section?.querySelector("h2")?.textContent).toBe("Alerts");
     expect(section?.textContent).toContain("Events not current");
     // System's sample has pc.inference failing: it fires from the snapshot.
-    const table = host.querySelector('table[aria-label="Firing alerts"]');
+    const table = host.querySelector('table[aria-label="Open alerts"]');
     expect(
       [...(table?.querySelectorAll("a.workspace-row-link") ?? [])]
         .map((link) => link.getAttribute("title"))
@@ -481,7 +479,7 @@ describe("live alerts on the overview", () => {
     const section = host.querySelector("section[aria-labelledby]");
     expect(section?.querySelector("h2")?.textContent).toBe("Alerts");
     expect(section?.textContent).toContain("Sampler stopped 2h ago");
-    expect(host.querySelector('table[aria-label="Firing alerts"]')).toBeNull();
+    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
     await act(async () => root.unmount());
     host.remove();
   });

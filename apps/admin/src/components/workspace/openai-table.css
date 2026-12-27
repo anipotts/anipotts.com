@@ -122,7 +122,8 @@
   position: relative;
   z-index: 2;
 }
-/* Embedded controls and whitespace never become the primary navigation link. */
+/* The row forwards its clicks to the link (openRow), so nothing covers the
+   cells' tooltips. */
 .admin-data-table .workspace-row-link::after {
   display: none;
 }
@@ -153,8 +154,13 @@
   padding: var(--spacing-5, 20px) var(--spacing-3, 12px);
   color: var(--color-text-secondary);
 }
+.admin-data-table[data-interactive="true"]
+  tr[data-record-id]:has([data-row-link]) {
+  cursor: pointer;
+}
 @media (hover: hover) {
-  .admin-data-table[data-interactive="true"] tr[data-record-id]:hover,
+  .admin-data-table[data-interactive="true"]
+    tr[data-record-id]:has([data-row-link]):hover,
   .admin-data-table button:hover {
     background: var(--color-overlay-hover);
   }
@@ -246,6 +252,37 @@
   min-height: var(--spacing-9);
   gap: var(--spacing-3);
   min-width: 0;
+}
+.admin-table-loading-lines {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--spacing-1-5);
+  min-width: 0;
+}
+[data-numeric] .admin-table-loading-lines,
+[data-align="end"] .admin-table-loading-lines {
+  justify-items: end;
+}
+.admin-table-loading-group {
+  display: flex;
+  align-items: center;
+  min-height: var(--spacing-9);
+  padding-inline: var(--spacing-3);
+}
+/* Rows with a second line are 64px, whichever width they have it at. */
+[data-loading-rows][data-lines="2"] .admin-table-loading-primary {
+  min-height: calc(var(--spacing-12) + var(--spacing-2));
+}
+[data-loading-rows][data-lines="phone"] .admin-table-loading-second {
+  display: none;
+}
+@media (max-width: 640px) {
+  [data-loading-rows][data-lines="phone"] .admin-table-loading-primary {
+    min-height: calc(var(--spacing-12) + var(--spacing-2));
+  }
+  [data-loading-rows][data-lines="phone"] .admin-table-loading-second {
+    display: block;
+  }
 }
 .admin-data-table [data-loading-row] .admin-table-value {
   display: flex;

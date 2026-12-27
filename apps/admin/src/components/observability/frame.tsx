@@ -6,7 +6,6 @@ import {
 } from "../../lib/protected-admin-json";
 import { workspaceReturnPath } from "../../lib/workspace-navigation";
 import { Button } from "@astryxdesign/core/Button";
-import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
   ArrowClockwiseIcon,
@@ -44,7 +43,7 @@ import { opsHistories, type OpsHistory } from "../../lib/ops-insights";
 import { sentenceCase } from "../../lib/sentence-case";
 import {
   InlineNotice,
-  LoadingSkeleton,
+  LoadingMeta,
   SampleBadge,
   type FixtureOrigin,
   StateBadge,
@@ -230,54 +229,31 @@ function MinuteAgo({ at, data }: { at: number; data: OpsData }) {
   return <span suppressHydrationWarning>{text}</span>;
 }
 
-/** Alerts have no rules behind them: System keeps no alert rules and sends
- * no notification, so admin derives each alert from the state changes it
- * reads (deriveOpsAlerts), and the page says so (A-31). */
-const ALERTS_SOURCE = "derived from state changes";
-export const OPS_ALERTS_SOURCE = sentenceCase(ALERTS_SOURCE);
-
-/** The page's one status line: whether it is live, and the age of what it
- * shows (the snapshot on Status, the newest event elsewhere). Alerts lead
- * with where they come from. */
+/** The page's one status line, only where it says something the page does
+ * not: Status speaks up when its snapshot is not current, and Activity and
+ * Alerts give the age of the newest event. */
 function opsMeta(data: OpsData, view: OpsView): React.ReactNode {
-  if (view === "status" && data.stopped) return "Last known values";
-  const at =
-    view === "status"
-      ? data.snapshot?.generated_at
-      : latestEventAt(data.events);
-  if (view === "status" && at) {
-    const prefix = data.fixtureMode
-      ? "Generated"
-      : data.current
-        ? "Live, generated"
-        : "Not current, generated";
+  if (view === "status") {
+    if (data.stopped) return "Last known values";
+    const at = data.snapshot?.generated_at;
+    if (!at || data.fixtureMode || data.current) return undefined;
     return (
       <>
-        {prefix} <MinuteAgo at={Date.parse(at)} data={data} />
+        Not current, generated <MinuteAgo at={Date.parse(at)} data={data} />
       </>
     );
   }
-  const snapshot = data.snapshot?.generated_at;
+  const latest = latestEventAt(data.events);
+  if (latest)
+    return (
+      <>
+        Last event <MinuteAgo at={Date.parse(latest)} data={data} />
+      </>
+    );
   const checked = data.state.eventsCheckedAt;
-  if (!snapshot && !at && !checked) return undefined;
-  return (
+  return checked == null ? undefined : (
     <>
-      {view === "alerts" && <>{OPS_ALERTS_SOURCE}. </>}
-      {snapshot && (
-        <>
-          Snapshot taken <MinuteAgo at={Date.parse(snapshot)} data={data} />
-        </>
-      )}
-      {view !== "status" && checked != null && (
-        <>
-          . History checked <MinuteAgo at={checked} data={data} />
-        </>
-      )}
-      {view !== "status" && at && (
-        <>
-          . Last event <MinuteAgo at={Date.parse(at)} data={data} />
-        </>
-      )}
+      History checked <MinuteAgo at={checked} data={data} />
     </>
   );
 }
@@ -417,8 +393,13 @@ function OpsNotice({
   if (data.stopped && data.snapshot)
     return <SamplerStopped at={data.snapshot.generated_at} data={data} />;
   const history = view === "status" ? null : opsEventsGap(data);
-  if (history && state.eventsInitial !== "off") {
-    const action = data.retryHistory && state.eventsInitial !== "pending" && (
+  // Events still on their way are the view's loading rows, not a notice.
+  if (
+    history &&
+    state.eventsInitial !== "off" &&
+    state.eventsInitial !== "pending"
+  ) {
+    const action = data.retryHistory && (
       <Button label="Retry history" size="sm" onClick={data.retryHistory} />
     );
     return retained ? (
@@ -452,20 +433,6 @@ export function opsEventsGap(
   if (!data.fixtureMode && data.state.eventsStale) return "Events not current";
   if (data.events.skipped > 0) return opsUnreadTitle(data.events.skipped);
   return null;
-}
-
-/** Loading, shaped like what replaces it: the host line and the rows. */
-export function OpsSkeleton({ view }: { view: OpsView }) {
-  return (
-    <VStack gap={5}>
-      {view === "status" && (
-        <div className="ops-hosts" aria-hidden="true">
-          <Skeleton width="16rem" height="var(--spacing-12)" radius={2} />
-        </div>
-      )}
-      <LoadingSkeleton label={OPS_VIEW_TITLES[view].toLowerCase()} rows={8} />
-    </VStack>
-  );
 }
 
 /** Field names System sent that this client does not read yet, from the
@@ -532,6 +499,7 @@ export function OpsPage({
   view,
   count,
   retained,
+  loading = false,
   actions,
   status,
   children,
@@ -539,6 +507,8 @@ export function OpsPage({
   data: OpsData;
   view: OpsView;
   count?: number;
+  /** Nothing has been read yet: the view draws its own loading rows. */
+  loading?: boolean;
   retained: boolean;
   actions?: React.ReactNode;
   /** The view's live state chips, beside the clock on the title line. */
@@ -558,7 +528,13 @@ export function OpsPage({
               : ["event", "events"]
         }
         clock={data.fixedNow}
-        meta={retained ? opsMeta(data, view) : undefined}
+        meta={
+          loading && view !== "status" ? (
+            <LoadingMeta />
+          ) : retained ? (
+            opsMeta(data, view)
+          ) : undefined
+        }
         badge={
           <>
             {data.fixtureMode && <SampleBadge from={["snapshot", "events"]} />}

@@ -149,6 +149,22 @@ export const sidebarGroups: ReadonlyArray<{
   },
 ];
 
+/** Words for what a page holds, so "sleep" finds Health. */
+const DESTINATION_WORDS: Readonly<Record<string, readonly string[]>> = {
+  overview: ["home page", "today"],
+  career: ["jobs", "applications", "tracker", "interviews"],
+  wiki: ["articles", "people", "places"],
+  website: ["website"],
+  writing: ["posts", "articles", "blog", "drafts"],
+  work: ["work"],
+  records: ["messages", "texts", "mail", "email", "notes", "calls"],
+  sources: ["apps", "devices", "connectors"],
+  health: ["sleep", "heart", "steps", "weight", "vitals", "workouts"],
+  status: ["services", "jobs", "uptime", "machines", "backups"],
+  activity: ["history", "events", "runs"],
+  alerts: ["problems", "failures", "incidents"],
+};
+
 /** Every sidebar destination, for the one command palette, so search
  * reaches the whole app from any page. */
 export const sidebarSearchEntries: AdminSearchResult[] = [
@@ -158,7 +174,7 @@ export const sidebarSearchEntries: AdminSearchResult[] = [
   ...sidebarGroups.flatMap((group) =>
     group.items.map((item) => ({ ...item, group: group.label })),
   ),
-].map(({ label, href, group }) => ({
+].map(({ id, label, href, group }) => ({
   id: `nav:${href}`,
   label,
   href,
@@ -167,7 +183,7 @@ export const sidebarSearchEntries: AdminSearchResult[] = [
   currentFact: group,
   source: "admin",
   freshness: "current",
-  keywords: [label, group],
+  keywords: [label, group, ...(DESTINATION_WORDS[id] ?? [])],
 }));
 
 /** Which overview, Data or Observability item a route selects. A Data record

@@ -56,7 +56,7 @@ describe("the one overview", () => {
 
   it("lists only firing alerts, each opening its alert in admin", () => {
     const host = render({ fixture: snapshot, eventsFixture: events });
-    const table = host.querySelector('table[aria-label="Firing alerts"]')!;
+    const table = host.querySelector('table[aria-label="Open alerts"]')!;
     expect(
       [...table.querySelectorAll("thead th")].map((th) => th.textContent),
     ).toEqual(["Alert", "State", "Since"]);
@@ -110,7 +110,7 @@ describe("the one overview", () => {
     expect(link.getAttribute("href")).toBe(
       "/observability/status?entry=backup.restore-drill",
     );
-    expect(host.querySelector('table[aria-label="Firing alerts"]')).toBeNull();
+    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
   });
 
   // A-31: a problem the snapshot shows with no opening transition in the
@@ -118,7 +118,7 @@ describe("the one overview", () => {
   it("A-31: lists a snapshot problem with no transition as firing, its start unknown", () => {
     const quiet = { ...events, items: [] };
     const host = render({ fixture: snapshot, eventsFixture: quiet });
-    const table = host.querySelector('table[aria-label="Firing alerts"]')!;
+    const table = host.querySelector('table[aria-label="Open alerts"]')!;
     const text = table.textContent ?? "";
     // pc.inference is failing in System's sample.
     expect(
@@ -207,7 +207,7 @@ describe("the one overview", () => {
         -2,
       );
     const width = (rule: string) => Number(rule.match(/^min\((\d+)px/)?.[1]);
-    const alerts = tail("Firing alerts").map(width);
+    const alerts = tail("Open alerts").map(width);
     const content = tail("Recently updated content").map(width);
     expect(alerts[0]).toBe(144);
     expect(alerts[1]).toBeGreaterThanOrEqual(116);
@@ -248,7 +248,7 @@ describe("the one overview", () => {
     expect(host.textContent).toContain("Seen");
   });
 
-  it("shows each recent record as one row: tile, name, content, source and time", async () => {
+  it("shows each recent record as one row: tile, name, content and time", async () => {
     const { createRoot } = await import("react-dom/client");
     const { act } = await import("react");
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -271,7 +271,7 @@ describe("the one overview", () => {
     const heads = [...table.querySelectorAll("thead th")];
     expect(heads.map((th) => th.textContent)).toEqual([
       "Record",
-      "Source",
+      "What it says",
       "Occurred",
     ]);
     // System's order: newest occurred date first, as stored text.

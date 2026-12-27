@@ -1,9 +1,6 @@
 /** The one admin table: its columns, widths and loading rows. */
 import React, { type ReactNode } from "react";
-import { HStack } from "@astryxdesign/core/HStack";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
-import { Text } from "@astryxdesign/core/Text";
-import { VStack } from "@astryxdesign/core/VStack";
 import { OpenAIDataTable } from "./OpenAIDataTable";
 
 /** A column's renderer and sizing. What fits is decided once, in CSS the
@@ -29,6 +26,9 @@ export type Column<T> = {
   hideBelow?: "large" | "wide";
   /** The highest number gives way first where the table is too narrow. */
   priority?: number;
+  /** Line 2 of the lead says this on a phone (`phoneDetails`), so the column
+   * is not drawn there too. */
+  phoneLine?: boolean;
   render: (row: T) => ReactNode;
 };
 
@@ -43,6 +43,8 @@ export const CELL_WIDTHS = {
   time: 116,
   /** Figure and Duration. */
   figure: 80,
+  /** A time of day, "10:48 PM". */
+  clock: 96,
   /** A lone 24px tile, such as a device. */
   tile: 56,
 } as const;
@@ -57,6 +59,9 @@ export type DataTableProps<T extends Record<string, unknown>> = {
   loading?: boolean;
   /** Placeholder rows use the same table cells and responsive layout. */
   loadingRows?: number;
+  /** Lines in a loading row's lead: two where every row has a second line,
+   * "phone" where it has one only on a phone. */
+  loadingLines?: 1 | 2 | "phone";
   error?: ReactNode;
   onRetry?: () => void;
   emptyMessage?: ReactNode;
@@ -71,7 +76,7 @@ export type DataTableProps<T extends Record<string, unknown>> = {
    * `secondary`), for a table whose columns give way there. */
   phoneDetails?: boolean;
   /** Rows open something: the whole row takes the hover and the tap.
-   * Read-only tables (Activity) keep rows still. */
+   * A row without a link stays still. */
   interactive?: boolean;
   /** One heading row per group key, in the order each group's first row
    * arrives, so one table (one header, one tab stop) holds every group. */
@@ -103,70 +108,60 @@ export function DataTable<T extends Record<string, unknown>>(
   return <OpenAIDataTable {...props} />;
 }
 
-/** Loading rows shaped like the rows that replace them, tile and all. Only
- * the status is spoken; Astryx Skeleton honours reduced motion. */
+/** Rows a list draws while it loads: a full screen of them, so the page
+ * does not start short and then grow. */
+export const LOADING_PAGE_ROWS = 20;
+
+/** Columns for a table whose real ones are not known yet: a lead, then
+ * short cells, each header a bar. */
+const unnamedColumns = (count: number): Column<Record<string, unknown>>[] =>
+  Array.from({ length: count }, (_, index) => ({
+    key: `loading-${index}`,
+    header: (
+      <Skeleton
+        width="var(--spacing-12)"
+        height="var(--spacing-3)"
+        radius={1}
+      />
+    ),
+    width: index ? CELL_WIDTHS.time : undefined,
+    priority: index,
+    render: () => null,
+  }));
+
+/** The table itself with loading rows in it, so its header, widths and row
+ * heights are the ones that stay. Pass the page's own columns where they are
+ * known. Only the status is spoken; Astryx Skeleton honours reduced motion. */
 export function LoadingSkeleton<T extends Record<string, unknown>>({
   label,
   rows = 6,
   columns = 3,
+  lines,
+  grouped = false,
 }: {
   label: string;
   rows?: number;
   columns?: number | Column<T>[];
+  lines?: DataTableProps<T>["loadingLines"];
+  /** The rows arrive under group headings. */
+  grouped?: boolean;
 }) {
-  if (Array.isArray(columns))
-    return (
-      <DataTable
-        rows={[]}
-        columns={columns}
-        rowKey={"id" as keyof T & string}
-        label={label}
-        noun={["record", "records"]}
-        loading
-        loadingRows={rows}
-      />
-    );
   return (
-    <VStack
-      gap={0}
-      role="status"
-      aria-label={`Loading ${label}`}
-      className="workspace-skeleton"
-    >
-      <Text className="sr-only">Loading {label}</Text>
-      <VStack gap={0} aria-hidden="true">
-        {Array.from({ length: rows }, (_, row) => (
-          <HStack
-            key={row}
-            gap={4}
-            className="workspace-skeleton-row"
-            vAlign="center"
-          >
-            <HStack gap={3} vAlign="center" className="workspace-skeleton-lead">
-              <Skeleton
-                width="var(--row-mark-size)"
-                height="var(--row-mark-size)"
-                radius={1}
-                index={row}
-              />
-              <Skeleton
-                width={`${60 - (row % 3) * 12}%`}
-                height="var(--spacing-4)"
-                index={row}
-              />
-            </HStack>
-            {Array.from({ length: columns - 1 }, (_, index) => (
-              <Skeleton
-                key={index}
-                width="12%"
-                height="var(--spacing-4)"
-                index={row}
-                className="workspace-skeleton-cell"
-              />
-            ))}
-          </HStack>
-        ))}
-      </VStack>
-    </VStack>
+    <DataTable
+      rows={[]}
+      columns={
+        Array.isArray(columns)
+          ? columns
+          : (unnamedColumns(columns) as Column<T>[])
+      }
+      rowKey={"id" as keyof T & string}
+      label={label}
+      noun={["record", "records"]}
+      loading
+      loadingRows={rows}
+      loadingLines={lines}
+      groupBy={grouped ? () => "" : undefined}
+      collapsibleGroups={false}
+    />
   );
 }

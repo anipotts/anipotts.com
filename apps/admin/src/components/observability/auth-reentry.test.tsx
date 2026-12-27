@@ -120,10 +120,10 @@ it.each(["expired", "denied", "logout", "locked"] as const)(
       ),
     );
     expect(
-      host.querySelector('table[aria-label="Firing alerts"]'),
+      host.querySelector('table[aria-label="Open alerts"]'),
     ).not.toBeNull();
     await act(async () => auth.lockProtectedSession(reason));
-    expect(host.querySelector('table[aria-label="Firing alerts"]')).toBeNull();
+    expect(host.querySelector('table[aria-label="Open alerts"]')).toBeNull();
     expect(host.textContent).toContain("Session locked");
     const link = [...host.querySelectorAll<HTMLAnchorElement>("a")].find(
       (item) => item.textContent === "Sign in again",

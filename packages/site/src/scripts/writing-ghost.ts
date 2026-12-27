@@ -298,6 +298,10 @@ const boxStyle = (b: {
   `left:${px(b.x)};top:${px(b.y)};width:${px(b.width)};` +
   (b.height === undefined ? "" : `height:${px(b.height)};`);
 export type Word = { box: DOMRect; text: string; style: string; size: number };
+/** The paper a card sits on: a writing row is clear, and its sheet has it. */
+export const paperOf = (card: Element) =>
+  getComputedStyle(card.closest(".writing-sheet") ?? card).backgroundColor;
+
 export const viewBox = (svg: SVGSVGElement): wave.Box => {
   const { x, y, width, height } = svg.viewBox.baseVal;
   return { x, y, width, height };
@@ -642,7 +646,7 @@ export function captureOutgoing(
     width: innerWidth,
     sourceArt: art(source?.querySelector(".ambient-flow")),
     // Computed styles are live objects; keep plain values past the swap.
-    paper: style && [style.backgroundColor, style.borderTopLeftRadius],
+    paper: source && [paperOf(source), style!.borderTopLeftRadius],
     headerWords: captureText(document.querySelector(header), headerText),
     oldArt: art(oldWaves),
     oldWaveBox: oldWaves && rect(oldWaves),

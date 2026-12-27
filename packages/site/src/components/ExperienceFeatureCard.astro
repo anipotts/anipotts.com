@@ -1,6 +1,7 @@
 ---
 import ResponsiveCopy from "./ResponsiveCopy.astro";
-import CardAction from "./CardAction.astro";
+import CardArrow from "./CardArrow.astro";
+import CardMark from "./CardMark.astro";
 import AmbientFlow from "./AmbientFlow.astro";
 import type { Project } from "../lib/content";
 import { phoneMedia, responsiveScreenshot } from "../lib/responsive-image";
@@ -74,14 +75,15 @@ const shotSizes = "(max-width: 640px) 100vw, 27rem";
 
   <span class="experience-feature__body">
     <span class="experience-feature__heading">
-      <span class="experience-feature__name">{displayTitle}</span>
-      <CardAction
-        label="view project"
-        largeMark={isPgi}
-        logoSrc={identity.logo_src}
-        icon={identity.icon}
-        adaptive={identity.logo_tone === "adaptive" || isPgi}
-      />
+      <span class="experience-feature__name">
+        <CardMark
+          logoSrc={identity.logo_src}
+          icon={identity.icon}
+          adaptive={identity.logo_tone === "adaptive" || isPgi}
+        />
+        <span>{displayTitle}</span>
+      </span>
+      <CardArrow />
     </span>
     <span class="experience-feature__copy"
       ><ResponsiveCopy

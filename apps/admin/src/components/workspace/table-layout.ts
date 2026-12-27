@@ -1,13 +1,28 @@
 import type { Column } from "./table";
 
+/** The widths a phone's rows are drawn at (openai-table.css). */
+const PHONE = "@media (max-width: 640px)";
+
 /** Keep semantic rows inside their container. State remains alongside the
  * lead, with a stable shared width. Secondary facts yield before either.
  * Fixed cells retain their declared room; flexible details share spare room
- * with the lead. */
+ * with the lead. On a phone a `phoneLine` column gives its place to line 2. */
 export function tableFitRules<T>(
   columns: readonly Column<T>[],
   scope: string,
   selectionWidth = 0,
+): string {
+  const rules = fitRules(columns, scope, selectionWidth);
+  return columns.some(({ phoneLine }) => phoneLine)
+    ? `${rules}\n${PHONE} { ${fitRules(columns, scope, selectionWidth, true)} }`
+    : rules;
+}
+
+function fitRules<T>(
+  columns: readonly Column<T>[],
+  scope: string,
+  selectionWidth: number,
+  phone = false,
 ): string {
   const at = `.openai-table-frame[data-table-scope="${scope}"]`;
   const isState = (column: Column<T>) =>
@@ -26,7 +41,9 @@ export function tableFitRules<T>(
         : column.hideBelow
           ? 20
           : 0) + (column.priority ?? 1);
-  const remaining = columns.map((column, index) => ({ column, index }));
+  const remaining = columns
+    .map((column, index) => ({ column, index }))
+    .filter(({ column }) => !phone || !column.phoneLine);
   const candidates = remaining
     .slice(1)
     .filter(({ column }) => !isState(column))

@@ -19,6 +19,7 @@ import {
   Withheld,
   type Column,
 } from "../workspace/Workspace";
+import { TrackerFrame, useTrackerRoom } from "./TrackerFrame";
 import { useHidePrivate } from "../../lib/hide-private";
 import { dayKey } from "../workspace/format";
 import {
@@ -54,9 +55,12 @@ type Snapshot = {
   submitted: number;
   attention: Action[];
   tracker: string;
+  /** The Today board's address, once the reader sends one. */
+  board?: string;
 };
 
 const timeout = 10_000;
+const boardAddress = /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]{10,60}$/;
 const date = /^\d{4}-\d{2}-\d{2}$/;
 /** Applications to send in a day. */
 const DAILY_TARGET = 15;
@@ -164,6 +168,8 @@ function parseSnapshot(value: Snapshot): Snapshot {
     )
   )
     throw new Error("Invalid Career snapshot");
+  if (value.board !== undefined && !boardAddress.test(value.board))
+    throw new Error("Invalid Career snapshot");
   return value;
 }
 
@@ -193,6 +199,10 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
   // Hidden, the tracker is not read and nothing read before is kept.
   const covered = useHidePrivate();
   const live = enabled && !covered;
+  /** Kept apart from the snapshot. Work inside the spreadsheet's frame is
+   * invisible to this page, so the idle rule would otherwise take the sheet
+   * away in the middle of an edit. Google holds that session, not ours. */
+  const [links, setLinks] = useState<Pick<Snapshot, "tracker" | "board">>();
 
   useEffect(() => {
     if (!enabled) return;
@@ -201,6 +211,8 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
       const state = session.getState();
       if (state.status !== "cleared") return;
       setSnapshot(null);
+      if (state.reason === "denied" || sessionPolicy(session).endedByOwner)
+        setLinks(undefined);
       if (state.reason === "denied" || state.reason === "unavailable")
         setStatus("unavailable");
     });
@@ -213,6 +225,7 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
   useEffect(() => {
     if (!live) {
       setSnapshot(null);
+      setLinks(undefined);
       setStatus("loading");
       return;
     }
@@ -257,6 +270,11 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
           session.getState().status === "ready"
         ) {
           setSnapshot(loaded);
+          setLinks((held) =>
+            held?.tracker === loaded.tracker && held.board === loaded.board
+              ? held
+              : { tracker: loaded.tracker, board: loaded.board },
+          );
           setStatus("ready");
         }
       } catch (error) {
@@ -293,21 +311,51 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
     };
   }, [live, session, refresh]);
 
+  const room = useTrackerRoom();
   const columns = actionColumns(covered);
-  const first = snapshot?.attention[0];
-  const practice =
-    first?.practice === "Timed reasoning"
-      ? "Do a short timed reasoning set, then explain the questions you missed."
-      : first?.practice === "Math screen"
-        ? "Practice mental arithmetic, then teach one worked example aloud."
-        : "Try one Python 3 problem on your own. Take one hint if you get stuck, then explain your approach or a mistake aloud.";
   const stale =
     snapshot &&
     (status !== "ready" ||
       Date.now() - Date.parse(snapshot.updatedAt) > 15 * 60_000);
   const tracker =
-    snapshot &&
-    `https://docs.google.com/spreadsheets/d/${snapshot.tracker}/edit`;
+    links && !covered
+      ? `https://docs.google.com/spreadsheets/d/${links.tracker}/edit`
+      : null;
+  const board = !covered && links?.board;
+  const boardLink = board && (
+    <Button
+      label="Today board"
+      href={board}
+      target="_blank"
+      rel="noopener noreferrer"
+    />
+  );
+
+  // The spreadsheet itself, wherever it fits. It opens on its own summary, so
+  // nothing here repeats it.
+  if (enabled && room && (links || status === "loading"))
+    return (
+      <WorkspacePage
+        title="Career"
+        fill
+        badge={<HiddenBadge />}
+        actions={
+          tracker && (
+            <>
+              {boardLink}
+              <Button
+                label="Open in Sheets"
+                href={tracker}
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            </>
+          )
+        }
+      >
+        <TrackerFrame tracker={tracker} covered={covered} />
+      </WorkspacePage>
+    );
 
   const rows =
     covered && enabled
@@ -362,7 +410,7 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
             title="These details may be out of date"
           />
         )}
-        <WorkspaceSection title="Due">
+        <WorkspaceSection title="Due" actions={boardLink}>
           {rows?.length ? (
             <DataTable
               rows={rows}
@@ -421,10 +469,6 @@ export function CareerWorkspace({ enabled }: { enabled: boolean }) {
                       ? `${snapshot.submitted} of ${DAILY_TARGET} submitted`
                       : "Not counted yet today")
                   ),
-                ],
-                [
-                  "Practice",
-                  covered ? <Withheld key="practice" size="line" /> : practice,
                 ],
               ]}
             />

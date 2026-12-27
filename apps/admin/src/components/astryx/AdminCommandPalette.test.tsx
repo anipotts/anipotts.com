@@ -245,11 +245,7 @@ it("finds what the workspaces provide and withdraws it with them", async () => {
   withdraw();
   dialog = await open();
   await type(dialog, "snap");
-  expect(labels(dialog)).toEqual([
-    "Search writing",
-    "Search projects",
-    "Search pages",
-  ]);
+  expect(labels(dialog)).toEqual([]);
 });
 
 it("moves within the document when the island draws the page", async () => {

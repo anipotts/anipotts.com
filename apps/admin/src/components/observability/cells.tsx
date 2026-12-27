@@ -84,8 +84,8 @@ export const OPS_WIDTHS = {
   /** A 20px tile as the last column, whose end inset is 16px. */
   lastTile: 48,
   figure: 72,
-  /** A daily strip (HealthStrip) of 14 ticks. */
-  strip: 136,
+  /** A daily strip (HealthStrip) of 14 blocks and its healthy share. */
+  strip: 176,
   age: 88,
   /** "Last success" as the last column beside an open panel: "Not
    * recorded" (85px) with a 12px start and 16px end inset. */
@@ -356,11 +356,11 @@ export function UnverifiedBadge({ count }: { count?: number }) {
 }
 
 /** Off because the configuration says so: neutral, never a fault. */
-export function PausedBadge({ count }: { count?: number }) {
+export function PausedBadge() {
   return (
     <StateBadge
       tone="neutral"
-      label={count === undefined ? "Paused" : `${count} Paused`}
+      label="Paused"
       icon={
         <PauseCircleIcon
           weight="regular"

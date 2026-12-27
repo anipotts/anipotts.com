@@ -14,6 +14,10 @@ import {
 import { HStack } from "@astryxdesign/core/HStack";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Text } from "@astryxdesign/core/Text";
+import {
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@astryxdesign/core/ToggleButton";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
   FunnelSimpleIcon,
@@ -52,6 +56,7 @@ import {
   FilterBar,
   FilterMenu,
   InlineNotice,
+  LOADING_PAGE_ROWS,
   LoadingSkeleton,
   RowTitle,
   StateBadge,
@@ -83,34 +88,69 @@ import "./data-workspace.css";
 
 type Failure = Exclude<DataResult, { state: "ready" }>;
 
-/** A record's source as its column shows it: the device tile when System
- * names one, then the source's name as Sources reads it. The row's lead
- * tile is already the source's app, so the column does not repeat it. */
-function RecordSource({
+/** A row's lead: the app's icon, which names the record's kind and source on
+ * hover and to assistive technology, then who or what the record is. */
+function RecordLead({
   record,
-  slot = false,
+  ...row
 }: {
-  record: DataRecord;
-  /** In the Source column every cell keeps the device's place, empty or
-   * not, so the names line up down the column. */
-  slot?: boolean;
-}) {
+  record: DataRecord & { members?: readonly string[] };
+} & Pick<
+  React.ComponentProps<typeof RowTitle>,
+  "href" | "onSelect" | "isPressed" | "controls"
+>) {
   const source = useNamedSource(record.source, record.host);
-  if (!source) return null;
-  const device = source.device && record.host && (
-    <BrandTile
-      id={source.device.id}
-      kind="device"
-      size={20}
-      label={deviceName(record.host)}
+  const mark = recordMark(record);
+  // How many messages a row holds is the conversation's to say.
+  const count = record.covered ? 1 : (record.members?.length ?? 1);
+  const showState = !badgeFor("record", record.status).isDefault;
+  const device = source?.device && record.host && deviceName(record.host);
+  const from = source && (device ? `${source.name} on ${device}` : source.name);
+  return (
+    <RowTitle
+      {...row}
+      icon={mark.tile ? undefined : mark.glyph}
+      mark={
+        mark.tile ? (
+          <BrandTile id={mark.tile.id} kind={mark.tile.kind} />
+        ) : undefined
+      }
+      kind={from ? `${mark.kindName}, ${from}` : mark.kindName}
+      title={mark.name}
+      tooltip={mark.name}
+      wrap={false}
+      withheld={record.covered}
+      titleIndicator={
+        <>
+          {count > 1 && (
+            <span className="records-row-count">
+              <span aria-hidden="true">{countText(count)}</span>
+              <span className="sr-only">, {count} messages</span>
+            </span>
+          )}
+          {showState && (
+            <span className="records-row-state">
+              <StateBadge domain="record" state={record.status} />
+            </span>
+          )}
+        </>
+      }
+      mobile={<RecordWords record={record} />}
     />
   );
-  return (
-    <span className="data-source" title={source.tooltip}>
-      {slot ? <span className="data-source-device">{device}</span> : device}
-      <span className="data-source-name">{source.name}</span>
+}
+
+/** One line of what a record says: a message's words, a day's sites, a
+ * fact's value, or the reader's excerpt in a search. */
+function RecordWords({ record }: { record: DataRecord }) {
+  if (record.covered) return <Withheld size="line" />;
+  const { name } = recordMark(record);
+  const line = record.excerpt ?? recordLine(record, name);
+  return line && line !== name ? (
+    <span className="records-row-line" title={line}>
+      {line}
     </span>
-  );
+  ) : null;
 }
 
 /**
@@ -178,113 +218,62 @@ function ClockTime({ record }: { record: DataRecord }) {
   );
 }
 
-/** Source names are short ("Browsing", "Voice Memos"); the column holds
- * them with a device tile. */
-const SOURCE_WIDTH = 204;
-
 /**
- * Record rows, for Records and the overview. A row leads with who or what it
- * is and, under it, one line of what it says: a message's words, a day's
- * sites, a fact's value, or the reader's excerpt in a search. Then its source
- * and its time. Beside an open record the list keeps the lead and the time.
+ * Record rows, for Records and the overview: one line each. Who or what it
+ * is, one line of what it says, and its time. The app's icon stands for the
+ * source. On a phone the words drop under the name.
  */
 export function recordColumns({
   href,
   onSelect,
   selectedId = null,
   controls,
-  hideSource = false,
-  beside = false,
   byDay = false,
 }: {
   href: (record: DataRecord) => string;
   onSelect?: (record: DataRecord, trigger: HTMLElement) => void;
   selectedId?: string | null;
   controls?: string;
-  /** Every row has the same source, so no row names it. */
-  hideSource?: boolean;
-  /** An open record sits beside the list. */
-  beside?: boolean;
   /** Rows sit under their day, so each shows only its time of day. */
   byDay?: boolean;
 }): Column<DataRecord & { members?: readonly string[] }>[] {
-  const columns: ReturnType<typeof recordColumns> = [
+  return [
     {
       key: "record",
       priority: 0,
       header: "Record",
-      render: (record) => {
-        const mark = recordMark(record);
-        // How many messages a day held is the conversation's to say.
-        const count = record.covered ? 1 : (record.members?.length ?? 1);
-        const line = record.excerpt ?? recordLine(record, mark.name);
-        const showState = !badgeFor("record", record.status).isDefault;
-        return (
-          <RowTitle
-            icon={mark.tile ? undefined : mark.glyph}
-            mark={
-              mark.tile ? (
-                <BrandTile id={mark.tile.id} kind={mark.tile.kind} />
-              ) : undefined
-            }
-            kind={mark.kindName}
-            title={mark.name}
-            tooltip={mark.name}
-            withheld={record.covered}
-            titleIndicator={
-              <>
-                {count > 1 && (
-                  <span className="records-row-count">
-                    <span aria-hidden="true">{count}</span>
-                    <span className="sr-only">, {count} messages</span>
-                  </span>
-                )}
-                {showState && (
-                  <span className="records-row-state">
-                    <StateBadge domain="record" state={record.status} />
-                  </span>
-                )}
-              </>
-            }
-            href={href(record)}
-            onSelect={
-              onSelect ? (trigger) => onSelect(record, trigger) : undefined
-            }
-            isPressed={
-              onSelect
-                ? selectedId !== null &&
-                  (record.members ?? [record.id]).includes(selectedId)
-                : undefined
-            }
-            controls={controls}
-            secondary={
-              record.covered ? (
-                <Withheld size="line" />
-              ) : line && line !== mark.name ? (
-                <span className="records-row-line">{line}</span>
-              ) : undefined
-            }
-          />
-        );
-      },
+      render: (record) => (
+        <RecordLead
+          record={record}
+          href={href(record)}
+          onSelect={
+            onSelect ? (trigger) => onSelect(record, trigger) : undefined
+          }
+          isPressed={
+            onSelect
+              ? selectedId !== null &&
+                (record.members ?? [record.id]).includes(selectedId)
+              : undefined
+          }
+          controls={controls}
+        />
+      ),
     },
-  ];
-  if (!beside && !hideSource)
-    columns.push({
-      key: "source",
+    {
+      key: "words",
       priority: 2,
-      header: "Source",
-      width: SOURCE_WIDTH,
-      hideBelow: "large",
-      render: (record) => <RecordSource record={record} slot />,
-    });
-  columns.push(
+      header: "What it says",
+      share: 0.68,
+      min: 200,
+      phoneLine: true,
+      render: (record) => <RecordWords record={record} />,
+    },
     byDay
       ? {
           key: "occurred",
           priority: 1,
           header: "Time",
-          width: CELL_WIDTHS.figure,
+          width: CELL_WIDTHS.clock,
           align: "end",
           render: (record) => <ClockTime record={record} />,
         }
@@ -293,10 +282,23 @@ export function recordColumns({
           priority: 1,
           header: "Occurred",
           width: CELL_WIDTHS.time,
+          align: "end",
           render: (record) => <OccurredTime record={record} />,
         },
+  ];
+}
+
+/** The list before it is read: its rows under their day. */
+export function RecordsLoading({ byDay = true }: { byDay?: boolean }) {
+  return (
+    <LoadingSkeleton
+      label="records"
+      rows={LOADING_PAGE_ROWS}
+      lines="phone"
+      grouped={byDay}
+      columns={recordColumns({ href: () => "", byDay })}
+    />
   );
-  return columns;
 }
 
 type KindCounts = ReadonlyMap<string, number>;
@@ -351,7 +353,21 @@ function kindChoices(counts: KindCounts | null, active: DataKind): DataKind[] {
   return [...first, ...kinds.filter((kind) => !first.includes(kind))];
 }
 
-/** The search, then the type and source filters. */
+/** The types opened most, as buttons. The menu beside them holds every type,
+ * and on a phone it is the only one. A fixed list, so nothing moves when the
+ * counts arrive. */
+const TYPE_BUTTONS = [
+  "all",
+  "message",
+  "browsing_day",
+  "work_day",
+  "note",
+  "document",
+  "voice_memo",
+  "health_day",
+] as const satisfies readonly DataKind[];
+
+/** The search, the source filter and how the list groups, then the types. */
 export function RecordsToolbar({
   route,
   navigate,
@@ -364,6 +380,8 @@ export function RecordsToolbar({
   searchKey = 0,
   sourceCatalogComplete = true,
   counts = null,
+  grouping = "day",
+  onGrouping,
 }: {
   route: RecordsRoute;
   navigate: DataNavigate;
@@ -376,6 +394,8 @@ export function RecordsToolbar({
   searchKey?: number;
   sourceCatalogComplete?: boolean;
   counts?: KindCounts | null;
+  grouping?: RecordsGrouping;
+  onGrouping?: (grouping: RecordsGrouping) => void;
 }) {
   const filter = (next: { kind?: DataKind; source?: string | null }) => {
     const value = {
@@ -406,7 +426,7 @@ export function RecordsToolbar({
       return { id, label };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
-  return (
+  const bar = (
     <FilterBar
       key={searchKey}
       search={{
@@ -419,11 +439,87 @@ export function RecordsToolbar({
       }}
     >
       <HStack inert={disabled || undefined} gap={1} wrap="wrap">
+        {(source || sourceOptions.length > 0 || disabled) && (
+          <FilterMenu
+            label="Source"
+            value={
+              sourceOptions.find((option) => option.id === route.source)
+                ?.label ??
+              source?.name ??
+              (sourceCatalogComplete ? "All" : "Loaded records")
+            }
+            icon={FunnelSimpleIcon}
+            isActive={Boolean(source)}
+          >
+            <DropdownMenuRadioGroup
+              label="Source"
+              value={route.source ?? ""}
+              onChange={(value) => filter({ source: value || null })}
+            >
+              <DropdownMenuRadioItem value="" label="All sources" />
+              {sourceOptions.map(({ id, label }) => (
+                <DropdownMenuRadioItem key={id} value={id} label={label} />
+              ))}
+            </DropdownMenuRadioGroup>
+          </FilterMenu>
+        )}
+        {onGrouping && (
+          <ToggleButtonGroup
+            label="List"
+            size="sm"
+            isDisabled={disabled}
+            value={grouping}
+            onChange={(next) => {
+              if (next !== "person" && next !== "day") return;
+              onGrouping(next);
+              if (next === "person" && route.kind !== "message")
+                filter({ kind: "message" });
+            }}
+          >
+            <ToggleButton value="day" label="By day" />
+            <ToggleButton value="person" label="By person" />
+          </ToggleButtonGroup>
+        )}
+        {onReset && (
+          <IconButton
+            label="Reset filters"
+            tooltip="Reset filters"
+            variant="ghost"
+            size="sm"
+            icon={<XIcon weight="regular" aria-hidden="true" />}
+            onClick={onReset}
+          />
+        )}
+      </HStack>
+    </FilterBar>
+  );
+  const shortcut = TYPE_BUTTONS.some((type) => type === route.kind);
+  return (
+    <VStack gap={2}>
+      {bar}
+      <HStack inert={disabled || undefined} gap={1} vAlign="center">
+        <HStack className="records-type-buttons">
+          <ToggleButtonGroup
+            label="Common types"
+            size="sm"
+            isDisabled={disabled}
+            value={shortcut ? route.kind : null}
+            onChange={(next) => filter({ kind: dataKind(next as string) })}
+          >
+            {TYPE_BUTTONS.map((type) => (
+              <ToggleButton
+                key={type}
+                value={type}
+                label={type === "all" ? "All" : DATA_KINDS[type].label}
+              />
+            ))}
+          </ToggleButtonGroup>
+        </HStack>
         <FilterMenu
           label="Type"
           value={route.kind === "all" ? "All" : DATA_KINDS[route.kind].label}
           icon={ShapesIcon}
-          isActive={route.kind !== "all"}
+          isActive={!shortcut}
           showLabel
         >
           <DropdownMenuRadioGroup
@@ -448,48 +544,19 @@ export function RecordsToolbar({
             ))}
           </DropdownMenuRadioGroup>
         </FilterMenu>
-        {(source || sourceOptions.length > 0) && (
-          <FilterMenu
-            label="Source"
-            value={
-              sourceOptions.find((option) => option.id === route.source)
-                ?.label ??
-              source?.name ??
-              (sourceCatalogComplete ? "All" : "Loaded records")
-            }
-            icon={FunnelSimpleIcon}
-            isActive={Boolean(source)}
-          >
-            <DropdownMenuRadioGroup
-              label="Source"
-              value={route.source ?? ""}
-              onChange={(value) => filter({ source: value || null })}
-            >
-              <DropdownMenuRadioItem value="" label="All sources" />
-              {sourceOptions.map(({ id, label }) => (
-                <DropdownMenuRadioItem key={id} value={id} label={label} />
-              ))}
-            </DropdownMenuRadioGroup>
-          </FilterMenu>
-        )}
-        {onReset && (
-          <IconButton
-            label="Reset filters"
-            tooltip="Reset filters"
-            variant="ghost"
-            size="sm"
-            icon={<XIcon weight="regular" aria-hidden="true" />}
-            onClick={onReset}
-          />
-        )}
       </HStack>
-    </FilterBar>
+    </VStack>
   );
 }
 
 /** A page of the list. A day of one chat folds to a row, so a page holds more
  * records than it shows. */
 const RECORDS_PAGE = 60;
+/** By person a whole chat is one row, so a page reads the reader's most. */
+const PEOPLE_PAGE = 200;
+
+/** How messages are listed: a row per chat per day, or a row per chat. */
+export type RecordsGrouping = "day" | "person";
 
 /** Bound compatibility scanning when an older reader rejects source filters. */
 const SOURCE_PAGE_READS = 5;
@@ -530,7 +597,11 @@ export function RecordsExplorer({
   const detailId = useId();
   const [search, setSearch] = useState({ q: "", n: 0 });
   const [searchKey, setSearchKey] = useState(0);
-  const key = `${kind}|${source}|${search.n}`;
+  const [grouping, setGrouping] = useState<RecordsGrouping>("day");
+  // Only messages have a person, so any other type lists by day.
+  const byPerson = grouping === "person" && kind === "message";
+  const byDay = !byPerson && !search.q;
+  const key = `${kind}|${source}|${byPerson}|${search.n}`;
   const [resultList, setList] = useState<List | null>(null);
   const list =
     resultList?.key === key && resultList.reader === reader ? resultList : null;
@@ -538,15 +609,16 @@ export function RecordsExplorer({
   const hidePrivate = useHidePrivate();
   const listShown = !id || split;
   const counts = useKindCounts(reader, listShown);
-  // A search lists each match; otherwise a day of one chat is one row.
+  // A search lists each match, a day of one chat is one row, and by person
+  // each chat is one row.
   const rows = useMemo<RecordRow[] | undefined>(
     () =>
-      search.q
+      search.q && !byPerson
         ? list?.items.map((item) => ({ ...item, members: [item.id] }))
         : list
-          ? foldConversations(list.items)
+          ? foldConversations(list.items, byPerson ? "person" : "day")
           : undefined,
-    [list, search.q],
+    [list, search.q, byPerson],
   );
   const items = useMemo(
     () =>
@@ -641,7 +713,7 @@ export function RecordsExplorer({
         method: "search",
         q: search.q,
         offset,
-        limit: RECORDS_PAGE,
+        limit: byPerson ? PEOPLE_PAGE : RECORDS_PAGE,
         ...(DATA_KINDS[kind].reader ? { kind: DATA_KINDS[kind].reader } : {}),
         ...(sourceOnReader && source ? { source } : {}),
       });
@@ -832,15 +904,12 @@ export function RecordsExplorer({
   }, [searchKey]);
   const filtered = Boolean(search.q || kind !== "all" || source);
 
-  const beside = split && id !== null;
   const columns = recordColumns({
     href: (item) => dataRecordHref(item.id, filter),
     onSelect: (item, trigger) => select(item.id, trigger),
     selectedId: id,
     controls: id ? detailId : undefined,
-    hideSource: Boolean(source),
-    beside,
-    byDay: !search.q,
+    byDay,
   });
   const continueSearch = () => {
     if (busy) return;
@@ -861,6 +930,8 @@ export function RecordsExplorer({
               searchKey={searchKey}
               sourceCatalogComplete={sourceCatalog.status === "ready"}
               counts={counts}
+              grouping={byPerson ? "person" : "day"}
+              onGrouping={setGrouping}
               query={search.q}
               onSearch={(q) => setSearch(({ n }) => ({ q, n: n + 1 }))}
               onClear={() => setSearch(({ n }) => ({ q: "", n: n + 1 }))}
@@ -868,10 +939,16 @@ export function RecordsExplorer({
               onReset={filtered ? reset : undefined}
             />
             {!list ? (
-              <LoadingSkeleton label="records" columns={columns} />
+              <LoadingSkeleton
+                label="records"
+                rows={LOADING_PAGE_ROWS}
+                lines="phone"
+                grouped={byDay}
+                columns={columns}
+              />
             ) : list.failure && !list.items.length ? (
               <ReadNotice result={list.failure} onRetry={continueSearch}>
-                <LoadingSkeleton label="records" columns={columns} />
+                <RecordsLoading byDay={byDay} />
               </ReadNotice>
             ) : list.items.length ? (
               <VStack gap={3} aria-busy={busy}>
@@ -882,7 +959,7 @@ export function RecordsExplorer({
                   rows={items!}
                   rowKey="id"
                   columns={columns}
-                  groupBy={search.q ? undefined : recordDay}
+                  groupBy={byDay ? recordDay : undefined}
                   collapsibleGroups={false}
                   groupLabel={(key) =>
                     key === "undated" ? (
@@ -893,7 +970,13 @@ export function RecordsExplorer({
                       <DayLabel day={key} />
                     )
                   }
-                  label={search.q ? "Search results" : "Recent records"}
+                  label={
+                    search.q
+                      ? "Search results"
+                      : byPerson
+                        ? "People"
+                        : "Recent records"
+                  }
                   noun={["record", "records"]}
                 />
                 {list.failure && (

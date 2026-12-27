@@ -28,6 +28,29 @@ import { dayKey } from "../components/workspace/format";
 
 // Details
 
+/** System's stock reasons as a person would say them. Anything not listed
+ * is already specific, so it stays word for word. */
+const PLAIN_DETAILS: Readonly<Record<string, string>> = {
+  "inference ok": "Inference worked",
+  "inference not ok": "Inference failed",
+  "job last exit non-zero": "Last run failed",
+  "older than freshness budget": "Out of date",
+  "within freshness budget": "Up to date",
+  "file missing": "File is missing",
+  "file present": "File is there",
+  "last pass completed": "Last run worked",
+  "last pass partial": "Last run was partial",
+  "last pass failed": "Last run failed",
+};
+const EXITED = /^last run exited (\d+)$/;
+
+/** A detail in plain words, wherever admin shows one. */
+export function opsPlainDetail(detail: string): string {
+  const exit = EXITED.exec(detail);
+  if (exit) return Number(exit[1]) ? "Last run failed" : "Last run worked";
+  return Object.hasOwn(PLAIN_DETAILS, detail) ? PLAIN_DETAILS[detail]! : detail;
+}
+
 /** What an entry's detail reads as: System's own text, health.metrics'
  * `missing:<list>` as words, and a word for an entry with no status row.
  * Status and Alerts read it the same way. */
@@ -41,7 +64,7 @@ export function opsDetailText(
       service.status.detail
     );
   if (opsUnverified(service)) return "Never run";
-  return service.status.detail
+  return opsPlainDetail(service.status.detail)
     .replace(/\b1 commits\b/g, "1 commit")
     .replace(/\b0m ago\b/g, "just now");
 }

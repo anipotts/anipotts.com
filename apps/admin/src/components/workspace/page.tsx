@@ -6,6 +6,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { EasternClock } from "./clock";
+import { countText } from "./format";
 
 /** Page title, its count, one supporting line and the page's own actions.
  * The title line has one fixed height, the largest action's (36px, 44px on
@@ -23,6 +24,7 @@ export function WorkspacePage({
   actions,
   status,
   clock,
+  fill = false,
   children,
 }: {
   title: string;
@@ -43,10 +45,17 @@ export function WorkspacePage({
   /** Live state chips for the whole page, such as Status's counts, right
    * beside the clock. */
   status?: ReactNode;
+  /** The page is exactly the window: its last part takes the height left over
+   * and scrolls itself. For one embedded surface; lists let the page scroll. */
+  fill?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <VStack gap={5} className="workspace-page">
+    <VStack
+      gap={5}
+      className="workspace-page"
+      data-fill={fill ? "true" : undefined}
+    >
       <VStack gap={1} className="workspace-page-header">
         <div className="workspace-page-line">
           <HStack
@@ -58,7 +67,7 @@ export function WorkspacePage({
             <Heading level={1}>{titleContent ?? title}</Heading>
             {count !== undefined && (
               <Text color="secondary" className="workspace-count">
-                {count} {countNoun[count === 1 ? 0 : 1]}
+                {countText(count, countNoun)}
               </Text>
             )}
             {badge}

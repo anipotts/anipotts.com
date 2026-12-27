@@ -1,5 +1,6 @@
-/** What a page draws where a value is withheld, or never arrived: the page's
- * own layout, holding still. Loading is the only skeleton that moves. */
+/** What a page draws where a value is withheld, never arrived, or is on its
+ * way: always the page's own layout, at its own height. Loading is the only
+ * one that moves. */
 import React, { createContext, useContext, type ReactNode } from "react";
 import { Token } from "@astryxdesign/core/Token";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -87,6 +88,69 @@ export function PartDown({
       <InlineNotice tone={tone} title={title} icon={icon} action={action} />
       <Still>{children}</Still>
     </VStack>
+  );
+}
+
+/** A page's own layout while it is read, so nothing moves when the values
+ * land. `label` is spoken; leave it out where a table inside says it. */
+export function Loading({
+  label,
+  children,
+}: {
+  label?: string;
+  children: ReactNode;
+}) {
+  return (
+    <VStack className="workspace-loading" role={label ? "status" : undefined}>
+      {label && <span className="sr-only">Loading {label}</span>}
+      <VStack aria-hidden="true" inert>
+        {children}
+      </VStack>
+    </VStack>
+  );
+}
+
+/** A title before it is known; `label` is what is spoken. */
+export function LoadingTitle({ label }: { label: string }) {
+  return (
+    <span className="workspace-loading">
+      <Withheld size="title" label={label} />
+    </span>
+  );
+}
+
+/** The line under a page's title before it is known. */
+export function LoadingMeta() {
+  return (
+    <span className="workspace-loading" aria-hidden="true">
+      <Withheld size="line" />
+    </span>
+  );
+}
+
+/** An open item's facts on their way: labels, then values. */
+export function LoadingFacts({
+  label,
+  rows = 6,
+}: {
+  label: string;
+  rows?: number;
+}) {
+  return (
+    <Loading label={label}>
+      <dl className="workspace-definitions">
+        {Array.from({ length: rows }, (_, row) => (
+          <div key={row} className="workspace-definition">
+            <dt>
+              <Withheld size="date" />
+            </dt>
+            <dd>
+              <Withheld size="title" />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Loading>
   );
 }
 

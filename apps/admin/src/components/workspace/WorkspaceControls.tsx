@@ -496,7 +496,7 @@ export function Selector(props: ComponentProps<typeof LegacySelector>) {
             <CaretDownIcon weight="regular" aria-hidden="true" />
           </SDKButton>
         </Menu.Trigger>
-        <AdminMenuContent>
+        <AdminMenuContent align="start" alignOffset={0} fieldWidth>
           <Menu.RadioGroup
             value={String(props.value ?? "")}
             onChange={(value) => props.onChange?.(value)}

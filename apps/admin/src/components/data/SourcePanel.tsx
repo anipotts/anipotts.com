@@ -12,7 +12,7 @@ import { countText, dueText } from "../workspace/format";
 import {
   DefinitionList,
   EasternClock,
-  LoadingSkeleton,
+  LoadingFacts,
   RecordHeader,
   RelativeTime,
   TechnicalSection,
@@ -131,7 +131,7 @@ export function SourcePanel({
     >
       {!row?.source ? (
         loading ? (
-          <LoadingSkeleton label="source" rows={3} columns={2} />
+          <LoadingFacts label="source" rows={8} />
         ) : (
           <Text color="secondary">Source not found</Text>
         )

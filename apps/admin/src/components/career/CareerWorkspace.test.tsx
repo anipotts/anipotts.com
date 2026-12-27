@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { CareerWorkspace } from "./CareerWorkspace";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setHidePrivate } from "../../lib/hide-private";
+import { CareerWorkspace } from "./CareerWorkspace";
 
 const csrf = "/api/editorial/csrf";
 const issuance = "/api/private-reader/career-credential";
@@ -13,7 +13,16 @@ let rejected: boolean;
 let stall: boolean;
 let reads: number;
 
+function screenWidth(px: number) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: px >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Infinity),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
 beforeEach(() => {
+  screenWidth(390);
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.spyOn(document, "hidden", "get").mockReturnValue(false);
@@ -131,4 +140,54 @@ it("reads nothing while hidden, and reads again once shown", async () => {
   await act(async () => setHidePrivate(false));
   expect(reads).toBe(before + 1);
   expect(host.textContent).toContain("Check the invite");
+});
+
+describe("with room for the spreadsheet", () => {
+  const frame = () => host.querySelector("iframe");
+
+  beforeEach(() => screenWidth(1280));
+  afterEach(() => setHidePrivate(false));
+
+  it("shows the tracker itself in place of the summary", async () => {
+    await render();
+    expect(frame()?.src).toBe(
+      "https://docs.google.com/spreadsheets/d/synthetic-career-tracker/edit?rm=minimal",
+    );
+    expect(host.textContent).not.toContain("Check the invite");
+  });
+
+  it("keeps the same frame when the page goes idle during an edit", async () => {
+    await render();
+    const before = frame();
+    await act(async () => vi.advanceTimersByTimeAsync(20 * 60 * 1000));
+    expect(before).not.toBeNull();
+    expect(frame()).toBe(before);
+  });
+
+  it("takes the tracker away after access is refused", async () => {
+    await render();
+    expect(frame()).not.toBeNull();
+    rejected = true;
+    await act(async () => vi.advanceTimersByTimeAsync(5 * 60 * 1000));
+    expect(frame()).toBeNull();
+  });
+
+  it("never loads the tracker while private content is hidden", async () => {
+    await render();
+    expect(frame()).not.toBeNull();
+    const before = reads;
+    await act(async () => setHidePrivate(true));
+    await act(async () => vi.advanceTimersByTimeAsync(6 * 60_000));
+    expect(reads).toBe(before);
+    expect(frame()).toBeNull();
+    expect(host.innerHTML).not.toContain("synthetic-career-tracker");
+  });
+
+  it("falls back to the summary's notice when the reader never answers", async () => {
+    stall = true;
+    await render();
+    await act(async () => vi.advanceTimersByTimeAsync(10_001));
+    expect(frame()).toBeNull();
+    expect(host.textContent).toContain("The tracker is unavailable");
+  });
 });

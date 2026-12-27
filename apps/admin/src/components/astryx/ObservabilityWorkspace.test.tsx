@@ -108,7 +108,7 @@ describe("Status view from System's fixture", () => {
     // Worst first, then what cannot be judged, then System's own groups.
     expect(groupTitles(host).slice(0, 2)).toEqual([
       "Needs attention",
-      "Nothing to judge yet",
+      "No data yet",
     ]);
     expect(
       ["pc.inference", "keepalive.onepassword-connect", "pc.snapshot"].map(
@@ -187,60 +187,12 @@ describe("Status view from System's fixture", () => {
     expect(cell(host, "pc.writer", "Detail").textContent).toBe("");
   });
 
-  it("sums only the exceptions, most severe first, as count chips", () => {
-    const counts = host.querySelector('ul[aria-label="Not ok"]')!;
-    expect(
-      [...counts.querySelectorAll("li")].map((item) => item.textContent),
-    ).toEqual(["1 Failing", "1 Degraded", "1 Stale", "1 Unknown"]);
-    // On the title line, immediately before the clock, not above the table.
-    const end = host.querySelector(".workspace-page-line .workspace-page-end")!;
-    expect(counts.closest(".workspace-page-status")?.parentElement).toBe(end);
-    expect(counts.closest(".workspace-page-status")?.nextElementSibling).toBe(
-      end.querySelector(".workspace-clock"),
-    );
-    expect(host.querySelector(".ops-split")?.contains(counts)).toBe(false);
-    const clear = fresh();
-    for (const row of clear.status) row.state = "ok";
-    expect(render(clear).querySelector('ul[aria-label="Not ok"]')).toBeNull();
+  it("leaves what is not ok to the table's groups, with no count beside the title", () => {
+    expect(host.querySelector(".workspace-page-status")).toBeNull();
+    expect(groupTitles(host)[0]).toBe("Needs attention");
   });
 
-  it("keeps the title line's counts live as the snapshot changes", async () => {
-    const node = document.createElement("div");
-    const root = createRoot(node);
-    const chips = () =>
-      [
-        ...node.querySelectorAll(
-          '.workspace-page-status ul[aria-label="Not ok"] li',
-        ),
-      ].map((item) => item.textContent);
-    await act(async () =>
-      root.render(
-        <ObservabilityWorkspace enabled={false} fixture={sample} now={NOW} />,
-      ),
-    );
-    expect(chips()).toEqual([
-      "1 Failing",
-      "1 Degraded",
-      "1 Stale",
-      "1 Unknown",
-    ]);
-    const recovered = fresh();
-    for (const row of recovered.status)
-      if (row.state === "failing") row.state = "ok";
-    await act(async () =>
-      root.render(
-        <ObservabilityWorkspace
-          enabled={false}
-          fixture={recovered}
-          now={NOW}
-        />,
-      ),
-    );
-    expect(chips()).toEqual(["1 Degraded", "1 Stale", "1 Unknown"]);
-    await act(async () => root.unmount());
-  });
-
-  it("shows failing with exit 0 as System reports it, and a non-zero exit as a critical figure", () => {
+  it("shows failing with exit 0 as System reports it, and a failed run in words", () => {
     expect(cell(host, "pc.inference", "State").textContent).toBe("Failing");
     expect(
       cell(host, "pc.inference", "State")
@@ -248,10 +200,12 @@ describe("Status view from System's fixture", () => {
         ?.getAttribute("data-variant"),
     ).toBe("error");
     expect(cell(host, "pc.inference", "Detail").textContent).toBe(
-      "inference not ok",
+      "Inference failed",
     );
+    // The words already say the run failed; the panel keeps the code.
     const exit = cell(host, "keepalive.onepassword-connect", "Detail");
-    expect(exit.querySelector(".ops-exit")?.textContent).toBe("exit 1");
+    expect(exit.textContent).toContain("Last run failed");
+    expect(exit.querySelector(".ops-exit")).toBeNull();
     expect(headers(host)).not.toContain("Last exit");
   });
 
@@ -374,7 +328,7 @@ describe("Status view from System's fixture", () => {
   });
 
   it("labels the source as the fixture, never as live, and announces no age", () => {
-    expect(meta(host)).toBe("Generated just now");
+    expect(meta(host)).toBeUndefined();
     expect(host.textContent).toContain("Sample data");
     expect(host.querySelector('.workspace-page-header [role="status"]')).toBe(
       null,
@@ -624,16 +578,11 @@ describe("Status view edge cases", () => {
     const state = cell(host, "backup.restore-drill", "State");
     expect(state.textContent).toBe("Unverified");
     expect(state.querySelector(".workspace-state-quiet")).toBeNull();
-    // The summary counts it once, as Unverified, never among the ok rows.
-    const summary = [
-      ...host.querySelectorAll('ul[aria-label="Not ok"] li'),
-    ].map((item) => item.textContent);
-    expect(summary).toContain("1 Unverified");
     // It is neither a fault nor healthy, so it sits with what cannot be
     // judged yet, and says why in words.
     expect(groupTitles(host).slice(0, 2)).toEqual([
       "Needs attention",
-      "Nothing to judge yet",
+      "No data yet",
     ]);
     expect(cell(host, "backup.restore-drill", "Detail").textContent).toBe(
       "Never run",
@@ -662,9 +611,6 @@ describe("Status view edge cases", () => {
     expect(cell(host, "pc.inference", "State").textContent).toBe("Paused");
     expect(groupTitles(host).at(-1)).toBe("Paused on purpose");
     expect(bodyRows(host).at(-1)).toBe(rowFor(host, "pc.inference"));
-    expect(
-      host.querySelector('ul[aria-label="Not ok"]')?.textContent,
-    ).toContain("1 Paused");
     expect(
       opsAlertRows(EMPTY_EVENT_LOG, parseOpsSnapshot(value)).map(
         (alert) => alert.subject,
@@ -700,8 +646,7 @@ describe("Status view edge cases", () => {
 
   it("shows every value as last known once the sampler stops for over 60 seconds", () => {
     const within = render(sample, NOW + 30_000);
-    // The line changes at most once a minute.
-    expect(meta(within)).toBe("Generated just now");
+    expect(meta(within)).toBeUndefined();
     expect(
       within.querySelector('tbody .workspace-state-quiet[title="OK"]'),
     ).not.toBeNull();
@@ -709,8 +654,6 @@ describe("Status view edge cases", () => {
     const host = render(sample, NOW + 7 * 60_000);
     expect(meta(host)).toBe("Last known values");
     expect(host.textContent).toContain("Sampler stopped 7m ago");
-    // One notice: the stopped sampler says it, so no summary repeats it.
-    expect(host.querySelector('ul[aria-label="Not ok"]')).toBeNull();
     expect(host.textContent?.match(/Sampler stopped/g)).toHaveLength(1);
     // Nothing reads as ok: no success dot and no OK state anywhere.
     expect(host.querySelector('[data-variant="success"]')).toBeNull();
@@ -720,7 +663,7 @@ describe("Status view edge cases", () => {
       "Last known ok: running",
     );
     expect(cell(host, "pc.inference", "Detail").textContent).toBe(
-      "Last known failing: inference not ok",
+      "Last known failing: Inference failed",
     );
     expect(
       host.querySelector('ul[aria-label="Machines"] a')?.getAttribute("title"),
@@ -841,7 +784,7 @@ describe("an entry's panel", () => {
       host.querySelector(".admin-split-grid")?.getAttribute("data-panel-open"),
     ).toBe("true");
     expect(facts(panel)).toMatchObject({
-      Detail: "last pass completed",
+      Detail: "Last run worked",
       "Last success": "15m ago",
       Took: "5.2s",
       "Next run": "~about in 55m",
@@ -908,7 +851,7 @@ describe("an entry's panel", () => {
     expect(changes).toHaveLength(3);
     expect(changes[0]?.textContent).toContain("Degraded");
     expect(changes[0]?.textContent).toContain("OK");
-    expect(changes[0]?.textContent).toContain("last pass completed");
+    expect(changes[0]?.textContent).toContain("Last run worked");
     // A first sighting has no state to leave.
     expect(changes.at(-1)?.textContent).toContain("First seen");
   });
@@ -1069,14 +1012,56 @@ describe("Status connection states", () => {
   }
 
   it("draws a skeleton shaped like the page while it connects", async () => {
-    const controller = live(() => new Promise<Response>(() => {}));
+    const shape = () => ({
+      sections: [...host.querySelectorAll("h2")].map((h2) => h2.textContent),
+      columns: [...host.querySelectorAll("thead th")].map(
+        (th) => th.textContent,
+      ),
+    });
+    let answer = (_: Response) => {};
+    const controller = live(
+      () => new Promise<Response>((resolve) => (answer = resolve)),
+    );
     await act(async () =>
       root.render(<ObservabilityWorkspace enabled controller={controller} />),
     );
     await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(host.querySelector('[aria-label="Loading status"]')).not.toBeNull();
+    expect(
+      host.querySelector('[aria-label="Loading status entries"]'),
+    ).not.toBeNull();
     expect(host.textContent).not.toMatch(/Connecting/);
+    const loading = shape();
+    await act(async () =>
+      answer(
+        jsonResponse(JSON.stringify(sample), {
+          headers: { "content-type": "application/json", etag: '"a"' },
+        }),
+      ),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(host.querySelector("[data-loading-row]")).toBeNull();
+    expect(shape()).toEqual(loading);
   });
+
+  it.each(["activity", "alerts"] as const)(
+    "waits for events as %s's own rows, not as a notice",
+    async (view) => {
+      const controller = live(() => new Promise<Response>(() => {}));
+      await act(async () =>
+        root.render(
+          <ObservabilityWorkspace
+            enabled
+            view={view}
+            controller={controller}
+          />,
+        ),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(host.querySelector("[data-loading-row]")).not.toBeNull();
+      expect(host.querySelector('input, [role="searchbox"]')).not.toBeNull();
+      expect(host.textContent).not.toContain("Loading event history");
+    },
+  );
 
   it("renders a live snapshot, then marks it not current when the reader drops", async () => {
     let up = true;
@@ -1090,7 +1075,7 @@ describe("Status connection states", () => {
       root.render(<ObservabilityWorkspace enabled controller={controller} />),
     );
     await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(meta(host)).toBe("Live, generated just now");
+    expect(meta(host)).toBeUndefined();
     expect(host.querySelector("table")).not.toBeNull();
 
     up = false;
@@ -1135,7 +1120,7 @@ describe("Status connection states", () => {
       root.render(<ObservabilityWorkspace enabled controller={controller} />),
     );
     await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(meta(host)).toBe("Live, generated just now");
+    expect(meta(host)).toBeUndefined();
     // The reader keeps answering 304 while generated_at stays 18:00.
     await act(() => vi.advanceTimersByTimeAsync(2 * 60_000 + 15_000));
     expect(meta(host)).toBe("Last known values");
@@ -1408,7 +1393,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(groupTitles(host)).toEqual(["Today", "Yesterday"]);
     expect(
       host.querySelector("tbody tr:not([data-group-row]) time")?.textContent,
-    ).toMatch(/^\d{2}:\d{2}$/);
+    ).toMatch(/^\d{1,2}:\d{2} [AP]M$/);
     expect(host.querySelector("table tbody")?.textContent).not.toMatch(
       /\bago\b/,
     );
@@ -1465,7 +1450,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       process.env.TZ = "Asia/Tokyo";
       expect(texts(view("activity"))).toEqual(activity);
       expect(texts(view("alerts"))).toEqual(texts(alerts));
-      // The newest event, 2026-09-21 17:5x UTC, reads 13:5x in New York.
+      // The newest event, 2026-09-21 17:5x UTC, reads 1:5x PM in New York.
       const newest = events.items
         .map((item) => item.at)
         .filter((at) => at < new Date(NOW).toISOString())
@@ -1473,8 +1458,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
         .at(-1)!;
       const eastern = new Intl.DateTimeFormat("en-US", {
         timeZone: "America/New_York",
-        hourCycle: "h23",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
       }).format(Date.parse(newest));
       expect(activity).toContain(eastern);
@@ -1560,7 +1544,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       connect.querySelector(".brand-tile")?.getAttribute("data-mark"),
     ).toBe("1password");
     expect(cell(host, "", "Change", connect).textContent).toBe(
-      "OKtoDegradedjob last exit non-zero",
+      "OKtoDegradedLast run failed",
     );
   });
 
@@ -1764,28 +1748,26 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
           now={NOW}
         />,
       );
-      return page.querySelectorAll(".ops-strip-day[data-state]").length;
+      return page.querySelectorAll(".ops-strip-day[data-tone]").length;
     };
     expect(status(events)).toBeGreaterThan(0);
     expect(status(broken)).toBe(0);
   });
 
   // A-31: System keeps no alert rules and sends no notification.
-  it("says alerts are derived from state changes, never rules on mini", () => {
+  it("gives the age of the last event, and never claims rules on mini", () => {
     const host = view("alerts");
-    expect(meta(host)).toMatch(/^Derived from state changes\. Snapshot taken /);
+    expect(meta(host)).toMatch(/^Last event /);
     expect(host.textContent).not.toMatch(/\brules?\b|notif/i);
   });
 
-  it("splits alerts into Firing and Resolved incidents, each row opening in admin", () => {
+  it("splits alerts into Open and Resolved incidents, each row opening in admin", () => {
     const host = view("alerts");
     expect(host.querySelector("h1")?.textContent).toBe("Alerts");
     expect(
       [...host.querySelectorAll("section h2")].map((h) => h.textContent),
-    ).toEqual(["Firing", "Recently resolved"]);
-    const firingTable = host.querySelector(
-      'table[aria-label="Firing alerts"]',
-    )!;
+    ).toEqual(["Open", "Recently resolved"]);
+    const firingTable = host.querySelector('table[aria-label="Open alerts"]')!;
     const resolvedTable = host.querySelector(
       'table[aria-label="Resolved alerts"]',
     )!;
@@ -1866,8 +1848,8 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       items: items.filter((item) => item.subject !== "pc.inference"),
     };
     const host = view("alerts", null, without);
-    expect(host.textContent).not.toContain("Nothing firing");
-    const firing = host.querySelector('table[aria-label="Firing alerts"]')!;
+    expect(host.textContent).not.toContain("No open alerts");
+    const firing = host.querySelector('table[aria-label="Open alerts"]')!;
     const row = [...firing.querySelectorAll("tbody tr")].find((tr) =>
       tr
         .querySelector("a.workspace-row-link")
@@ -1885,7 +1867,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     // It began before the oldest event held: that bound, never a start, and
     // a duration that says it is only a lower bound.
     expect(at("Started").textContent).toMatch(
-      /^Before Sep \d{1,2}, \d{2}:\d{2}$/,
+      /^Before Sep \d{1,2}, \d{1,2}:\d{2} [AP]M$/,
     );
     expect(at("Started").querySelector("time")?.getAttribute("title")).toMatch(
       /^Before 2026-09-\d{2} \d{2}:\d{2} UTC, the oldest event held: its start was not observed$/,
@@ -1894,7 +1876,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     // With nothing held at all, the start is unknown and no duration shows.
     const empty = view("alerts", null, { ...events, items: [] });
     expect(empty.textContent).not.toContain("No alerts");
-    const lone = empty.querySelector('table[aria-label="Firing alerts"]')!;
+    const lone = empty.querySelector('table[aria-label="Open alerts"]')!;
     expect(lone.textContent).toContain("Unknown");
     expect(lone.textContent).not.toMatch(/\d+[smhd]\+/);
   });
@@ -1916,7 +1898,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     );
     const firstSight = { ...events, items };
     const host = view("alerts", null, firstSight);
-    const firing = host.querySelector('table[aria-label="Firing alerts"]')!;
+    const firing = host.querySelector('table[aria-label="Open alerts"]')!;
     const row = [...firing.querySelectorAll("tbody tr")].find((tr) =>
       tr
         .querySelector("a.workspace-row-link")
@@ -1930,14 +1912,14 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       row.cells[heading.indexOf(name)]!.querySelector<HTMLElement>(
         ".admin-table-value, .admin-table-primary",
       )!;
-    // In Eastern Time, as the page clock reads: 09:00 UTC is 05:00 EDT.
-    expect(at("Started").textContent).toBe("Before Sep 20, 05:00");
+    // In Eastern Time, as the page clock reads: 09:00 UTC is 5 AM EDT.
+    expect(at("Started").textContent).toBe("Before Sep 20, 5:00 AM");
     expect(at("Started").querySelector("time")?.getAttribute("title")).toBe(
       "First seen 2026-09-20 09:00 UTC, already in this state: its start was not observed",
     );
     expect(at("Duration").textContent).toBe("At least 1d 9h+");
     // The detail is the entry's current one, not the frozen sighting's.
-    expect(at("Detail").textContent).toBe("inference not ok");
+    expect(at("Detail").textContent).toBe("Inference failed");
     const panel = view("alerts", "pc.inference", firstSight).querySelector(
       "#ops-entry-detail",
     )!;
@@ -1948,9 +1930,9 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
       ]),
     );
     expect(facts).toMatchObject({
-      Started: "Before Sep 20, 05:00first seen",
+      Started: "Before Sep 20, 5:00 AMfirst seen",
       For: "At least 1d 9h+",
-      Detail: "inference not ok",
+      Detail: "Inference failed",
     });
     // The sighting's own detail stays in the entry's Changes.
     expect(
@@ -1978,7 +1960,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
         now={NOW}
       />,
     );
-    const table = host.querySelector('table[aria-label="Firing alerts"]')!;
+    const table = host.querySelector('table[aria-label="Open alerts"]')!;
     // Narrow rows reflow every secondary value beneath the primary label.
     // The shared table core verifies measured container behavior; this adapter
     // retains its name, state and bounded start.
@@ -2049,7 +2031,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     // Unknown in the snapshot reads unknown, never the old problem.
     expect(
       firing(opsAlertRows(log("health.ingest"), snapshot), "health.ingest"),
-    ).toMatchObject({ state: "unknown", detail: "file missing" });
+    ).toMatchObject({ state: "unknown", detail: "File is missing" });
     // An entry System removed from its catalog never fires on forever.
     expect(
       opsAlertRows(log("gone.job"), snapshot).find(
@@ -2096,7 +2078,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
         now={NOW}
       />,
     );
-    const firing = host.querySelector('table[aria-label="Firing alerts"]')!;
+    const firing = host.querySelector('table[aria-label="Open alerts"]')!;
     expect(firing.textContent).toContain("token refresh failed twice");
     expect(firing.textContent).not.toContain("token refresh failed once");
   });
@@ -2114,8 +2096,8 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
         row.querySelector("dd")?.textContent,
       ]),
     );
-    expect(facts).toMatchObject({ For: "48m", Detail: "inference not ok" });
-    expect(facts.Started).toMatch(/^Sep 21, \d{2}:12$/);
+    expect(facts).toMatchObject({ For: "48m", Detail: "Inference failed" });
+    expect(facts.Started).toMatch(/^Sep 21, \d{1,2}:12 [AP]M$/);
     const runbook = [...detail.querySelectorAll("a")].find(
       (link) => link.textContent === "Runbook on GitHub",
     )!;

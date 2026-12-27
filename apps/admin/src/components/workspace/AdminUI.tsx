@@ -171,11 +171,17 @@ export function AdminPortalScope({
 }
 export function AdminMenuContent({
   children,
+  fieldWidth = false,
   ...props
-}: ComponentProps<typeof Menu.Content>) {
+}: ComponentProps<typeof Menu.Content> & {
+  /** The menu of a form field, as wide as the field it opens under. */
+  fieldWidth?: boolean;
+}) {
   return (
     <Menu.Content {...props}>
-      <AdminPortalScope portalContent>{children}</AdminPortalScope>
+      <AdminPortalScope portalContent>
+        {fieldWidth ? <div data-field-menu="">{children}</div> : children}
+      </AdminPortalScope>
     </Menu.Content>
   );
 }

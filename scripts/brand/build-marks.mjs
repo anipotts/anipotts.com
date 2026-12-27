@@ -41,7 +41,7 @@ const ID = /^[a-z0-9][a-z0-9-]*$/;
  * Colour comes from the tile, so the sprite never carries a brand's paint. */
 const GLYPH =
   /^<svg viewBox="([0-9. -]+)">((?:<path d="[^"]+"\/>)+)<\/svg>\n?$/;
-const RASTER = /^([a-z0-9][a-z0-9-]*)-(56\.webp|112\.webp|112\.png)$/;
+const RASTER = /^([a-z0-9][a-z0-9-]*)-(40\.webp|56\.webp|112\.webp|112\.png)$/;
 const STANDALONE = /^([a-z0-9][a-z0-9-]*)\.svg$/;
 const UNSAFE_SVG = /<script|<foreignObject|\son[a-z]+=|(?:xlink:)?href="(?!#)/i;
 const FILES_START = "<!-- files:start -->";
@@ -103,7 +103,11 @@ function readFiles(problems) {
     const raster = RASTER.exec(name);
     const standalone = STANDALONE.exec(name);
     if (raster) {
-      const key = { "56.webp": "webp56", "112.webp": "webp112" }[raster[2]];
+      const key = {
+        "40.webp": "webp40",
+        "56.webp": "webp56",
+        "112.webp": "webp112",
+      }[raster[2]];
       (files[raster[1]] ??= {})[key ?? "png"] = `img/${name}`;
     } else if (standalone) {
       const source = readFileSync(join(MARKS, "img", name), "utf8");
@@ -115,11 +119,13 @@ function readFiles(problems) {
     }
   }
   for (const [id, set] of Object.entries(files)) {
-    const raster = ["webp56", "webp112", "png"].filter((key) => set[key]);
+    const raster = ["webp40", "webp56", "webp112", "png"].filter(
+      (key) => set[key],
+    );
     if (set.svg && raster.length)
       problems.push(`${id} has both vector and raster files`);
-    if (!set.svg && raster.length !== 3)
-      problems.push(`${id} needs 56 and 112 px WebP and a 112 px PNG`);
+    if (!set.svg && raster.length !== 4)
+      problems.push(`${id} needs 40, 56 and 112 px WebP and a 112 px PNG`);
   }
   return files;
 }
@@ -206,8 +212,8 @@ export const MARK_SPRITE: string = sprite;
 /** The glyph ids inside the sprite. */
 export const MARK_GLYPHS = ${JSON.stringify([...glyphs.keys()])} as const;
 
-/** Artwork fetched lazily per mark: WebP at 2x and 4x of the 28px tile with a
- * PNG fallback, or one standalone vector. */
+/** Artwork fetched lazily per mark: WebP at 2x of the 20px and 28px tiles
+ * and 4x of the 28px one with a PNG fallback, or one standalone vector. */
 export const MARK_FILES = {
 ${entries.join(",\n")}
 } as const;

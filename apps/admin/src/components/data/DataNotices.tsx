@@ -14,7 +14,12 @@ import {
 } from "@phosphor-icons/react";
 import type { DataResult } from "../../data/personal-context";
 import { READER_HOP_TITLES } from "../../lib/reader-reach";
-import { LoadingSkeleton, PartDown, StateNotice } from "../workspace/Workspace";
+import {
+  Loading,
+  LoadingSkeleton,
+  PartDown,
+  StateNotice,
+} from "../workspace/Workspace";
 import type { DataSession } from "./useDataSession";
 
 /** Moves between Data routes: a push for a new place, a replace for a
@@ -83,7 +88,8 @@ export function SessionNotice({
   session: DataSession;
   /** What is loading, such as "records" or "sources". */
   label: string;
-  /** The page's loading layout, kept still under the notice. */
+  /** The page's loading layout: drawn while the session opens, and kept still
+   * under the notice of one that closed. */
   children?: React.ReactNode;
 }) {
   if (protectedSessionIsLocked()) {
@@ -106,7 +112,11 @@ export function SessionNotice({
       <StateNotice kind="not-connected" icon={PlugsIcon} title="Reader off" />
     );
   if (session.status === "opening")
-    return <LoadingSkeleton label={label} columns={4} />;
+    return children ? (
+      <Loading label={label}>{children}</Loading>
+    ) : (
+      <LoadingSkeleton label={label} columns={4} />
+    );
   const notice = CLOSED[session.reason ?? "logout"];
   const Glyph = notice.actionIcon;
   const action = (

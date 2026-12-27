@@ -1,12 +1,17 @@
 import { env } from "cloudflare:workers";
-import {
-  D1_DRAFT_BASE_SCHEMA,
-  D1_DRAFT_SCHEMA,
-} from "../../src/editorial/d1-drafts";
+import oldDrafts from "../../migrations/content-publication/0004_private_drafts.sql?raw";
+import oldDraftBase from "../../migrations/content-publication/0005_draft_publication_base.sql?raw";
+import drafts from "../../migrations/drafts/0001_private_drafts.sql?raw";
 
-// Production applies these through migrations/content-publication/0004 and 0005.
-await env.CONTENT_DB.batch(
-  [...D1_DRAFT_SCHEMA, ...D1_DRAFT_BASE_SCHEMA].map((sql) =>
-    env.CONTENT_DB.prepare(sql),
-  ),
-);
+/** Each migration keeps one statement per line. */
+const apply = (db: D1Database, sql: string) =>
+  db.batch(
+    sql
+      .split("\n")
+      .filter((line) => line.trim() && !line.startsWith("--"))
+      .map((line) => db.prepare(line)),
+  );
+
+// The old tables stay in CONTENT_DB as the source of the one move.
+await apply(env.CONTENT_DB, `${oldDrafts}\n${oldDraftBase}`);
+await apply(env.DRAFTS_DB, drafts);

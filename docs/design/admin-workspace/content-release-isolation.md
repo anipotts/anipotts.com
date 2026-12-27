@@ -92,6 +92,9 @@ true`, and `find_additional_modules: true`. `main` must be inside `base_dir`.
   publisher uses it to stage publication assets; the public reader uses it to
   serve assets referenced by active visible publications.
 
+The profile has no private draft stores yet, so an admin deployed from it cannot
+open drafts. The production `anipotts-drafts` names and id are protected.
+
 Admin vars additionally require exactly `EDITORIAL_ENABLED: "true"` and
 `EDITORIAL_PUBLISH_ENABLED: "false"`, the publishing kill switch. This permits
 the CMS storage path while preventing new publication activation. Any other

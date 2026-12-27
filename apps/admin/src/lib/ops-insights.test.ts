@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import sample from "../fixtures/ops_v1.sample.json";
-import type { OpsEvent, OpsTransitionEvent } from "./ops-events";
+import type { OpsEvent, OpsRunEvent, OpsTransitionEvent } from "./ops-events";
 import { opsServices, parseOpsSnapshot, type OpsState } from "./ops-v1";
 import { opsActivityRows } from "./ops-view";
 import {
   opsDayCounts,
   opsDayKeys,
+  opsDayTone,
   opsDigest,
   opsHealthyText,
   opsHistories,
@@ -14,6 +15,7 @@ import {
   opsNeed,
   opsPaused,
   opsRoutine,
+  opsRunDays,
 } from "./ops-insights";
 
 // Synthetic values only, in System's shapes.
@@ -344,5 +346,113 @@ describe("a day told once", () => {
       change(9, "2026-09-20T14:00:00Z", "ok", "failing"),
     ]);
     expect(opsDigest(mixed)).toHaveLength(mixed.length);
+  });
+});
+
+describe("a day's colour", () => {
+  const day = (problemMs: number, over = {}) =>
+    opsDayTone({ day: "2026-09-21", state: "degraded", problemMs, ...over });
+
+  it("follows how long the problem lasted, not that there was one", () => {
+    expect(day(60_000)).toBe("good");
+    expect(day(HOUR / 2)).toBe("warning");
+    expect(day(HOUR)).toBe("warning");
+    expect(day(HOUR + 1)).toBe("bad");
+  });
+
+  it("rests when paused, asleep or unknown, and says nothing unrecorded", () => {
+    expect(day(0, { paused: true })).toBe("rest");
+    expect(day(0, { state: "asleep" })).toBe("rest");
+    expect(day(0, { state: "unknown" })).toBe("rest");
+    expect(day(0, { state: null })).toBeNull();
+  });
+
+  it("counts no problem time while paused on purpose", () => {
+    const paused = opsHistory(
+      service("degraded", "inference paused by configuration"),
+      [],
+      "2026-09-20T04:00:00Z",
+      NOW,
+      2,
+    );
+    expect(paused).toMatchObject({ healthy: null, incidents: 0 });
+    expect(paused.days.map(opsDayTone)).toEqual(["rest", "rest"]);
+    // A real failure before the pause still counts.
+    const mixed = opsHistory(
+      service("degraded", "inference paused by configuration"),
+      [
+        change(1, "2026-09-21T10:00:00Z", "ok", "failing"),
+        {
+          ...change(2, "2026-09-21T12:00:00Z", "failing", "degraded"),
+          detail: "inference paused by configuration",
+        },
+      ],
+      "2026-09-20T04:00:00Z",
+      NOW,
+      2,
+    );
+    expect(mixed.days.at(-1)!.problemMs).toBe(2 * HOUR);
+    expect(mixed.incidents).toBe(1);
+  });
+
+  it("never lets a pause now excuse a fault recorded before it", () => {
+    const after = (event: OpsTransitionEvent) =>
+      opsHistory(
+        service("degraded", "inference paused by configuration"),
+        [event],
+        "2026-09-20T04:00:00Z",
+        NOW,
+        2,
+      );
+    const at = "2026-09-21T10:00:00Z";
+    for (const fault of [
+      change(1, at, "ok", "failing"),
+      {
+        ...change(1, at, "ok", "degraded"),
+        detail: "job last exit non-zero",
+      },
+    ]) {
+      const history = after(fault);
+      expect(history.days.at(-1)!.problemMs).toBeGreaterThan(0);
+      expect(history.incidents).toBe(1);
+    }
+    // With no reason recorded, the snapshot's own is the only one.
+    expect(
+      after({ ...change(1, at, "ok", "degraded"), detail: null }).incidents,
+    ).toBe(0);
+  });
+});
+
+describe("run time by day", () => {
+  const timed = (seq: number, at: string, ms: number | null): OpsRunEvent => ({
+    seq,
+    at,
+    kind: "run",
+    subject: "a.job",
+    exit: 0,
+    ms,
+    detail: null,
+  });
+
+  it("takes the day's middle run and leaves an untimed day empty", () => {
+    expect(
+      opsRunDays(
+        [
+          timed(1, "2026-09-19T12:00:00Z", 1000),
+          timed(2, "2026-09-19T13:00:00Z", 90_000),
+          timed(3, "2026-09-19T14:00:00Z", 2000),
+          timed(4, "2026-09-20T12:00:00Z", null),
+          timed(5, "2026-09-21T12:00:00Z", 4000),
+          { ...timed(6, "2026-09-21T13:00:00Z", 9), subject: "b.job" },
+        ],
+        "a.job",
+        NOW,
+        3,
+      ),
+    ).toEqual([
+      { day: "2026-09-19", ms: 2000, runs: 3 },
+      { day: "2026-09-20", ms: null, runs: 0 },
+      { day: "2026-09-21", ms: 4000, runs: 1 },
+    ]);
   });
 });
