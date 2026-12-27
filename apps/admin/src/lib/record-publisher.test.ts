@@ -213,8 +213,19 @@ it("gives a stopped publication's text a new revision", async () => {
 
 it("is done when an earlier publication of this text lands", async () => {
   shown = job({ revision: 2 });
-  arrived = (id) => job({ id, revision: 2, publicationId: "live-2" });
+  arrived = (id) => {
+    base = { ...base, source: state.source, publicationId: "live-2" };
+    return job({ id, revision: 2, publicationId: "live-2" });
+  };
   await publisher.publish();
+  expect(posts).toEqual([]);
+});
+
+it("asks before replacing what went live after an earlier publication", async () => {
+  shown = job({ revision: 2 });
+  arrived = (id) => job({ id, revision: 2, publicationId: "live-2" });
+  base = { ...base, publicationId: "live-3" };
+  expect((await failure(publisher.publish())).retry).toBe("Replace it");
   expect(posts).toEqual([]);
 });
 

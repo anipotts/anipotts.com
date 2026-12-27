@@ -1,6 +1,7 @@
 import { ContentRecordMark } from "../workspace/Workspace";
 import { contentDecision } from "../../lib/content-decision";
 import { restoreDeleted, takeDeleted } from "../../lib/deleted-record";
+import { dispatchEditorialRecordSaved } from "../../lib/editorial-inventory-events";
 import { recentlyUpdated } from "../../lib/editorial-recent-records";
 export { recentlyUpdated } from "../../lib/editorial-recent-records";
 import { navigateAdmin } from "../../lib/editorial-navigation";
@@ -232,9 +233,21 @@ export function ContentLibrary({
             clickAction={async () => {
               try {
                 await restoreDeleted(deleted);
-                navigateAdmin(
-                  `/content/${deleted.record.kind === "work" ? "projects" : "writing"}/${encodeURIComponent(deleted.record.id)}`,
-                );
+                const href = `/content/${deleted.record.kind === "work" ? "projects" : "writing"}/${encodeURIComponent(deleted.record.id)}`;
+                const row = groups
+                  .flatMap((group) => group.records)
+                  .find((item) => item.href === href);
+                // Other open tabs list it again too.
+                if (row)
+                  dispatchEditorialRecordSaved({
+                    record: deleted.record,
+                    title: row.title,
+                    summary: row.summary ?? "",
+                    revision: deleted.revision + 1,
+                    updatedAt: new Date().toISOString(),
+                    changesPending: true,
+                  });
+                navigateAdmin(href);
               } catch {
                 offer("Couldn’t bring it back. Try again.");
               }

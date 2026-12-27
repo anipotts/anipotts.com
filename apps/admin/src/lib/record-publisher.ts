@@ -99,12 +99,6 @@ export class RecordPublisher {
     session.edit((source) => publicationSource(record, source));
     let draft = await this.saved();
     if (
-      earlier?.publicationId &&
-      earlier.revision === draft.revision &&
-      earlier.action !== "unpublish"
-    )
-      return;
-    if (
       publicationStage(earlier) === "stopped" &&
       earlier?.revision === draft.revision
     ) {

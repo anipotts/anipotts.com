@@ -344,3 +344,24 @@ it("relays logo saves and removals to inventory and search without stale revisio
   );
   expect(applyEditorialRecordSaved(removed, saved)).toBe(removed);
 });
+
+it("moves a record deleted in another tab out of search, and back when restored", () => {
+  const deleted = applyEditorialRecordSaved(initial(), {
+    ...event,
+    changesPending: false,
+    deleted: true,
+  });
+  expect(deleted.groups![0]!.records[0]).toMatchObject({
+    status: "deleted",
+    changesPending: false,
+    privateRevision: 5,
+  });
+  expect(deleted.searchEntries).toEqual([]);
+  const restored = applyEditorialRecordSaved(deleted, {
+    ...event,
+    revision: 6,
+  });
+  expect(restored.groups![0]!.records[0]!.status).toBe("draft");
+  expect(restored.searchEntries).toHaveLength(1);
+  expect(restored.searchEntries![0]!.label).toBe("New");
+});

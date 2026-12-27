@@ -161,7 +161,12 @@ const UNDO_MS = 12_000;
  * editor, so unreadable metadata is skipped. */
 function announceRecordFreshness(
   record: EditorialRecord,
-  draft: { source: string; revision: number; updatedAt: number | string },
+  draft: {
+    source: string;
+    revision: number;
+    updatedAt: number | string;
+    discardedAt?: number | null;
+  },
   baseSource: string,
   publishedAt?: string,
   bufferedChanges = false,
@@ -176,14 +181,19 @@ function announceRecordFreshness(
     if (typeof metadata.title !== "string") return;
     dispatchEditorialRecordSaved({
       record,
-      title: metadata.title,
+      title:
+        metadata.title.trim() || !draft.discardedAt
+          ? metadata.title
+          : record.id,
       summary: editorialRecordSummary(record, metadata) ?? "",
       ...(record.kind === "work"
         ? { projectIdentity: projectRecordIdentity(metadata) }
         : {}),
       revision: draft.revision,
       updatedAt: new Date(draft.updatedAt).toISOString(),
-      changesPending: bufferedChanges || draft.source !== baseSource,
+      changesPending:
+        !draft.discardedAt && (bufferedChanges || draft.source !== baseSource),
+      ...(draft.discardedAt ? { deleted: true as const } : {}),
       ...(typeof intended === "string" ? { intendedVisibility: intended } : {}),
       ...(publishedAt
         ? {
@@ -1197,6 +1207,7 @@ function HomeEditorImpl({
       throw new PublishError(
         "This was edited somewhere else at the same moment. Try again.",
       );
+    announceRecordFreshness(record, result.draft, snapshot.base.source);
     rememberDeleted({ record, revision: result.draft.revision });
     commitAdminNavigation(back.href);
   };

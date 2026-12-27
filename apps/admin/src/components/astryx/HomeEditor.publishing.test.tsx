@@ -558,6 +558,9 @@ it("deletes a live page by taking it down first", async () => {
   const leave = vi
     .spyOn(navigation, "commitAdminNavigation")
     .mockImplementation(() => {});
+  const told: CustomEvent[] = [];
+  const listen = (event: Event) => told.push(event as CustomEvent);
+  window.addEventListener(RECORD_SAVED_EVENT, listen);
   alreadyLive();
   await mount();
   await choose("Delete");
@@ -566,6 +569,13 @@ it("deletes a live page by taking it down first", async () => {
   await eventually(() =>
     expect(leave).toHaveBeenCalledWith("/content/writing"),
   );
+  window.removeEventListener(RECORD_SAVED_EVENT, listen);
+  expect(told.at(-1)!.detail).toMatchObject({
+    record,
+    revision: site.draft.revision,
+    deleted: true,
+    changesPending: false,
+  });
   expect(posts.map((post) => post.action)).toEqual(["unpublish", "discard"]);
   expect(takeDeleted()).toEqual({ record, revision: site.draft.revision });
 });
