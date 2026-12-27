@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  DRAFTS_PROBE_SQL,
   PROBE_SQL,
   VERSION_SQL,
   bootstrapPlan,
   ensureLocalContentDatabase,
+  ensureLocalDraftsDatabase,
   localArgs,
 } from "../dev/local-content-db.mjs";
 
@@ -125,6 +127,26 @@ test("a ready local database is only probed", () => {
       "/tmp/app/.wrangler/state",
     );
   assert.match(lines[0], /ready/);
+});
+
+test("the private draft tables are created once, locally", () => {
+  const fresh = recorder({ [DRAFTS_PROBE_SQL]: [{ ready: 0 }] });
+  const log = () => {};
+  assert.equal(
+    ensureLocalDraftsDatabase({ appDir: "/tmp/app", run: fresh.run, log }),
+    true,
+  );
+  assert.equal(fresh.calls.length, 2);
+  for (const args of fresh.calls) {
+    assert.ok(args.includes("--local"), args.join(" "));
+    assert.equal(args.includes("--remote"), false, args.join(" "));
+  }
+  const ready = recorder({ [DRAFTS_PROBE_SQL]: [{ ready: 1 }] });
+  assert.equal(
+    ensureLocalDraftsDatabase({ appDir: "/tmp/app", run: ready.run, log }),
+    false,
+  );
+  assert.equal(ready.calls.length, 1);
 });
 
 test("dev bindings stay local: no remote bindings in either app", () => {

@@ -9,12 +9,13 @@ export class DirectEditorialDraftStore extends EditorialDraftStore {
     });
   }
 }
-/** The kill switch: publishing off, with no media binding either. */
+/** The kill switch: publishing off, with no media bindings either. */
 export class DisabledEditorialDraftStore extends EditorialDraftStore {
   constructor(ctx: DurableObjectState, env: object) {
     super(ctx, {
       ...env,
       CONTENT_MEDIA: undefined,
+      DRAFTS_MEDIA: undefined,
       EDITORIAL_ENABLED: "true",
       EDITORIAL_PUBLISH_ENABLED: "false",
     });

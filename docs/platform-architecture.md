@@ -15,7 +15,8 @@ The legacy Solid app's source and deploy target are removed from this repo. Hist
 
 ## Public content ownership
 
-- `anipotts-content` (D1): every published page, project and article, plus private drafts
+- `anipotts-content` (D1) and `anipotts-content-media` (R2): every published page, project, article and image
+- `anipotts-drafts` (D1) and `anipotts-drafts-media` (R2): private drafts, their history and draft images. Only admin binds them, and CI checks that
 - `content/public`: sample records for tests, pull request previews and new local databases
 - `packages/content/src/public/site.ts`: site identity, origin, contact, navigation and social links
 - `packages/content/src/public/schema.ts`: canonical project/writing frontmatter validation shared by Admin, www and generation
