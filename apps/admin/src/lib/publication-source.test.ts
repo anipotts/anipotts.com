@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
-import { parseEditorialSource } from "@anipotts/content/editorial/source";
-import { publicationSource } from "./publication-source";
+import {
+  parseEditorialSource,
+  validateEditorialSource,
+} from "@anipotts/content/editorial/source";
+import { newProjectSource } from "./project-draft";
+import { previewableSource, publicationSource } from "./publication-source";
 
 const writing = { kind: "writing", id: "example" } as const;
 const source = (fields: string) =>
@@ -75,4 +79,17 @@ roadmap:
     technical: [],
     roadmap: [{ text: "Ship", status: "done" }],
   });
+});
+
+it("lets a draft be previewed before its summary is written", () => {
+  const project = { kind: "work", id: "fresh" } as const;
+  const draft = newProjectSource("fresh", "Fresh");
+  expect(validateEditorialSource(project, draft).success).toBe(false);
+  expect(
+    validateEditorialSource(project, previewableSource(project, draft)).success,
+  ).toBe(true);
+  // Publishing still asks for it.
+  expect(
+    validateEditorialSource(project, publicationSource(project, draft)).success,
+  ).toBe(false);
 });

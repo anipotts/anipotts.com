@@ -112,7 +112,7 @@ import {
   RecordPublisher,
 } from "../../lib/record-publisher";
 import { emptyProjectParts } from "../../lib/empty-project-parts";
-import { visibleSource } from "../../lib/publication-source";
+import { previewableSource, visibleSource } from "../../lib/publication-source";
 import { publicationGaps } from "../../lib/publication-gaps";
 import { clearedSource } from "../../lib/clear-record";
 import { rememberDeleted } from "../../lib/deleted-record";
@@ -958,6 +958,14 @@ function HomeEditorImpl({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const refusedSave = saveRefused(state.saveFailureCode);
+  const canPreview = (source: string) => {
+    try {
+      return validateEditorialSource(record, previewableSource(record, source))
+        .success;
+    } catch {
+      return false;
+    }
+  };
   const refreshPreview = async () => {
     if (!previewSupported || snapshot.draft?.discardedAt) return;
     const request = ++previewRequest.current;
@@ -971,7 +979,7 @@ function HomeEditorImpl({
         currentSource.source === snapshot.base.source &&
         snapshot.base.publicationId
       ) {
-        if (validateEditorialSource(record, currentSource.source).success) {
+        if (canPreview(currentSource.source)) {
           setError("");
           setPreviewRevision(0);
         } else setPreviewRevision(null);
@@ -988,12 +996,11 @@ function HomeEditorImpl({
       if (
         current.status === "saved" &&
         current.revision > 0 &&
-        validateEditorialSource(record, current.source).success
+        canPreview(current.source)
       ) {
         setError("");
         setPreviewRevision(current.revision);
-      } else if (!validateEditorialSource(record, current.source).success)
-        setPreviewRevision(null);
+      } else if (!canPreview(current.source)) setPreviewRevision(null);
       // Otherwise the save banner already says why nothing was saved.
     } catch {
       if (
