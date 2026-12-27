@@ -523,6 +523,18 @@
     color: var(--color-text-secondary);
     text-align: end;
   }
+  /* A lead that is plain words keeps to the middle of its row. */
+  .admin-data-table td[data-lead]:not(:has(.workspace-row)) {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  /* A button is as tall as both lines, so it stands beside them. */
+  .admin-data-table
+    .openai-record-table
+    td:not([data-lead], .admin-table-select):has(button) {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
   .admin-data-table td:not([data-lead]) > .admin-table-value {
     line-height: var(--spacing-6);
   }
