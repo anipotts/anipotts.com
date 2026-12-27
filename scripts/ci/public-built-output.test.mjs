@@ -36,17 +36,27 @@ for (const path of [
     `Runtime content emitted as deploy asset: ${path}`,
   );
 }
-// The tweaks panel is for previews (PUBLIC_TWEAKS) and `astro dev` only.
-assert.deepEqual(
+// The tweaks panel is for previews (PUBLIC_TWEAKS) and `astro dev` only. The
+// preview build runs this file too, so only a build without the flag must be
+// free of it, and the release workflow must never set the flag.
+assert.equal(
+  readFileSync(join(root, ".github/workflows/deploy.yml"), "utf8").includes(
+    "PUBLIC_TWEAKS",
+  ),
+  false,
+  "a release must not turn on the tweaks panel",
+);
+const tweaked = process.env.PUBLIC_TWEAKS === "preview";
+assert.equal(
   readdirSync(join(deployDist, "_astro")).filter(
     (file) =>
       file.endsWith(".js") &&
       readFileSync(join(deployDist, "_astro", file), "utf8").includes(
         "current-tuner",
       ),
-  ),
-  [],
-  "a production build must not carry the tweaks panel",
+  ).length > 0,
+  tweaked,
+  "only a preview build carries the tweaks panel",
 );
 function records(kind) {
   return readdirSync(join(root, "content/public", kind))
