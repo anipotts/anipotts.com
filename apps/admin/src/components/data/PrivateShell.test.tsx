@@ -465,6 +465,19 @@ describe("Health and Knowledge", () => {
     );
   });
 
+  it("keeps the average line inside a year's plot", async () => {
+    // Today's zero halves the week's bar; the average leaves today out.
+    await openPanel([steps(["2026-09-20", 1000], ["2026-09-21", 0])]);
+    const year = [...host.querySelectorAll('[role="radio"]')].find(
+      (option) => option.textContent === "1 year",
+    ) as HTMLButtonElement;
+    await act(async () => year.click());
+    const line = host.querySelector<HTMLElement>(".chart-average")!;
+    const height = parseFloat(line.style.insetBlockEnd);
+    expect(height).toBeGreaterThan(50);
+    expect(height).toBeLessThanOrEqual(100);
+  });
+
   it("opens a day in the panel and closes it again", async () => {
     await openPanel([
       steps(["2026-09-21", 4000]),

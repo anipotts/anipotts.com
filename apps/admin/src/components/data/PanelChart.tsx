@@ -66,6 +66,8 @@ function plotOf(
   days: readonly string[],
   metric: PanelMetric,
   covered: boolean,
+  /** The line drawn across the plot. A week's bar can sit under it. */
+  average: number | null = null,
 ) {
   const points = panelPoints(days, metric);
   // Every covered reading is 1: halfway up, whatever the metric.
@@ -73,6 +75,7 @@ function plotOf(
     return { points, scale: { min: 0, max: 2, ticks: [0, 1, 2] } };
   const values = points.flatMap(({ value }) => (value === null ? [] : [value]));
   if (!values.length) return null;
+  if (average !== null) values.push(average);
   return { points, scale: panelScale(values, metric.kind === "total") };
 }
 
@@ -132,11 +135,13 @@ export function PanelChart({
   metrics: readonly PanelMetric[];
   onOpen: (date: string, trigger: HTMLElement) => void;
 }) {
-  const { metric, average } = level;
+  const { metric } = level;
+  const total = metric.kind === "total";
+  const average = total ? level.average : null;
   const covered = useCovered();
   const plot = useMemo(
-    () => plotOf(days, metric, covered),
-    [days, metric, covered],
+    () => plotOf(days, metric, covered, average),
+    [days, metric, covered, average],
   );
   if (!plot)
     return (
@@ -144,7 +149,6 @@ export function PanelChart({
         No {panelNoun(metric)} arrived in these {days.length} days
       </p>
     );
-  const total = metric.kind === "total";
   const byWeek = plot.points.at(-1)!.span > 1;
   const points = plot.points.map((point): ChartPoint => {
     const tone = toneOf(metric, days[0]!, point);
@@ -168,7 +172,6 @@ export function PanelChart({
     };
   });
   const newest = days.find((date) => metric.values.has(date))!;
-  const showsAverage = total && average !== null;
   return (
     <Chart
       label={`${metric.label} by ${byWeek ? "week" : "day"}`}
@@ -177,10 +180,10 @@ export function PanelChart({
       scale={plot.scale}
       reach={reachOf(plot.points)}
       tickText={(tick) => tick.toLocaleString("en-US")}
-      average={showsAverage ? average : null}
+      average={average}
       covered={covered}
       rest={
-        showsAverage
+        average !== null
           ? {
               text: panelValue(metric, average),
               note: `Average day, last ${days.length} days`,
@@ -191,7 +194,7 @@ export function PanelChart({
             }
       }
       items={
-        showsAverage
+        average !== null
           ? [
               ["mark", byWeek ? "Week, as a daily average" : "Day"],
               ...(points.some(({ tone, value }) => tone && value !== null)
