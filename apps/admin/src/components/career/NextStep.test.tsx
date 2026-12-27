@@ -294,6 +294,42 @@ it("marks the step done, moves on, and takes it back", async () => {
   expect(title()).toBe("Send the follow-up");
 });
 
+it("keeps Undo within reach when it could not be sent", async () => {
+  canFinish = true;
+  const all = attention;
+  await show(overview, true);
+  answers.push(() => {
+    attention = all.slice(1);
+    return doneReply();
+  });
+  await act(async () => button("Done").click());
+  await settle();
+  answers.push(() => Promise.reject(new TypeError("offline")));
+  await act(async () => inToast("Undo")!.click());
+  await settle();
+  expect(title()).toBe("Finish the test");
+  answers.push(() => {
+    attention = all;
+    return doneReply(null);
+  });
+  await act(async () => inToast("Try undo again")!.click());
+  await settle();
+  expect(JSON.parse(String(writes[2]!.init.body))).toEqual({ undo: UNDO });
+  expect(title()).toBe("Send the follow-up");
+  // Once the tracker has moved on, asking again cannot help.
+  answers.push(() => {
+    attention = all.slice(1);
+    return doneReply();
+  });
+  await act(async () => button("Done").click());
+  await settle();
+  answers.push(() => Response.json({ error: "changed" }, { status: 409 }));
+  await act(async () => inToast("Undo")!.click());
+  await settle();
+  expect(document.body.textContent).toContain("The tracker has changed");
+  expect(inToast("Try undo again")).toBeUndefined();
+});
+
 it("goes to the step after the one marked done, not back to a skipped one", async () => {
   canFinish = true;
   await show(overview, true);

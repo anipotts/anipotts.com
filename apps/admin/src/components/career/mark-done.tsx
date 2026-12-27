@@ -37,9 +37,19 @@ export default function MarkDone({
 }) {
   const toast = useToast();
 
-  const failed = (error: unknown) => {
+  /** `again` keeps the way to ask once more, where asking can still work. */
+  const failed = (error: unknown, again?: () => void) => {
     reread();
-    toast({ type: "error", body: problem(error), uniqueID: TOAST });
+    const changed =
+      error instanceof CareerWriteError && error.reason === "changed";
+    toast({
+      type: "error",
+      body: problem(error),
+      uniqueID: TOAST,
+      endContent: again && !changed && (
+        <Button label="Try undo again" size="sm" onClick={again} />
+      ),
+    });
   };
 
   const takeBack = async (step: ActionRow, key: string) => {
@@ -54,7 +64,7 @@ export default function MarkDone({
       reread();
       toast({ body: "Back on your list", uniqueID: TOAST });
     } catch (error) {
-      failed(error);
+      failed(error, () => void takeBack(step, key));
     }
   };
 
