@@ -35,7 +35,7 @@ it("emits source-independent upload mutations and aggregates simultaneous pendin
       />,
     ),
   );
-  const [logo, preview] = uploads.props;
+  const [preview, logo] = uploads.props;
   act(() => {
     logo.onPendingChange(true);
     preview.onPendingChange(true);

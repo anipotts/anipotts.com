@@ -54,7 +54,7 @@ export function editorialFields(
         label: "Description",
         path: ["description"],
         rich: true,
-        placeholder: "A few sentences, also shown in search results",
+        placeholder: "More about it, for search results",
       },
     ];
     const content =

@@ -142,7 +142,7 @@ export function ProjectFieldControls({
     (field === "title" && lastEditableParagraph === -1);
   if (!isParagraph && !canAdd) return null;
   return (
-    <HStack gap={1} wrap="wrap" vAlign="center">
+    <HStack gap={1} wrap="wrap" vAlign="center" className="editor-add-row">
       {isParagraph && paragraphs.length > 1 && (
         <Button
           label={`Remove story ${index + 1} paragraph ${paragraph + 1}`}

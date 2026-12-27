@@ -1009,11 +1009,11 @@ async function projectAppearance(
 
 /** Tiny real PNG for project wiring only. The separate admin-media journey
  * qualifies crop geometry, pixel readback, original retention and late uploads. */
-async function projectImage(browser: Browser, inputIndex: number) {
-  return browser.evaluate(async (index) => {
-    const input = document.querySelectorAll<HTMLInputElement>(
-      'input[type="file"][accept*="image/png"]',
-    )[index];
+async function projectImage(browser: Browser, name: string) {
+  return browser.evaluate(async (name) => {
+    const input = document.querySelector<HTMLInputElement>(
+      `input[type="file"][aria-label="Choose ${name}"]`,
+    );
     if (!input || input.disabled)
       throw new Error("Expected an enabled project image input");
     const canvas = document.createElement("canvas");
@@ -1021,7 +1021,7 @@ async function projectImage(browser: Browser, inputIndex: number) {
     canvas.height = 48;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas unavailable");
-    context.fillStyle = index === 1 ? "#145f8b" : "#7c36d5";
+    context.fillStyle = name === "cover image" ? "#145f8b" : "#7c36d5";
     context.fillRect(0, 0, 64, 48);
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
@@ -1045,7 +1045,7 @@ async function projectImage(browser: Browser, inputIndex: number) {
     input.files = files.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
     return { id: `${digest}.png`, size: blob.size };
-  }, inputIndex);
+  }, name);
 }
 
 async function projectStoredImage(browser: Browser, id: string) {
@@ -1093,16 +1093,18 @@ test(
     await screen
       .getByRole("textbox", { name: "Role", exact: true })
       .fill("Engineering");
+    const more = screen.getByRole("button", { name: "More", exact: true });
+    await more.click();
     await screen
       .getByRole("textbox", { name: "Duration", exact: true })
       .fill("One synthetic month");
     await projectChoice(fixtures, "Category", "Product");
-    await projectChoice(fixtures, "Website visibility", "Listed");
-    await projectChoice(fixtures, "Homepage section", "Work");
+    await projectChoice(fixtures, "On the Work page", "Listed");
+    await projectChoice(fixtures, "On the homepage", "Under Work");
     await projectChoice(fixtures, "Project group", "Past");
     for (const [name, value] of [
-      ["Homepage order", "7"],
-      ["Catalog order", "11"],
+      ["Order on the homepage", "7"],
+      ["Order on the Work page", "11"],
     ] as const) {
       const order = screen.getByRole("spinbutton", { name, exact: true });
       await order.fill(value);
@@ -1146,22 +1148,33 @@ test(
         })
         .fill(paragraph);
     }
-    // ProjectMedia orders its real inputs as logo, project preview, then each
-    // story's preview. All bytes are generated inside this disposable browser.
+    // A removed section comes back whole.
+    await screen
+      .getByRole("button", { name: "Remove story section 2", exact: true })
+      .click();
     await expect(
-      browser.locator('input[type="file"][accept*="image/png"]'),
+      screen.getByRole("textbox", { name: "Story 2 heading", exact: true }),
+    ).toHaveCount(0);
+    await screen.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(
+      screen.getByRole("textbox", { name: "Story 2 heading", exact: true }),
+    ).toHaveValue("Second synthetic section");
+    // Cover image, logo and one picture for each story. All bytes are
+    // generated inside this disposable browser.
+    await expect(
+      browser.locator('input[type="file"][aria-label^="Choose "]'),
     ).toHaveCount(4);
-    const preview = await projectImage(browser, 1);
+    const preview = await projectImage(browser, "cover image");
     const previewAlt = screen.getByRole("textbox", {
-      name: "Preview alt text",
+      name: "What the cover image shows",
       exact: true,
     });
     await expect(previewAlt).toBeVisible({ timeout: 20_000 });
     await previewAlt.fill("Synthetic project preview");
-    await projectChoice(fixtures, "Preview fit", "Contain");
-    const storyImage = await projectImage(browser, 2);
+    await projectChoice(fixtures, "Cover image fit", "Show all of it");
+    const storyImage = await projectImage(browser, "story 1 image");
     const storyAlt = screen.getByRole("textbox", {
-      name: "Story 1 image alt text",
+      name: "What the story 1 image shows",
       exact: true,
     });
     await expect(storyAlt).toBeVisible({ timeout: 20_000 });
@@ -1180,7 +1193,7 @@ test(
     ).toHaveValue("Second synthetic section");
     await expect(
       screen.getByRole("textbox", {
-        name: "Story 2 image alt text",
+        name: "What the story 2 image shows",
         exact: true,
       }),
     ).toHaveValue("Synthetic first-story image");
@@ -1242,19 +1255,23 @@ test(
     ).toHaveValue("Second synthetic section");
     await expect(
       screen.getByRole("textbox", {
-        name: "Story 2 image alt text",
+        name: "What the story 2 image shows",
         exact: true,
       }),
     ).toHaveValue("Synthetic first-story image");
     await openTool(fixtures, "Properties");
     await expect(
-      screen.getByRole("button", { name: "Homepage section", exact: true }),
+      screen.getByRole("button", { name: "On the homepage", exact: true }),
     ).toContainText("Work");
+    await more.click();
     await expect(
       screen.getByRole("button", { name: "Project group", exact: true }),
     ).toContainText("Past");
     await expect(
-      screen.getByRole("spinbutton", { name: "Homepage order", exact: true }),
+      screen.getByRole("spinbutton", {
+        name: "Order on the homepage",
+        exact: true,
+      }),
     ).toHaveValue("7");
     await screen
       .getByRole("button", { name: "Close properties", exact: true })

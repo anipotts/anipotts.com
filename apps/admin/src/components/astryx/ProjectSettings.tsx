@@ -8,6 +8,7 @@ import { LinkInput } from "./LinkInput";
 import { RichTextField } from "./RichTextField";
 import { TagInput } from "./TagInput";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Text } from "@astryxdesign/core/Text";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { setProjectLink } from "../../lib/project-properties";
 import {
@@ -174,7 +175,11 @@ export function ProjectSettings({
         onChange={(tags) => update("tags", tags)}
       />
       {placement.map(choice)}
-      <Collapsible trigger="More" isOpen={isOpen} onOpenChange={setMore}>
+      <Collapsible
+        trigger={<Text weight="semibold">More</Text>}
+        isOpen={isOpen}
+        onOpenChange={setMore}
+      >
         <FormLayout>
           {line("card_title", "Short title for cards")}
           <RichTextField
