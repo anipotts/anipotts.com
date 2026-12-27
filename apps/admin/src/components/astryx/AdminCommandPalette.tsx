@@ -1,6 +1,12 @@
 import { ContentRecordMark } from "../workspace/Workspace";
 import { navigateAdmin } from "../../lib/editorial-navigation";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   CommandPalette,
   CommandPaletteInput,
@@ -31,7 +37,13 @@ import {
   searchAdminResults,
   type AdminSearchResult,
 } from "../../data/admin-search";
-import { providedSearchEntries } from "../../lib/admin-search-index";
+import {
+  providedSearchEntries,
+  readSearchSources,
+  searchEntriesVersion,
+  subscribeSearchEntries,
+} from "../../lib/admin-search-index";
+import { useHidePrivate } from "../../lib/hide-private";
 import {
   overviewDestination,
   sidebarGroups,
@@ -68,6 +80,7 @@ const KIND_GLYPHS: Readonly<Record<string, Icon>> = {
 const GROUPS: Readonly<Record<string, string>> = {
   navigation: "Go to",
   content: "Content",
+  wiki: "Wiki",
   data: "Data",
   system: "Observability",
 };
@@ -120,6 +133,21 @@ function HighlightFirstResult() {
   return null;
 }
 
+/** A source that arrives while the palette is open joins the results. */
+function RefreshResults({ version }: { version: number }) {
+  const palette = useCommandPaletteContext();
+  const current = useRef(palette);
+  current.current = palette;
+  const seen = useRef(version);
+  useEffect(() => {
+    if (seen.current === version) return;
+    seen.current = version;
+    const { search, setSearch } = current.current ?? {};
+    if (search?.trim()) setSearch?.(search);
+  }, [version]);
+  return null;
+}
+
 /**
  * The one command palette, mounted once by the shell and opened with Cmd+K,
  * Ctrl+K or the `admin:search` event (the sidebar and phone search buttons).
@@ -141,6 +169,15 @@ export function AdminCommandPalette({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const hidePrivate = useHidePrivate();
+  const version = useSyncExternalStore(
+    subscribeSearchEntries,
+    searchEntriesVersion,
+    searchEntriesVersion,
+  );
+  useEffect(() => {
+    if (isOpen) void readSearchSources(knowledgeEnabled && !hidePrivate);
+  }, [isOpen, knowledgeEnabled, hidePrivate]);
   const queryRef = useRef("");
   const rows = useRef(new Map<string, Row>());
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -173,34 +210,15 @@ export function AdminCommandPalette({
         )
         .map(toRow),
       ...(entries ?? []).map(toRow),
-      ...providedSearchEntries().map(toRow),
+      ...providedSearchEntries(hidePrivate).map(toRow),
     ];
     const commands = actionRows(actions);
     const remember = (found: Row[]) => {
       rows.current = new Map(found.map((row) => [row.id, row]));
       return toItems(found);
     };
-    const find = (text: string): Row[] => {
-      const found = [
-        ...(searchAdminResults(index(), text) as Row[]),
-        ...(searchAdminResults(commands, text) as Row[]),
-      ];
-      if (found.length || !text.trim()) return found;
-      return ["writing", "projects", "pages"].map((library) => {
-        const label = `Search ${library}`;
-        return toRow({
-          id: `continue:${library}`,
-          label,
-          href: `/content/${library}?q=${encodeURIComponent(text)}`,
-          domain: "navigation",
-          kind: "destination",
-          source: "admin",
-          freshness: "current",
-          currentFact: "Search this library",
-          keywords: [library],
-        });
-      });
-    };
+    const find = (text: string): Row[] =>
+      searchAdminResults([...index(), ...commands], text);
     return {
       bootstrap: () =>
         remember(
@@ -218,7 +236,7 @@ export function AdminCommandPalette({
         ),
       search: (text) => remember(find(text)),
     };
-  }, [entries, actions, knowledgeEnabled]);
+  }, [entries, actions, knowledgeEnabled, hidePrivate]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -379,6 +397,7 @@ export function AdminCommandPalette({
         // Keycaps drawn with glyphs, not the text arrows Astryx's hints use.
         <CommandPaletteFooter className="admin-palette-keys">
           <HighlightFirstResult />
+          <RefreshResults version={version} />
           <span className="admin-palette-key">
             <kbd aria-label="Up arrow">
               <ArrowUpIcon size={12} aria-hidden="true" />
