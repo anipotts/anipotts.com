@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DataResult } from "../../data/personal-context";
 import type { DataReader } from "../../lib/data-read-session";
+import { handSearch } from "../../lib/search-handoff";
 import { setHidePrivate } from "../../lib/hide-private";
 import { coverRecord, parseRecord } from "./data-model";
 import { RecordPanel } from "./RecordPanel";
@@ -341,4 +342,37 @@ it("keeps a record's warning beside its title, whatever the source filter", asyn
       "Superseded",
     );
   }
+});
+
+it("opens on the words global search handed over, in one read, and takes more while open", async () => {
+  const asked: unknown[] = [];
+  const reader: DataReader = async (request) => {
+    if (request.method !== "search") return ready([], null);
+    asked.push(request.q);
+    return ready([record(1)], null);
+  };
+  const where = location.href;
+  handSearch("records", "garden");
+  await show(reader, null);
+  expect(asked).toEqual(["garden"]);
+  expect(host.querySelector("input")!.value).toBe("garden");
+  await act(async () => handSearch("records", "pottery"));
+  expect(asked).toEqual(["garden", "pottery"]);
+  expect(host.querySelector("input")!.value).toBe("pottery");
+  expect(location.href).toBe(where);
+});
+
+it("drops handed over words while private content is hidden", async () => {
+  const asked: unknown[] = [];
+  const reader: DataReader = async (request) => {
+    if (request.method === "search") asked.push(request.q);
+    return ready([], null);
+  };
+  act(() => setHidePrivate(true));
+  handSearch("records", "garden");
+  await show(reader, null);
+  await act(async () => handSearch("records", "pottery"));
+  expect(asked).toEqual([""]);
+  expect(host.innerHTML).not.toMatch(/garden|pottery/);
+  await act(async () => setHidePrivate(false));
 });
