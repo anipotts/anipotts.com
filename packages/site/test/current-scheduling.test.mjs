@@ -24,6 +24,7 @@ for (const refreshRate of [60, 90, 120, 144])
       callback;
     const context = vm.createContext({
       performance: { now: () => now },
+      wakeStart: -Infinity,
       pouring: () => true,
       pushed: () => 0,
       motion: () => ({ speed: 2, activeFps: 60 }),
@@ -98,6 +99,7 @@ test("offscreen scroll keeps bands at 15Hz and cards return at the current push"
     pushed: () => push,
     moved: () => false,
     visible,
+    wakeStart: -Infinity,
     motion: () => ({ activeFps: 60 }),
     BANDS: 1000 / 15,
     requestAnimationFrame: () => {
@@ -142,4 +144,24 @@ test("the mouse cannot touch the waves, and small scrolls cannot stall them", ()
     schedule: () => assert.fail("a waiting frame must not be pushed back"),
   });
   vm.runInContext(`let timer = 1; ${fn("scrolled")} scrolled();`, context);
+});
+
+test("the transition wake follows travel direction and settles back to idle", () => {
+  const context = vm.createContext({ direction: 1, wakeElapsed: 320 });
+  const wave = source
+    .slice(
+      source.indexOf("function wake("),
+      source.indexOf("// The client router"),
+    )
+    .replaceAll(": number", "");
+  vm.runInContext(wave, context);
+  const crest = context.wake(0.23, 0);
+  assert.ok(crest < -0.6);
+  assert.ok(Math.abs(context.wake(0.77, 0)) < 0.01);
+  context.direction = -1;
+  assert.ok(Math.abs(context.wake(0.77, 0) - crest) < 1e-6);
+  context.wakeElapsed = 400;
+  assert.ok(Math.abs(context.wake(0.77, 80) - crest) < 1e-6);
+  context.wakeElapsed = 1100;
+  assert.equal(context.wake(0.77, 80), 0);
 });
