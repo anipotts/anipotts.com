@@ -1,12 +1,14 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
+import { HStack } from "@astryxdesign/core/HStack";
+import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
+import { VStack } from "@astryxdesign/core/VStack";
 import { chartRuns, type ChartScale } from "../../lib/chart";
-import { Private } from "./Workspace";
-import "./chart.css";
+import { Private } from "./still";
 
 /**
  * Admin's one chart. Bars for what adds up over a day (steps, problem time),
  * a line for a reading at a moment (weight, a run's length). Its colours are
- * the --chart-* tokens in chart.css and nothing else sets them.
+ * the --chart-* tokens in themes/chart-colors.css and nothing else sets them.
  */
 export type ChartKind = "bars" | "line";
 export type ChartPoint = {
@@ -135,13 +137,19 @@ export function ChartKey({
   className?: string;
 }) {
   return (
-    <ul className={`chart-key ${className ?? ""}`.trim()} aria-label="Key">
+    <HStack
+      as="ul"
+      gap={4}
+      wrap="wrap"
+      className={`chart-key ${className ?? ""}`.trim()}
+      aria-label="Key"
+    >
       {items.map(([tone, text]) => (
         <li key={tone} data-tone={tone}>
           {text}
         </li>
       ))}
-    </ul>
+    </HStack>
   );
 }
 
@@ -181,6 +189,7 @@ export function Chart({
   onOpen?: (index: number, trigger: HTMLElement) => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
+  const summary = useId();
   const { ticks } = scale;
   const count = points.length;
   const active = picked !== null && picked < count ? picked : null;
@@ -196,8 +205,18 @@ export function Chart({
     return Math.min(count - 1, Math.max(0, Math.floor(along * count)));
   };
   return (
-    <div className="chart" data-covered={covered || undefined}>
-      <p className="chart-readout" aria-hidden="true">
+    <VStack gap={4} className="chart" data-covered={covered || undefined}>
+      {/* The slider says one point at a time, so the whole is said here. */}
+      <VisuallyHidden id={summary}>
+        {`${covered ? "Hidden" : rest.text}, ${rest.note}`}
+      </VisuallyHidden>
+      <HStack
+        as="p"
+        gap={3}
+        wrap="wrap"
+        className="chart-readout"
+        aria-hidden="true"
+      >
         <strong>
           <Private>{point ? point.text : rest.text}</Private>
         </strong>
@@ -205,100 +224,113 @@ export function Chart({
           {point ? point.name : rest.note}
           {point?.note && !covered && `, ${point.note}`}
         </span>
-      </p>
-      <div className="chart-scale" aria-hidden="true">
-        {ticks.map((tick) => (
-          <span key={tick} style={{ insetBlockEnd: `${share(tick, scale)}%` }}>
-            <Private>{tickText(tick)}</Private>
-          </span>
-        ))}
-      </div>
-      <div
-        className="chart-plot"
-        data-opens={(onOpen && point?.opens) || undefined}
-        role="slider"
-        tabIndex={0}
-        aria-label={label}
-        aria-valuemin={1}
-        aria-valuemax={count}
-        aria-valuenow={(active ?? count - 1) + 1}
-        aria-valuetext={`${said.name}, ${covered ? "hidden" : [said.text, said.note].filter(Boolean).join(", ")}`}
-        onPointerMove={(event) => setPicked(indexAt(event))}
-        onPointerDown={(event) => setPicked(indexAt(event))}
-        onPointerLeave={(event) => {
-          if (event.pointerType === "mouse") setPicked(null);
-        }}
-        onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible"))
-            setPicked((now) => now ?? count - 1);
-        }}
-        onBlur={() => setPicked(null)}
-        onClick={(event) => {
-          // A finger reads the point first; the table opens it.
-          if ((event.nativeEvent as PointerEvent).pointerType !== "touch")
-            open(indexAt(event), event.currentTarget);
-        }}
-        onKeyDown={(event) => {
-          const from = active ?? count - 1;
-          const to = {
-            ArrowLeft: from - 1,
-            ArrowRight: from + 1,
-            Home: 0,
-            End: count - 1,
-          }[event.key];
-          if (event.key === "Enter" && onOpen) open(from, event.currentTarget);
-          else if (to !== undefined)
-            setPicked(Math.min(count - 1, Math.max(0, to)));
-          else return;
-          event.preventDefault();
-        }}
-      >
-        {ticks.map((tick) => (
-          <span
-            key={tick}
-            className="chart-line"
-            style={{ insetBlockEnd: `${share(tick, scale)}%` }}
-          />
-        ))}
-        {active !== null && (
-          <span
-            className="chart-band"
-            style={{
-              insetInlineStart: `${(active / count) * 100}%`,
-              inlineSize: `${100 / count}%`,
-            }}
-          />
-        )}
-        <Marks
-          kind={kind}
-          points={points}
-          scale={scale}
-          reach={reach}
-          active={active}
-        />
-        {average !== null && !covered && (
-          <span
-            className="chart-average"
-            style={{ insetBlockEnd: `${share(average, scale)}%` }}
-          />
-        )}
-      </div>
-      <div className="chart-dates" aria-hidden="true">
-        {points.map((each, index) =>
-          (count - 1 - index) % every === 0 ? (
+      </HStack>
+      <HStack gap={3}>
+        <VStack className="chart-scale" aria-hidden="true">
+          {ticks.map((tick) => (
             <span
-              key={each.key}
-              data-edge={
-                index === count - 1 ? "end" : index === 0 ? "start" : undefined
-              }
-              style={{ insetInlineStart: `${across(index, count)}%` }}
+              key={tick}
+              style={{ insetBlockEnd: `${share(tick, scale)}%` }}
             >
-              {each.tick}
+              <Private>{tickText(tick)}</Private>
             </span>
-          ) : null,
-        )}
-      </div>
+          ))}
+        </VStack>
+        <VStack className="chart-field">
+          <VStack
+            className="chart-plot"
+            data-opens={(onOpen && point?.opens) || undefined}
+            role="slider"
+            tabIndex={0}
+            aria-label={label}
+            aria-describedby={summary}
+            aria-valuemin={1}
+            aria-valuemax={count}
+            aria-valuenow={(active ?? count - 1) + 1}
+            aria-valuetext={`${said.name}, ${covered ? "hidden" : [said.text, said.note].filter(Boolean).join(", ")}`}
+            onPointerMove={(event) => setPicked(indexAt(event))}
+            onPointerDown={(event) => setPicked(indexAt(event))}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") setPicked(null);
+            }}
+            onFocus={(event) => {
+              if (event.currentTarget.matches(":focus-visible"))
+                setPicked((now) => now ?? count - 1);
+            }}
+            onBlur={() => setPicked(null)}
+            onClick={(event) => {
+              // A finger reads the point first; the table opens it.
+              if ((event.nativeEvent as PointerEvent).pointerType !== "touch")
+                open(indexAt(event), event.currentTarget);
+            }}
+            onKeyDown={(event) => {
+              const from = active ?? count - 1;
+              const to = {
+                ArrowLeft: from - 1,
+                ArrowRight: from + 1,
+                Home: 0,
+                End: count - 1,
+              }[event.key];
+              if (event.key === "Enter" && onOpen)
+                open(from, event.currentTarget);
+              else if (to !== undefined)
+                setPicked(Math.min(count - 1, Math.max(0, to)));
+              else return;
+              event.preventDefault();
+            }}
+          >
+            {ticks.map((tick) => (
+              <span
+                key={tick}
+                className="chart-line"
+                style={{ insetBlockEnd: `${share(tick, scale)}%` }}
+              />
+            ))}
+            {active !== null && (
+              <span
+                className="chart-band"
+                style={{
+                  insetInlineStart: `${(active / count) * 100}%`,
+                  inlineSize: `${100 / count}%`,
+                }}
+              />
+            )}
+            <Marks
+              kind={kind}
+              points={points}
+              scale={scale}
+              reach={reach}
+              active={active}
+            />
+            {average !== null && !covered && (
+              <span
+                className="chart-average"
+                style={{ insetBlockEnd: `${share(average, scale)}%` }}
+              />
+            )}
+          </VStack>
+          <VStack className="chart-dates" aria-hidden="true">
+            {points.map((each, index) =>
+              (count - 1 - index) % every === 0 ? (
+                <span
+                  key={each.key}
+                  data-edge={
+                    index === count - 1
+                      ? "end"
+                      : index === 0
+                        ? "start"
+                        : undefined
+                  }
+                  style={{ insetInlineStart: `${across(index, count)}%` }}
+                >
+                  {each.tick}
+                </span>
+              ) : null,
+            )}
+          </VStack>
+        </VStack>
+      </HStack>
       {items && !covered && <ChartKey items={items} />}
-    </div>
+    </VStack>
   );
 }

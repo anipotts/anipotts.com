@@ -41,6 +41,7 @@ import { deviceName } from "../../lib/naming";
 import { panelScale } from "../../lib/panel-summary";
 import {
   CELL_WIDTHS,
+  ChartKey,
   DataTable,
   DayLabel,
   DetailText,
@@ -77,7 +78,6 @@ import {
 } from "./frame";
 import { opsEntryHref } from "./StatusView";
 import { BrandTile } from "../BrandTile";
-import { ChartKey } from "../workspace/Chart";
 import { dayKey } from "../workspace/format";
 import { shortDay } from "./HealthStrip";
 
@@ -491,13 +491,13 @@ function PlumbingChip({
 function DayScale({ ticks }: { ticks: readonly number[] }) {
   const most = ticks.at(-1)!;
   return (
-    <span className="ops-days-scale" aria-hidden="true">
+    <VStack as="span" className="ops-days-scale" aria-hidden="true">
       {ticks.map((tick) => (
         <span key={tick} style={{ insetBlockEnd: `${(tick / most) * 100}%` }}>
           {tick.toLocaleString("en-US")}
         </span>
       ))}
-    </span>
+    </VStack>
   );
 }
 
@@ -533,7 +533,7 @@ function DayChart({
         "problems",
       )}, ${selected ? shortDay(selected) : `last ${days.length} days`}`}
     >
-      <div className="ops-days">
+      <HStack gap={3} className="ops-days">
         <DayScale ticks={ticks} />
         <HStack gap={0.5} role="group" aria-label="Events per day">
           {days.map((day, index) => {
@@ -586,7 +586,7 @@ function DayChart({
             );
           })}
         </HStack>
-      </div>
+      </HStack>
       <ChartKey
         items={[
           ["mark", "Changes and runs"],
@@ -605,7 +605,7 @@ function DayChartLoading() {
       meta={`Last ${OPS_STRIP_DAYS} days`}
     >
       <Loading>
-        <div className="ops-days">
+        <HStack gap={3} className="ops-days">
           <span className="ops-days-scale" />
           <HStack gap={0.5}>
             {Array.from({ length: OPS_STRIP_DAYS }, (_, day) => (
@@ -627,7 +627,7 @@ function DayChartLoading() {
               </span>
             ))}
           </HStack>
-        </div>
+        </HStack>
       </Loading>
     </WorkspaceSection>
   );

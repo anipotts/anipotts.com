@@ -14,8 +14,8 @@ import {
   ChartSpark,
   type ChartKind,
   type ChartPoint,
-} from "../workspace/Chart";
-import { useCovered } from "../workspace/Workspace";
+  useCovered,
+} from "../workspace/Workspace";
 
 const DAY = new Intl.DateTimeFormat("en-US", {
   month: "short",

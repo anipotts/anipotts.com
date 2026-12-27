@@ -39,6 +39,8 @@ import { sentenceCase } from "../../lib/sentence-case";
 import { BrandTile } from "../BrandTile";
 import { SplitPanel, useSplitView } from "../astryx/SplitView";
 import {
+  Chart,
+  type ChartPoint,
   DefinitionList,
   RecordDetails,
   DetailText,
@@ -54,7 +56,6 @@ import {
   WordSafeText,
 } from "../workspace/Workspace";
 import { RecordHeader } from "../workspace/Workspace";
-import { Chart, type ChartPoint } from "../workspace/Chart";
 import { durationText, secondsText } from "../workspace/format";
 import {
   AlertFor,

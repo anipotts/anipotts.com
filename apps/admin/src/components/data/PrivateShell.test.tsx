@@ -450,6 +450,12 @@ describe("Health and Knowledge", () => {
     expect(chart().querySelector(".chart-readout")!.textContent).toBe(
       "6,060Average day, last 30 days",
     );
+    // The slider says one day at a time; its description says the whole.
+    const plot = chart().querySelector('[role="slider"]')!;
+    expect(
+      host.ownerDocument.getElementById(plot.getAttribute("aria-describedby")!)!
+        .textContent,
+    ).toBe("6,060, Average day, last 30 days");
     await act(async () => (tiles()[1] as HTMLButtonElement).click());
     expect(tiles()[1]!.getAttribute("aria-pressed")).toBe("true");
     expect(chart().querySelector(".chart-bar")).toBeNull();

@@ -8,8 +8,7 @@ import {
   type OpsHistory,
 } from "../../lib/ops-insights";
 import { durationText } from "../workspace/format";
-import { ChartKey } from "../workspace/Chart";
-import { badgeFor } from "../workspace/Workspace";
+import { badgeFor, ChartKey } from "../workspace/Workspace";
 
 /** A day key as "Dec 24". */
 export function shortDay(day: string): string {
@@ -52,7 +51,7 @@ export function HealthStrip({
   history: OpsHistory | null;
 }) {
   return (
-    <span className="ops-strip">
+    <HStack as="span" gap={2} vAlign="center" className="ops-strip">
       <HStack
         as="span"
         gap={0.5}
@@ -77,7 +76,7 @@ export function HealthStrip({
           {opsHealthyText(history.healthy)}
         </span>
       )}
-    </span>
+    </HStack>
   );
 }
 

@@ -395,16 +395,31 @@ describe("a day's colour", () => {
     expect(mixed.incidents).toBe(1);
   });
 
-  it("keeps a failure whose pause has not been read yet", () => {
-    const history = opsHistory(
-      service("degraded", "inference paused by configuration"),
-      [change(1, "2026-09-21T10:00:00Z", "ok", "failing")],
-      "2026-09-20T04:00:00Z",
-      NOW,
-      2,
-    );
-    expect(history.days.at(-1)!.problemMs).toBeGreaterThan(0);
-    expect(history.incidents).toBe(1);
+  it("never lets a pause now excuse a fault recorded before it", () => {
+    const after = (event: OpsTransitionEvent) =>
+      opsHistory(
+        service("degraded", "inference paused by configuration"),
+        [event],
+        "2026-09-20T04:00:00Z",
+        NOW,
+        2,
+      );
+    const at = "2026-09-21T10:00:00Z";
+    for (const fault of [
+      change(1, at, "ok", "failing"),
+      {
+        ...change(1, at, "ok", "degraded"),
+        detail: "job last exit non-zero",
+      },
+    ]) {
+      const history = after(fault);
+      expect(history.days.at(-1)!.problemMs).toBeGreaterThan(0);
+      expect(history.incidents).toBe(1);
+    }
+    // With no reason recorded, the snapshot's own is the only one.
+    expect(
+      after({ ...change(1, at, "ok", "degraded"), detail: null }).incidents,
+    ).toBe(0);
   });
 });
 

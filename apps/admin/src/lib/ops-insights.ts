@@ -169,8 +169,12 @@ export function opsHistory(
       state: event.to,
       paused:
         pausedText(event.to, event.detail) ||
-        // A failure whose pause has not been read yet is still a failure.
-        (!next && event.to === "degraded" && opsPaused(service)),
+        // The snapshot can name a pause its event did not, but it never
+        // excuses a fault that was recorded.
+        (!next &&
+          event.to === "degraded" &&
+          !event.detail &&
+          opsPaused(service)),
     });
   });
   if (!changes.length && begins !== null && !service.missingStatus)

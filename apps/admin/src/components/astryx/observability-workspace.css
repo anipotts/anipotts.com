@@ -461,14 +461,9 @@ html[data-astryx-theme] .ops-check:focus-visible {
 
 /* An entry's days (HealthStrip): one block each, coloured by how long the day
    had a problem, and the healthy share beside them. */
-.ops-strip {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-}
 .ops-strip-day {
   flex: none;
-  inline-size: 5px;
+  inline-size: var(--spacing-1-5);
   block-size: var(--spacing-5);
   border-radius: calc(var(--radius-inner) / 2);
   background-color: var(--color-neutral);
@@ -502,12 +497,14 @@ html[data-astryx-theme] .ops-check:focus-visible {
    top and its date below. The whole column is the target. */
 .ops-days {
   --ops-plot: calc(var(--spacing-12) + var(--spacing-12) + var(--spacing-8));
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: var(--spacing-3);
+}
+.ops-days > :last-child {
+  flex: 1;
+  min-inline-size: 0;
 }
 .ops-days-scale {
   position: relative;
+  flex: none;
   min-inline-size: 3ch;
   block-size: var(--ops-plot);
   margin-block-start: var(--spacing-1);
@@ -562,7 +559,7 @@ html[data-astryx-theme] .ops-check:focus-visible {
 .ops-day-problems {
   display: block;
   min-block-size: var(--spacing-1);
-  box-shadow: 0 2px 0 var(--color-background-surface);
+  box-shadow: 0 var(--spacing-0-5) 0 var(--color-background-surface);
   background-color: var(--chart-bad);
 }
 .ops-day-bar[data-empty] {
