@@ -133,12 +133,12 @@ let direction = 1;
 let wakeElapsed = Infinity;
 const EXIT = 260;
 let departure: TransitionBeforePreparationEvent | undefined;
-let arriving = false;
+let enteringRoute = false;
 let outgoingHeight = 0;
 export function wakeCurrent(backward: boolean) {
   direction = backward ? -1 : 1;
   wakeStart = performance.now();
-  arriving = false;
+  enteringRoute = false;
 }
 export function departCurrent(event: TransitionBeforePreparationEvent) {
   wakeCurrent(event.direction === "back");
@@ -166,7 +166,7 @@ function prepareCurrent() {
   if (!departure) pauseSharedCurrents();
 }
 function handoffCurrent() {
-  arriving = !!departure;
+  enteringRoute = !!departure;
   if (!departure) return;
   departure = undefined;
   // Page heights differ. Match the outgoing horizon before easing into
@@ -334,7 +334,7 @@ export function mountSharedCurrents() {
         ? 1
         : departure
           ? 1 - smooth((wakeElapsed / EXIT) * 1.55 - 0.55 * progress)
-          : arriving
+          : enteringRoute
             ? smooth((wakeElapsed - EXIT) / 440 - 0.55 * progress)
             : 1 - 0.68 * Math.abs(crest);
       const width = tall * (open ? open(x) : 1) * extent;
