@@ -73,8 +73,8 @@ assert.equal(
   ),
   "additive migration must match repository contract schema",
 );
-// The private database starts with the tables CONTENT_DB ended with, so the one
-// move between them (apps/admin/src/editorial/draft-move.ts) loses no column.
+// The private database started with the tables CONTENT_DB ended with, so the one
+// move between them, on 2026-12-27, lost no column.
 {
   const draftTables = (...migrations) => {
     const database = new DatabaseSync(":memory:");

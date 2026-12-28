@@ -833,7 +833,7 @@ describe("saving a draft from before migration 0005", () => {
     readBase: () => Promise<HomeBase>,
   ) => {
     const storage = env.EDITORIAL.getByName(crypto.randomUUID());
-    await env.CONTENT_DB.prepare(
+    await env.DRAFTS_DB.prepare(
       "INSERT INTO editorial_drafts (store,key,source,baseCommit,baseFileHash,revision,updatedAt) VALUES (?,?,?,?,?,1,1)",
     )
       .bind(

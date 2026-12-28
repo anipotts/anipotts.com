@@ -18,16 +18,15 @@ moves a draft's base in D1 only, in one batch. Private images are in
 `anipotts-drafts-media` under `editorial-private/`; publishing copies a
 referenced image to a public content-addressed key in `anipotts-content-media`.
 
-The object's own draft tables and image chunks were copied to D1 and R2 before
-the code that read them was removed. They are still in the object. Deleting them
-needs its own approved batch in anipotts/system.
+Two older copies are left. No code reads or writes them, and Ani approved
+deleting them on 2026-12-28 (anipotts/system#696):
 
-Until this split, drafts and private images were in `anipotts-content` and
-`anipotts-content-media`, which the public site also binds. The object copies
-them to the private stores once, before its first read or write, and compares row
-counts and SHA-256 for every table. If they differ, it records nothing and draft
-calls fail. The old copy is left alone, and deleting it also needs its own
-approved batch.
+- the object's own draft tables and image chunks, from before November 2026
+- the draft tables in `anipotts-content` and the `editorial-private/` files in
+  `anipotts-content-media`, from before the split on 2026-12-27
+
+At the split, the object copied every row and image to the private stores and
+compared row counts and SHA-256 for each table.
 
 `GET /api/editorial/storage` returns the owner-only record of that move, with
 the count and hash of each table. The draft schema is
@@ -53,16 +52,9 @@ D1 is the only draft store, so no rollback moves drafts back to the object.
 
 - A bad admin release: restore the previous Worker version, as the release
   workflow does. Versions that bind `DRAFTS_DB` share the same drafts.
-- Rolling back past the split: older versions use the copy in
-  `anipotts-content`, which stops at `completedAt` in `editorial_draft_moves`.
-  Fix forward if any draft was saved after that time. Nothing is lost, but the
-  older version shows the older text.
-- Releasing the split again after that: if the older version saved a draft, calls
-  fail with `draft_move_stale` instead of hiding it. Compare both databases
-  first. When only the old one has new drafts, delete this store's rows in
-  `editorial_draft_moves` and the copy runs again. When both do, bring the text
-  across by hand. Images need no step: any that the private bucket lacks are
-  copied when the object starts.
+- Never roll back to a version that still has
+  `apps/admin/src/editorial/draft-move.ts`, or an older one, once the old copies
+  are deleted. Those versions read them, so drafts would not open. Fix forward.
 - Bad draft data: publishing can be switched off with
   `EDITORIAL_PUBLISH_ENABLED = "false"` while drafts are repaired. Use D1 Time
   Travel on `anipotts-drafts`, or its nightly System export, and compare before
