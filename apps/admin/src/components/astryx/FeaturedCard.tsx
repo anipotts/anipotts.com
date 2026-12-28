@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { siteConfig } from "@anipotts/content/public/site-config";
 import { featuredCardDefaults } from "@anipotts/content/public/featured-card";
 import { setEditorialField } from "@anipotts/content/editorial/source";
+import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Switch } from "@astryxdesign/core/Switch";
@@ -81,30 +82,41 @@ export function FeaturedCard({
         />
       </HStack>
       {/* A picture of the fields around it, which already say all of this. */}
-      <div className="featured-card-preview" aria-hidden="true">
-        {logo && (
-          <img
-            src={logo}
-            alt=""
-            data-tone={tone}
-            // The built-in wordmark's own shape holds its place as it loads.
-            {...(src === featuredCardDefaults.logo_src && {
-              width: 930,
-              height: 320,
-            })}
-          />
-        )}
-        <div className="featured-card-preview-words">
-          <strong>{featuredCardText(data, "title")}</strong>
-          {copy.trim() && <span>{copy}</span>}
-        </div>
-        {featuredCardText(data, "link_href") && (
-          <span className="featured-card-preview-link">
-            {featuredCardText(data, "link_label")}
-            <ArrowRightIcon weight="regular" />
-          </span>
-        )}
-      </div>
+      <Card
+        aria-hidden="true"
+        padding={4}
+        elevation="low"
+        className="featured-card-preview"
+      >
+        <HStack gap={4} wrap="wrap" vAlign="center">
+          {logo && (
+            <img
+              src={logo}
+              alt=""
+              data-tone={tone}
+              // The built-in wordmark's own shape holds its place as it loads.
+              {...(src === featuredCardDefaults.logo_src && {
+                width: 930,
+                height: 320,
+              })}
+            />
+          )}
+          <VStack gap={1} className="featured-card-preview-words">
+            <Text type="large" weight="semibold">
+              {featuredCardText(data, "title")}
+            </Text>
+            {copy.trim() && <Text color="secondary">{copy}</Text>}
+          </VStack>
+          {featuredCardText(data, "link_href") && (
+            <HStack gap={2} vAlign="center">
+              <Text weight="medium">
+                {featuredCardText(data, "link_label")}
+              </Text>
+              <ArrowRightIcon weight="regular" />
+            </HStack>
+          )}
+        </HStack>
+      </Card>
       <HStack
         gap={1}
         wrap="wrap"

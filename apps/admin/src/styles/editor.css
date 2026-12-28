@@ -759,64 +759,37 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
 
 /* The featured card as the homepage draws it (PressMention.astro), without its
    ribbon: logo, words, link; on a phone the words take their own row. */
-.featured-card-preview {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--spacing-2) var(--spacing-5);
-  padding: var(--spacing-4);
-  border-radius: var(--radius-container);
-  background: var(--color-background-surface);
-  box-shadow: var(--shadow-low);
-}
-.featured-card-preview:not(:has(> img)) {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.featured-card-preview > img {
+.featured-card-preview img {
   width: auto;
-  max-width: 6rem;
-  height: 3rem;
+  max-width: calc(var(--spacing-12) * 2);
+  height: var(--spacing-12);
   object-fit: contain;
 }
-.featured-card-preview > img[width] {
-  width: 6rem;
+.featured-card-preview img[width] {
+  width: calc(var(--spacing-12) * 2);
 }
 .featured-card-preview-words {
-  display: grid;
-  gap: var(--spacing-1);
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.featured-card-preview-words > strong {
-  font-size: var(--font-size-lg);
-  line-height: 1.2;
-}
-.featured-card-preview-words > span {
-  color: var(--color-text-secondary);
-}
-.featured-card-preview-link {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  font-weight: var(--font-weight-medium);
-}
-html[data-theme="dark"] .featured-card-preview > img[data-tone="adaptive"] {
+html[data-theme="dark"] .featured-card-preview img[data-tone="adaptive"] {
   filter: brightness(0) invert(1);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"])
     .featured-card-preview
-    > img[data-tone="adaptive"] {
+    img[data-tone="adaptive"] {
     filter: brightness(0) invert(1);
   }
 }
 @media (max-width: 640px) {
-  .featured-card-preview {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .featured-card-preview img {
+    margin-inline-end: auto;
   }
-  .featured-card-preview > img ~ .featured-card-preview-words {
-    grid-row: 2;
-    grid-column: 1 / -1;
+  .featured-card-preview img ~ .featured-card-preview-words {
+    order: 1;
+    flex-basis: 100%;
   }
 }
 
