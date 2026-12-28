@@ -21,6 +21,9 @@ export function migrationState(manifest, applied) {
     };
   if (records.slice(next).some((record) => applied.includes(record.file)))
     throw new Error(`${records[next].file} was skipped in production`);
+  const held = records.slice(next).find((record) => record.risk === "approval");
+  if (held)
+    throw new Error(`${held.file} must be applied by hand before a release`);
   return { pending: true, schema: records[next].schema_fingerprint_before };
 }
 

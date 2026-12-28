@@ -125,6 +125,12 @@ function validateNewRecord(record, sql, file, bootstrap) {
   if (!["automatic", "approval"].includes(record.risk)) {
     throw new Error(`${file} has an unknown migration risk`);
   }
+  if (
+    record.applied !== undefined &&
+    (record.risk !== "approval" || !/^\d{4}-\d{2}-\d{2}$/.test(record.applied))
+  ) {
+    throw new Error(`${file} has an invalid applied date`);
+  }
   for (const phase of ["preconditions", "postconditions"]) {
     for (const condition of record[phase]) {
       if (
@@ -147,7 +153,8 @@ function validateNewRecord(record, sql, file, bootstrap) {
 // under a verified ledger with automatic apply, which applies in the release
 // that adds it or stops that release. An approval record never auto-applies,
 // and it holds every record after it, so the version stays below it until a
-// reviewed manifest change moves it into historical. The
+// reviewed manifest change dates it as applied by hand or moves it into
+// historical. The
 // fingerprint is known only where one was captured: a record's pinned
 // after-fingerprint when that record is the highest applied file, and the
 // bootstrap's when its baseline is. A historical file past the baseline (an
@@ -155,6 +162,11 @@ function validateNewRecord(record, sql, file, bootstrap) {
 // the schema then reads "unknown", never the baseline's fingerprint beside a
 // later version.
 export const UNKNOWN_FINGERPRINT = "unknown";
+
+/** An approval record is applied by hand first, then dated in the manifest.
+ * The release still checks production's ledger before it trusts the date. */
+const releasable = (record) =>
+  record.risk === "automatic" || Boolean(record.applied);
 
 function appliedSchema(manifest) {
   const autoApplies =
@@ -164,7 +176,7 @@ function appliedSchema(manifest) {
     a.file.localeCompare(b.file),
   );
   const firstHeld = records.findIndex(
-    (record) => !autoApplies || record.risk !== "automatic",
+    (record) => !autoApplies || !releasable(record),
   );
   const applied = firstHeld === -1 ? records : records.slice(0, firstHeld);
   const latest = applied.at(-1);
@@ -251,9 +263,8 @@ export function inspectMigrationChanges(paths, options = {}) {
   const remoteAllowed =
     manifest.bootstrap.status === "verified" &&
     manifest.bootstrap.automatic_remote_apply === true &&
-    risk === "automatic" &&
     pending.length > 0 &&
-    pending.every((record) => record.risk === "automatic");
+    pending.every(releasable);
   const firstPending = pending[0];
   const lastPending = pending.at(-1);
   return {

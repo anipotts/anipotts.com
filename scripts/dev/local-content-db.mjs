@@ -31,19 +31,16 @@ export const DRAFTS_PROBE_SQL =
 
 export const PROBE_SQL =
   "SELECT (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'editorial_published_inventory') AS inventory, " +
-  "(SELECT count(*) FROM pragma_table_info('editorial_published_revisions') WHERE name = 'content_schema_version') AS schema_version, " +
-  "(SELECT count(*) FROM sqlite_master WHERE type='table' AND name='editorial_drafts') AS private_drafts, " +
-  "(SELECT count(*) FROM pragma_table_info('editorial_drafts') WHERE name = 'baseSourceSha256') AS draft_base";
+  "(SELECT count(*) FROM pragma_table_info('editorial_published_revisions') WHERE name = 'content_schema_version') AS schema_version";
 export const VERSION_SQL =
   "SELECT version FROM editorial_published_inventory WHERE singleton = 1";
 
-/** What a probed database still needs. Pure, so tests cover every state. */
+/** What a probed database still needs. Pure, so tests cover every state.
+ * 0004 to 0006 add and then drop draft tables, so a local copy skips them. */
 export function bootstrapPlan(probe, version) {
   const migrations = [];
   if (!probe?.inventory) migrations.push("0001", "0002");
   else if (!probe.schema_version) migrations.push("0002");
-  if (!probe?.private_drafts) migrations.push("0004", "0005");
-  else if (!probe.draft_base) migrations.push("0005");
   const seed = migrations.includes("0001") || !(Number(version) > 0);
   return { migrations, seed };
 }

@@ -52,6 +52,32 @@
       "rollback": "Keep both columns and roll the admin Worker back. The previous release names its columns, so it ignores these and still reads and saves every draft.",
       "schema_fingerprint_before": "sha256:41239304c0d066ed3983a13d80041e5aa29e24ba2757a168ae8f27d44b47a3b4",
       "schema_fingerprint_after": "sha256:f62ddeaa53b1f4ddb4269b4269341db67868e40d8cf7567647d9e0a22067992d"
+    },
+    {
+      "file": "0006_drop_draft_copies.sql",
+      "checksum": "sha256:faeb79700a155c2af967ad5c9c2f7eb3946c302fd3049a76b02530ef3363d50a",
+      "risk": "approval",
+      "applied": "2026-12-28",
+      "consumers": ["admin"],
+      "preconditions": [
+        {
+          "sql": "SELECT count(*) AS tables FROM sqlite_master WHERE type='table' AND name LIKE 'editorial_draft%'",
+          "expected": {
+            "tables": 7
+          }
+        }
+      ],
+      "postconditions": [
+        {
+          "sql": "SELECT count(*) AS tables FROM sqlite_master WHERE type='table' AND name LIKE 'editorial_draft%'",
+          "expected": {
+            "tables": 0
+          }
+        }
+      ],
+      "rollback": "Fix forward. Admin versions with editorial/draft-move.ts cannot open drafts without these tables. D1 Time Travel can bring them back for up to 30 days, but it also undoes every later publication. The rows are in anipotts-drafts and its backups.",
+      "schema_fingerprint_before": "sha256:f62ddeaa53b1f4ddb4269b4269341db67868e40d8cf7567647d9e0a22067992d",
+      "schema_fingerprint_after": "sha256:1a7ded0743e45b9e7f22894a89a9980b9521e5fca50e5b1454a826927a1da6a9"
     }
   ]
 }
