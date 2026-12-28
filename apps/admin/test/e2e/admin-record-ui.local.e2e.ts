@@ -1106,16 +1106,7 @@ test(
       .fill("One synthetic month");
     await projectChoice(fixtures, "Category", "Product");
     await projectChoice(fixtures, "On the Work page", "Listed");
-    await projectChoice(fixtures, "On the homepage", "Under Work");
     await projectChoice(fixtures, "Project group", "Past");
-    for (const [name, value] of [
-      ["Order on the homepage", "7"],
-      ["Order on the Work page", "11"],
-    ] as const) {
-      const order = screen.getByRole("spinbutton", { name, exact: true });
-      await order.fill(value);
-      await order.press("Enter");
-    }
     await assertMigrationTypography(
       browser,
       ["Year", "Role", "Duration"],
@@ -1225,10 +1216,7 @@ test(
             [
               "category: product",
               "public_state: listed",
-              "homepage_placement: work",
               "catalog_group: past",
-              "homepage_order: 7",
-              "sort_order: 11",
               preview.id,
               storyImage.id,
               "Review this synthetic project",
@@ -1265,19 +1253,10 @@ test(
       }),
     ).toHaveValue("Synthetic first-story image");
     await openTool(fixtures, "Properties");
-    await expect(
-      screen.getByRole("button", { name: "On the homepage", exact: true }),
-    ).toContainText("Work");
     await more.click();
     await expect(
       screen.getByRole("button", { name: "Project group", exact: true }),
     ).toContainText("Past");
-    await expect(
-      screen.getByRole("spinbutton", {
-        name: "Order on the homepage",
-        exact: true,
-      }),
-    ).toHaveValue("7");
     await screen
       .getByRole("button", { name: "Close properties", exact: true })
       .click();

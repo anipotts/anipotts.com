@@ -7,13 +7,14 @@ import {
  * address or a YAML null is not the same as absent. */
 export function setOptionalField(
   source: string,
-  field: string,
+  field: string | readonly string[],
   value: string,
 ): string {
-  if (value.trim()) return setEditorialField(source, [field], value);
+  const path = typeof field === "string" ? [field] : [...field];
+  if (value.trim()) return setEditorialField(source, path, value);
   const parsed = parseEditorialSource(source);
-  if (!parsed.document.has(field)) return source;
-  parsed.document.delete(field);
+  if (!parsed.document.hasIn(path)) return source;
+  parsed.document.deleteIn(path);
   const yaml = parsed.document
     .toString({ lineWidth: 0 })
     .replace(/\r?\n/gu, parsed.newline);

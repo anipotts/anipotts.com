@@ -1,50 +1,14 @@
-import {
-  Button,
-  IconButton,
-  TextInput,
-  Selector,
-} from "../workspace/WorkspaceControls";
+import { Button, TextInput, Selector } from "../workspace/WorkspaceControls";
 import React from "react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Heading } from "@astryxdesign/core/Heading";
-import {
-  CaretDownIcon,
-  CaretUpIcon,
-  PlusIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { Text } from "@astryxdesign/core/Text";
 import { parseEditorialSource } from "@anipotts/content/editorial/source";
 import type { ProjectSectionEdit } from "../../lib/project-sections";
+import { down, PartActions, remove, RowAction, up } from "./RowAction";
 
-/** Move and remove controls: glyphs named by their label and tooltip. */
-function RowAction({
-  label,
-  icon,
-  isDisabled,
-  onClick,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  isDisabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <IconButton
-      label={label}
-      tooltip={label}
-      size="sm"
-      variant="ghost"
-      icon={icon}
-      isDisabled={isDisabled}
-      onClick={onClick}
-    />
-  );
-}
-const up = <CaretUpIcon weight="regular" aria-hidden="true" />;
-const down = <CaretDownIcon weight="regular" aria-hidden="true" />;
-const remove = <XIcon weight="regular" aria-hidden="true" />;
 const plus = <PlusIcon weight="regular" aria-hidden="true" />;
 
 type SectionKind = "story" | "technical";
@@ -62,35 +26,16 @@ function SectionActions({
   onEdit,
 }: SectionControlsProps & { kind: SectionKind; index: number; count: number }) {
   return (
-    <HStack gap={1} wrap="wrap" vAlign="center" hAlign="between">
-      <Text weight="semibold">
-        {kind === "story" ? "Story" : "Technical section"} {index + 1}
-      </Text>
-      <HStack gap={0} vAlign="center">
-        {index > 0 && (
-          <RowAction
-            label={`Move ${kind} ${index + 1} up`}
-            icon={up}
-            isDisabled={disabled}
-            onClick={() => onEdit({ type: "move", kind, index, direction: -1 })}
-          />
-        )}
-        {index < count - 1 && (
-          <RowAction
-            label={`Move ${kind} ${index + 1} down`}
-            icon={down}
-            isDisabled={disabled}
-            onClick={() => onEdit({ type: "move", kind, index, direction: 1 })}
-          />
-        )}
-        <RowAction
-          label={`Remove ${kind} section ${index + 1}`}
-          icon={remove}
-          isDisabled={disabled}
-          onClick={() => onEdit({ type: "remove", kind, index })}
-        />
-      </HStack>
-    </HStack>
+    <PartActions
+      title={`${kind === "story" ? "Story" : "Technical section"} ${index + 1}`}
+      name={`${kind} ${index + 1}`}
+      removeName={`${kind} section ${index + 1}`}
+      index={index}
+      count={count}
+      disabled={disabled}
+      onMove={(direction) => onEdit({ type: "move", kind, index, direction })}
+      onRemove={() => onEdit({ type: "remove", kind, index })}
+    />
   );
 }
 

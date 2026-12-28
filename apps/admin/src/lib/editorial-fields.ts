@@ -5,11 +5,21 @@ import {
   siteLinks,
   footerProfileDefaults,
 } from "@anipotts/content/public/site-config";
+import {
+  HOME_SECTION_NAMES,
+  homeSectionOrder,
+  type HomeSectionId,
+} from "./home-sections";
+import { workflowSteps } from "./workflow-steps";
 export type EditorialField = {
   label: string;
   defaultValue?: string;
   /** Starts a titled section with this field. */
   group?: string;
+  /** The homepage section it belongs to. */
+  section?: HomeSectionId;
+  /** Shown on every page of the site, so it is out of the way. */
+  shared?: boolean;
   /** One short line of text, which can share a row with the next one. */
   short?: boolean;
   path: string[];
@@ -20,6 +30,8 @@ export type EditorialField = {
   mentionKeysPath?: string[];
   /** A web address, completed when it is typed without its scheme. */
   link?: boolean;
+  /** Clearing it removes it, rather than leaving an empty one. */
+  optional?: boolean;
   /** Shown while the field is empty. */
   placeholder?: string;
   /** Visible characters the field allows; its counter shows near the end. */
@@ -34,6 +46,72 @@ const hasAt = (data: unknown, path: string[]) =>
         : undefined,
     data,
   ) !== undefined;
+/** "Instagram", without the handle its tooltip on the site carries. */
+const linkName = (title: string) => title.replace(/ \(.*/u, "");
+/** The site's own words, on every page. They live in the homepage's record. */
+const sharedFields: EditorialField[] = [
+  ...navItems.map((item, index) => ({
+    label: `${item.name[0]!.toUpperCase()}${item.name.slice(1)} navigation label`,
+    path: ["site_settings", "navigation", item.name],
+    defaultValue: item.name,
+    short: true,
+    ...(index === 0 ? { group: "Navigation" } : {}),
+  })),
+  {
+    label: "Footer prompt",
+    path: ["site_settings", "footer", "prompt"],
+    defaultValue: "have a question?",
+    group: "Footer",
+  },
+  ...Object.entries(footerProfileDefaults).flatMap(([key, link]) => [
+    {
+      label: `${linkName(link.title)} label`,
+      path: ["site_settings", "footer", "profiles", key, "label"],
+      defaultValue: link.label,
+      short: true,
+    },
+    {
+      label: `${linkName(link.title)} link`,
+      path: ["site_settings", "footer", "profiles", key, "href"],
+      defaultValue: link.href,
+      short: true,
+      link: true,
+    },
+  ]),
+  {
+    label: "RSS label",
+    path: ["site_settings", "footer", "rss_label"],
+    defaultValue: siteLinks.rss.label,
+    short: true,
+  },
+  {
+    label: "Admin link label",
+    path: ["site_settings", "footer", "admin_label"],
+    defaultValue: siteLinks.admin.label,
+    short: true,
+  },
+  {
+    label: "Homepage search title",
+    path: ["site_settings", "seo", "homepage_title"],
+    defaultValue: siteConfig.homepageTitle,
+    group: "Search and feeds",
+  },
+  {
+    label: "Homepage search description",
+    path: ["site_settings", "seo", "description"],
+    defaultValue: siteConfig.description,
+  },
+  {
+    label: "Search title suffix",
+    path: ["site_settings", "seo", "title_suffix"],
+    defaultValue: siteConfig.displayName,
+  },
+  {
+    label: "Feed description",
+    path: ["site_settings", "seo", "feed_description"],
+    defaultValue: siteConfig.feedDescription,
+  },
+].map((field) => ({ ...field, shared: true }));
 export function editorialFields(
   record: EditorialRecord,
   data?: unknown,
@@ -105,13 +183,9 @@ export function editorialFields(
     }
     return fields;
   }
-  if (record.id === "home")
-    return [
-      {
-        label: "Heading",
-        path: ["sections", "intro", "heading"],
-        group: "Introduction",
-      },
+  if (record.id === "home") {
+    const intro: EditorialField[] = [
+      { label: "Heading", path: ["sections", "intro", "heading"] },
       {
         label: "Subheading",
         path: ["sections", "intro", "subheading"],
@@ -125,92 +199,34 @@ export function editorialFields(
         formatPath: ["sections", "intro", "subheading_compact_format"],
         rich: true,
       },
+    ];
+    const list = (id: HomeSectionId): EditorialField[] => [
       {
-        label: "Work section label",
-        path: ["sections", "past_work", "label"],
-        group: "Section labels",
-        short: true,
-      },
-      {
-        label: "Writing section label",
-        path: ["sections", "latest_thoughts", "label"],
+        label: `${HOME_SECTION_NAMES[id]} section label`,
+        path: ["sections", id, "label"],
         short: true,
       },
       // The website says "view all" where a section has no link of its own.
-      ...(
-        [
-          ["past_work", "Work link text"],
-          ["latest_thoughts", "Writing link text"],
-        ] as const
-      )
-        .filter(([section]) => hasAt(data, ["sections", section, "links", "0"]))
-        .map(([section, label]) => ({
-          label,
-          path: ["sections", section, "links", "0", "label"],
-          short: true,
-        })),
-      ...navItems.map((item, index) => ({
-        label: `${item.name[0]!.toUpperCase()}${item.name.slice(1)} navigation label`,
-        path: ["site_settings", "navigation", item.name],
-        defaultValue: item.name,
-        short: true,
-        ...(index === 0 ? { group: "Shared navigation" } : {}),
-      })),
-      {
-        label: "Footer prompt",
-        path: ["site_settings", "footer", "prompt"],
-        defaultValue: "have a question?",
-        group: "Shared footer",
-      },
-      ...Object.entries(footerProfileDefaults).flatMap(([key, link]) => [
-        {
-          label: `${link.title} label`,
-          path: ["site_settings", "footer", "profiles", key, "label"],
-          defaultValue: link.label,
-          short: true,
-        },
-        {
-          label: `${link.title} URL`,
-          path: ["site_settings", "footer", "profiles", key, "href"],
-          defaultValue: link.href,
-          short: true,
-          link: true,
-        },
-      ]),
-      {
-        label: "RSS label",
-        path: ["site_settings", "footer", "rss_label"],
-        defaultValue: siteLinks.rss.label,
-        short: true,
-      },
-      {
-        label: "Admin link label",
-        path: ["site_settings", "footer", "admin_label"],
-        defaultValue: siteLinks.admin.label,
-        short: true,
-      },
-      {
-        label: "Homepage search title",
-        path: ["site_settings", "seo", "homepage_title"],
-        defaultValue: siteConfig.homepageTitle,
-        group: "Shared search and feeds",
-      },
-      {
-        label: "Homepage search description",
-        path: ["site_settings", "seo", "description"],
-        defaultValue: siteConfig.description,
-      },
-      {
-        label: "Search title suffix",
-        path: ["site_settings", "seo", "title_suffix"],
-        defaultValue: siteConfig.displayName,
-      },
-      {
-        label: "Feed description",
-        path: ["site_settings", "seo", "feed_description"],
-        defaultValue: siteConfig.feedDescription,
-      },
+      ...(hasAt(data, ["sections", id, "links", "0"])
+        ? [
+            {
+              label: `${HOME_SECTION_NAMES[id]} link text`,
+              path: ["sections", id, "links", "0", "label"],
+              short: true,
+            },
+          ]
+        : []),
     ];
+    // In the order the page draws them.
+    const sections = homeSectionOrder(data).flatMap((id) =>
+      (id === "intro" ? intro : list(id)).map((field, index) => ({
+        ...field,
+        section: id,
+        ...(index === 0 ? { group: HOME_SECTION_NAMES[id] } : {}),
+      })),
+    );
+    return [...sections, ...sharedFields];
+  }
   const fields: EditorialField[] = [
     { label: "Heading", path: ["hero_title"] },
     { label: "Introduction", path: ["hero_summary"], rich: true },
@@ -240,20 +256,19 @@ export function editorialFields(
           path: ["buckets", String(ids.indexOf(id)), "label"],
         });
   }
-  if (record.id === "systems")
-    fields.push(
+  // In the page's order too: introduction, steps, the loop back, closing text.
+  if (record.id === "systems") {
+    // Four until the page is read, which is what it has held so far.
+    const steps = data ? workflowSteps(data) : Array.from({ length: 4 });
+    fields.splice(
+      -2,
+      0,
       {
         label: "Workflow introduction",
         path: ["workflow", "intro"],
         rich: true,
       },
-      {
-        label: "Workflow closing text",
-        path: ["workflow", "outro"],
-        rich: true,
-      },
-      { label: "Feedback note", path: ["workflow", "feedback"], rich: true },
-      ...Array.from({ length: 4 }, (_, i) => [
+      ...steps.flatMap((_, i) => [
         {
           label: `Step ${i + 1} label`,
           path: ["workflow", "steps", String(i), "label"],
@@ -263,7 +278,15 @@ export function editorialFields(
           path: ["workflow", "steps", String(i), "detail"],
           rich: true,
         },
-      ]).flat(),
+      ]),
+      { label: "Feedback note", path: ["workflow", "feedback"], rich: true },
+      {
+        label: "Workflow closing text",
+        path: ["workflow", "outro"],
+        rich: true,
+        optional: true,
+      },
     );
+  }
   return fields;
 }

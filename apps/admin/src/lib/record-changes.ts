@@ -20,12 +20,16 @@ const names: Record<string, string> = {
   link_repo: "Repository link",
   past_work: "Work",
   preview_media: "Cover image",
+  marks: "Apps",
+  project_slugs: "Projects",
   public_state: "On the Work page",
   published_at: "Publication date",
   slug: "Address",
+  sources: "Everyday apps",
   sort_order: "Order on the Work page",
   story: "Story",
   technical: "Technical section",
+  visible: "Shown",
   writing_slugs: "Articles",
 };
 

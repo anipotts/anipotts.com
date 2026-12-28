@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cropOutputSize, imageCrop } from "./image-crop";
+import { cropOutputSize, imageCrop, movedCrop } from "./image-crop";
 
 describe("photographic crops", () => {
   it("bounds large phone photos while preserving smaller original pixels", () => {
@@ -40,5 +40,27 @@ describe("photographic crops", () => {
     expect(() => imageCrop(0, 200, 1, 1, 50, 50)).toThrow();
     expect(() => imageCrop(200, 200, 1, 0, 50, 50)).toThrow();
     expect(() => imageCrop(200, 200, NaN, 1, 50, 50)).toThrow();
+  });
+});
+
+describe("moving the photo in its frame", () => {
+  const image = { width: 2000, height: 1000 };
+  const middle = { zoom: 1, x: 50, y: 50 };
+  it("follows a drag and stops at the photo's edge", () => {
+    // A square frame shows 1000 of 2000, so half a frame is half the slack.
+    expect(movedCrop(image, 1, middle, { right: 0.25 })).toEqual({
+      zoom: 1,
+      x: 25,
+      y: 50,
+    });
+    expect(movedCrop(image, 1, middle, { right: 5 }).x).toBe(0);
+  });
+  it("zooms around what is in the middle, within its limits", () => {
+    const left = { zoom: 1, x: 25, y: 50 };
+    const zoomed = movedCrop(image, 1, left, { scale: 2 });
+    const frame = imageCrop(2000, 1000, 1, zoomed.zoom, zoomed.x, zoomed.y);
+    expect(frame.x + frame.width / 2).toBeCloseTo(750);
+    expect(movedCrop(image, 1, middle, { scale: 90 }).zoom).toBe(3);
+    expect(movedCrop(image, 1, middle, { scale: 0.1 }).zoom).toBe(1);
   });
 });

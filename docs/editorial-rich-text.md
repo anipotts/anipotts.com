@@ -56,3 +56,28 @@ source review; they are not rendered by the field preview.
 Local publishing stays disabled. To move a local draft to production, use
 **Download a copy** here, open the same record in production Admin and choose
 **Import a file**, then check it in Preview and publish.
+
+## What a page lists
+
+A page owns the records it lists and their order.
+
+- The homepage names its experience, projects and articles in
+  `sections.<section>.project_slugs` and `writing_slugs`. Work and Writing can trade
+  places (`section_order`) and be hidden (`visible`); the introduction is always
+  first. Until the homepage names its projects, each project's
+  `homepage_placement` and `homepage_order` decide.
+- The Work page orders each group in `buckets[].project_slugs`. A project's kind and
+  visibility decide its group. A project that the page has not placed yet comes last.
+- The Systems page has two to five steps.
+
+`packages/content/src/public/project-order.ts` holds these rules for the site and
+Admin. A project that is no longer published drops out of a list by itself.
+
+## Copies, addresses and unsaved text
+
+**Duplicate** makes a private copy with a new title and address, off the homepage.
+An address can be changed in Properties until the first publish.
+
+Text that has not reached the server yet is kept in this browser for up to 14 days,
+restored when the piece opens again, and removed as soon as it is saved or Ani signs
+out.

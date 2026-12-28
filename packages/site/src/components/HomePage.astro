@@ -13,10 +13,10 @@ import {
   type Project,
   type Writing,
 } from "../lib/content";
-import { byRankThenSlug } from "../lib/listing-order";
 import { personIdentity, websiteId } from "../lib/identity";
 import { siteConfig, resolveSiteSettings } from "@anipotts/content/public/site";
 import { normalizeHomepageSectionOrder } from "@anipotts/content/public/homepage";
+import { homepageProjects } from "@anipotts/content/public/project-order";
 
 type Props = {
   cmsHome: Homepage;
@@ -39,14 +39,18 @@ const homeWritingOrder = new Map<string, number>(
 const codingAgentEssay = allWriting.find(
   (entry) => entry.id === "saturdays-are-for-claude-code",
 );
-const experiences = allWork
-  .filter((project) => project.data.homepage_placement === "experience")
-  .sort(byRankThenSlug((project) => project.data.homepage_order, projectSlug));
+const places = allWork.map((project) => ({
+  ...project.data,
+  slug: projectSlug(project),
+  project,
+}));
+const shown = (
+  place: "experience" | "work",
+  section: Homepage["sections"]["past_work"],
+) => homepageProjects(places, place, section).map(({ project }) => project);
+const experiences = shown("experience", intro);
 const firstFeature = experiences.find((project) => project.data.preview_media);
-const projects = allWork
-  .filter((project) => project.data.homepage_placement === "work")
-  .sort(byRankThenSlug((project) => project.data.homepage_order, projectSlug))
-  .slice(0, work.limit ?? 4);
+const projects = shown("work", work);
 const writingEntries = allWriting
   .filter((item) => homeWritingOrder.has(writingSlug(item)))
   .sort(

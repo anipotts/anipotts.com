@@ -41,6 +41,14 @@ const appProps = {
   knowledgeEnabled:
     import.meta.env.DEV || privateShellFlags(runtimeEnv()).knowledgeEnabled,
   inventoryStatus: inventory.status,
+  projectOptions:
+    pageProps.editHome || pageProps.editorRecord?.kind === "page"
+      ? inventory.records.flatMap((record) =>
+          record.projectPlace
+            ? [{ ...record.projectPlace, title: record.title }]
+            : [],
+        )
+      : undefined,
   homepageWritingOptions:
     pageProps.editHome ||
     (pageProps.editorRecord?.kind === "page" &&

@@ -114,7 +114,7 @@ async function selectSyntheticImage(browser: Browser, replacement = false) {
 async function canvasEvidence(browser: Browser) {
   return browser.evaluate(async () => {
     const canvas = document.querySelector<HTMLCanvasElement>(
-      'canvas[aria-label="Selected image crop preview"]',
+      "canvas.image-crop-frame",
     );
     const context = canvas?.getContext("2d");
     if (!canvas || !context) throw new Error("Crop preview is not ready");
@@ -210,7 +210,7 @@ async function expectCanvasSize(
     .poll(() =>
       browser.evaluate(() => {
         const canvas = document.querySelector<HTMLCanvasElement>(
-          'canvas[aria-label="Selected image crop preview"]',
+          "canvas.image-crop-frame",
         );
         return canvas ? [canvas.width, canvas.height] : null;
       }),
@@ -264,21 +264,16 @@ test(
     await zoom.press("PageUp");
     await expect(zoom).toHaveAttribute("aria-valuenow", "2");
     await expectCanvasSize(browser, 800, 800);
-    const horizontal = screen.getByRole("slider", {
-      name: "Horizontal position",
-      exact: true,
-    });
-    const vertical = screen.getByRole("slider", {
-      name: "Vertical position",
-      exact: true,
-    });
-    await horizontal.press("End");
-    await vertical.press("End");
+    const frame = screen.getByRole("img", { name: /^Photo in its frame/u });
+    const moveToCorner = async (...keys: string[]) => {
+      for (const key of keys)
+        for (let press = 0; press < 40; press += 1) await frame.press(key);
+    };
+    await moveToCorner("ArrowRight", "ArrowDown");
     await expect
       .poll(async () => (await canvasEvidence(browser)).corner)
       .toEqual([240, 197, 46, 255]);
-    await horizontal.press("Home");
-    await vertical.press("Home");
+    await moveToCorner("ArrowLeft", "ArrowUp");
     await expect
       .poll(async () => (await canvasEvidence(browser)).corner)
       .toEqual([213, 38, 38, 255]);

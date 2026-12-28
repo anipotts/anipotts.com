@@ -164,20 +164,9 @@ it("round-trips project metadata through actual SDK fields while retaining body 
   input("Role", "Engineering");
   choose("Category", "Product");
   choose("On the Work page", "Listed");
-  choose("On the homepage", "Under Work");
   choose("Project group", "Past");
   const link = input("Website link", "example.com/project");
   act(() => link.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
-  const order = input("Order on the homepage", "12");
-  expect(
-    (parseEditorialSource(source).data as Record<string, unknown>)
-      .homepage_order,
-  ).toBeUndefined();
-  act(() =>
-    order.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    ),
-  );
   const tags = input("Tags", "interfaces, tools,");
   expect(tags.value).toBe("");
   const parsed = parseEditorialSource(source);
@@ -185,9 +174,7 @@ it("round-trips project metadata through actual SDK fields while retaining body 
     role: "Engineering",
     category: "product",
     public_state: "listed",
-    homepage_placement: "work",
     catalog_group: "past",
-    homepage_order: 12,
     tags: ["interfaces", "tools"],
     link_live: "https://example.com/project",
     retained_extension: "keep me",
@@ -286,7 +273,7 @@ it.each([false, true])(
     const original = source;
     act(() => root.render(<Fixture enabled={enabled} disabled />));
     expect(field("Role").disabled).toBe(true);
-    expect(field("Order on the homepage").disabled).toBe(true);
+    expect(field("Duration").disabled).toBe(true);
     expect(button("Add story section").disabled).toBe(true);
     for (const upload of uploads)
       act(() => upload.onUploaded("/favicon-32x32.png"));
