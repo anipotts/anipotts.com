@@ -7,7 +7,7 @@ import {
 } from "../../lib/private-reader-wiki";
 import { easternDay, eventSpans, linkCounts } from "../../lib/wiki-front";
 import { wikiHref } from "../../lib/wiki-routes";
-import { shortWikiDate } from "../../lib/wiki-text";
+import { parseWikiInline, shortWikiDate, wikiPlain } from "../../lib/wiki-text";
 import {
   CELL_WIDTHS,
   DataTable,
@@ -97,8 +97,11 @@ function articleColumns({
   spans?: Spans;
   latest?: Latest;
 } = {}): Column<WikiSummary>[] {
-  const about = ({ slug, description }: WikiSummary) =>
-    (happened && latest?.get(slug)?.text) || description;
+  // An event can hold links and emphasis, and the whole row is a link already.
+  const about = ({ slug, description }: WikiSummary) => {
+    const event = happened && latest?.get(slug);
+    return event ? wikiPlain(parseWikiInline(event.text)) : description;
+  };
   const columns: Column<WikiSummary>[] = [
     {
       key: "title",

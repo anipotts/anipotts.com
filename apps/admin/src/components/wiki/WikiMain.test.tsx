@@ -239,6 +239,16 @@ describe("the pages", () => {
     expect(host.textContent).not.toContain("Dec 28, 2026");
   });
 
+  it("says what happened in words, without the marks of a link", async () => {
+    const wiki = structuredClone(fixture);
+    for (const event of wiki.index.events)
+      event.text = `Met [[harbor-college|Harbor **College**]]: ${event.text}`;
+    await draw(null, wiki);
+    const lately = host.querySelector("section")!.textContent;
+    expect(lately).toContain("Met Harbor");
+    expect(lately).not.toMatch(/\[\[|\]\]/);
+  });
+
   it("narrows the list to a year, and keeps it on the way back", async () => {
     await draw(null);
     const year = () =>
