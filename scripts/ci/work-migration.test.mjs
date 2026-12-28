@@ -49,7 +49,7 @@ assert.doesNotMatch(route, /getStaticPaths/);
 assert.match(route, /const context = publicContentContext\(Astro\.locals\)/);
 assert.match(route, /await visibleProjects\(context\)/);
 assert.match(route, /projectSlug\(entry\) === Astro\.params\.slug/);
-assert.match(route, /if \(!found\)[\s\S]*?status: 404/);
+assert.match(route, /if \(!found\)[\s\S]*?status = 404/);
 assert.ok(!route.includes("Astro.redirect"));
 console.log(
   "work migration: legacy inputs, stable IDs, hidden records, smoke coverage passed",

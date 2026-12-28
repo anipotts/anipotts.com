@@ -10,11 +10,13 @@ import {
   publishedWriting,
   publicContentContext,
   formatDate,
+  writingCard,
   writingSlug,
   type Writing,
 } from "../lib/content";
 import { siteConfig } from "@anipotts/content/public";
 import { personId } from "../lib/identity";
+import { entryCardPath } from "../lib/social-card/routes";
 import { isExternalDestination } from "../lib/link-destination";
 
 interface Props {
@@ -40,6 +42,7 @@ const articleLd = {
   "@type": "Article",
   headline: d.title,
   description: inlinePlainText(d.summary),
+  image: `${siteConfig.url}${entryCardPath(writingCard(item))}`,
   datePublished: d.published_at?.toISOString(),
   author: {
     "@type": "Person",
@@ -56,6 +59,7 @@ const articleLd = {
   title={d.title}
   description={d.summary}
   path={`/writing/${slug}`}
+  card={writingCard(item)}
   ogType="article"
   jsonLd={articleLd}
   detail

@@ -13,6 +13,7 @@ import {
 } from "./published-runtime";
 import { byNewestThenSlug, byRankThenSlug } from "./listing-order";
 import type { PublishedSnapshot } from "@anipotts/content/editorial/direct-publication";
+import type { EntryCard } from "./social-card/routes";
 export { publicContentContext } from "./published-runtime";
 
 /** A published record in the entry shape Astro's `render` reads. */
@@ -28,6 +29,30 @@ export type Project = Entry<"projects", typeof projectSchema>;
 export type Writing = Entry<"writing", typeof writingSchema>;
 export const writingSlug = (t: Writing): string => t.data.slug ?? t.id;
 export const projectSlug = (p: Project): string => p.data.slug ?? p.id;
+/** The title a project's own page and share image show. */
+export const projectTitle = (p: Project): string =>
+  projectSlug(p) === "agents"
+    ? p.data.card_title?.trim() || p.data.title
+    : p.data.title;
+/** Logos the page paints as one dark shape on their white tile. */
+export const projectLogoIsAdaptive = (p: Project): boolean =>
+  p.data.identity.logo_tone === "adaptive" ||
+  projectSlug(p) === "pgi-research-platform";
+
+export const writingCard = (t: Writing): EntryCard => ({
+  kind: "writing",
+  slug: writingSlug(t),
+  title: t.data.title,
+});
+export const projectCard = (p: Project): EntryCard => ({
+  kind: "work",
+  slug: projectSlug(p),
+  title: projectTitle(p),
+  logo: {
+    src: p.data.identity.logo_src,
+    dark: p.data.identity.logo_tone === "light" || projectLogoIsAdaptive(p),
+  },
+});
 
 function uniqueRoutes<T>(entries: T[], slug: (entry: T) => string): T[] {
   const seen = new Set<string>();

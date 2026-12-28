@@ -372,8 +372,11 @@ test("one coherent read per request drives pages and discovery immediately", asy
         assert.match(result, /CMS body marker/);
         assert.match(result, /<strong>still bold<\/strong>/);
         assert.doesNotMatch(result, /<script>alert/);
-        // A CMS record keeps its bundled card by slug.
-        assert.match(result, /\/social\/site\.png\?v=corner-1/);
+        // The share image is the record's own.
+        assert.match(
+          result,
+          /\/social\/writing\/awareness-is-alpha\.png\?v=[a-z0-9]+"/,
+        );
         assert.doesNotMatch(result, /"dateModified"/);
         assert.equal(response.headers.get("x-content-sha256"), receipt.digest);
       }
