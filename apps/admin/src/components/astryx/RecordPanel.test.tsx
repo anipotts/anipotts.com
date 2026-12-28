@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { recordPanelMode } from "./RecordPanel";
 import { ArticleSettings } from "./ArticleSettings";
+import { RecordAddress } from "./RecordAddress";
 
 describe("record inspector budgets", () => {
   it("opens beside the editor from the width a right panel does", () => {
@@ -21,7 +22,6 @@ describe("article properties", () => {
       <ArticleSettings
         disclosure={false}
         source={source}
-        id="original-id"
         errors={new Map([["tags", "Too many tags"]])}
         onChange={() => {}}
         disabled
@@ -29,30 +29,32 @@ describe("article properties", () => {
     );
     // Publish decides this, so there is nothing to choose.
     expect(html).not.toContain("Draft, hidden from the website");
-    expect(html).toContain("stable-address");
     expect(html).toContain("Too many tags");
     expect(html).toContain("disabled");
     expect(html).not.toContain("astryx-collapsible");
     expect(html).not.toContain("Body stays here.");
   });
-  it("shows the address and leaves the source alone", () => {
-    const html = renderToStaticMarkup(
-      <ArticleSettings
-        source={source}
-        id="original-id"
-        errors={new Map()}
-        onChange={() => {
-          throw new Error("must not rewrite source");
-        }}
-      />,
-    );
-    expect(html).toContain("/writing/stable-address");
+  it("shows a published address as a fact and an unpublished one as a field", () => {
+    const address = (isFixed: boolean) =>
+      renderToStaticMarkup(
+        <RecordAddress
+          record={{ kind: "writing", id: "original-id" }}
+          source={source}
+          address="stable-address"
+          isFixed={isFixed}
+          onChange={() => {
+            throw new Error("must not rewrite source");
+          }}
+        />,
+      );
+    expect(address(true)).toContain("/writing/stable-address");
+    expect(address(true)).not.toContain("<input");
+    expect(address(false)).toContain('value="stable-address"');
   });
   it("retains disclosure by default for existing callers", () => {
     const html = renderToStaticMarkup(
       <ArticleSettings
         source={source}
-        id="original-id"
         errors={new Map()}
         onChange={() => {}}
       />,

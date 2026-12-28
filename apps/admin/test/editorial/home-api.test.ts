@@ -705,6 +705,24 @@ describe("private project creation", () => {
       await storage.get({ kind: "work", id: "existing-project" }),
     ).toBeNull();
   });
+  it("creates a record from another one's text", async () => {
+    const storage = env.EDITORIAL.getByName(crypto.randomUUID());
+    const source = "---\ntitle: Copied\npublic_state: hidden\n---\nKept.\n";
+    const response = await homeEditorApi(
+      request("create?kind=work&id=copied-project", {
+        title: "Copied",
+        source,
+        expectedRevision: 0,
+        requestId: crypto.randomUUID(),
+      }),
+      storage,
+      async () => ({ ...(await base()), publicationId: null }),
+    );
+    expect(response.status).toBe(201);
+    expect(
+      (await storage.get({ kind: "work", id: "copied-project" }))?.source,
+    ).toBe(source);
+  });
   it("rejects invalid project identity and creation details before writing", async () => {
     const storage = env.EDITORIAL.getByName(crypto.randomUUID());
     const missingBase = async () => ({

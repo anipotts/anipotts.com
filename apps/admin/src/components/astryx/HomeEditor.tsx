@@ -14,7 +14,10 @@ import {
 } from "../../lib/editorial-navigation";
 import { editorialRecordSummary } from "../../lib/editorial-record-summary";
 import { recordCollection } from "../../lib/editorial-collections";
-import { dispatchEditorialRecordSaved } from "../../lib/editorial-inventory-events";
+import {
+  dispatchEditorialRecordCreated,
+  dispatchEditorialRecordSaved,
+} from "../../lib/editorial-inventory-events";
 import { RecordPanel } from "./RecordPanel";
 import { PANEL_MIN_WIDTH } from "./SplitView";
 import { moveView, pageTop } from "../../lib/motion";
@@ -38,6 +41,8 @@ import {
   comparisonLoaded,
   DraftSession,
 } from "../../lib/draft-session";
+import { copyRecord } from "../../lib/copy-record";
+import { RecordAddress } from "./RecordAddress";
 import { recordChanges } from "../../lib/record-changes";
 import {
   addedProjectPart,
@@ -116,7 +121,11 @@ import { previewableSource, visibleSource } from "../../lib/publication-source";
 import { publicationGaps } from "../../lib/publication-gaps";
 import { clearedSource } from "../../lib/clear-record";
 import { rememberDeleted } from "../../lib/deleted-record";
-import { canUnpublish, sourceIsPublic } from "../../lib/editorial-visibility";
+import {
+  canUnpublish,
+  sourceIsPublic,
+  type UnpublishableRecord,
+} from "../../lib/editorial-visibility";
 
 type VisiblePublication = DirectPublicationStatus;
 
@@ -262,8 +271,11 @@ function HomeEditorImpl({
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [historyError, setHistoryError] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
-  const query = new URLSearchParams(record).toString();
-  const endpoint = (action: string) => `/api/editorial/${action}?${query}`;
+  const recordQuery = (of: EditorialRecord) =>
+    new URLSearchParams(of).toString();
+  const query = recordQuery(record);
+  const endpoint = (action: string, target = query) =>
+    `/api/editorial/${action}?${target}`;
   const [
     { save: state, buffered: bodyDirty, replacement, comparison: compared },
     setDraftState,
@@ -600,11 +612,12 @@ function HomeEditorImpl({
     action: string,
     body: unknown,
     guard?: () => boolean,
+    target?: string,
   ) {
     csrf.current ||= await readEditorialCsrf(AbortSignal.timeout(15000));
     if (sessionLocked.current) throw new Error("session locked");
     if (guard && !guard()) throw new Error("operation no longer current");
-    const response = await editorialAdminJson(endpoint(action), {
+    const response = await editorialAdminJson(endpoint(action, target), {
       method: "POST",
       signal: AbortSignal.timeout(15000),
       headers: {
@@ -1218,6 +1231,59 @@ function HomeEditorImpl({
     rememberDeleted({ record, revision: result.draft.revision });
     commitAdminNavigation(back.href);
   };
+  /** Another private piece with this one's text, opened to be changed. */
+  const duplicate = async (original: UnpublishableRecord) => {
+    if (holdForMedia()) return;
+    setWorking(true);
+    try {
+      // This one's own text has to be stored before leaving it.
+      const { source } = await publisher.saved();
+      const copy = await copyRecord(
+        original,
+        source,
+        async (record, source, title) => {
+          const response = await postRequest(
+            "create",
+            {
+              title,
+              source,
+              expectedRevision: 0,
+              requestId: crypto.randomUUID(),
+            },
+            undefined,
+            recordQuery(record),
+          );
+          if (response.status === 409) {
+            discardBody(response);
+            return false;
+          }
+          const { draft } = (await response.json()) as { draft?: Draft };
+          if (!response.ok || !draft) throw new Error("copy refused");
+          dispatchEditorialRecordCreated({
+            record,
+            title,
+            summary:
+              editorialRecordSummary(
+                record,
+                parseEditorialSource(source).data as Record<string, unknown>,
+              ) ?? "",
+            revision: draft.revision,
+            updatedAt: new Date(draft.updatedAt).toISOString(),
+          });
+          return true;
+        },
+      );
+      commitAdminNavigation(`/content/${recordCollection(copy)}/${copy.id}`);
+    } catch (error) {
+      warn(
+        error instanceof PublishError
+          ? error.message
+          : "Couldn’t duplicate it. Try again.",
+      );
+    } finally {
+      setWorking(false);
+    }
+  };
   const confirmations: Record<
     Confirmation,
     {
@@ -1415,6 +1481,15 @@ function HomeEditorImpl({
         ]
       : [],
     [
+      ...(canUnpublish(record) && parseable && !discarded
+        ? [
+            {
+              label: "Duplicate",
+              isDisabled: working || uploadPending,
+              onClick: () => void duplicate(record),
+            },
+          ]
+        : []),
       ...(tab === "source"
         ? []
         : [{ label: "Edit as Markdown", onClick: () => setTab("source") }]),
@@ -1454,6 +1529,18 @@ function HomeEditorImpl({
       removals.push({ label: "Delete", onClick: () => ask("delete") });
     menu.push(removals);
   }
+  const addressField = canUnpublish(record) && (
+    <RecordAddress
+      record={record}
+      source={state.source}
+      address={draft.destinationId}
+      isFixed={everPublished}
+      disabled={discarded}
+      error={fieldErrors.get("slug")}
+      publicUrl={siteHref}
+      onChange={(source) => session.edit(source)}
+    />
+  );
   const inView = tab === "preview" || tab === "source";
   const bar = (
     <EditorActionBar
@@ -1787,9 +1874,8 @@ function HomeEditorImpl({
                   disclosure={false}
                   errors={fieldErrors}
                   source={state.source}
-                  id={record.id}
+                  address={addressField}
                   disabled={discarded}
-                  publicUrl={siteHref}
                   onChange={(source) => {
                     session.edit(source);
                   }}
@@ -1801,6 +1887,7 @@ function HomeEditorImpl({
                 errors={fieldErrors}
                 disabled={discarded}
                 resetGeneration={replacement}
+                address={addressField}
                 onChange={(source) => {
                   session.edit(source);
                 }}

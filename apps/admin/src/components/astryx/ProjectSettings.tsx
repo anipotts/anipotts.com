@@ -3,7 +3,7 @@ import {
   TextInput,
   Selector,
 } from "../workspace/WorkspaceControls";
-import React, { useState } from "react";
+import React, { useState, type ReactNode } from "react";
 import { LinkInput } from "./LinkInput";
 import { RichTextField } from "./RichTextField";
 import { TagInput } from "./TagInput";
@@ -99,6 +99,7 @@ export function ProjectSettings({
   errors,
   disabled,
   resetGeneration,
+  address,
   onChange,
 }: {
   source: string;
@@ -106,6 +107,8 @@ export function ProjectSettings({
   disabled?: boolean;
   /** Changes when the text is replaced from outside the form. */
   resetGeneration?: number;
+  /** Where the project lives, as its own field. */
+  address?: ReactNode;
   onChange: (source: string) => void;
 }) {
   const data = parseEditorialSource(source).data as Record<string, unknown>;
@@ -180,6 +183,7 @@ export function ProjectSettings({
         onChange={(tags) => update("tags", tags)}
       />
       {placement.map(choice)}
+      {address}
       <Collapsible
         trigger={<Text weight="semibold">More</Text>}
         isOpen={isOpen}

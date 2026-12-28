@@ -47,7 +47,6 @@ function show(
       <AdminUIProvider enabled={enabled} mode="light">
         <ArticleSettings
           source={source}
-          id="example"
           disclosure={false}
           disabled={disabled}
           errors={errors}
