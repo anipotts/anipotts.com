@@ -224,19 +224,7 @@ body [data-astryx-theme]:not([data-astryx-media]) {
 .panel-info-sheet:not(#\#) {
   border: 0;
 }
-.panel-info-sheet .panel-info-list {
-  padding: 0 var(--spacing-4) var(--spacing-6);
-}
-.panel-info-sheet-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  /* Clear of the sheet's grab handle. */
-  padding-block-start: var(--spacing-3);
-  /* The glyph, not its 44px target, sits on the list's edge. */
-  padding-inline: var(--spacing-4) var(--spacing-1);
-}
-.panel-info-sheet-title .astryx-heading:not(#\#) {
+.panel-info-title:not(#\#) {
   font-size: var(--text-body-size);
 }
 /* A panel's parts that differ beside the list and as the page (its close

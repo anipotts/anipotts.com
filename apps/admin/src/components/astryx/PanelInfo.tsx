@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
 import { usePopover } from "@astryxdesign/core/Popover";
+import { VStack } from "@astryxdesign/core/VStack";
 import { InfoIcon, XIcon } from "@phosphor-icons/react";
 import { AdminPortalScope } from "../workspace/AdminUI";
 
@@ -89,7 +91,7 @@ export function PanelInfo({
         />
       </span>
       {beside &&
-        popover.render(<div className="panel-info-list">{details}</div>, {
+        popover.render(details, {
           placement: "below",
           alignment: "end",
         })}
@@ -104,8 +106,18 @@ export function PanelInfo({
           className="panel-info-sheet"
         >
           <AdminPortalScope>
-            <div className="panel-info-sheet-title">
-              <Heading level={2}>{LABEL}</Heading>
+            {/* The top clears the sheet's grab handle. The button's glyph, not its
+                44px target, sits on the list's edge. */}
+            <HStack
+              hAlign="between"
+              vAlign="center"
+              paddingBlockStart={3}
+              paddingInlineStart={4}
+              paddingInlineEnd={1}
+            >
+              <Heading level={2} className="panel-info-title">
+                {LABEL}
+              </Heading>
               <Button
                 label="Close details"
                 tooltip="Close details"
@@ -115,8 +127,10 @@ export function PanelInfo({
                 icon={<XIcon weight="regular" aria-hidden="true" />}
                 onClick={() => setSheet(false)}
               />
-            </div>
-            <div className="panel-info-list">{details}</div>
+            </HStack>
+            <VStack paddingInline={4} paddingBlockEnd={6}>
+              {details}
+            </VStack>
           </AdminPortalScope>
         </BottomSheet>
       )}
