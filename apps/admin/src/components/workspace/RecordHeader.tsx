@@ -42,7 +42,16 @@ export function RecordHeader({
         <Heading level={level} className={headingClassName}>
           <span title={title}>{titleContent ?? title}</span>
         </Heading>
-        {subline && <div className="workspace-record-subline">{subline}</div>}
+        {subline && (
+          <HStack
+            gap={3}
+            vAlign="center"
+            wrap="wrap"
+            className="workspace-record-subline"
+          >
+            {subline}
+          </HStack>
+        )}
       </HStack>
       {status}
       {actions}

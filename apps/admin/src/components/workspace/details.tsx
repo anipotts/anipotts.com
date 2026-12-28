@@ -2,6 +2,8 @@
 import React, { type ReactNode, useId, useState, useEffect } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { VStack } from "@astryxdesign/core/VStack";
 import { CheckIcon, CopySimpleIcon } from "@phosphor-icons/react";
 import { brandMark } from "@anipotts/brand/marks";
 import { countNoun, keyLabel, appMark } from "../../lib/naming";
@@ -150,19 +152,24 @@ export function InfoList({
     )
     .filter((items) => items.length > 0);
   return (
-    <div className="workspace-info">
+    <VStack gap={3} className="workspace-info">
       {shown.map((items) => (
-        <dl key={items[0]![0]} className="workspace-info-group">
+        <VStack as="dl" key={items[0]![0]} className="workspace-info-group">
           {items.map(([name, value]) => (
-            <div key={name} className="workspace-info-row">
+            <HStack
+              key={name}
+              gap={4}
+              vAlign="start"
+              className="workspace-info-row"
+            >
               <dt>{name}</dt>
               <dd>{typeof value === "string" ? wholeWords(value) : value}</dd>
-            </div>
+            </HStack>
           ))}
-        </dl>
+        </VStack>
       ))}
       {children}
-    </div>
+    </VStack>
   );
 }
 
