@@ -56,7 +56,9 @@ reads it.
 A destructive migration is an `approval` record, and no release applies it. It
 is applied by hand with its ledger row after Ani approves it, and the manifest
 then dates it as `applied`. A release that finds it missing from production's
-ledger stops.
+ledger stops. The security review blocks any migration that drops a table,
+unless Ani approved that exact file and its hash is listed in
+`scripts/ci/security-review.mjs`.
 
 Every future migration needs a checksum, risk, consumers, preconditions,
 postconditions, and rollback strategy. Recorded migration edits fail CI. The

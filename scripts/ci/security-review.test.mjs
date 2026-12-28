@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { classifyRelease } from "./release-policy.mjs";
 import {
   isSensitivePath,
@@ -258,3 +259,22 @@ assert.deepEqual(findings.map((finding) => finding.rule).sort(), [
 ]);
 
 assert.deepEqual(reviewFiles([".github/workflows/deploy.yml"], readFake), []);
+
+const approvedDrop =
+  "apps/admin/migrations/content-publication/0006_drop_draft_copies.sql";
+const approvedDropSql = readFileSync(approvedDrop, "utf8");
+const dropRules = (file, content) =>
+  reviewFiles([file], () => content).map((finding) => finding.rule);
+
+assert.deepEqual(dropRules(approvedDrop, approvedDropSql), []);
+assert.deepEqual(
+  dropRules(approvedDrop, `${approvedDropSql}DROP TABLE sessions;\n`),
+  ["drop-table"],
+);
+assert.deepEqual(
+  dropRules(
+    "apps/admin/migrations/content-publication/0099_drop.sql",
+    approvedDropSql,
+  ),
+  ["drop-table"],
+);

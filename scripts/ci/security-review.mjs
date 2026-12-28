@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { firstRule } from "./path-manifest.mjs";
 
@@ -68,6 +69,16 @@ const DESTRUCTIVE_SQL_PATTERNS = [
     pattern: /\bTRUNCATE\b/i,
   },
 ];
+
+// Table drops Ani approved, each pinned to one file and its exact bytes. Any
+// edit to the file, or any other destructive statement in it, is still blocked.
+const APPROVED_TABLE_DROPS = new Map([
+  // Approved 2026-12-28: the draft copies left behind in anipotts-content.
+  [
+    "apps/admin/migrations/content-publication/0006_drop_draft_copies.sql",
+    "faeb79700a155c2af967ad5c9c2f7eb3946c302fd3049a76b02530ef3363d50a",
+  ],
+]);
 
 export function requiresSecurityReview(files) {
   return files.some(isSensitivePath);
@@ -185,8 +196,12 @@ function scanForDestructiveSql(file, content) {
     .filter((line) => !line.trimStart().startsWith("--"))
     .join("\n");
 
+  const dropApproved =
+    APPROVED_TABLE_DROPS.get(file) ===
+    createHash("sha256").update(content).digest("hex");
+
   return DESTRUCTIVE_SQL_PATTERNS.flatMap(({ id, pattern }) =>
-    pattern.test(stripped)
+    pattern.test(stripped) && !(id === "drop-table" && dropApproved)
       ? [
           {
             file,
