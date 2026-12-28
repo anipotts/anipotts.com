@@ -8,8 +8,8 @@
  * in both themes. An id the registry does not know draws the Phosphor glyph
  * for its kind on the neutral fill, so a row never loses its lead.
  *
- * Sizes are 20 (inline), 24 (desktop rows) and 28 (phone rows and detail
- * headers). Without `size` the tile follows `--row-mark-size`, which RowTitle
+ * Sizes are 20 (inline), 24 (desktop rows), 28 (phone rows) and 36 (an open
+ * item's header). Without `size` the tile follows `--row-mark-size`, which RowTitle
  * sets for its `mark` slot. State never lives in the tile, and the tile is
  * never the tap target.
  */
@@ -64,7 +64,7 @@ export const TILE_GLYPHS: Readonly<Record<GlyphKind, Icon>> = {
   writer: PencilSimpleLineIcon,
 };
 
-export type BrandTileSize = 20 | 24 | 28;
+export type BrandTileSize = 20 | 24 | 28 | 36;
 
 /** Whether a plate is dark (GitHub's, X's) or light: a white plate has no
  * edge on a white surface, so its glyph is drawn larger. */

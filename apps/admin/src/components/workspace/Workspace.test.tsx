@@ -26,7 +26,8 @@ import {
   StateCell,
   StateNotice,
   StateTransition,
-  TechnicalSection,
+  InfoList,
+  copyItem,
   TierMark,
   TitleText,
   ValueChips,
@@ -906,19 +907,26 @@ describe("detail lists", () => {
     act(() => root.unmount());
   });
 
-  it("keeps the technical fields collapsed until asked", () => {
+  it("groups an open item's facts and leaves out what is empty", () => {
     const host = html(
-      <TechnicalSection
-        items={[
-          { label: "Record ID", value: "rec_browsing_0922" },
-          { label: "Source version", value: "b".repeat(64) },
-          { label: "Coverage", value: null },
+      <InfoList
+        groups={[
+          [["Schedule", null]],
+          [
+            ["Date", "Sep 22, 2026"],
+            ["Device", ""],
+          ],
+          [
+            copyItem("Record ID", "rec_browsing_0922"),
+            copyItem("Source version", undefined),
+          ],
         ]}
       />,
     );
-    const trigger = host.querySelector("[aria-expanded]")!;
-    expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger.textContent).toContain("Technical");
-    expect(html(<TechnicalSection items={[]} />).innerHTML).toBe("");
+    expect(host.querySelectorAll("dl")).toHaveLength(2);
+    expect(
+      [...host.querySelectorAll("dt")].map((dt) => dt.textContent),
+    ).toEqual(["Date", "Record ID"]);
+    expect(host.querySelector('[aria-label="Copy record ID"]')).not.toBeNull();
   });
 });

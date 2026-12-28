@@ -31,7 +31,7 @@
  * | DefinitionList  | label and value pairs in two columns, stacked on phones|
  * | ValueChips      | an object as key and value chips, app keys as tiles    |
  * | CopyValue       | a short id or hash with a copy button                  |
- * | TechnicalSection| ids and hashes, collapsed, each with a copy button     |
+ * | InfoList        | an open item's facts and ids, behind its Details button|
  * | StateNotice     | stands in for an empty, unconnected or failed table    |
  * | PartDown        | names what failed above the page's still layout        |
  * | Withheld        | a private value's place while Hide private is on       |
@@ -129,9 +129,10 @@ export {
   FactSection,
   DefinitionList,
   HistoryList,
-  RecordDetails,
+  type InfoItem,
+  InfoList,
   CopyValue,
-  TechnicalSection,
+  copyItem,
   ValueChips,
 } from "./details";
 export {
