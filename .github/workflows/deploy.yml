@@ -54,6 +54,7 @@ jobs:
       artifact: ${{ steps.upload.outputs.artifact-id }}
       www_digest: ${{ steps.www.outputs.digest }}
       admin_digest: ${{ steps.admin.outputs.digest }}
+      automatic: ${{ steps.approval.outputs.automatic }}
     steps:
       - name: Refuse the local owner build flag
         run: |
@@ -81,17 +82,47 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: List what this release ships
+        id: changes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           baseline="$(node scripts/ci/release-baseline.mjs "$GITHUB_SHA")"
+          echo "$baseline" >> "$GITHUB_OUTPUT"
           {
             echo "## what this release ships"
             echo
             echo '```text'
             git log --first-parent --format='%h %s' "${baseline#baseline_sha=}..$GITHUB_SHA"
             echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The last shipped release judges this one, so a change to the rule cannot
+      # approve itself.
+      - name: Decide whether Ani approves it
+        id: approval
+        env:
+          BASELINE: ${{ steps.changes.outputs.baseline_sha }}
+        run: |
+          set -euo pipefail
+          rule="$RUNNER_TEMP/release-approval.mjs"
+          decision=automatic=false
+          if git cat-file -e "$BASELINE:scripts/ci/release-approval.mjs" 2> /dev/null; then
+            git show "$BASELINE:scripts/ci/release-approval.mjs" > "$rule"
+            decision="$(node "$rule" "$BASELINE" "$GITHUB_SHA" 2> "$RUNNER_TEMP/held.txt")"
+          fi
+          echo "$decision" >> "$GITHUB_OUTPUT"
+          {
+            echo
+            if [ "$decision" = automatic=true ]; then
+              echo "Only pages, components and looks changed, so this can ship without approval once automatic releases are on."
+            else
+              echo "This waits for Ani because of:"
+              echo
+              echo '```text'
+              cat "$RUNNER_TEMP/held.txt" 2> /dev/null || echo "the last release has no approval rule"
+              echo '```'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Read the schema version
@@ -138,10 +169,12 @@ jobs:
           retention-days: 14
 
   production:
-    name: Ship the approved release
+    name: Ship the release
     needs: release
     runs-on: ubuntu-latest
-    environment: Production
+    # Production asks Ani first. Production auto does not, and takes only
+    # releases the rule above passed, while the AUTO_RELEASE variable is `on`.
+    environment: ${{ vars.AUTO_RELEASE == 'on' && needs.release.outputs.automatic == 'true' && 'Production auto' || 'Production' }}
     timeout-minutes: 30
     env:
       SCHEMA: ${{ needs.release.outputs.schema }}
