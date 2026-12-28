@@ -157,12 +157,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
   const host = context.url.hostname.toLowerCase();
-  // The newsletter is retired and its old pages stay unpublished.
-  if (
-    pathname === "/newsletter" ||
-    pathname === "/newsletter/archive" ||
-    (host === NEWS_HOST && ["/", "/archive"].includes(pathname))
-  ) {
+  // The newsletter is retired. Its host has no site to show a 404 page from;
+  // the old /newsletter paths get the site's own page from the catch-all.
+  if (host === NEWS_HOST && ["/", "/archive"].includes(pathname)) {
     return new Response("not found", {
       status: 404,
       headers: { "Content-Type": "text/plain", "X-Robots-Tag": "noindex" },

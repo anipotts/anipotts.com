@@ -121,7 +121,7 @@ export function formatDate(d: Date): string {
   return d.toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
-    day: "2-digit",
+    day: "numeric",
     timeZone: "UTC",
   });
 }
