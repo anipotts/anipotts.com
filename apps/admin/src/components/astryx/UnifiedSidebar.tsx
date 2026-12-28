@@ -162,7 +162,7 @@ const DESTINATION_WORDS: Readonly<Record<string, readonly string[]>> = {
   career: ["jobs", "applications", "tracker", "interviews"],
   wiki: ["articles", "people", "places"],
   website: ["website"],
-  writing: ["posts", "articles", "blog", "drafts"],
+  writing: ["write", "posts", "articles", "blog", "drafts"],
   work: ["work"],
   records: ["messages", "texts", "mail", "email", "notes", "calls"],
   sources: ["apps", "devices", "connectors"],
