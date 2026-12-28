@@ -1,10 +1,7 @@
 import { parseEditorialSource } from "@anipotts/content/editorial/source";
 import { expect, it } from "vitest";
-import {
-  homeSectionIsShown,
-  homeSectionOrder,
-  swapHomeSections,
-} from "./home-sections";
+import { homeSectionIsShown, homeSectionOrder } from "./home-sections";
+import { swapHomeSections } from "./swap-home-sections";
 
 const source = `---
 sections:

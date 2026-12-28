@@ -1,8 +1,4 @@
-import { normalizeHomepageSectionOrder } from "@anipotts/content/public/homepage";
-import {
-  parseEditorialSource,
-  setEditorialField,
-} from "@anipotts/content/editorial/source";
+import { normalizeHomepageSectionOrder } from "@anipotts/content/public/home-order";
 
 export type HomeSectionId = "intro" | "past_work" | "latest_thoughts";
 type HomeData = {
@@ -22,17 +18,3 @@ export const homeSectionOrder = (data: unknown): HomeSectionId[] =>
 
 export const homeSectionIsShown = (data: unknown, id: HomeSectionId) =>
   (data as HomeData)?.sections?.[id]?.visible !== false;
-
-/** Work and Writing trade places; the introduction keeps its own. */
-export function swapHomeSections(source: string): string {
-  const trade: Record<HomeSectionId, HomeSectionId> = {
-    intro: "intro",
-    past_work: "latest_thoughts",
-    latest_thoughts: "past_work",
-  };
-  return setEditorialField(
-    source,
-    ["section_order"],
-    homeSectionOrder(parseEditorialSource(source).data).map((id) => trade[id]),
-  );
-}

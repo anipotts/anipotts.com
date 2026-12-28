@@ -14,9 +14,9 @@ import type { EditorialField } from "../../lib/editorial-fields";
 import {
   homeSectionIsShown,
   homeSectionOrder,
-  swapHomeSections,
   type HomeSectionId,
 } from "../../lib/home-sections";
+import { swapHomeSections } from "../../lib/swap-home-sections";
 import { moveView } from "../../lib/motion";
 import { RecordSelection, type RecordOption } from "./RecordSelection";
 import { down, RowAction, up } from "./RowAction";
