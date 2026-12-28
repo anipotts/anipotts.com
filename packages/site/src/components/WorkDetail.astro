@@ -23,7 +23,7 @@ const hasBody = Boolean(project.body?.trim());
 const d = project.data;
 const displayTitle =
   (project.data.slug ?? project.id) === "agents"
-    ? "coding agent tips"
+    ? d.card_title?.trim() || d.title
     : d.title;
 ---
 

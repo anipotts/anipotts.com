@@ -112,6 +112,10 @@ export function recordChanges(
     add(name(path), old, current);
   };
   visit(previous.data ?? {}, next.data ?? {}, []);
-  add("Text", previous.body.trim(), next.body.trim());
+  add(
+    record.kind === "work" ? "Main text" : "Text",
+    previous.body.trim(),
+    next.body.trim(),
+  );
   return changes;
 }
