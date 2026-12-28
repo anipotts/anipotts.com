@@ -55,6 +55,7 @@ export function withoutOwner(label: string): string {
 
 /** Words System writes in lowercase that read better cased, or spelled out. */
 const WORDS: Readonly<Record<string, string>> = {
+  "1password": "1Password",
   "1to1": "1:1",
   api: "API",
   ci: "CI",

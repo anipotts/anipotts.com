@@ -13,6 +13,7 @@ import { opsEventsGap, type OpsData } from "../observability/frame";
 import { opsServices, type OpsServiceView } from "../../lib/ops-v1";
 import { opsDayCounts, opsNeed, opsPaused } from "../../lib/ops-insights";
 import { opsUnverified } from "../../lib/ops-view";
+import { displayName } from "../../lib/naming";
 import type { OpsStatusState } from "../../lib/ops-reader";
 import { READER_HOP_TITLES } from "../../lib/reader-reach";
 import { DataReadSession } from "../../lib/data-read-session";
@@ -256,6 +257,12 @@ function AlertsTile({ ops, data }: { ops: OpsTiles; data: OpsData }) {
   const { firing, services, gap, down, pending } = ops;
   const unverified = services.filter(opsUnverified).length;
   const first = firing[0];
+  // No icon stands beside it here, so it keeps the app's name that a row
+  // leaves to the icon: "WhatsApp sync", not "Sync".
+  const entry = services.find(({ id }) => id === first?.subject);
+  const name = entry
+    ? displayName(entry.name, {}, { text: true })
+    : first?.name;
   const stopped = data.stopped && data.snapshot;
   const figure = pending
     ? null
@@ -272,9 +279,9 @@ function AlertsTile({ ops, data }: { ops: OpsTiles; data: OpsData }) {
     <Stopped data={data} />
   ) : first ? (
     firing.length > 1 ? (
-      `${first.name} and ${firing.length - 1} more`
+      `${name} and ${firing.length - 1} more`
     ) : (
-      first.name
+      name
     )
   ) : gap ? (
     gap
