@@ -117,10 +117,14 @@ test("card marks carry dimensions and hero mention marks load eagerly", () => {
     }
   }
   const mentions = images(page("index.html")).filter((img) =>
-    /\blogo\b/.test(img.attributes.class ?? ""),
+    /\bname-badge__logo\b/.test(img.attributes.class ?? ""),
   );
   assert.ok(mentions.length > 0);
   for (const img of mentions) {
+    assert.ok(
+      Number(img.attributes.width) > 0 && Number(img.attributes.height) > 0,
+      `${img.attributes.src} has width and height`,
+    );
     assert.equal(img.attributes.loading, "eager", img.attributes.src);
     assert.equal(img.attributes.decoding, "async", img.attributes.src);
     assert.equal(img.attributes.fetchpriority, undefined, img.attributes.src);

@@ -65,6 +65,13 @@ so nobody has to work out what goes with what.
   back, and the four-corner expand icon enlarges a picture or video. `linkIcon`
   picks the arrow from the address, so never choose one by hand for a link whose
   address can change.
+- A company or product named in a sentence beside its logo is a small white badge
+  (`.name-badge`): logo first, then the name in blue, and it opens that company's
+  own site. It is always a link, it stays on the sentence's baseline and it never
+  splits across two lines. It takes no arrow, because the logo already says whose
+  site it opens. A link to a phrase, a source or a page here stays underlined, and
+  words inside a card never carry a badge. Authors get one by putting a logo in, or
+  just after, a short link; `inlineHtml` does the rest.
 - One type scale, listed at the top of `global.css`. A page has one title, one
   line under it, then paragraphs, and all of it runs the full width of the page
   column. Add no sizes between the steps.

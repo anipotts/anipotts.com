@@ -14,16 +14,38 @@ describe("inline editorial text", () => {
     expect(inlineHtml(text)).toContain("bad habits</a>");
     expect(inlinePlainText(text)).toBe("Our bad habits");
   });
-  it("combines adjacent decorative logo links with the preceding named link", () => {
+  it("draws a linked name with its logo as one badge, logo first", () => {
     const value =
-      "[our bad habit](https://ourbadhabit.com/) [![](/images/brand/bad-habit-favicon.png)](https://ourbadhabit.com/), an [atlantic records](https://www.atlanticrecords.com/)[![](/images/brand/atlantic-records-logo-cropped.png)](https://www.atlanticrecords.com/) venture.";
-    const html = inlineHtml(value, true, { mergeLogoLinks: true });
-    expect(html.match(/<a href=/g)).toHaveLength(2);
-    expect(html).toMatch(/>our bad habit <img [^>]+alt=""[^>]*><\/a>, an /);
-    expect(html).toMatch(
-      />atlantic records<img [^>]+alt=""[^>]*><\/a> venture/,
+      "at [structured ai](https://getstructured.ai/) ![](/images/brand/structured-ai-mark.svg) ([F25](https://www.ycombinator.com/) ![YC](/images/brand/ycombinator-favicon.ico)) and [our bad habit](https://ourbadhabit.com/) [![](/images/brand/bad-habit-favicon.png)](https://ourbadhabit.com/), an [atlantic records ![](/images/brand/atlantic-records-logo-cropped.png)](https://www.atlanticrecords.com/)venture.";
+    const html = inlineHtml(value, true, { badges: true });
+    expect(html.match(/<a class="name-badge"/g)).toHaveLength(4);
+    expect(html.match(/<a /g)).toHaveLength(4);
+    expect(html).toMatch(/<img [^>]+alt="YC"[^>]*> <span>F25<\/span><\/a>\)/);
+    // The name reads the same however the logo was typed, and never runs into
+    // the word or the comma after it.
+    expect(html.replace(/<[^>]+>/g, "").replace(/ +/g, " ")).toBe(
+      "at structured ai ( F25) and our bad habit, an atlantic records venture.",
     );
-    expect(inlineHtml(value).match(/<a href=/g)).toHaveLength(4);
+    expect(inlineHtml(value)).not.toContain("name-badge");
+    expect(inlineHtml(value, false, { badges: true })).not.toContain("<a ");
+  });
+  it("leaves phrases, bare logos and logos for the next word as they were", () => {
+    for (const value of [
+      "[the FAA halted departures nationwide ![](/images/brand/npm-icon.svg)](https://www.faa.gov/)",
+      "[a post](https://example.com/) ![](/images/work/photo.webp)",
+      "[studio](https://example.com/) ![YC](/images/brand/ycombinator-favicon.ico)F25",
+      "[![](/images/brand/npm-icon.svg)](https://www.npmjs.com/)",
+    ])
+      expect(inlineHtml(value, true, { badges: true })).toBe(inlineHtml(value));
+  });
+  it("does not say a name twice when the logo's description repeats it", () => {
+    expect(
+      inlineHtml(
+        "[![NPM](/images/brand/npm-icon.svg)npm](https://www.npmjs.com/)",
+        true,
+        { badges: true },
+      ),
+    ).toContain('alt=""');
   });
   it("keeps separate links with distinct labels or destinations", () => {
     const named = "[studio](https://example.com/)";
@@ -35,9 +57,7 @@ describe("inline editorial text", () => {
     ];
     for (const link of separateLinks) {
       const value = `${named} ${link}`;
-      expect(inlineHtml(value, true, { mergeLogoLinks: true })).toBe(
-        inlineHtml(value),
-      );
+      expect(inlineHtml(value, true, { badges: true })).toBe(inlineHtml(value));
     }
   });
   it("renders bold, underline, italic, links and images while keeping metadata plain", () => {

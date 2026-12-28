@@ -99,48 +99,99 @@ export function inlineImageClass(title?: string) {
       .map((part) => `inline-image-${part}`) ?? []),
   ].join(" ");
 }
-function mergeAdjacentLogoLinks(parts: InlineNode[]): InlineNode[] {
-  const merged: InlineNode[] = [];
-  for (const part of parts) {
-    const last = merged.at(-1);
-    const space =
-      last?.type === "text" && /^[ \t]+$/u.test(last.text) ? last : undefined;
-    const previous = space ? merged.at(-2) : last;
-    const logo =
-      part.type === "a" && part.children.length === 1
-        ? part.children[0]
-        : undefined;
+type Link = Extract<InlineNode, { children: InlineNode[] }>;
+type Logo = Extract<InlineNode, { type: "image" }>;
 
-    if (
-      part.type === "a" &&
-      logo?.type === "image" &&
-      !logo.alt.trim() &&
-      previous?.type === "a" &&
-      part.href === previous.href &&
-      plainText(previous.children).trim()
-    ) {
-      if (space) {
-        merged.pop();
-        previous.children.push(space);
-      }
-      previous.children.push(logo);
-      continue;
+/** A logo typed just after a link belongs to that link's name. */
+function attachLogos(parts: InlineNode[]): InlineNode[] {
+  const result: InlineNode[] = [];
+  parts.forEach((part, i) => {
+    const last = result.at(-1);
+    const gap = last?.type === "text" && /^[ \t]+$/u.test(last.text);
+    const link = gap ? result.at(-2) : last;
+    const logo = link?.type === "a" && trailingLogo(part, link, parts[i + 1]);
+    if (!logo) {
+      result.push(part);
+      return;
     }
+    if (gap) result.pop();
+    result[result.length - 1] = {
+      ...(link as Link),
+      children: [...(link as Link).children, logo],
+    };
+  });
+  return result;
+}
 
-    merged.push(part);
+function trailingLogo(
+  part: InlineNode,
+  link: Link,
+  next: InlineNode | undefined,
+): Logo | undefined {
+  if (!plainText(link.children).trim() || link.children.some(isImage)) return;
+  if (part.type === "a") {
+    const [only, ...rest] = part.children;
+    return part.href === link.href &&
+      only?.type === "image" &&
+      !only.alt.trim() &&
+      rest.length === 0
+      ? only
+      : undefined;
   }
-  return merged;
+  // A logo touching the next word introduces that word instead.
+  const leadsNext =
+    next?.type === "a" || (next?.type === "text" && startsWord(next.text));
+  return part.type === "image" &&
+    part.src.startsWith("/images/brand/") &&
+    !leadsNext
+    ? part
+    : undefined;
+}
+
+const isImage = (part: InlineNode): part is Logo => part.type === "image";
+const startsWord = (text: string) => /^[\p{L}\p{N}]/u.test(text);
+
+/** The longest name that still fits one line of a small phone. A longer link
+ * is a phrase, and stays an underlined link that can wrap. */
+const BADGE_NAME_LIMIT = 28;
+
+/** A link that holds one logo and a short plain name is drawn as a badge. */
+function badge(part: InlineNode): { logo: Logo; name: string } | undefined {
+  if (part.type !== "a") return;
+  const logos = part.children.filter(isImage);
+  const words = part.children.filter((child) => !isImage(child));
+  const name = plainText(words).replace(/\s+/g, " ").trim();
+  return logos.length === 1 &&
+    words.every((child) => child.type === "text") &&
+    name &&
+    name.length <= BADGE_NAME_LIMIT
+    ? { logo: logos[0]!, name }
+    : undefined;
 }
 
 export function inlineHtml(
   value: string,
   links = true,
-  { mergeLogoLinks = false } = {},
+  { badges = false } = {},
 ): string {
-  const render = (parts: InlineNode[]): string =>
-    parts
-      .map((part) => {
-        if (part.type === "text") return escape(part.text);
+  const badgeHtml = (
+    href: string,
+    { logo, name }: { logo: Logo; name: string },
+  ) => {
+    const alt =
+      logo.alt.trim().toLowerCase() === name.toLowerCase() ? "" : logo.alt;
+    return `<a class="name-badge" href="${escape(href)}"><img class="name-badge__logo" src="${escape(logo.src)}" alt="${escape(alt)}" width="24" height="24" loading="eager" decoding="async"> <span>${escape(name)}</span></a>`;
+  };
+  const render = (source: InlineNode[]): string => {
+    const parts = badges && links ? attachLogos(source) : source;
+    const badgeAt = (i: number) =>
+      badges && links && parts[i] ? badge(parts[i]) : undefined;
+    return parts
+      .map((part, i) => {
+        if (part.type === "text")
+          return `${startsWord(part.text) && badgeAt(i - 1) ? " " : ""}${escape(part.text)}`;
+        const found = badgeAt(i);
+        if (found) return badgeHtml((part as Link).href!, found);
         if (part.type === "break") return "<br>";
         if (part.type === "image")
           return `<img class="${inlineImageClass(part.title)}" src="${escape(part.src)}" alt="${escape(part.alt)}" loading="lazy" decoding="async">`;
@@ -152,9 +203,9 @@ export function inlineHtml(
         return `<${part.type}>${content}</${part.type}>`;
       })
       .join("");
+  };
   // Keep each logo with the next word, especially the compact YC batch badge.
-  const parts = parseInline(value);
-  return render(mergeLogoLinks ? mergeAdjacentLogoLinks(parts) : parts).replace(
+  return render(parseInline(value)).replace(
     /(<img [^>]*>)([\p{L}\p{N}][^\s<]*)/gu,
     '<span class="inline-image-run">$1$2</span>',
   );
