@@ -204,6 +204,29 @@ body [data-astryx-theme]:not([data-astryx-media]) {
   align-items: center;
   margin-inline-start: auto;
 }
+/* The open item's details (PanelInfo): the button stays pressed while its list
+   is open, under the item's name on a wide screen and in a sheet below that. */
+.panel-info {
+  display: inline-flex;
+}
+.panel-info[data-open="true"] .astryx-button:not(#\#) {
+  background: var(--color-background-muted);
+}
+.panel-info-popover:not(#\#) {
+  box-sizing: border-box;
+  inline-size: 20rem;
+  max-block-size: min(32rem, 100dvh - 9rem);
+  padding: var(--spacing-3) var(--spacing-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.panel-info-sheet:not(#\#) {
+  border: 0;
+}
+.panel-info-title:not(#\#) {
+  font-size: var(--text-body-size);
+}
 /* A panel's parts that differ beside the list and as the page (its close
    or back control). */
 .admin-split-beside-only,

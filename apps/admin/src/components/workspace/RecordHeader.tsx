@@ -15,6 +15,7 @@ export function RecordHeader({
   titleClassName = "",
   headingClassName,
   titleContent,
+  subline,
   children,
 }: {
   title: string;
@@ -26,11 +27,13 @@ export function RecordHeader({
   titleClassName?: string;
   headingClassName?: string;
   titleContent?: ReactNode;
+  /** One quiet line under the title: the two or three facts read first. */
+  subline?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <HStack
-      gap={2}
+      gap={3}
       vAlign="center"
       className={`workspace-record-header ${className}`}
     >
@@ -39,6 +42,16 @@ export function RecordHeader({
         <Heading level={level} className={headingClassName}>
           <span title={title}>{titleContent ?? title}</span>
         </Heading>
+        {subline && (
+          <HStack
+            gap={3}
+            vAlign="center"
+            wrap="wrap"
+            className="workspace-record-subline"
+          >
+            {subline}
+          </HStack>
+        )}
       </HStack>
       {status}
       {actions}

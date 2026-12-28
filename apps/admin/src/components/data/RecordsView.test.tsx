@@ -242,6 +242,7 @@ it("covers an open record while Hide private is on", async () => {
         busy={false}
         failure={null}
         onMore={vi.fn()}
+        onClose={() => {}}
       />,
     ),
   );

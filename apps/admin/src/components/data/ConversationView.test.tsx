@@ -62,6 +62,7 @@ async function show(
         onMore={vi.fn()}
         reader={reader}
         onOpen={onOpen}
+        onClose={() => {}}
       />,
     ),
   );

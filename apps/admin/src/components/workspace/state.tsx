@@ -191,12 +191,30 @@ export function StateBadge(
 export function StateCell({
   domain,
   state,
+  labelled = false,
 }: {
   domain: BadgeDomain;
   state: string;
+  /** Write the default state's word beside its dot, where no column names it. */
+  labelled?: boolean;
 }) {
   const badge = badgeFor(domain, state);
   if (!badge.isDefault) return <Chip badge={badge} />;
+  if (labelled)
+    return (
+      <span
+        className="workspace-state-quiet"
+        data-tone={badge.tone}
+        data-labelled="true"
+      >
+        <StatusDot
+          variant={TONES[badge.tone].dot}
+          label={badge.label}
+          aria-hidden="true"
+        />
+        {badge.label}
+      </span>
+    );
   return (
     <span
       className="workspace-state-quiet"

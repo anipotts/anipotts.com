@@ -66,8 +66,8 @@ documents and in the components, which win if they disagree with this page.
   where it lives ("Project in Wiki").
 - The page is one inset sheet beside the sidebar. Whatever a row opens sits in
   one right panel that mirrors the sidebar: full height, 24rem, on the sidebar's
-  ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list and
-  close share its first line. Below 1160px the open item is the page; the
+  ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list,
+  Details and close share its first line. Below 1160px the open item is the page; the
   editor's panel is a drawer there, and a bottom sheet on phones.
 - A page that is one embedded surface fills the window (`WorkspacePage fill`): the
   surface scrolls and the page does not. Lists keep the page as the scroller.
@@ -109,7 +109,14 @@ documents and in the components, which win if they disagree with this page.
   not.
 - Show a system's reason in plain words (`opsPlainDetail`). The exit code and
   other raw facts stay in the entry's panel.
-- Facts are a label column and a value column at body size (`DefinitionList`).
+- An open item's panel is its content. The two or three facts read first sit in
+  one quiet line under its name (`RecordHeader`'s `subline`). Every other fact, id
+  and earlier version is in one list behind the bar's Details button
+  (`SplitPanel`'s `details`, `InfoList`): under the name beside the list, a bottom
+  sheet below that. What is wrong, or what limits how far an item can be trusted,
+  stays in the panel.
+- Facts on a page are a label column and a value column at body size
+  (`DefinitionList`).
   History rows share those columns and have no header (`HistoryList`). Section
   titles in a panel are body size and semibold (`FactSection`).
 - Saved, reviewed, published and live are separate states with separate labels.

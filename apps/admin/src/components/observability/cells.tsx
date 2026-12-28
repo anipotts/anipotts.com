@@ -382,14 +382,17 @@ export function PausedBadge() {
 export function EntryState({
   service,
   cell = false,
+  labelled = false,
 }: {
   service: OpsServiceView;
   cell?: boolean;
+  /** Write OK beside its dot, in a cell with no column to name it. */
+  labelled?: boolean;
 }) {
   if (opsUnverified(service)) return <UnverifiedBadge />;
   if (opsPaused(service)) return <PausedBadge />;
   return cell ? (
-    <StateCell domain="ops" state={service.status.state} />
+    <StateCell domain="ops" state={service.status.state} labelled={labelled} />
   ) : (
     <StateBadge domain="ops" state={service.status.state} />
   );

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import opsSample from "../../fixtures/ops_v1.sample.json";
 import { createFixtureReader } from "../../lib/data-fixture-reader";
+import { dialogs, infoFacts } from "../astryx/test-panel-info";
 import { SourcesExplorer } from "./SourcesView";
 import { columnWidths } from "../workspace/column-widths.fixture";
 
@@ -445,9 +446,21 @@ describe("Sources by connector", () => {
     expect(link.getAttribute("aria-current")).toBe("true");
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
     const panel = host.querySelector('[aria-label="Browsing details"]')!;
-    for (const words of ["Up to date", "20m ago, nothing new", "Every hour"])
-      expect(panel.textContent).toContain(words);
-    expect(panel.textContent).toMatch(/Next syncin (39|40)m/);
+    expect(panel.querySelector(".workspace-record-subline")?.textContent).toBe(
+      "Up to dateSynced 20m ago",
+    );
+    // How it syncs is behind Details.
+    dialogs();
+    await act(async () =>
+      panel.querySelector<HTMLButtonElement>('[aria-label="Details"]')!.click(),
+    );
+    const facts = infoFacts(document.querySelector(".workspace-info")!);
+    expect(facts).toMatchObject({
+      "Last sync": "20m ago, nothing new",
+      Schedule: "Every hour",
+      Job: "pro.pc-send",
+    });
+    expect(facts["Next sync"]).toMatch(/^in (39|40)m$/);
     expect(
       panel.querySelector('a[href="/data/records?source=ani-browsing"]')
         ?.textContent,

@@ -20,25 +20,6 @@
   max-width: 100%;
   vertical-align: middle;
 }
-/* A value of glyphs and text in a definition list is a line of the label's
-   height, so its text sits on the label's baseline, never below it. */
-.workspace-definition > dd > .ops-inline {
-  display: flex;
-  min-height: var(--spacing-6);
-}
-/* The success age keeps its first line beside the label. A budget explanation
-   wraps below it when the value column cannot fit both, using its full width. */
-.workspace-definition > dd > .ops-success-fact {
-  align-items: baseline;
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-.ops-success-fact > .ops-last {
-  flex: none;
-}
-.ops-success-fact > .ops-warning {
-  flex: 1 1 calc(9 * var(--spacing-4));
-}
 .ops-inline-glyph {
   flex: none;
   width: var(--spacing-4);
@@ -751,6 +732,8 @@ html[data-astryx-theme] .ops-day:focus-visible {
 /* The entry panel (SplitPanel): the bar, the tile with the name and its
    state, then facts, actions and history. */
 .ops-panel {
+  /* "Sep 21, 12:55 PM" on one line, at a phone's text size too. */
+  --workspace-fact-label: 8.5rem;
   scroll-margin-block-start: calc(
     var(--admin-appbar-height) + var(--spacing-3)
   );
@@ -773,6 +756,11 @@ html[data-astryx-theme] .ops-day:focus-visible {
 .ops-panel-badge {
   display: inline-flex;
   flex: none;
+}
+/* What is wrong, or what an alert says, first in the panel. */
+.ops-panel-detail {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 /* A name's host suffix never breaks across lines. */
 .ops-panel-keep {

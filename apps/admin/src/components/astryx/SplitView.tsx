@@ -17,6 +17,7 @@ import {
   CaretUpIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { PanelInfo } from "./PanelInfo";
 
 /**
  * A list and its open item: a Data record, an alert, a job's run history.
@@ -43,7 +44,7 @@ const isOpenRow = (node: Element) =>
   node.getAttribute("aria-pressed") === "true";
 /** Controls that use the up and down arrows themselves. */
 const OWNS_ARROWS =
-  "input, textarea, select, [contenteditable='true'], [role='menu'], [role='listbox'], [role='radiogroup'], dialog";
+  "input, textarea, select, [contenteditable='true'], [role='menu'], [role='listbox'], [role='radiogroup'], [role='dialog'], dialog";
 
 type Place = { index: number; total: number };
 type PanelNav = {
@@ -186,7 +187,7 @@ export function SplitView({
 }
 
 /** The panel's first line, the same on every screen: the row before and
- * after, where it sits in the list, and the way out. As the page the way out
+ * after, where it sits in the list, its details, and the way out. As the page the way out
  * leads the line, as a way back. Both are written and the width shows one
  * (styles/shell.css), so the server's first paint is the browser's. */
 function PanelBar({
@@ -194,11 +195,13 @@ function PanelBar({
   closeLabel,
   backLabel,
   end,
+  details,
 }: {
   onClose: () => void;
   closeLabel: string;
   backLabel: string;
   end?: ReactNode;
+  details?: ReactNode;
 }) {
   const nav = useContext(NavContext);
   const place = nav?.place;
@@ -249,6 +252,7 @@ function PanelBar({
       )}
       <span className="admin-split-panel-end">
         <span className="admin-split-page-only">{end}</span>
+        {details}
         <span className="admin-split-beside-only">
           {control(
             closeLabel,
@@ -272,6 +276,10 @@ export const SplitPanel = forwardRef<
     backLabel?: string;
     /** Ends the bar when the panel is the page, such as the clock. */
     barEnd?: ReactNode;
+    /** The item's facts, history and ids (InfoList), behind the bar's Details
+     * button. Null while the item is read; left out, there is no button. It needs
+     * the bar, so `onClose` too. */
+    details?: ReactNode;
     children: ReactNode;
   } & Omit<HTMLAttributes<HTMLElement>, "children">
 >(function SplitPanel(
@@ -281,12 +289,15 @@ export const SplitPanel = forwardRef<
     closeLabel = "Close",
     backLabel = "Back",
     barEnd,
+    details,
     children,
     className,
     ...rest
   },
   ref,
 ) {
+  const beside = useSplitView();
+  const top = useRef<HTMLDivElement>(null);
   return (
     <section
       ref={ref}
@@ -296,13 +307,18 @@ export const SplitPanel = forwardRef<
       {...rest}
     >
       {(header !== undefined || onClose) && (
-        <div className="admin-split-panel-header">
+        <div ref={top} className="admin-split-panel-header">
           {onClose && (
             <PanelBar
               onClose={onClose}
               closeLabel={closeLabel}
               backLabel={backLabel}
               end={barEnd}
+              details={
+                details !== undefined && (
+                  <PanelInfo details={details} beside={beside} anchor={top} />
+                )
+              }
             />
           )}
           {header}

@@ -12,10 +12,13 @@ import { countText, dueText } from "../workspace/format";
 import {
   DefinitionList,
   EasternClock,
+  InfoList,
+  type InfoItem,
   LoadingFacts,
+  LoadingMeta,
   RecordHeader,
   RelativeTime,
-  TechnicalSection,
+  copyItem,
 } from "../workspace/Workspace";
 import { CONNECTOR_GLYPHS, SourceStateMark, STATES } from "./source-marks";
 import { intervalText, spanText, type SourceRow } from "./sources-model";
@@ -33,7 +36,7 @@ function NextSync({ at, late }: { at: number; late: boolean }) {
   );
 }
 
-function syncFacts(row: SourceRow) {
+function syncFacts(row: SourceRow): InfoItem[] {
   const { source, lastSync, state } = row;
   if (!source) return [];
   const interval = state === "imported" ? null : source.intervalSeconds;
@@ -66,11 +69,39 @@ function syncFacts(row: SourceRow) {
       ),
     ],
     ["Schedule", state === "imported" ? null : intervalText(source)],
-  ] as const;
+  ];
 }
 
-/** One source: how its syncing is going, what it holds, and the way to its
- * records. */
+/** How a source syncs, where it runs and its ids. */
+function SourceInfo({ row }: { row: SourceRow }) {
+  return (
+    <InfoList
+      groups={[
+        [
+          ...syncFacts(row),
+          [
+            "Device",
+            row.device && (
+              <HStack as="span" gap={2} vAlign="center" className="data-inline">
+                <BrandTile id={row.device} kind="device" size={20} />
+                <span className="data-inline-text">
+                  {deviceName(row.device)}
+                </span>
+              </HStack>
+            ),
+          ],
+        ],
+        [
+          copyItem("Source ID", row.source?.id),
+          copyItem("Job", row.source?.job),
+        ],
+      ]}
+    />
+  );
+}
+
+/** One source: its state and last sync under its name, what it holds, and the
+ * way to its records. How it syncs is behind the Details button. */
 export function SourcePanel({
   row,
   loading,
@@ -108,6 +139,7 @@ export function SourcePanel({
       closeLabel="Close source"
       backLabel="Back to sources"
       barEnd={<EasternClock />}
+      details={row?.source ? <SourceInfo row={row} /> : null}
       header={
         <RecordHeader
           title={title}
@@ -115,7 +147,7 @@ export function SourcePanel({
           leading={
             row &&
             (row.tile ? (
-              <BrandTile id={row.tile.id} kind={row.tile.kind} size={28} />
+              <BrandTile id={row.tile.id} kind={row.tile.kind} size={36} />
             ) : (
               Glyph && (
                 <span className="data-record-glyph">
@@ -124,8 +156,22 @@ export function SourcePanel({
               )
             ))
           }
-          titleClassName="data-record-heading"
           headingClassName="data-record-title"
+          subline={
+            row?.source ? (
+              <>
+                <SourceStateMark state={row.state} />
+                {row.lastSync && row.state !== "imported" && (
+                  <span>
+                    Synced{" "}
+                    <RelativeTime value={row.lastSync} label="Last sync" />
+                  </span>
+                )}
+              </>
+            ) : (
+              loading && <LoadingMeta />
+            )
+          }
         />
       }
     >
@@ -137,22 +183,10 @@ export function SourcePanel({
         )
       ) : (
         <VStack gap={5}>
+          {hint && <Text color="secondary">{hint}</Text>}
           <DefinitionList
-            label="Source"
+            label="What it holds"
             items={[
-              [
-                "State",
-                <VStack
-                  key="state"
-                  gap={1}
-                  hAlign="start"
-                  className="sources-panel-state"
-                >
-                  <SourceStateMark state={row.state} />
-                  {hint && <Text color="secondary">{hint}</Text>}
-                </VStack>,
-              ],
-              ...syncFacts(row),
               [
                 "Records",
                 row.group === "discovered"
@@ -176,23 +210,6 @@ export function SourcePanel({
                 "Newest record",
                 row.newest && <RelativeTime key="newest" value={row.newest} />,
               ],
-              [
-                "Device",
-                row.device && (
-                  <HStack
-                    as="span"
-                    key="device"
-                    gap={2}
-                    vAlign="center"
-                    className="data-inline"
-                  >
-                    <BrandTile id={row.device} kind="device" size={20} />
-                    <span className="data-inline-text">
-                      {deviceName(row.device)}
-                    </span>
-                  </HStack>
-                ),
-              ],
             ]}
           />
           {row.sourceId && row.records !== 0 && (
@@ -205,12 +222,6 @@ export function SourcePanel({
               />
             </HStack>
           )}
-          <TechnicalSection
-            items={[
-              { label: "Source id", value: row.source.id },
-              { label: "Job", value: row.source.job },
-            ]}
-          />
         </VStack>
       )}
     </SplitPanel>
