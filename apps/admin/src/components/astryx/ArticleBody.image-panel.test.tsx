@@ -181,6 +181,14 @@ it("replaces a photo in place and keeps its description", async () => {
   expect(photos()).toEqual([["/images/new.png", "Mine"]]);
 });
 
+/** The editor's paste handler gained a fourth argument, whether to paste as
+ * plain text. This call fits the types from before and after. */
+const paste = (event: Event) =>
+  (
+    editor!.options.editorProps.handlePaste as
+      ((...args: unknown[]) => unknown) | undefined
+  )?.(editor!.view, event, null, false);
+
 it.each(["paste", "drop"])(
   "a failed %s changes nothing and can be tried again",
   async (kind) => {
@@ -199,12 +207,7 @@ it.each(["paste", "drop"])(
       editor!.commands.setTextSelection(editor!.state.doc.content.size - 1),
     );
     await act(async () => {
-      if (kind === "paste")
-        editor!.options.editorProps.handlePaste?.(
-          editor!.view,
-          event as ClipboardEvent,
-          null!,
-        );
+      if (kind === "paste") paste(event);
       else
         editor!.options.editorProps.handleDrop?.(
           editor!.view,
@@ -284,11 +287,7 @@ it("turns pasted Markdown into formatting", async () => {
     },
   });
   act(() => {
-    editor!.options.editorProps.handlePaste?.(
-      editor!.view,
-      event as ClipboardEvent,
-      null!,
-    );
+    paste(event);
   });
   expect(editor!.view.dom.querySelector("h2")?.textContent).toBe("Title");
   expect(editor!.view.dom.querySelectorAll("li")).toHaveLength(2);

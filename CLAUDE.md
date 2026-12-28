@@ -25,7 +25,8 @@ Four workflows run everything:
   each one merges as soon as it passes against current `main`.
 - `preview.yml`: a public link to each pull request's site, with test content,
   its own Worker, database and token.
-- `deploy.yml`: one approval ships the site and admin together. See
+- `deploy.yml`: ships the site and admin together. Ani approves it, except for
+  page and component changes while `AUTO_RELEASE` is on. See
   [releases](docs/release-architecture.md).
 
 Do not add a fifth without a reason these four cannot cover. Do not call
@@ -78,7 +79,7 @@ decorative block borders.
 
 Every deployable change goes through a same-repository pull request, and the same
 gates apply to the site, admin and docs. A merge starts one release that ships
-both apps after Ani approves it. Docs, tests and agent setup do not start one.
+both apps. Ani approves it unless the release rule lets it through. Docs, tests and agent setup do not start one.
 
 The legacy Solid admin is retired from this repository. Rollback uses the
 previous verified Astro admin deployment. Production legacy resources and data

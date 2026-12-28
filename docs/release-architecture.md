@@ -46,7 +46,7 @@ setup or the pull request workflows. Ani can also start one for the current
 
 1. `release` holds no secrets. It lists every merge since the last release,
    builds the site and admin, and packs both with a digest.
-2. `production` waits for Ani's approval. It checks the digests, records the live
+2. `production` waits for approval as described below. It checks the digests, records the live
    Worker versions, applies pending migrations, deploys the site, checks it, then
    deploys admin and checks its sign-in boundary.
 
@@ -54,13 +54,35 @@ Both apps ship every time. Rebuilding an unchanged app costs seconds, and it
 keeps the two on one commit and one schema version.
 
 GitHub asks for approval once per job that names the `Production` environment.
-Keep exactly one such job, and keep every production secret inside it.
+Keep exactly one job that ships, and keep every production secret inside it.
 `workflow-policy.test.mjs` enforces both.
 
 Releases queue, and none is cancelled midway. A newer merge replaces a waiting
 release and covers its changes. To combine a release that waits for approval with
 a newer one, cancel the waiting run. A run that lacks the last shipped release
 stops, so an old rerun cannot move production backwards.
+
+## who approves
+
+Ani approves a release, unless both of these hold:
+
+- the repository variable `AUTO_RELEASE` is `on`. Deleting it puts every release
+  back on approval at once.
+- every file in every merge since the last release passes
+  `scripts/ci/release-approval.mjs`: pages, components, looks, docs and tests.
+
+One held file holds the whole release. The rule holds anything it does not
+recognize, so workflows, scripts, dependencies, migrations and the rule itself
+always wait. Among pages and components it holds files whose name or text touches
+sign-in, security, storage or private records: any line in a logic file, a
+changed line in a view. That part is a pattern match, not a proof. When a
+sensitive change slips past it, add its word to the rule. The copy from the last shipped
+release decides, so a change to the rule cannot approve itself. The run's summary
+names the files that made it wait.
+
+An automatic release uses the `Production auto` environment, which has no
+reviewer and accepts only `main`. The checks required to merge are then what
+stands between a change and production, so do not weaken them.
 
 ## rollback
 

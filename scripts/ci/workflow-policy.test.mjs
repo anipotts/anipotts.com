@@ -25,8 +25,22 @@ test("one job holds the Production environment and every production secret", () 
   const production = jobs.filter(({ job }) => job.environment !== undefined);
   assert.deepEqual(
     production.map(({ file, id, job }) => [file, id, job.environment]),
-    [["deploy.yml", "production", "Production"]],
-    "GitHub asks for one approval per job that names the environment",
+    [
+      [
+        "deploy.yml",
+        "production",
+        "${{ vars.AUTO_RELEASE == 'on' && needs.release.outputs.automatic == 'true' && 'Production auto' || 'Production' }}",
+      ],
+    ],
+    "one approval per release, skipped only when the rule passes and Ani's switch is on",
+  );
+  const decide = workflows["deploy.yml"].jobs.release.steps.find(
+    ({ id }) => id === "approval",
+  );
+  assert.match(
+    decide.run,
+    /git show "\$BASELINE:scripts\/ci\/release-approval\.mjs"/,
+    "the last shipped rule decides, never the one being released",
   );
   for (const { file, id, job } of jobs) {
     if (id === "production") continue;
