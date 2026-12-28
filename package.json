@@ -131,17 +131,17 @@
     }
   },
   "devDependencies": {
-    "@ai-sdk/openai": "4.0.111",
+    "@ai-sdk/openai": "4.0.144",
     "@e2e-dev/web": "0.17.2",
-    "ai": "7.0.165",
+    "ai": "7.1.20",
     "e2e": "0.26.1",
     "eslint": "^10.17.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
+    "lint-staged": "^17.7.1",
     "playwright": "1.66.1",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
-    "turbo": "^2.11.10",
+    "turbo": "^2.11.17",
     "typescript": "^5.7.0",
     "wrangler": "4.177.0",
     "yaml": "2.9.1"
