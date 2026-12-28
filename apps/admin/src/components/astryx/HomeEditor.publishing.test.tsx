@@ -312,6 +312,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   sessionStorage.clear();
+  localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

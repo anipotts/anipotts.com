@@ -43,6 +43,7 @@ import {
 } from "../../lib/draft-session";
 import { copyRecord } from "../../lib/copy-record";
 import { RecordAddress } from "./RecordAddress";
+import { UnsentTextCopy } from "../../lib/unsent-text";
 import { recordChanges } from "../../lib/record-changes";
 import {
   addedProjectPart,
@@ -281,6 +282,7 @@ function HomeEditorImpl({
     setDraftState,
   ] = useState(closedDraft);
   const [session] = useState(() => new DraftSession(setDraftState));
+  const [unsentCopy] = useState(() => new UnsentTextCopy(record));
   const parsedSource = useMemo(() => {
     if (!state) return null;
     try {
@@ -671,10 +673,17 @@ function HomeEditorImpl({
             ? data.base.publicationId
             : data.draft.basePublicationId;
         const source = data.draft?.source ?? data.base.source;
+        const revision = data.draft?.revision ?? 0;
+        // Words this browser kept because the last save never landed. A
+        // deleted record keeps them until it is restored.
+        const left = data.draft?.discardedAt ? null : unsentCopy.find();
+        if (left?.source === source) unsentCopy.forget();
+        const isUnsent = left !== null && left.source !== source;
         session.open(
           {
             source,
-            revision: data.draft?.revision ?? 0,
+            // Saving over a draft that moved on since asks which one to keep.
+            revision: isUnsent ? left.revision : revision,
             discarded: Boolean(data.draft?.discardedAt),
           },
           async (input) => {
@@ -691,7 +700,16 @@ function HomeEditorImpl({
               );
             return result;
           },
+          unsentCopy,
         );
+        if (isUnsent) {
+          session.edit(left.source);
+          void toast({
+            body: "Your unsaved words are back",
+            uniqueID: "editor",
+            autoHideDuration: UNDO_MS,
+          });
+        }
         onReady?.();
       })
       .catch(() => {
@@ -901,8 +919,8 @@ function HomeEditorImpl({
         {state && (
           <>
             <p>
-              Your unsaved text is still in this tab. Download it before signing
-              in again.
+              Your unsaved words are kept in this browser. They come back when
+              you sign in and open this again.
             </p>
             <Button
               label="Download current draft"
