@@ -3,31 +3,30 @@
   "ui": "tui",
   "agentGuidance": false,
   "globalDependencies": [
+    ".npmrc",
+    ".nvmrc",
     ".prettierrc*",
     "tsconfig.json",
-    "config/typescript/**",
-    "config/astro/**",
-    "pnpm-workspace.yaml"
+    "pnpm-workspace.yaml",
+    "config/**",
+    "content/**",
+    "patches/**",
+    "scripts/**",
+    "apps/admin/migrations/**",
+    "apps/www/public/**"
   ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["src/**", "tsconfig.json", "tsup.config.*", "package.json"],
       "outputs": ["dist/**"],
       "env": ["NODE_ENV"]
     },
+    "@anipotts/content#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", "src/public/generated.ts"]
+    },
     "@anipotts/www#build": {
       "dependsOn": ["^build"],
-      "inputs": [
-        "$TURBO_ROOT$/packages/site/src/**",
-        "$TURBO_ROOT$/content/public/**",
-        "src/**",
-        "public/**",
-        "tsconfig.json",
-        "package.json",
-        "astro.config.mjs",
-        "wrangler.toml"
-      ],
       "outputs": ["dist/**"],
       "env": [
         "NODE_ENV",
@@ -38,100 +37,18 @@
     },
     "@anipotts/admin#build": {
       "dependsOn": ["^build"],
-      "inputs": [
-        "$TURBO_ROOT$/packages/site/src/**",
-        "$TURBO_ROOT$/scripts/admin/**",
-        "$TURBO_ROOT$/content/public/**",
-        "$TURBO_ROOT$/content/editorial/**",
-        "src/**",
-        "public/**",
-        "tsconfig.json",
-        "package.json",
-        "astro.config.mjs",
-        "wrangler.toml"
-      ],
       "outputs": ["dist/**"],
       "env": ["NODE_ENV", "PUBLIC_RELEASE_SHA", "PUBLIC_RELEASE_SCHEMA_VERSION"]
     },
-    "dev": {
-      "cache": false,
-      "persistent": true
-    },
-    "lint": {
-      "dependsOn": ["^build"],
-      "inputs": ["src/**", "eslint.config.*", "package.json"],
-      "outputs": []
-    },
-    "typecheck": {
-      "dependsOn": ["^build"],
-      "inputs": ["src/**", "tsconfig.json", "package.json"],
-      "outputs": []
-    },
-    "test": {
-      "dependsOn": ["^build"],
-      "inputs": ["src/**", "vitest.config.*", "package.json"],
-      "outputs": []
-    },
-    "@anipotts/site#test": {
-      "dependsOn": ["^build"],
-      "inputs": ["src/**", "test/**", "package.json"],
-      "outputs": []
-    },
-    "@anipotts/www#test": {
-      "dependsOn": ["build"],
-      "inputs": ["test/**", "package.json"],
-      "outputs": []
-    },
-    "clean": {
-      "cache": false
-    },
-    "@anipotts/content#build": {
-      "dependsOn": ["^build"],
-      "inputs": [
-        "$TURBO_ROOT$/content/public/**",
-        "$TURBO_ROOT$/scripts/content/generate-public-content.mjs",
-        "src/**",
-        "!src/public/generated.ts",
-        "tsconfig.json",
-        "package.json"
-      ],
-      "outputs": ["dist/**", "src/public/generated.ts"]
-    },
-    "@anipotts/content#typecheck": {
-      "dependsOn": ["^build"],
-      "inputs": [
-        "$TURBO_ROOT$/content/public/**",
-        "$TURBO_ROOT$/scripts/content/generate-public-content.mjs",
-        "src/**",
-        "tsconfig*.json",
-        "package.json"
-      ],
-      "outputs": []
-    },
+    "lint": { "dependsOn": ["^build"] },
+    "typecheck": { "dependsOn": ["^build"] },
+    "test": { "dependsOn": ["^build"] },
+    "@anipotts/www#test": { "dependsOn": ["build"] },
     "@anipotts/admin#test": {
       "dependsOn": ["build"],
-      "inputs": [
-        "$TURBO_ROOT$/packages/site/src/**",
-        "$TURBO_ROOT$/scripts/admin/**",
-        "src/**",
-        "test/**",
-        "vitest*.config.ts",
-        "package.json"
-      ],
-      "outputs": []
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/www/src/**"]
     },
-    "@anipotts/admin#typecheck": {
-      "dependsOn": ["^build"],
-      "inputs": [
-        "$TURBO_ROOT$/packages/site/src/**",
-        "$TURBO_ROOT$/scripts/admin/**",
-        "src/**",
-        "test/**",
-        "tsconfig*.json",
-        "vitest*.config.ts",
-        "package.json"
-      ],
-      "outputs": []
-    }
+    "dev": { "cache": false, "persistent": true },
+    "clean": { "cache": false }
   }
 }

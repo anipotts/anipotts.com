@@ -19,6 +19,7 @@ on:
       - "config/astro/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/preview.yml"
+      - ".github/actions/**"
       - "scripts/ci/preview-config.mjs"
 
 permissions:
@@ -42,24 +43,12 @@ jobs:
     outputs:
       url: ${{ steps.deploy.outputs.url }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Build the public site
         run: pnpm turbo build --filter=@anipotts/www...
@@ -118,24 +107,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.ref }}
           persist-credentials: false
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       # A preview that never deployed is not there to delete.
       - name: Delete preview

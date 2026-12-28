@@ -6,9 +6,7 @@ import { runInNewContext } from "node:vm";
 
 const turbo = JSON.parse(readFileSync("turbo.json", "utf8"));
 assert.ok(
-  turbo.tasks["@anipotts/www#build"].inputs.includes(
-    "$TURBO_ROOT$/content/public/**",
-  ),
+  turbo.globalDependencies.includes("content/**"),
   "canonical Markdown outside the app must invalidate the public build cache",
 );
 const feed = readFileSync("apps/www/src/pages/feed.xml.ts", "utf8");

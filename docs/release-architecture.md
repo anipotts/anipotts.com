@@ -1,128 +1,82 @@
-# trustworthy releases
+# releases
 
-The repository has one release classifier and four GitHub workflows. CI proves
-the current pull request head. Merging remains an explicit native Codex action
-bound to that same head.
+Three workflows: `ci.yml` checks a pull request, `preview.yml` gives it a public
+link, and `deploy.yml` ships `main`.
 
-## required checks
+## checks
 
-- `Build, lint, typecheck, test`
-- `Security Review`
+`main` requires a pull request that is up to date, has no open review threads,
+and passes two checks:
 
-`main` must be current before merge and unresolved review conversations must be
-closed. GitHub enforces both checks for administrators too. The release
-classifier still identifies protected and unknown changes, but it does not ask
-for a duplicate comment, label, review, or receipt.
+- `Build, lint, typecheck, test` passes only when all three parallel jobs pass:
+  the static checks, the unit tests and the browser journeys.
+- `Security Review` scans every changed file for secrets, destructive SQL and
+  paid review APIs. It makes no network calls.
 
-After the required checks pass, an agent uses one exact-head native merge
-command. Deployable files use a PR. Manual deployment is limited to Ani, the
-exact supplied main SHA, and the main branch.
+Draft pull requests run the same checks. Nothing is skipped by path, so there is
+no list of paths to keep current.
 
-## release classes
+Dependabot's patch and minor updates merge on their own once both checks pass.
+Major updates and updates to the actions wait for Ani. A pull request GitHub
+merges this way does not start a release; the next one ships it.
 
-Automatic changes include ordinary app code inside existing routes, static
-content, presentation, and future migrations whose SQL and manifest prove an
-additive operation.
+## one release
 
-Protected changes include auth, Worker configuration, workflow permissions,
-new or removed routes, cron, queues, Durable Objects, outbound workers, secrets
-contracts, destructive SQL, data rewrites, and the release policy or migration
-manifest themselves. An unclassified path fails closed.
+A merge starts one release, unless it only touches docs, repository tests, agent
+setup or the pull request workflows. Ani can also start one for the current
+`main` commit by hand.
 
-The classifier emits affected targets, D1 impact, migration consumers, release
-ID, and exact source SHA. GitHub owns branch checks, migration tooling owns D1
-safety, and native approval owns consequential effects.
+1. `release` holds no secrets. It lists every merge since the last release,
+   builds the site and admin, and packs both with a digest.
+2. `production` waits for Ani's approval. It checks the digests, records the live
+   Worker versions, applies pending migrations, deploys the site, checks it, then
+   deploys admin and checks its sign-in boundary.
 
-## D1 boundary
-
-`apps/admin` is the only migration owner. Its `CONTENT_DB` binding points at
-`apps/admin/migrations/content-publication`, and a release migrates only that
-database, `anipotts-content`. The private drafts database, `anipotts-drafts`, is
-migrated by hand from `apps/admin/migrations/drafts` before the release that
-needs it.
-
-The manifest there records the hash of each applied file and the schema they
-produce. `pnpm test:migration-local` replays the files into an empty local
-database and compares the result with that schema.
-
-Automatic migrations are on. Production's schema and ledger matched the manifest
-in a read-only comparison on 2026-12-26. A release still compares them before it
-migrates, and stops if they differ. To hold migrations again, set
-`automatic_remote_apply` to `false` in the manifest.
-
-`apps/admin/migrations/held` keeps SQL that must not be applied. Wrangler never
-reads it.
-
-A destructive migration is an `approval` record, and no release applies it. It
-is applied by hand with its ledger row after Ani approves it, and the manifest
-then dates it as `applied`. A release that finds it missing from production's
-ledger stops. The security review blocks any migration that drops a table,
-unless Ani approved that exact file and its hash is listed in
-`scripts/ci/security-review.mjs`.
-
-Every future migration needs a checksum, risk, consumers, preconditions,
-postconditions, and rollback strategy. Recorded migration edits fail CI. The
-local replay also requires a second run to be a no-op.
-
-## production sequence
-
-One approval ships a whole release. `deploy.yml` has two working jobs:
-
-1. `release` holds no secrets. It verifies the exact `main` SHA, classifies the
-   targets, builds them and lists what the release ships in its run summary.
-2. `production` waits for approval, then verifies the builds, records the live
-   Worker versions, applies eligible migrations and deploys www, then admin. Admin deploys only after www passes its live check.
+Both apps ship every time. Rebuilding an unchanged app costs seconds, and it
+keeps the two on one commit and one schema version.
 
 GitHub asks for approval once per job that names the `Production` environment.
 Keep exactly one such job, and keep every production secret inside it.
-`workflow-inventory.test.mjs` enforces both.
+`workflow-policy.test.mjs` enforces both.
 
-Releases queue in one concurrency group. A release covers every change since the
-last push release that finished, so a queued run that a newer merge replaces, a
-rejected run or a rolled back run loses nothing: the next release includes it. To
-combine a waiting release with a newer one, cancel the waiting run and approve
-the newer one. A run whose source lacks the last shipped release stops.
+Releases queue, and none is cancelled midway. A newer merge replaces a waiting
+release and covers its changes. To combine a release that waits for approval with
+a newer one, cancel the waiting run. A run that lacks the last shipped release
+stops, so an old rerun cannot move production backwards.
 
-If any step fails or the run is cancelled after the live versions are recorded,
-the job restores every Worker the release changed, newest first, and checks www
-health and the admin boundary again. The run stays red and its summary lists each
-result. A Worker that could not be restored is named there and needs a restore by
-hand. Cloudflare refuses a rollback across a Durable Object class change.
+## rollback
 
-Migrations stay applied after a rollback. Only additive migrations are eligible,
-so the previous Workers run on the new schema, as they do between the migration
-and the deploy of every release. The next release reads Wrangler's ledger and
-skips what is already applied. A failed migration stops the release before any
-deploy, and the workflow never invokes Time Travel restore automatically.
+If any step fails, or the run is cancelled, after the live versions are recorded,
+the job restores every Worker it changed, newest first, and checks each again.
+The run stays red and its summary lists each result. A Worker that could not be
+restored is named there and needs a restore by hand. Cloudflare refuses a
+rollback across a Durable Object class change.
 
-Health responses report the expected commit and schema version. Deployment does
-not repeat the full PR suite.
+Migrations stay applied after a rollback. Only additive ones apply on their own,
+so the previous Workers run on the new schema. The workflow never restores the
+database; the run log holds a Time Travel bookmark from before each migration.
 
-Admin deployment is also held until the Production environment contains a
-least-privileged Access identity and app-native read-only capability. The smoke
-identity must read protected routes and must receive a rejection from write
-routes. Secret values stay outside the repository and logs.
+## database
 
-## current rollout state
+`apps/admin` is the only migration owner. A release migrates `anipotts-content`
+from `apps/admin/migrations/content-publication`. The private drafts database,
+`anipotts-drafts`, is migrated by hand from `apps/admin/migrations/drafts` before
+the release that needs it.
 
-Ordinary application promotion and automatic Worker rollback are enabled.
-Deployments still revalidate the exact `main` SHA, ship from one serialized
-production job, deploy only classified targets, and smoke the resulting release.
+Every release reads production's own ledger and schema. It stops if they differ
+from the manifest, and applies whatever the ledger is missing.
 
-Database and authenticated Admin gates remain independent:
+The manifest records each file's hash, risk, consumers, preconditions,
+postconditions, rollback plan and the schema before and after it.
+`pnpm test:migration-local` replays the files into an empty local database and
+compares the result. Editing a recorded migration fails CI.
 
-- provably safe additive migrations may promote through the governed manifest
-  and Wrangler ledger; destructive, auth, rewrite, and unknown migrations stay
-  exact-gated
-- authenticated Admin smoke stays held until its least-privileged production
-  identity is installed and proven unable to write
-- Cloudflare Access and the exact-owner assertion remain the human boundary;
-  Google/instant-authentication rollout follows the independent provider gates in
-  [platform architecture](platform-architecture.md#authentication-and-production-boundaries)
+To hold migrations, set `automatic_remote_apply` to `false` in the manifest. A
+release with one pending then stops before it changes anything.
 
-No separate application canary ceremony is required. A normal scoped release
-with exact-SHA validation and smoke proof is the release proof.
-
-The legacy Solid source and deployment target are retired. Rollback uses the
-previous verified Astro deployment. Retirement does not remove production
-resources or change the independent Access and authenticated-smoke gates.
+A destructive migration is an `approval` record, and no release applies it. It is
+applied by hand with its ledger row after Ani approves it, and the manifest then
+dates it as `applied`. The security review blocks any migration that drops a
+table, unless Ani approved that exact file and its hash is listed in
+`scripts/ci/security-review.mjs`. `apps/admin/migrations/held` keeps SQL that must
+not be applied; Wrangler never reads it.

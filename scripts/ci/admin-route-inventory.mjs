@@ -42,91 +42,77 @@ export const ADMIN_ROUTES = [
     route: "/data/records",
     file: "apps/admin/src/pages/data/[...path].astro",
     nav: true,
-    smoke: false,
   },
   {
     // Record detail; the id shape is checked, the record is read in the browser.
     route: "/data/records/rec-00000000000000000000000000000000",
     file: "apps/admin/src/pages/data/[...path].astro",
     nav: false,
-    smoke: false,
   },
   {
     route: "/data/sources",
     file: "apps/admin/src/pages/data/[...path].astro",
     nav: true,
-    smoke: false,
   },
   {
     route: "/data/health",
     file: "apps/admin/src/pages/data/[...path].astro",
     nav: true,
-    smoke: false,
   },
   {
     route: "/wiki",
     file: "apps/admin/src/pages/wiki/[...entity].astro",
     nav: true,
-    smoke: false,
   },
   {
     route: "/data/knowledge",
     file: "apps/admin/src/pages/data/[...path].astro",
     nav: false,
-    smoke: false,
   },
   {
     route: "/observability/status",
     file: "apps/admin/src/pages/observability/[view].astro",
     nav: true,
-    smoke: false,
   },
   {
     route: "/observability/activity",
     file: "apps/admin/src/pages/observability/[view].astro",
     nav: true,
-    smoke: false,
   },
   {
     route: "/observability/alerts",
     file: "apps/admin/src/pages/observability/[view].astro",
     nav: true,
-    smoke: false,
   },
   {
     // Retired; 308 redirects to its library route.
     route: "/content",
     file: "apps/admin/src/pages/content/index.astro",
     nav: false,
-    smoke: false,
   },
   {
     // Retired; 308 redirects to its Data view.
     route: "/life/people",
     file: "apps/admin/src/pages/life/[section].astro",
     nav: false,
-    smoke: false,
   },
   {
     // Retired; 308 redirects to /wiki, keeping a kind filter.
     route: "/knowledge",
     file: "apps/admin/src/pages/knowledge.astro",
     nav: false,
-    smoke: false,
   },
   {
     // Retired; 308 redirects to /wiki?kind=place.
     route: "/knowledge/locations",
     file: "apps/admin/src/pages/knowledge/locations.astro",
     nav: false,
-    smoke: false,
   },
   {
     // Development only: astro.config.mjs injects it under astro dev.
     route: "/content/dev-catalog",
     file: "apps/admin/src/dev/dev-catalog.astro",
     nav: false,
-    smoke: false,
   },
   {
     route: "/auth/logout",
@@ -143,50 +129,42 @@ export const ADMIN_ROUTES = [
     route: "/content/edit/home",
     file: "apps/admin/src/pages/content/edit/[pageKey].astro",
     nav: false,
-    smoke: false,
   },
   {
     route: "/content/home/home",
     file: "apps/admin/src/pages/content/[collection]/[id].astro",
     nav: false,
-    smoke: false,
   },
   {
     route: "/preview/home",
     file: "apps/admin/src/pages/preview/home.astro",
     nav: false,
-    smoke: false,
   },
   {
     route: "/preview/record",
     file: "apps/admin/src/pages/preview/record.astro",
     nav: false,
-    smoke: false,
   },
 
   {
     route: "/preview/standalone",
     file: "apps/admin/src/pages/preview/standalone.astro",
     nav: false,
-    smoke: false,
   },
   {
     route: "/content/new",
     file: "apps/admin/src/pages/content/new.astro",
     nav: false,
-    smoke: false,
   },
   {
     route: "/content/new-project",
     file: "apps/admin/src/pages/content/new-project.astro",
     nav: false,
-    smoke: false,
   },
   {
     route: "/api/editorial/storage",
     file: "apps/admin/src/pages/api/editorial/storage.ts",
     nav: false,
-    smoke: false,
   },
   {
     route: "/api/editorial/inventory",
@@ -207,45 +185,38 @@ export const ADMIN_ROUTES = [
     route: "/api/editorial/media",
     file: "apps/admin/src/pages/api/editorial/media.ts",
     nav: false,
-    smoke: false,
   },
   {
     route: "/api/editorial/record",
     file: "apps/admin/src/pages/api/editorial/[action].ts",
     nav: false,
-    smoke: false,
   },
   {
     route: "/api/private-reader/credential",
     file: "apps/admin/src/pages/api/private-reader/[mode].ts",
     nav: false,
-    smoke: false,
   },
   {
     route: "/api/private-reader/ops-credential",
     file: "apps/admin/src/pages/api/private-reader/[mode].ts",
     nav: false,
-    smoke: false,
   },
   {
     route: "/api/private-reader/panel-credential",
     file: "apps/admin/src/pages/api/private-reader/[mode].ts",
     nav: false,
-    smoke: false,
   },
   {
     // The ap-mini reader canary: one Access service token, never the owner.
     route: "/api/canary/credential",
     file: "apps/admin/src/pages/api/canary/credential.ts",
     nav: false,
-    smoke: false,
   },
   {
     // Unknown paths and rejected route params render here, inside the shell.
     route: "/404",
     file: "apps/admin/src/pages/404.astro",
     nav: false,
-    smoke: false,
   },
 ];
 
@@ -316,7 +287,3 @@ export const RETIRED_ADMIN_AUTH_FILES = [
   "apps/admin/src/pages/auth/recover.astro",
   "apps/admin/src/pages/auth/recover/passkey.astro",
 ];
-
-export const ADMIN_PROTECTED_SMOKE_ROUTES = ADMIN_ROUTES.filter(
-  (route) => route.smoke !== false,
-).map((route) => route.route);

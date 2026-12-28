@@ -6,11 +6,6 @@ import { publishedSmokeRoutes, smokeRelease } from "./release-smoke.mjs";
 import { activeVersion, previousRelease } from "./worker-version.mjs";
 
 const expectedSha = "b".repeat(40);
-const smokeIdentity = {
-  ADMIN_CI_ACCESS_CLIENT_ID: "test-client",
-  ADMIN_CI_ACCESS_CLIENT_SECRET: "test-secret",
-  ADMIN_CI_READ_TOKEN: "test-read-token",
-};
 const response = (status, body = {}) =>
   new Response(JSON.stringify(body), {
     status,
@@ -75,7 +70,6 @@ function wwwSite(health, overrides = {}) {
 const currentHealth = () => ({ ...healthyDatabase, release_sha: expectedSha });
 
 const publicReceipt = await smokeRelease({
-  target: "www",
   baseUrl: "https://example.test",
   expectedSha,
   expectedSchema,
@@ -99,7 +93,6 @@ assert.equal(
 );
 
 const unpublishedSeed = await smokeRelease({
-  target: "www",
   baseUrl: "https://example.test",
   expectedSha,
   expectedSchema,
@@ -113,7 +106,6 @@ const unpublishedSeed = await smokeRelease({
 assert.equal(unpublishedSeed.release_sha, expectedSha);
 await assert.rejects(
   smokeRelease({
-    target: "www",
     baseUrl: "https://example.test",
     expectedSha,
     expectedSchema,
@@ -150,7 +142,6 @@ for (const invalid of [
 let foreignRequests = 0;
 await assert.rejects(
   smokeRelease({
-    target: "www",
     baseUrl: "https://example.test",
     expectedSha,
     expectedSchema,
@@ -241,7 +232,6 @@ for (const [label, overrides, pattern] of [
 ]) {
   await assert.rejects(
     smokeRelease({
-      target: "www",
       baseUrl: "https://example.test",
       expectedSha,
       expectedSchema,
@@ -257,13 +247,10 @@ for (const [label, overrides, pattern] of [
 // A rollback smoke expects the restored release's own sha and schema, which
 // may be an older placeholder such as 0042-unverified.
 assert.deepEqual(
-  await previousRelease("https://admin.example.test", "admin", {
-    env: smokeIdentity,
+  await previousRelease("https://www.example.test", {
     fetchImpl: async (url, init) => {
-      assert.equal(url, "https://admin.example.test/api/health");
+      assert.equal(url, "https://www.example.test/api/health");
       assert.equal(init.redirect, "manual");
-      assert.equal(init.headers.Authorization, "Bearer test-read-token");
-      assert.equal(init.headers["CF-Access-Client-Secret"], "test-secret");
       return response(200, {
         release_sha: expectedSha,
         schema_version: "0042-unverified",
@@ -273,23 +260,13 @@ assert.deepEqual(
   { sha: expectedSha, schema: "0042-unverified" },
 );
 await assert.rejects(
-  previousRelease("https://admin.example.test", "admin", {
-    env: {},
-    fetchImpl: async () => {
-      throw new Error("must not fetch without an identity");
-    },
-  }),
-  /identity is not installed/,
-);
-await assert.rejects(
-  previousRelease("https://admin.example.test", "admin", {
-    env: smokeIdentity,
+  previousRelease("https://www.example.test", {
     fetchImpl: async () => response(302),
   }),
   /HTTP 302/,
 );
 assert.deepEqual(
-  await previousRelease("https://www.example.test", "www", {
+  await previousRelease("https://www.example.test", {
     fetchImpl: async () =>
       response(200, {
         release_sha: expectedSha,
@@ -300,7 +277,7 @@ assert.deepEqual(
   "a value that could forge another step output reads as unknown",
 );
 assert.deepEqual(
-  await previousRelease("https://www.example.test", "www", {
+  await previousRelease("https://www.example.test", {
     fetchImpl: async (_url, init) => {
       assert.equal(init.headers, undefined);
       return response(200);
@@ -309,59 +286,8 @@ assert.deepEqual(
   { sha: "unknown", schema: "unknown" },
 );
 
-const adminReceipt = await smokeRelease({
-  target: "admin",
-  baseUrl: "https://admin.example.test",
-  expectedSha,
-  expectedSchema,
-  retryDelayMs: 0,
-  env: smokeIdentity,
-  healthAttempts: 1,
-  fetchImpl: async (url, init = {}) => {
-    if (url.endsWith("/api/health")) {
-      assert.equal(init.headers?.Authorization, "Bearer test-read-token");
-      assert.equal(init.headers?.["CF-Access-Client-Id"], "test-client");
-      assert.equal(init.redirect, "manual");
-      return response(200, {
-        release_sha: expectedSha,
-        schema_version: expectedSchema,
-      });
-    }
-    assert.equal(
-      init.headers,
-      undefined,
-      "negative route probes remain unauthenticated",
-    );
-    return response(302);
-  },
-});
-assert.ok(adminReceipt.checks.every((check) => check.status === 302));
-
-const publicAuthReceipt = await smokeRelease({
-  target: "admin",
-  baseUrl: "https://admin.example.test",
-  expectedSha,
-  expectedSchema,
-  retryDelayMs: 0,
-  env: smokeIdentity,
-  fetchImpl: async (url) => {
-    if (url.endsWith("/api/health")) {
-      return response(200, {
-        release_sha: expectedSha,
-        schema_version: expectedSchema,
-      });
-    }
-    return response(url.endsWith("/auth") ? 200 : 302);
-  },
-});
-assert.equal(
-  publicAuthReceipt.checks.find((check) => check.path === "/auth")?.status,
-  200,
-);
-
 let healthAttempts = 0;
 const propagatedReceipt = await smokeRelease({
-  target: "www",
   baseUrl: "https://example.test",
   expectedSha,
   expectedSchema,
@@ -379,7 +305,6 @@ assert.equal(propagatedReceipt.release_sha, expectedSha);
 assert.equal(healthAttempts, 2);
 
 const unversionedRollbackReceipt = await smokeRelease({
-  target: "www",
   baseUrl: "https://example.test",
   allowUnversioned: true,
   retryDelayMs: 0,
@@ -395,7 +320,6 @@ assert.equal(
 
 await assert.rejects(
   smokeRelease({
-    target: "www",
     baseUrl: "https://example.test",
     expectedSha,
     expectedSchema,
@@ -410,57 +334,6 @@ await assert.rejects(
         : response(200),
   }),
   /release SHA mismatch/,
-);
-
-await assert.rejects(
-  smokeRelease({
-    target: "admin",
-    mode: "authenticated",
-    baseUrl: "https://admin.example.test",
-    expectedSha,
-    expectedSchema,
-    retryDelayMs: 0,
-    env: {},
-    fetchImpl: async (url) =>
-      url.endsWith("/api/health")
-        ? response(200, {
-            release_sha: expectedSha,
-            schema_version: expectedSchema,
-          })
-        : response(200),
-  }),
-  /authenticated smoke identity is not installed/,
-);
-
-await assert.rejects(
-  smokeRelease({
-    target: "admin",
-    mode: "authenticated",
-    baseUrl: "https://admin.example.test",
-    expectedSha,
-    expectedSchema,
-    retryDelayMs: 0,
-    env: {
-      ADMIN_CI_ACCESS_CLIENT_ID: "test-client",
-      ADMIN_CI_ACCESS_CLIENT_SECRET: "test-secret",
-      ADMIN_CI_READ_TOKEN: "test-read-token",
-    },
-    fetchImpl: async (url, init = {}) => {
-      assert.equal(
-        init.redirect,
-        "manual",
-        "authenticated probes cannot follow a login redirect or forward credentials",
-      );
-      if (url.endsWith("/api/health")) {
-        return response(200, {
-          release_sha: expectedSha,
-          schema_version: expectedSchema,
-        });
-      }
-      return response(init.method === "POST" ? 200 : 200);
-    },
-  }),
-  /read-only identity was allowed to write/,
 );
 
 assert.throws(
@@ -480,32 +353,27 @@ for (const [label, reported] of [
   ["the previous version", "0043"],
   ["an empty version", ""],
 ]) {
-  for (const target of ["www", "admin"]) {
-    await assert.rejects(
-      smokeRelease({
-        target,
-        baseUrl: "https://example.test",
-        expectedSha,
-        expectedSchema,
-        env: smokeIdentity,
-        healthAttempts: 2,
-        retryDelayMs: 0,
-        fetchImpl: wwwSite(() => ({
-          ...healthyDatabase,
-          release_sha: expectedSha,
-          schema_version: reported,
-        })),
-      }),
-      new RegExp(
-        `schema version mismatch at https://example\\.test: expected 0044, received ${reported || "missing"}$`,
-      ),
-      `A-33: ${target} health reporting ${label} fails`,
-    );
-  }
+  await assert.rejects(
+    smokeRelease({
+      baseUrl: "https://example.test",
+      expectedSha,
+      expectedSchema,
+      healthAttempts: 2,
+      retryDelayMs: 0,
+      fetchImpl: wwwSite(() => ({
+        ...healthyDatabase,
+        release_sha: expectedSha,
+        schema_version: reported,
+      })),
+    }),
+    new RegExp(
+      `schema version mismatch at https://example\\.test: expected 0044, received ${reported || "missing"}$`,
+    ),
+    `A-33: health reporting ${label} fails`,
+  );
 }
 await assert.rejects(
   smokeRelease({
-    target: "www",
     baseUrl: "https://example.test",
     expectedSha,
     expectedSchema,
@@ -522,7 +390,6 @@ await assert.rejects(
 for (const missing of [undefined, ""]) {
   await assert.rejects(
     smokeRelease({
-      target: "www",
       baseUrl: "https://example.test",
       expectedSha,
       expectedSchema: missing,
@@ -537,7 +404,6 @@ for (const missing of [undefined, ""]) {
 }
 let schemaAttempts = 0;
 const schemaPropagated = await smokeRelease({
-  target: "www",
   baseUrl: "https://example.test",
   expectedSha,
   expectedSchema,
@@ -567,7 +433,6 @@ for (const unhealthy of [
 ]) {
   await assert.rejects(
     smokeRelease({
-      target: "www",
       baseUrl: "https://example.test",
       expectedSha,
       expectedSchema,

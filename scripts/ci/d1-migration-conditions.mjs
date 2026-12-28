@@ -2,24 +2,14 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { appliedFiles, migrationState } from "./d1-migration-state.mjs";
 import { loadManifest } from "./migration-policy.mjs";
 
-export function selectedConditions(manifest, changedLines, phase) {
-  if (changedLines === "all-pending") {
-    return manifest.migrations.flatMap((record) =>
-      record[phase].map((condition) => ({ file: record.file, ...condition })),
-    );
-  }
-  const changed = new Set(
-    changedLines
-      .filter(Boolean)
-      .map((line) => basename(line.split("\t").at(-1)))
-      .filter((file) => /^\d{4}_.+\.sql$/.test(file)),
-  );
+/** Only files production has not applied yet. A condition that held before an
+ * older migration ran is false afterwards. */
+export function selectedConditions(manifest, files, phase) {
   return manifest.migrations
-    .filter((record) => changed.has(record.file))
+    .filter((record) => files.includes(record.file))
     .flatMap((record) =>
       record[phase].map((condition) => ({ file: record.file, ...condition })),
     );
@@ -45,21 +35,17 @@ export function assertConditionResult(condition, payload) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [phase, selection] = process.argv.slice(2);
-  if (!["preconditions", "postconditions"].includes(phase) || !selection) {
+  const [phase, ledger] = process.argv.slice(2);
+  if (!["preconditions", "postconditions"].includes(phase) || !ledger) {
     console.error(
-      "usage: d1-migration-conditions.mjs <preconditions|postconditions> <name-status-file|all-pending>",
+      "usage: d1-migration-conditions.mjs <preconditions|postconditions> <ledger-json>",
     );
     process.exit(2);
   }
   const manifest = loadManifest();
-  const conditions = selectedConditions(
-    manifest,
-    selection === "all-pending"
-      ? "all-pending"
-      : readFileSync(selection, "utf8").split(/\r?\n/),
-    phase,
-  );
+  // The ledger was saved before the release applied anything.
+  const { files = [] } = migrationState(manifest, appliedFiles(ledger));
+  const conditions = selectedConditions(manifest, files, phase);
   for (const condition of conditions) {
     const output = execFileSync(
       "pnpm",
