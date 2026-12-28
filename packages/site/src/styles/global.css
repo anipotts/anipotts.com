@@ -115,6 +115,8 @@
   --paper-muted: #263a53;
   --paper-accent: #0c3bbd;
   --card-tile: #ffffff;
+  --badge-surface: #ffffff;
+  --badge-ink: var(--tide-4);
   --paper-shadow:
     0 1px 2px rgb(6 28 84 / 10%), 0 1.25rem 2.5rem -1rem rgb(6 28 84 / 34%);
   --astro-code-foreground: var(--ink);
@@ -174,6 +176,8 @@ html[data-theme="dark"] {
   --paper-muted: #c6d2ea;
   --paper-accent: #9cc9f8;
   --card-tile: #1a2549;
+  --badge-surface: var(--brand-primary-text);
+  --badge-ink: var(--brand-dark-background);
   --paper-shadow:
     0 1px 2px rgb(0 0 0 / 20%), 0 1.25rem 2.5rem -1rem rgb(0 0 0 / 50%);
 }
@@ -989,6 +993,48 @@ img[src="/images/brand/quantercise-legacy-icon.png"] {
         translate: 0 1.75rem;
       }
     }
+  }
+}
+
+/* A company or product named in a sentence: its logo and its name on a small
+   white badge that opens its own site. It stays inline, so it sits on the
+   sentence's baseline, keeps the comma after it and moves to the next line whole.
+   White and blue hold in both themes, because the logos are drawn for white. */
+.name-badge {
+  margin-inline: 0.05em;
+  padding: 0.09em 0.34em 0.11em 0.28em;
+  border-radius: 0.28em;
+  background: var(--badge-surface);
+  color: var(--badge-ink);
+  font-size: 0.94em;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--quick) ease;
+}
+.name-badge:focus-visible {
+  background: color-mix(in srgb, var(--badge-surface) 78%, var(--tide-1));
+  text-decoration: none;
+}
+.name-badge:focus-visible > span {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+.name-badge__logo {
+  width: auto;
+  height: 0.92em;
+  margin-right: 0.04em;
+  border-radius: 0.14em;
+  vertical-align: -0.1em;
+}
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-touch-input]) .name-badge:hover {
+    background: color-mix(in srgb, var(--badge-surface) 86%, var(--tide-1));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .name-badge {
+    transition: none;
   }
 }
 

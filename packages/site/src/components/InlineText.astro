@@ -3,30 +3,29 @@ import { inlineHtml } from "@anipotts/content/public/inline";
 interface Props {
   text: string;
   links?: boolean;
-  mergeLogoLinks?: boolean;
 }
-const { text, links = true, mergeLogoLinks } = Astro.props;
+const { text, links = true } = Astro.props;
 ---
 
 <span
   class="inline-copy"
-  set:html={inlineHtml(text, links, { mergeLogoLinks })}
+  set:html={inlineHtml(text, links, { badges: true })}
 />
 <style is:global>
   .inline-copy {
     overflow-wrap: anywhere;
   }
-  .inline-copy a {
+  .inline-copy a:not(.name-badge) {
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 0.2em;
     text-decoration-thickness: 0.06em;
   }
-  .inline-copy a:focus-visible {
+  .inline-copy a:not(.name-badge):focus-visible {
     color: var(--interactive);
   }
   @media (hover: hover) and (pointer: fine) {
-    html:not([data-touch-input]) .inline-copy a:hover {
+    html:not([data-touch-input]) .inline-copy a:not(.name-badge):hover {
       color: var(--interactive);
     }
   }

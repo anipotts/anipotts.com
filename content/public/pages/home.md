@@ -61,6 +61,7 @@ mentions:
     logoShape: mark
   yCombinatorF25:
     label: (YC F25)
+    href: https://www.ycombinator.com/companies/structured-ai
     logoSrc: /images/brand/ycombinator-favicon.ico
     logoAlt: YC
     visualLabel: F25
