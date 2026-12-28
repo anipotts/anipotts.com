@@ -72,8 +72,11 @@ Ani approves a release, unless both of these hold:
   `scripts/ci/release-approval.mjs`: pages, components, looks, docs and tests.
 
 One held file holds the whole release. The rule holds anything it does not
-recognize, so workflows, scripts, dependencies, migrations, sign-in, security,
-private records and the rule itself always wait. The copy from the last shipped
+recognize, so workflows, scripts, dependencies, migrations and the rule itself
+always wait. Among pages and components it holds files whose name or text touches
+sign-in, security, storage or private records: any line in a logic file, a
+changed line in a view. That part is a pattern match, not a proof. When a
+sensitive change slips past it, add its word to the rule. The copy from the last shipped
 release decides, so a change to the rule cannot approve itself. The run's summary
 names the files that made it wait.
 
