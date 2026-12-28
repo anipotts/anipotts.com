@@ -76,7 +76,16 @@ test("one reviewed home publication changes shared shell and feed without changi
   }
   const feed = await serve("/feed.xml", contentEnv(db));
   assert.equal(feed.status, 200);
-  assert.match(await feed.text(), /Synthetic feed description/);
+  const xml = await feed.text();
+  assert.match(xml, /Synthetic feed description/);
+  // Items link to the final address, and keep the guid older feeds sent.
+  const items = xml.match(/<item>.*?<\/item>/gs) ?? [];
+  assert.ok(items.length > 0);
+  for (const item of items) {
+    const link = item.match(/<link>([^<]+)<\/link>/)?.[1];
+    assert.match(link, /^https:\/\/anipotts\.com\/writing\/[a-z0-9-]+$/);
+    assert.ok(item.includes(`<guid isPermaLink="false">${link}/</guid>`), item);
+  }
 });
 
 test("publishing home without overrides restores the existing shared defaults", async () => {

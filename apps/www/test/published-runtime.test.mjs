@@ -590,6 +590,8 @@ test("published routes revalidate to a 304 from the version counter alone", asyn
       });
       assert.equal(missing.status, 404, path);
       version(missing, 1);
+      assert.equal(missing.headers.get("x-robots-tag"), "noindex", path);
+      assert.match(await missing.text(), /nothing here\./, path);
     }
     // Verification stays uncached whatever the client sends.
     const proof = await serve("/api/content-version", cms(db), {
