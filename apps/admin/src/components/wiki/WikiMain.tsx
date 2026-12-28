@@ -18,27 +18,33 @@ import "./main.css";
 
 const LATELY = 5;
 
-/** The articles changed last, each once. */
+/** The articles something happened in last, each once. A year's own article
+ * would only repeat the others. */
 function Lately() {
-  const { index, bySlug, shows } = useWiki();
-  const changed = useMemo(() => {
-    const slugs = new Set(index.recent.map(({ slug }) => slug));
-    return [...slugs]
-      .map((slug) => bySlug.get(slug)!)
-      .filter(({ tier }) => shows(tier))
-      .slice(0, LATELY);
-  }, [index, bySlug, shows]);
-  if (!changed.length) return null;
+  const { latest, bySlug } = useWiki();
+  const articles = useMemo(
+    () =>
+      [...latest.values()]
+        .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+        .map(({ slug }) => bySlug.get(slug)!)
+        .filter(({ title }) => !/^\d{4}$/.test(title))
+        .slice(0, LATELY),
+    [latest, bySlug],
+  );
+  if (!articles.length) return null;
   return (
-    <WorkspaceSection title="Changed lately" href={wikiSpecialHref("recent")}>
-      <ArticleTable label="Changed lately" articles={changed} />
+    <WorkspaceSection
+      title="Happened lately"
+      href={wikiSpecialHref("timeline")}
+    >
+      <ArticleTable label="Happened lately" articles={articles} happened />
     </WorkspaceSection>
   );
 }
 
 /** The wiki's first page: every article, narrowed by kind and by year. */
 export function WikiMain() {
-  const { articles, events, index, list } = useWiki();
+  const { articles, events, index, latest, list } = useWiki();
   const [{ kinds, year: picked, sort }, setList] = useState<WikiList>(
     list.current,
   );
@@ -77,21 +83,28 @@ export function WikiMain() {
   const shown = useMemo(() => {
     const links = linkCounts(articles);
     const spans = eventSpans(events);
-    const last = (article: WikiSummary) => spans.get(article.slug)?.to ?? "";
+    const way = sort.direction === "asc" ? 1 : -1;
+    // Articles without a date come last in either direction.
+    const byDate =
+      (dateOf: (slug: string) => string | undefined) =>
+      (a: WikiSummary, b: WikiSummary) => {
+        const [one, two] = [dateOf(a.slug), dateOf(b.slug)];
+        if (one === two) return 0;
+        if (!one) return way;
+        if (!two) return -way;
+        return one < two ? -1 : 1;
+      };
     const order = {
       title: byTitle,
-      when: (a: WikiSummary, b: WikiSummary) =>
-        last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0,
+      when: byDate((slug) => spans.get(slug)?.from),
       links: (a: WikiSummary, b: WikiSummary) =>
         (links.get(a.slug) ?? 0) - (links.get(b.slug) ?? 0),
-      updated: (a: WikiSummary, b: WikiSummary) =>
-        Date.parse(a.updatedAt) - Date.parse(b.updatedAt),
+      latest: byDate((slug) => latest.get(slug)?.at),
     }[sort.key];
-    const way = sort.direction === "asc" ? 1 : -1;
     return dated
       .filter(({ kind }) => !kinds.size || kinds.has(kind))
       .sort((a, b) => order(a, b) * way || byTitle(a, b));
-  }, [articles, dated, events, kinds, sort]);
+  }, [articles, dated, events, kinds, latest, sort]);
   const filtered = kinds.size > 0 || year !== null;
   const of = `of ${counted(articles.length, "article")}`;
   useWikiHead({

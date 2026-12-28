@@ -72,6 +72,7 @@ beforeEach(async () => {
     revealed: false,
     articles: open,
     events: index.events,
+    latest: new Map(),
     shows: (tier) => tier !== "intimate",
     pendingAnchor: { current: null },
     list: {

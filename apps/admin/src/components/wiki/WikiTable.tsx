@@ -7,11 +7,11 @@ import {
 } from "../../lib/private-reader-wiki";
 import { easternDay, eventSpans, linkCounts } from "../../lib/wiki-front";
 import { wikiHref } from "../../lib/wiki-routes";
+import { shortWikiDate } from "../../lib/wiki-text";
 import {
   CELL_WIDTHS,
   DataTable,
   Figure,
-  RelativeTime,
   RowTitle,
   type Column,
   type DataTableProps,
@@ -73,25 +73,32 @@ export function LineCell({
 }
 
 export type ArticleSort = {
-  key: "title" | "when" | "links" | "updated";
+  key: "title" | "when" | "links" | "latest";
   direction: "asc" | "desc";
 };
 
 type Spans = ReturnType<typeof eventSpans>;
 type Links = ReturnType<typeof linkCounts>;
+type Latest = ReturnType<typeof useWiki>["latest"];
 
 /** An article list's columns, for its rows and for its loading layout. */
 function articleColumns({
   sortable = false,
   brief = false,
+  happened = false,
   links,
   spans,
+  latest,
 }: {
   sortable?: boolean;
   brief?: boolean;
+  happened?: boolean;
   links?: Links;
   spans?: Spans;
+  latest?: Latest;
 } = {}): Column<WikiSummary>[] {
+  const about = ({ slug, description }: WikiSummary) =>
+    (happened && latest?.get(slug)?.text) || description;
   const columns: Column<WikiSummary>[] = [
     {
       key: "title",
@@ -100,19 +107,19 @@ function articleColumns({
       render: (article) => (
         <ArticleTitle
           article={article}
-          mobile={<LineCell>{article.description}</LineCell>}
+          mobile={<LineCell>{about(article)}</LineCell>}
         />
       ),
     },
     {
       key: "about",
-      header: "About",
+      header: happened ? "What happened" : "About",
       share: 0.6,
       min: 200,
       offPhone: true,
       priority: 2,
-      render: ({ description }) => (
-        <LineCell title={description}>{description}</LineCell>
+      render: (article) => (
+        <LineCell title={about(article)}>{about(article)}</LineCell>
       ),
     },
     {
@@ -120,7 +127,8 @@ function articleColumns({
       header: "When",
       sortable,
       width: CELL_WIDTHS.time,
-      priority: 1,
+      offPhone: happened,
+      priority: happened ? 2 : 1,
       render: ({ slug }) => (
         <span className="wiki-cell-line">{yearsOf(spans?.get(slug))}</span>
       ),
@@ -139,14 +147,15 @@ function articleColumns({
         render: ({ slug }) => <Figure value={links?.get(slug) ?? 0} />,
       },
       {
-        key: "updated",
-        header: "Updated",
+        key: "latest",
+        header: "Last event",
         sortable,
         width: CELL_WIDTHS.time,
-        hideBelow: "large",
-        render: ({ updatedAt }) => (
-          <RelativeTime value={updatedAt} format="date" />
-        ),
+        ...(happened ? { priority: 1 } : { hideBelow: "large" as const }),
+        render: ({ slug }) => {
+          const at = latest?.get(slug)?.at;
+          return at ? <time dateTime={at}>{shortWikiDate(at)}</time> : null;
+        },
       },
     );
   return columns;
@@ -156,9 +165,11 @@ function articleColumns({
 export const ArticleTableShape = ({
   rows,
   grouped = false,
+  happened = false,
 }: {
   rows: number;
   grouped?: boolean;
+  happened?: boolean;
 }) => (
   <DataTable
     tableId="wiki-loading"
@@ -167,7 +178,7 @@ export const ArticleTableShape = ({
     rows={[]}
     rowKey="slug"
     phoneDetails
-    columns={articleColumns()}
+    columns={articleColumns({ happened })}
     groupBy={grouped ? ({ title }) => title : undefined}
     loading
     loadingRows={rows}
@@ -182,20 +193,30 @@ export function ArticleTable({
   sort,
   onSortChange,
   brief = false,
+  happened = false,
   ...table
 }: {
   articles: readonly WikiSummary[];
   label: string;
   sort?: ArticleSort;
   onSortChange?: (sort: ArticleSort) => void;
-  /** Leaves out links and age, for a short list. */
+  /** Leaves out links and the last event, for a short list. */
   brief?: boolean;
+  /** Says what happened last in each article in place of what it is about. */
+  happened?: boolean;
 } & Pick<DataTableProps<WikiSummary>, "groupBy" | "groupLabel">) {
   const wiki = useWiki();
   const links = useMemo(() => linkCounts(wiki.articles), [wiki.articles]);
   const spans = useMemo(() => eventSpans(wiki.events), [wiki.events]);
   const sortable = Boolean(onSortChange);
-  const columns = articleColumns({ sortable, brief, links, spans });
+  const columns = articleColumns({
+    sortable,
+    brief,
+    happened,
+    links,
+    spans,
+    latest: wiki.latest,
+  });
   return (
     <DataTable
       {...table}

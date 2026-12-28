@@ -28,6 +28,7 @@ import {
   wikiSpecialHref,
   type WikiPlace,
 } from "../../lib/wiki-routes";
+import { easternDay, latestEvents } from "../../lib/wiki-front";
 import type { DataNavigate } from "../data/DataNotices";
 import {
   Loading,
@@ -241,6 +242,9 @@ export function WikiView({
     if (!index) return null;
     const bySlug = new Map(index.articles.map((item) => [item.slug, item]));
     const open = (slug: string) => shows(bySlug.get(slug)!.tier);
+    const events = index.events.filter(
+      ({ tier, slug }) => shows(tier) && open(slug),
+    );
     return {
       index,
       bySlug,
@@ -249,9 +253,8 @@ export function WikiView({
       revealed,
       shows,
       articles: index.articles.filter(({ tier }) => shows(tier)),
-      events: index.events.filter(
-        ({ tier, slug }) => shows(tier) && open(slug),
-      ),
+      events,
+      latest: latestEvents(events, easternDay(new Date())),
       pendingAnchor,
       list,
     };
