@@ -487,6 +487,51 @@ test("homepage essay attribution follows its published slug and withdrawal", asy
   }
 });
 
+test("the homepage draws its featured card from the published record", async () => {
+  const db = database();
+  const home = source("pages", "home");
+  const publish = (featured) =>
+    db.publish({ kind: "page", id: "home", text: edit(home, { featured }) });
+  const card = async () => {
+    const html = await (await serve("/", cms(db))).text();
+    return html.match(/<aside class="press-mention.*?<\/aside>/s)?.[0];
+  };
+  try {
+    assert.match(await card(), /business-insider-wordmark\.svg/);
+
+    const logo = `/images/editorial/${"a".repeat(64)}.png`;
+    publish({
+      logo_src: logo,
+      logo_alt: "the paper",
+      logo_tone: "default",
+      title: "a new title",
+      copy: "a new line",
+      link_label: "open it",
+      link_href: "/work/chainedchat",
+    });
+    let html = await card();
+    for (const text of [logo, "the paper", "a new title", "a new line"])
+      assert.ok(html.includes(text), text);
+    assert.match(html, /href="\/work\/chainedchat"[^>]*>.*open it/s);
+    assert.doesNotMatch(html, /business insider|claude code/);
+
+    publish({ link_href: "https://example.com/story" });
+    assert.match(await card(), /href="https:\/\/example\.com\/story"/);
+
+    // Each part can go without leaving a gap or a dead link behind.
+    publish({ logo_src: "", copy: "", link_href: "" });
+    html = await card();
+    assert.doesNotMatch(html, /<img|<a\b|press-mention__copy/);
+    publish({ link_href: "/work/not-a-project" });
+    assert.doesNotMatch(await card(), /<a\b/);
+
+    publish({ visible: false });
+    assert.equal(await card(), undefined);
+  } finally {
+    db.close();
+  }
+});
+
 test("visible and hidden project records overlay before public-state filtering", async () => {
   const db = database();
   try {

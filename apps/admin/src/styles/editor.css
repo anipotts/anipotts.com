@@ -757,6 +757,42 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   object-fit: contain;
 }
 
+/* The featured card as the homepage draws it (PressMention.astro), without its
+   ribbon: logo, words, link; on a phone the words take their own row. */
+.featured-card-preview img {
+  width: auto;
+  max-width: calc(var(--spacing-12) * 2);
+  height: var(--spacing-12);
+  object-fit: contain;
+}
+.featured-card-preview img[width] {
+  width: calc(var(--spacing-12) * 2);
+}
+.featured-card-preview-words {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html[data-theme="dark"] .featured-card-preview img[data-tone="adaptive"] {
+  filter: brightness(0) invert(1);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"])
+    .featured-card-preview
+    img[data-tone="adaptive"] {
+    filter: brightness(0) invert(1);
+  }
+}
+@media (max-width: 640px) {
+  .featured-card-preview img {
+    margin-inline-end: auto;
+  }
+  .featured-card-preview img ~ .featured-card-preview-words {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
 /* The homepage's sections (EditorOutline): one row of links above the fields,
    or a column that stays beside them once the page holds both. */
 .editor-workspace .record-workspace-main:has(.editor-outline) {
