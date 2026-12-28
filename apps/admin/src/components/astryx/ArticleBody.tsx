@@ -90,9 +90,13 @@ export function ArticleBody({
   resetGeneration = 0,
   flushRef,
   onDirty,
+  label,
 }: {
   value: string;
   images: EditorialImages;
+  /** Shown above the text where it is one field of a form. An article's text
+   * is the page itself and goes without. */
+  label?: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   resetGeneration?: number;
@@ -118,8 +122,8 @@ export function ArticleBody({
         status="info"
         title={
           advancedFormatting
-            ? "This article includes advanced formatting"
-            : "Editing article source"
+            ? "This text includes advanced formatting"
+            : "Editing the Markdown"
         }
       />
       {!advancedFormatting && (
@@ -134,7 +138,7 @@ export function ArticleBody({
         />
       )}
       <TextArea
-        label="Article body"
+        label={label ?? "Article body"}
         value={value}
         onChange={onChange}
         rows={20}
@@ -150,6 +154,7 @@ export function ArticleBody({
       resetGeneration={resetGeneration}
       flushRef={flushRef}
       onDirty={onDirty}
+      label={label}
       focusOnMount={focusVisual}
     />
   );
@@ -163,6 +168,7 @@ function VisualArticleBody({
   resetGeneration = 0,
   flushRef,
   onDirty,
+  label,
   focusOnMount = false,
 }: {
   value: string;
@@ -172,6 +178,7 @@ function VisualArticleBody({
   resetGeneration?: number;
   flushRef?: RefObject<(() => void) | null>;
   onDirty?: () => void;
+  label?: string;
   focusOnMount?: boolean;
 }) {
   const id = useId();
@@ -275,7 +282,7 @@ function VisualArticleBody({
       attributes: {
         id,
         role: "textbox",
-        "aria-label": "Article body",
+        "aria-label": label ?? "Article body",
         "aria-multiline": "true",
         "data-placeholder": "Write",
         spellcheck: "true",
@@ -561,10 +568,10 @@ function VisualArticleBody({
     state?.imageSrc.startsWith(editorialMediaPrefix) &&
     !/\.gif(?:[?#]|$)/iu.test(state.imageSrc);
   return (
-    <Field label="Article body" isLabelHidden inputID={id}>
+    <Field label={label ?? "Article body"} isLabelHidden={!label} inputID={id}>
       <VStack
         gap={0}
-        className="article-composer"
+        className={`article-composer${label ? " article-composer-field" : ""}`}
         onFocusCapture={() => setFocused(true)}
         onBlurCapture={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null))
@@ -572,7 +579,7 @@ function VisualArticleBody({
         }}
       >
         <Toolbar
-          label="Article formatting"
+          label={label ? `${label} formatting` : "Article formatting"}
           size="sm"
           className="document-editor-toolbar"
           // The text keeps its cursor, and a phone its keyboard.
@@ -701,7 +708,7 @@ function VisualArticleBody({
               editor?.commands.focus();
             }
           }}
-          label="Insert into article"
+          label="Insert into the text"
           searchSource={insertionSource}
           input={
             <CommandPaletteInput
@@ -788,9 +795,15 @@ function VisualArticleBody({
         )}
         <EditorContent editor={editor} />
       </VStack>
-      <Text className="article-word-count" color="secondary" type="supporting">
-        {wordCount} {wordCount === 1 ? "word" : "words"}
-      </Text>
+      {!label && (
+        <Text
+          className="article-word-count"
+          color="secondary"
+          type="supporting"
+        >
+          {wordCount} {wordCount === 1 ? "word" : "words"}
+        </Text>
+      )}
     </Field>
   );
 }

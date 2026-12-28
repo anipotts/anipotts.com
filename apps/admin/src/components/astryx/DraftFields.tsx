@@ -7,7 +7,7 @@ import {
 import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { Heading } from "@astryxdesign/core/Heading";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useRef, type ComponentProps } from "react";
+import { Fragment, useRef, type ComponentProps } from "react";
 import { fieldKey, type DraftFieldValues } from "../../lib/draft-fields";
 import type { DraftSession } from "../../lib/draft-session";
 import type { EditorialImages } from "../../lib/editorial-images";
@@ -100,6 +100,25 @@ export function DraftFields({
       />
     );
   };
+  const body = (label?: string) => (
+    <VStack gap={0} ref={articleBody}>
+      <ArticleBody
+        images={images}
+        resetGeneration={replacement}
+        flushRef={buffers.body}
+        onDirty={onTyped}
+        value={draft.body}
+        label={label}
+        disabled={disabled}
+        onChange={(body) => {
+          onEdit((source) => {
+            const oldBody = parseEditorialSource(source).body;
+            return source.slice(0, source.length - oldBody.length) + body;
+          });
+        }}
+      />
+    </VStack>
+  );
   /** The story whose last field this is: its photo goes right after it. */
   const storyEnding = (index: number) => {
     const [kind, section] = shown[index]!.path;
@@ -132,135 +151,141 @@ export function DraftFields({
       )}
       <FormLayout className="editor-fields">
         {shown.map((field, index) => (
-          <VStack
-            gap={2}
-            key={fieldKey(field)}
-            // The homepage's one-line labels pair up; a section starts
-            // its own row (styles/editor.css).
-            data-section-start={field.group ? "" : undefined}
-            data-short={field.short ? "" : undefined}
-            id={home ? `home-field-${fieldKey(field)}` : undefined}
-            ref={(element) => onField(fieldKey(field), element)}
-          >
-            {field.group && (
-              <Heading level={2} className="editor-sections-title">
-                {field.group}
-                {field.group.startsWith("Shared ") && (
-                  <span className="workspace-count">used on every page</span>
-                )}
-              </Heading>
-            )}
-            {record.kind === "work" && parseable && (
-              <ProjectFieldControls
-                data={draft.metadata}
-                path={field.path}
-                position="before"
-                disabled={uploading || disabled}
-                onEdit={onSectionEdit}
-              />
-            )}
-            {index === 0 ? (
-              <DocumentTitle
-                resetGeneration={replacement}
-                key={fieldKey(field)}
-                label={field.label}
-                value={values[index] ?? ""}
-                disabled={!parseable || disabled}
-                error={fieldError(fieldKey(field))}
-                flushRef={buffers.title}
-                onDirty={onTyped}
-                onEnter={onTitleEnter}
-                onDraftTitle={onDraftTitle}
-                onCommit={(value) =>
-                  onEdit((source) =>
-                    setEditorialField(source, field.path, value),
-                  )
-                }
-              />
-            ) : field.rich ? (
-              <RichTextField
-                resetGeneration={replacement}
-                compact={record.kind === "writing" && index === 1}
-                limit={field.limit}
-                tools={home ? undefined : ["bold", "italic", "link"]}
-                flushRef={
-                  record.kind === "writing" ? buffers.subtitle : undefined
-                }
-                onDirty={record.kind === "writing" ? onTyped : undefined}
-                key={fieldKey(field)}
-                label={field.label}
-                placeholder={field.placeholder}
-                onEnter={
-                  record.kind === "writing"
-                    ? () =>
-                        articleBody.current
-                          ?.querySelector<HTMLElement>('[role="textbox"]')
-                          ?.focus()
-                    : undefined
-                }
-                validationError={fieldError(fieldKey(field))}
-                value={values[index] ?? ""}
-                disabled={!parseable || disabled}
-                onChange={(value) => {
-                  onEdit((source) => {
-                    const next = setEditorialField(source, field.path, value);
-                    return field.formatPath
-                      ? setEditorialField(next, field.formatPath, "markdown")
-                      : next;
-                  });
-                }}
-              />
-            ) : field.link ? (
-              <LinkInput
-                key={fieldKey(field)}
-                label={field.label}
-                status={
-                  fieldError(fieldKey(field))
-                    ? { type: "error", message: fieldError(fieldKey(field)) }
-                    : undefined
-                }
-                value={values[index] ?? ""}
-                isDisabled={!parseable || disabled}
-                onChange={(value) =>
-                  onEdit((source) =>
-                    setEditorialField(source, field.path, value),
-                  )
-                }
-              />
-            ) : (
-              <AutoSizeTextArea
-                key={fieldKey(field)}
-                label={field.label}
-                status={
-                  fieldError(fieldKey(field))
-                    ? {
-                        type: "error",
-                        message: fieldError(fieldKey(field)),
-                      }
-                    : undefined
-                }
-                value={values[index] ?? ""}
-                isDisabled={!parseable || disabled}
-                onChange={(value) =>
-                  onEdit((source) =>
-                    setEditorialField(source, field.path, value),
-                  )
-                }
-              />
-            )}
-            {record.kind === "work" && parseable && (
-              <ProjectFieldControls
-                data={draft.metadata}
-                path={field.path}
-                position="after"
-                disabled={uploading || disabled}
-                onEdit={onSectionEdit}
-              />
-            )}
-            {parseable &&
-              storyEnding(index) !== undefined &&
-              media(storyEnding(index))}
-          </VStack>
+          <Fragment key={fieldKey(field)}>
+            <VStack
+              gap={2}
+              // The homepage's one-line labels pair up; a section starts
+              // its own row (styles/editor.css).
+              data-section-start={field.group ? "" : undefined}
+              data-short={field.short ? "" : undefined}
+              id={home ? `home-field-${fieldKey(field)}` : undefined}
+              ref={(element) => onField(fieldKey(field), element)}
+            >
+              {field.group && (
+                <Heading level={2} className="editor-sections-title">
+                  {field.group}
+                  {field.group.startsWith("Shared ") && (
+                    <span className="workspace-count">used on every page</span>
+                  )}
+                </Heading>
+              )}
+              {record.kind === "work" && parseable && (
+                <ProjectFieldControls
+                  data={draft.metadata}
+                  path={field.path}
+                  position="before"
+                  disabled={uploading || disabled}
+                  onEdit={onSectionEdit}
+                />
+              )}
+              {index === 0 ? (
+                <DocumentTitle
+                  resetGeneration={replacement}
+                  key={fieldKey(field)}
+                  label={field.label}
+                  value={values[index] ?? ""}
+                  disabled={!parseable || disabled}
+                  error={fieldError(fieldKey(field))}
+                  flushRef={buffers.title}
+                  onDirty={onTyped}
+                  onEnter={onTitleEnter}
+                  onDraftTitle={onDraftTitle}
+                  onCommit={(value) =>
+                    onEdit((source) =>
+                      setEditorialField(source, field.path, value),
+                    )
+                  }
+                />
+              ) : field.rich ? (
+                <RichTextField
+                  resetGeneration={replacement}
+                  compact={record.kind === "writing" && index === 1}
+                  limit={field.limit}
+                  tools={home ? undefined : ["bold", "italic", "link"]}
+                  flushRef={
+                    record.kind === "writing" ? buffers.subtitle : undefined
+                  }
+                  onDirty={record.kind === "writing" ? onTyped : undefined}
+                  key={fieldKey(field)}
+                  label={field.label}
+                  placeholder={field.placeholder}
+                  onEnter={
+                    record.kind === "writing"
+                      ? () =>
+                          articleBody.current
+                            ?.querySelector<HTMLElement>('[role="textbox"]')
+                            ?.focus()
+                      : undefined
+                  }
+                  validationError={fieldError(fieldKey(field))}
+                  value={values[index] ?? ""}
+                  disabled={!parseable || disabled}
+                  onChange={(value) => {
+                    onEdit((source) => {
+                      const next = setEditorialField(source, field.path, value);
+                      return field.formatPath
+                        ? setEditorialField(next, field.formatPath, "markdown")
+                        : next;
+                    });
+                  }}
+                />
+              ) : field.link ? (
+                <LinkInput
+                  key={fieldKey(field)}
+                  label={field.label}
+                  status={
+                    fieldError(fieldKey(field))
+                      ? { type: "error", message: fieldError(fieldKey(field)) }
+                      : undefined
+                  }
+                  value={values[index] ?? ""}
+                  isDisabled={!parseable || disabled}
+                  onChange={(value) =>
+                    onEdit((source) =>
+                      setEditorialField(source, field.path, value),
+                    )
+                  }
+                />
+              ) : (
+                <AutoSizeTextArea
+                  key={fieldKey(field)}
+                  label={field.label}
+                  status={
+                    fieldError(fieldKey(field))
+                      ? {
+                          type: "error",
+                          message: fieldError(fieldKey(field)),
+                        }
+                      : undefined
+                  }
+                  value={values[index] ?? ""}
+                  isDisabled={!parseable || disabled}
+                  onChange={(value) =>
+                    onEdit((source) =>
+                      setEditorialField(source, field.path, value),
+                    )
+                  }
+                />
+              )}
+              {record.kind === "work" && parseable && (
+                <ProjectFieldControls
+                  data={draft.metadata}
+                  path={field.path}
+                  position="after"
+                  disabled={uploading || disabled}
+                  onEdit={onSectionEdit}
+                />
+              )}
+              {parseable &&
+                storyEnding(index) !== undefined &&
+                media(storyEnding(index))}
+            </VStack>
+            {/* The page shows this text before the stories. */}
+            {record.kind === "work" &&
+              parseable &&
+              fieldKey(field) === "description" &&
+              body("Main text")}
+          </Fragment>
         ))}
         {home && parseable && (
           <VStack id="home-featured-writing" gap={0}>
@@ -306,24 +331,7 @@ export function DraftFields({
           />
         )}
         {record.kind === "work" && parseable && media()}
-        {record.kind === "writing" && parseable && (
-          <VStack gap={0} ref={articleBody}>
-            <ArticleBody
-              images={images}
-              resetGeneration={replacement}
-              flushRef={buffers.body}
-              onDirty={onTyped}
-              value={draft.body}
-              disabled={disabled}
-              onChange={(body) => {
-                onEdit((source) => {
-                  const oldBody = parseEditorialSource(source).body;
-                  return source.slice(0, source.length - oldBody.length) + body;
-                });
-              }}
-            />
-          </VStack>
-        )}
+        {record.kind === "writing" && parseable && body()}
       </FormLayout>
     </>
   );

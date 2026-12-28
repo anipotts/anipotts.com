@@ -101,8 +101,8 @@ it.each([
   [
     "work",
     { kind: "work", id: "test" },
-    workSource,
-    ["Summary", "Description"],
+    `${workSource}\nSynthetic main text.`,
+    ["Summary", "Search description", "Main text"],
   ],
 ] as [string, EditorialRecord, string, string[]][])(
   "the %s record editor never references an empty description",
