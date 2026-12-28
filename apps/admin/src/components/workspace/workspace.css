@@ -13,9 +13,32 @@
   min-width: 0;
   width: 100%;
 }
-.workspace-record-heading {
+.workspace-record-heading:not(#\#) {
   flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
   min-width: 0;
+}
+/* The two or three facts read first, quiet, under the name. The line keeps its
+   height while they are read, so the content under it never moves. */
+.workspace-record-subline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--spacing-3);
+  min-height: var(--spacing-5);
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  line-height: var(--spacing-5);
+}
+/* The state leads the line at the name's own edge. */
+.workspace-record-subline :is(.workspace-state-quiet, .sources-state) {
+  padding-inline: 0;
+}
+.workspace-record-subline .workspace-time:not(#\#) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 .workspace-record-heading > :is(h1, h2) {
   min-width: 0;
@@ -457,6 +480,10 @@
   padding-inline: var(--spacing-2);
   vertical-align: middle;
 }
+.workspace-state-quiet[data-labelled="true"] {
+  gap: var(--spacing-1-5, 6px);
+  color: var(--color-text-primary);
+}
 /* A change of state: the state left as a word, a muted glyph, then the state
    entered, which is a chip only when it is a problem. */
 .workspace-transition {
@@ -832,8 +859,8 @@
   }
 }
 
-/* The titles in an open item: its sections and its collapsed fields share the
-   facts' size, so only weight sets a title apart. */
+/* The titles in an open item share the facts' size, so only weight sets a
+   title apart. */
 .workspace-fact-section {
   display: flex;
   flex-direction: column;
@@ -846,9 +873,7 @@
   gap: var(--spacing-2);
   margin: 0;
 }
-.workspace-fact-heading:not(#\#),
-:is(.workspace-record-details, .workspace-technical)
-  .astryx-collapsible-trigger:not(#\#) {
+.workspace-fact-heading:not(#\#) {
   font-size: var(--text-body-size);
   font-weight: var(--font-weight-semibold);
   line-height: var(--spacing-6);
@@ -964,14 +989,71 @@
 .workspace-definition > dd > .workspace-copy-value > .workspace-copy-text {
   flex: 1 1 auto;
 }
-/* The collapsed technical fields sit under the readable ones. Each value is
-   one line beside its copy button, so the label centres on the button. */
-.workspace-technical .workspace-definitions {
-  padding-block-start: var(--spacing-3);
-  gap: 0;
+/* An open item's details (InfoList): one row for each fact, the label at the
+   start and the value at the end, in groups set apart by space alone. */
+.workspace-info {
+  --workspace-fact-label: 5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  min-width: 0;
+  font-size: var(--text-body-size);
 }
-.workspace-technical .workspace-definition {
-  align-items: center;
+.workspace-info-group {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-width: 0;
+}
+.workspace-info-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--spacing-4);
+  align-items: start;
+  min-width: 0;
+  padding-block: 3px;
+  line-height: var(--spacing-6);
+}
+.workspace-info-row > dt {
+  max-width: 9rem;
+  color: var(--color-text-secondary);
+}
+.workspace-info-row > dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-text-primary);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.workspace-info-row > dd .workspace-time:not(#\#) {
+  font-size: inherit;
+  line-height: inherit;
+}
+/* A value of glyphs and text is one line of the row, at its end. */
+.workspace-info-row
+  > dd
+  > :is(
+    .workspace-chips,
+    .workspace-tier,
+    .workspace-copy-value,
+    span[class*="inline"]
+  ):not(#\#) {
+  display: flex;
+  justify-content: flex-end;
+  min-height: var(--spacing-6);
+}
+/* A copy value is one line: its button's target is taller than the row and
+   reaches into the rows beside it, so the rows keep one height. */
+.workspace-info-row > dd > .workspace-copy-value > .astryx-button:not(#\#) {
+  margin-block: calc((var(--spacing-6) - var(--spacing-9)) / 2);
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .workspace-info-row {
+    padding-block: var(--spacing-2);
+  }
+  .workspace-info-row > dd > .workspace-copy-value > .astryx-button:not(#\#) {
+    margin-block: calc((var(--spacing-6) - var(--spacing-11)) / 2);
+  }
 }
 
 /* Key and value chips: 20px, the badge's corner, an app key as its tile flush

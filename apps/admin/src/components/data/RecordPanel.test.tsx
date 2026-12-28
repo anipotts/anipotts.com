@@ -6,25 +6,28 @@ import data from "../../fixtures/data_v1.synthetic.json";
 import { DataTable } from "../workspace/Workspace";
 import { parseRecord, type DataRecord } from "./data-model";
 import { RecordPanel } from "./RecordPanel";
+import { infoFacts, openDetails } from "../astryx/test-panel-info";
 import { recordColumns } from "./RecordsView";
 
 const records = data.records.map((record) => parseRecord(record)!);
 const byKind = (kind: string) =>
   records.find((record) => record.kind === kind)!;
 
+const page = (record: DataRecord) => (
+  <RecordPanel
+    record={record}
+    busy={false}
+    failure={null}
+    onMore={() => {}}
+    onClose={() => {}}
+  />
+);
 function panel(record: DataRecord) {
   const host = document.createElement("div");
-  host.innerHTML = renderToStaticMarkup(
-    <RecordPanel
-      record={record}
-      busy={false}
-      failure={null}
-      onMore={() => {}}
-      onClose={() => {}}
-    />,
-  );
+  host.innerHTML = renderToStaticMarkup(page(record));
   return host;
 }
+const details = (record: DataRecord) => openDetails(page(record));
 
 describe("the record panel", () => {
   it("renders captured messages as literal text and offers the remaining body", () => {
@@ -58,7 +61,7 @@ describe("the record panel", () => {
     expect(retracted.textContent).not.toContain("Stale fixture body");
     expect(retracted.textContent).not.toContain("Read more");
   });
-  it("leads with the body as lists, then its facts", () => {
+  it("leads with its date and access, then the body, and keeps other facts behind Details", async () => {
     const host = panel(byKind("browsing_day"));
     expect(host.querySelector("h1")?.textContent).toBe("Browsing, Sep 21");
     const summary = host.querySelector(".data-record-summary")!;
@@ -66,16 +69,25 @@ describe("the record panel", () => {
       /^Browsing on Sep 21/,
     );
     expect(summary.querySelectorAll("ul li")).toHaveLength(7);
-    const facts = host.querySelector('[aria-label="Details"]')!;
-    // Source app, device, date and tier.
-    expect(facts.querySelector('[data-mark="chrome"]')).not.toBeNull();
-    expect(facts.querySelector('[data-mark="ap-pro"]')).not.toBeNull();
-    expect(facts.textContent).toContain("Sep 21, 2026");
-    expect(facts.textContent).toContain("AccessIntimate");
+    expect(host.querySelector(".workspace-record-subline")?.textContent).toBe(
+      "Sep 21, 2026Intimate",
+    );
+    // Nothing follows what the record says: a whole day is no caveat.
+    expect(host.querySelector("dl")).toBeNull();
+    expect(host.textContent).not.toContain("Revision");
+    // Source app, device, date and access.
+    const list = await details(byKind("browsing_day"));
+    expect(list.querySelector('[data-mark="chrome"]')).not.toBeNull();
+    expect(list.querySelector('[data-mark="ap-pro"]')).not.toBeNull();
+    expect(infoFacts(list)).toMatchObject({
+      Date: "Sep 21, 2026",
+      Access: "Intimate",
+      Day: "Complete",
+    });
   });
 
-  it("shows browser visits as app tiles with visit counts", () => {
-    const host = panel(byKind("browsing_day"));
+  it("shows browser visits as app tiles with visit counts", async () => {
+    const host = await details(byKind("browsing_day"));
     const chips = host.querySelector('[aria-label="Browser visits"]')!;
     expect(
       [...chips.querySelectorAll("li")].map((chip) => chip.textContent),
@@ -83,9 +95,10 @@ describe("the record panel", () => {
     expect(chips.querySelector('[data-mark="chatgpt-atlas"]')).not.toBeNull();
   });
 
-  it("A-27: never shows raw JSON, ISO times or an owner-named label", () => {
+  it("A-27: never shows raw JSON, ISO times or an owner-named label", async () => {
     for (const record of records) {
       const host = panel(record);
+      host.append(await details(record));
       host.querySelectorAll("style, script").forEach((node) => node.remove());
       const text = host.textContent ?? "";
       expect(text, record.kind!).not.toMatch(/[{}]|"\w+":/);
@@ -95,82 +108,66 @@ describe("the record panel", () => {
     }
   });
 
-  it("keeps reading caveats outside the optional details disclosure", () => {
-    const person = byKind("person");
-    const contact = panel({
-      ...person,
-      raw: {
-        ...person.raw,
-        source_modified_at: "2026-09-20T09:00:00.000Z",
-      },
-    });
-    const contactDetails = contact.querySelector('[aria-label="Details"]')!;
-    expect(contactDetails.textContent).toContain("Modified");
-    expect(contactDetails.closest(".astryx-collapsible")).toBeNull();
-    const browsing = panel(byKind("browsing_day"));
-    const summary = browsing.querySelector('[aria-label="Details"]')!;
-    expect(summary.textContent).toContain("Complete");
-    expect(summary.closest(".astryx-collapsible")).toBeNull();
-    const health = panel(byKind("health_day"));
-    expect(
-      health.querySelector('[aria-label="Details"]')?.textContent,
-    ).toContain("No vitals collected");
-    for (const record of records.filter(
-      (record) => record.kind === "assertion",
-    )) {
-      const assertion = panel(record).querySelector('[aria-label="Details"]')!;
-      expect(assertion.textContent).toMatch(
+  it("keeps reading caveats in the panel, not behind Details", async () => {
+    const caveats = (record: DataRecord) =>
+      panel(record).querySelector('[aria-label="How to read it"]')
+        ?.textContent ?? "";
+    expect(caveats(byKind("health_day"))).toContain("No vitals collected");
+    for (const record of records.filter(({ kind }) => kind === "assertion"))
+      expect(caveats(record)).toMatch(
         /Authority(?:Direct statement|Agent inference)/,
       );
-      expect(assertion.closest(".astryx-collapsible")).toBeNull();
-    }
-    const record = byKind("browsing_day");
-    const withWarnings = panel({
-      ...record,
+    const day = byKind("browsing_day");
+    const doubtful = {
+      ...day,
       raw: {
-        ...record.raw,
+        ...day.raw,
+        source_modified_at: "2026-09-20T09:00:00.000Z",
         temporal_status: "stale",
         temporal_warnings: ["Observation predates the current version"],
         current_as_of: "2026-09-20T09:00:00.000Z",
         current_as_of_status: "unverified",
         omitted_fields: ["private_note"],
       },
-    });
-    const visible = withWarnings.querySelector('[aria-label="Details"]')!;
+    };
+    const list = infoFacts(await details(doubtful));
+    // When it changed is a fact like any other.
+    expect(list).toHaveProperty("Modified");
     for (const label of [
       "Temporal status",
       "Temporal warnings",
       "Current as of",
       "Verification",
       "Omitted from view",
-    ])
-      expect(visible.textContent).toContain(label);
-    expect(visible.closest(".astryx-collapsible")).toBeNull();
-    expect(
-      withWarnings.querySelector('[aria-label="All details"]')?.textContent,
-    ).not.toContain("Temporal warnings");
+    ]) {
+      expect(caveats(doubtful)).toContain(label);
+      expect(list).not.toHaveProperty(label);
+    }
   });
 
-  it("keeps technical fields collapsed and the history in view", () => {
-    const host = panel(byKind("browsing_day"));
-    const technical = host.querySelector(".workspace-technical")!;
-    expect(technical.textContent).toContain("Technical");
-    expect(
-      technical.querySelector("[aria-expanded]")?.getAttribute("aria-expanded"),
-    ).toBe("false");
-    // Its values are short, each with a copy button.
-    expect(
-      technical.querySelector('[aria-label="Copy source version"]'),
-    ).not.toBeNull();
-    const history = host.querySelector('[aria-label="Revision history"]')!;
+  it("lists the ids to copy and the earlier versions behind Details", async () => {
+    const list = await details(byKind("browsing_day"));
+    expect(list.querySelector('[aria-label="Copy record ID"]')).not.toBeNull();
+    const history = list.querySelector('[aria-label="Revision history"]')!;
     expect(
       [...history.querySelectorAll(".workspace-history-value")].map(
         (title) => title.textContent,
       ),
     ).toEqual(["Revision 3Current", "Revision 2", "Revision 1"]);
+    // Each version is said once, in the history.
     expect(
-      history.querySelectorAll('[aria-label="Copy source version"]'),
+      list.querySelectorAll('[aria-label="Copy source version"]'),
     ).toHaveLength(3);
+    // A record's only version is one row, with no history to read.
+    const one = byKind("browsing_day");
+    const single = await details({
+      ...one,
+      revisions: one.revisions.slice(0, 1),
+    });
+    expect(single.querySelector('[aria-label="Revision history"]')).toBeNull();
+    expect(
+      single.querySelectorAll('[aria-label="Copy source version"]'),
+    ).toHaveLength(1);
   });
 });
 

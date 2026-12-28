@@ -136,14 +136,14 @@
 }
 
 /* A record with no app of its own leads its title with its kind's glyph, in
-   the same 28px place as a tile. */
+   the same 36px place as a tile. */
 .data-record-glyph {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: var(--spacing-9);
+  block-size: var(--spacing-9);
   color: var(--color-text-secondary);
 }
 .data-record-glyph > svg {
@@ -151,11 +151,9 @@
   height: var(--spacing-5);
 }
 /* The record's title: whole on its page, two lines beside the list. */
-.data-record-heading {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.data-record-title {
+.data-record-title:not(#\#) {
+  font-size: var(--font-size-heading-3, 18px);
+  line-height: var(--spacing-7);
   overflow-wrap: anywhere;
 }
 .data-record[data-split="true"] .data-record-title {
@@ -232,16 +230,6 @@
   flex: none;
   margin-inline-start: auto;
   color: var(--color-text-secondary);
-}
-
-.data-record-when {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--spacing-2);
-}
-.data-record-plain {
-  color: var(--color-text-primary);
 }
 
 /* A record with no occurred date shows its observed time in the Occurred

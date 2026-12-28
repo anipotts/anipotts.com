@@ -1,9 +1,7 @@
 /** A record's facts, history, ids and values. */
 import React, { type ReactNode, useId, useState, useEffect } from "react";
 import { Button } from "@astryxdesign/core/Button";
-import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { Heading } from "@astryxdesign/core/Heading";
-import { VStack } from "@astryxdesign/core/VStack";
 import { CheckIcon, CopySimpleIcon } from "@phosphor-icons/react";
 import { brandMark } from "@anipotts/brand/marks";
 import { countNoun, keyLabel, appMark } from "../../lib/naming";
@@ -118,42 +116,53 @@ export function HistoryList({
   );
 }
 
-/** Essential facts remain visible. Optional populated attributes share one
- * disclosure across Content, Data and Observability. Empty optional fields
- * do not create a control; missing essential observations stay explicit. */
-export function RecordDetails({
-  summary,
-  details = [],
-  label = "Details",
+export type InfoItem = readonly [label: string, value: ReactNode];
+
+/** An id, hash or path as an item of an InfoList: short, with a copy button. */
+export const copyItem = (
+  label: string,
+  value: string | null | undefined,
+  display?: string,
+): InfoItem => [
+  label,
+  value ? <CopyValue value={value} label={label} display={display} /> : null,
+];
+
+/**
+ * Everything known about an open item, as its panel's Details button shows it:
+ * one row for each fact, the label at the start and the value at the end, in
+ * unnamed groups with space between them. The usual order is where and when,
+ * then what kind, then ids. Empty values are left out, then empty groups.
+ */
+export function InfoList({
+  groups,
   children,
 }: {
-  summary?: ReadonlyArray<readonly [label: string, value: ReactNode]>;
-  details?: ReadonlyArray<readonly [label: string, value: ReactNode]>;
-  label?: string;
+  groups: ReadonlyArray<ReadonlyArray<InfoItem>>;
+  /** What is a list of its own, such as a record's earlier versions. */
   children?: ReactNode;
 }) {
-  const populated = details.filter(
-    ([, value]) => value !== null && value !== undefined && value !== "",
-  );
+  const shown = groups
+    .map((items) =>
+      items.filter(
+        ([, value]) => value !== null && value !== undefined && value !== "",
+      ),
+    )
+    .filter((items) => items.length > 0);
   return (
-    <VStack gap={3} className="workspace-record-details">
-      {summary && <DefinitionList label={label} items={summary} />}
-      {(populated.length > 0 || children) && (
-        <Collapsible
-          value="record-details"
-          trigger="All details"
-          defaultIsOpen={false}
-        >
-          <VStack gap={3} paddingBlockStart={3}>
-            <DefinitionList
-              label={`All ${label.toLowerCase()}`}
-              items={populated}
-            />
-            {children}
-          </VStack>
-        </Collapsible>
-      )}
-    </VStack>
+    <div className="workspace-info">
+      {shown.map((items) => (
+        <dl key={items[0]![0]} className="workspace-info-group">
+          {items.map(([name, value]) => (
+            <div key={name} className="workspace-info-row">
+              <dt>{name}</dt>
+              <dd>{typeof value === "string" ? wholeWords(value) : value}</dd>
+            </div>
+          ))}
+        </dl>
+      ))}
+      {children}
+    </div>
   );
 }
 
@@ -213,47 +222,6 @@ export function CopyValue({
         {copied ? "Copied" : ""}
       </span>
     </span>
-  );
-}
-
-/** A record's technical fields, collapsed by default: ids, hashes, source
- * references and versions, each short with a copy button. Empty ones are
- * left out, and with none there is no section. */
-export function TechnicalSection({
-  items,
-  title = "Technical",
-}: {
-  items: ReadonlyArray<{
-    label: string;
-    value?: string | null;
-    display?: string;
-    /** Drawn in place of a copy value: a short vocabulary word, chips. */
-    node?: ReactNode;
-  }>;
-  title?: string;
-}) {
-  const shown = items.filter((item) => Boolean(item.node ?? item.value));
-  if (!shown.length) return null;
-  return (
-    <Collapsible
-      trigger={title}
-      defaultIsOpen={false}
-      className="workspace-technical"
-    >
-      <DefinitionList
-        items={shown.map((item) => [
-          item.label,
-          item.node ?? (
-            <CopyValue
-              key={item.label}
-              value={item.value!}
-              label={item.label}
-              display={item.display}
-            />
-          ),
-        ])}
-      />
-    </Collapsible>
   );
 }
 

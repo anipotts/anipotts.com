@@ -41,18 +41,18 @@ import { SplitPanel, useSplitView } from "../astryx/SplitView";
 import {
   Chart,
   type ChartPoint,
-  DefinitionList,
-  RecordDetails,
+  InfoList,
+  copyItem,
   DetailText,
   FactSection,
   HistoryList,
+  type InfoItem,
   Duration,
   Figure,
   RelativeTime,
   StateBadge,
   StateCell,
   StateTransition,
-  TechnicalSection,
   WordSafeText,
 } from "../workspace/Workspace";
 import { RecordHeader } from "../workspace/Workspace";
@@ -86,8 +86,9 @@ export const OPS_PANEL_ID = "ops-entry-detail";
 
 /**
  * One entry, beside its list on a wide screen and as the page on a narrow
- * one (SplitView): its state and catalog facts, the runbook as an action,
- * its recent runs, its changes of state and, for an alert, its incidents.
+ * one (SplitView): its state and times under its name, what is wrong, the
+ * runbook as an action, its recent runs, its changes of state and, for an
+ * alert, its incidents. Its catalog facts are behind the Details button.
  * The header stays pinned while the body scrolls.
  */
 export function EntryPanel({
@@ -148,6 +149,18 @@ export function EntryPanel({
       className="ops-panel"
       onClose={onClose}
       backLabel={backLabel}
+      details={
+        alert ? (
+          <IncidentInfo
+            alert={alert}
+            data={data}
+            subject={subject}
+            runbook={runbook}
+          />
+        ) : (
+          service && <EntryInfo service={service} now={now} />
+        )
+      }
       header={
         <PanelHeader
           naming={naming}
@@ -155,23 +168,29 @@ export function EntryPanel({
           badge={
             alert ? (
               alert.status === "firing" ? (
-                <StateCell domain="ops" state={alert.state} />
+                <StateCell domain="ops" state={alert.state} labelled />
               ) : (
                 <StateBadge domain="alert" state="resolved" />
               )
             ) : service ? (
-              <EntryState service={service} cell />
+              <EntryState service={service} cell labelled />
             ) : null
           }
-        />
+        >
+          {alert ? (
+            <span>
+              Started <AlertStart alert={alert} now={now} clock />
+            </span>
+          ) : (
+            service && <EntryLine service={service} now={now} />
+          )}
+        </PanelHeader>
       }
     >
       <VStack gap={6}>
-        {alert ? (
-          <IncidentFacts alert={alert} data={data} />
-        ) : (
-          service && <EntryFacts service={service} now={now} />
-        )}
+        {alert
+          ? alert.detail && <p className="ops-panel-detail">{alert.detail}</p>
+          : service && <Problem service={service} now={now} />}
         {service && !gap && <PastDays service={service} data={data} />}
         <HStack gap={2} wrap="wrap" className="ops-panel-actions">
           {runbook && <RunbookButton path={runbook} />}
@@ -239,12 +258,6 @@ export function EntryPanel({
             )
           )}
         </FactSection>
-        <TechnicalSection
-          items={[
-            { label: "Catalog ID", value: subject },
-            { label: "Runbook path", value: runbook },
-          ]}
-        />
       </VStack>
     </SplitPanel>
   );
@@ -385,10 +398,13 @@ function PanelHeader({
   naming,
   name,
   badge,
+  children,
 }: {
   naming: ReturnType<typeof entryNaming>;
   name: string;
   badge: React.ReactNode;
+  /** What follows the state under the name. */
+  children: React.ReactNode;
 }) {
   const split = useSplitView();
   return (
@@ -399,14 +415,83 @@ function PanelHeader({
       titleContent={<WordSafeText lines={2}>{name}</WordSafeText>}
       className="ops-panel-header"
       headingClassName="ops-panel-title"
-      leading={<EntryTile naming={naming} size={28} />}
-      status={badge && <HStack className="ops-panel-badge">{badge}</HStack>}
+      leading={<EntryTile naming={naming} size={36} />}
+      subline={
+        <>
+          {badge && <span className="ops-panel-badge">{badge}</span>}
+          {children}
+        </>
+      }
     />
   );
 }
 
-/** An entry's state, times and catalog facts, empty ones left out. */
-function EntryFacts({
+/** An entry's line under its name: a host's disk, a job's last and next run,
+ * a service's last good check. */
+function EntryLine({
+  service,
+  now,
+}: {
+  service: OpsServiceView;
+  now?: number;
+}) {
+  const { status } = service;
+  if (opsIsHost(service)) {
+    const { disk } = opsHostFacts(service);
+    return disk === null ? null : <span>Disk {disk}% used</span>;
+  }
+  return (
+    <>
+      {status.last_run_at ? (
+        <span>
+          Ran <LastRun service={service} now={now} />
+        </span>
+      ) : (
+        status.last_success_at && (
+          <span>
+            Worked <RelativeTime value={status.last_success_at} now={now} />
+          </span>
+        )
+      )}
+      {opsNextRun(service) && (
+        <span>
+          Next <NextDue service={service} now={now} />
+        </span>
+      )}
+    </>
+  );
+}
+
+/** A host's detail is its disk figure, which the Disk row says. */
+function entryDetail(service: OpsServiceView) {
+  const { detail } = service.status;
+  const disk = opsIsHost(service) ? opsHostFacts(service).disk : null;
+  return disk !== null && disk === opsDetailDisk(detail)
+    ? null
+    : opsPlainDetail(detail);
+}
+
+/** What is wrong with an entry, before anything else in its panel: what System
+ * said, and a last success older than its budget. Nothing when all is well. */
+function Problem({ service, now }: { service: OpsServiceView; now?: number }) {
+  const freshness = opsFreshness(service, now ?? Date.now());
+  const detail = service.status.state === "ok" ? null : entryDetail(service);
+  const late = freshness.kind === "budget" && freshness.overBudget;
+  if (!detail && !late) return null;
+  return (
+    <VStack gap={1}>
+      {detail && <p className="ops-panel-detail">{detail}</p>}
+      {late && (
+        <p className="ops-panel-detail ops-warning">
+          No success in its {secondsText(freshness.budgetSeconds)} budget
+        </p>
+      )}
+    </VStack>
+  );
+}
+
+/** An entry's times and catalog facts, empty ones left out. */
+export function EntryInfo({
   service,
   now,
 }: {
@@ -416,21 +501,21 @@ function EntryFacts({
   const { status } = service;
   const host = opsIsHost(service) ? opsHostFacts(service) : null;
   const budget = service.freshness_budget_s;
-  const freshness = opsFreshness(service, now ?? Date.now());
-  const exit = status.last_exit;
+  // What is wrong already leads the panel (Problem).
+  const detail = status.state === "ok" ? entryDetail(service) : null;
+  const runsOn: InfoItem = [
+    host ? "Host" : "Runs on",
+    <span className="ops-inline">
+      <DeviceTile device={service.host} />
+      {deviceName(service.host)}
+    </span>,
+  ];
   return (
-    <RecordDetails
-      label="Facts"
-      summary={[
-        // A host's detail is its disk figure, which the Disk row says.
-        [
-          "Detail",
-          host?.disk != null && host.disk === opsDetailDisk(status.detail)
-            ? null
-            : opsPlainDetail(status.detail),
-        ],
-        ...(host
-          ? ([
+    <InfoList
+      groups={[
+        host
+          ? [
+              ["Detail", detail],
               [
                 "Disk",
                 host.disk === null ? null : (
@@ -442,39 +527,29 @@ function EntryFacts({
                 "Uptime",
                 host.uptimeS === null ? null : secondsText(host.uptimeS),
               ],
-              [
-                "Sampled",
-                <RelativeTime key="sampled" value={host.sampledAt} now={now} />,
-              ],
-            ] as const)
-          : ([
-              [
-                "Last success",
-                <span key="success" className="ops-inline ops-success-fact">
-                  <LastSuccess
-                    service={service}
-                    now={now}
-                    empty="Not recorded"
-                  />
-                  {budget !== null &&
-                    freshness.kind === "budget" &&
-                    freshness.overBudget && (
-                      <span className="ops-warning">
-                        over its {secondsText(budget)} budget
-                      </span>
-                    )}
-                </span>,
-              ],
+              ["Sampled", <RelativeTime value={host.sampledAt} now={now} />],
+              runsOn,
+            ]
+          : [
+              ["Detail", detail],
               [
                 "Last run",
                 status.last_run_at ? (
-                  <LastRun key="run" service={service} now={now} />
+                  <LastRun service={service} now={now} />
                 ) : null,
               ],
               [
+                "Last success",
+                <LastSuccess
+                  service={service}
+                  now={now}
+                  empty="Not recorded"
+                />,
+              ],
+              [
                 "Exit",
-                exit === null ? null : (
-                  <RunResult key="exit" exit={exit} labelled />
+                status.last_exit === null ? null : (
+                  <RunResult exit={status.last_exit} labelled />
                 ),
               ],
               [
@@ -489,39 +564,34 @@ function EntryFacts({
                   <NextDue service={service} now={now} />
                 ) : null,
               ],
-            ] as const)),
-      ]}
-      details={[
-        ["Carries", carried(service.id)],
-        ["Schedule", service.schedule],
+              runsOn,
+            ],
         [
-          "Trigger",
-          service.trigger ? (
-            <TriggerText entry={service} status={status} />
-          ) : null,
+          ["Carries", carried(service.id)],
+          ["Schedule", service.schedule],
+          [
+            "Trigger",
+            service.trigger ? (
+              <TriggerText entry={service} status={status} />
+            ) : null,
+          ],
+          ["Late after", budget === null ? "Not timed" : secondsText(budget)],
+          [
+            "Total runs",
+            status.runs === null ? null : <Figure value={status.runs} />,
+          ],
+          ["Group", sentenceCase(service.group)],
         ],
-        [
-          "Runs",
-          status.runs === null ? null : (
-            <Figure value={status.runs} noun={["run", "runs"]} />
-          ),
-        ],
-        [
-          "Freshness budget",
-          budget === null ? "None, liveness only" : secondsText(budget),
-        ],
-        [
-          "Host",
-          <span key="host" className="ops-inline">
-            <DeviceTile device={service.host} />
-            {deviceName(service.host)}
-          </span>,
-        ],
-        ["Group", sentenceCase(service.group)],
+        ids(service.id, service.runbook),
       ]}
     />
   );
 }
+
+const ids = (subject: string, runbook: string | null | undefined) => [
+  copyItem("Catalog ID", subject),
+  copyItem("Runbook path", runbook),
+];
 
 /** The apps a sync brings in, as their tiles and names. */
 function carried(id: string): React.ReactNode {
@@ -539,43 +609,43 @@ function carried(id: string): React.ReactNode {
   );
 }
 
-/** An alert's incident: the state it is or was in, when it started, when
- * it resolved, how long it lasted and what System said. */
-function IncidentFacts({ alert, data }: { alert: OpsAlert; data: OpsData }) {
-  const firing = alert.status === "firing";
+/** An alert's incident: the state it was in, when it started, when it
+ * resolved and how long it lasted. */
+export function IncidentInfo({
+  alert,
+  data,
+  subject,
+  runbook,
+}: {
+  alert: OpsAlert;
+  data: OpsData;
+  subject: string;
+  runbook: string | null;
+}) {
+  const now = data.fixedNow;
   return (
-    <DefinitionList
-      label="Incident"
-      items={[
-        // A firing alert's state is the header's chip; a resolved one names
-        // the worst state it reached.
-        ["Was", firing ? null : <PastState key="was" state={alert.peak} />],
+    <InfoList
+      groups={[
         [
-          "Started",
-          <AlertStart
-            key="since"
-            alert={alert}
-            now={data.fixedNow}
-            clock
-            note
-          />,
+          // A firing alert's state is under its name; a resolved one names
+          // the worst state it reached.
+          [
+            "Was",
+            alert.status === "firing" ? null : <PastState state={alert.peak} />,
+          ],
+          ["Started", <AlertStart alert={alert} now={now} clock note />],
+          [
+            "Resolved",
+            alert.resolvedAt ? (
+              <ClockTime at={alert.resolvedAt} now={now} />
+            ) : null,
+          ],
+          [
+            alert.status === "firing" ? "For" : "Lasted",
+            <AlertFor alert={alert} now={now} serverNow={data.serverNow} />,
+          ],
         ],
-        [
-          "Resolved",
-          alert.resolvedAt ? (
-            <ClockTime at={alert.resolvedAt} now={data.fixedNow} />
-          ) : null,
-        ],
-        [
-          firing ? "For" : "Lasted",
-          <AlertFor
-            key="lasted"
-            alert={alert}
-            now={data.fixedNow}
-            serverNow={data.serverNow}
-          />,
-        ],
-        ["Detail", alert.detail],
+        ids(subject, runbook),
       ]}
     />
   );
