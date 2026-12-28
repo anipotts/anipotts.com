@@ -1908,6 +1908,10 @@ function HomeEditorImpl({
                     warn("That section changed. Add the image again.");
                   }
                 }}
+                onImageEdit={(change) => {
+                  if (mediaAuthorized.current && !discarded)
+                    session.edit(change);
+                }}
                 onMediaPending={(slot, pending) => {
                   if (pending) pendingMediaSlots.current.add(slot);
                   else pendingMediaSlots.current.delete(slot);

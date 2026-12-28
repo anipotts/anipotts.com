@@ -8,7 +8,13 @@ import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { Heading } from "@astryxdesign/core/Heading";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
-import { Fragment, useRef, useState, type ComponentProps } from "react";
+import {
+  Fragment,
+  useCallback,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { fieldKey, type DraftFieldValues } from "../../lib/draft-fields";
 import type { DraftSession } from "../../lib/draft-session";
 import type { EditorialField } from "../../lib/editorial-fields";
@@ -18,6 +24,7 @@ import type { WorkflowStepEdit } from "../../lib/workflow-steps";
 import { ArticleBody } from "./ArticleBody";
 import { AutoSizeTextArea } from "./AutoSizeTextArea";
 import { DocumentTitle } from "./DocumentTitle";
+import { FeaturedCard } from "./FeaturedCard";
 import { EditorOutline } from "./EditorOutline";
 import { LinkInput } from "./LinkInput";
 import {
@@ -60,6 +67,7 @@ export function DraftFields({
   onSectionEdit,
   onStepEdit,
   onMediaEdit,
+  onImageEdit,
   onMediaPending,
   onEditSource,
 }: {
@@ -89,6 +97,8 @@ export function DraftFields({
   onSectionEdit: ComponentProps<typeof ProjectSections>["onEdit"];
   onStepEdit: (edit: WorkflowStepEdit) => void;
   onMediaEdit: ComponentProps<typeof ProjectMedia>["onEdit"];
+  /** An edit an upload makes once it finishes. */
+  onImageEdit: (change: (source: string) => string) => void;
   onMediaPending: (slot: string, pending: boolean) => void;
   onEditSource: () => void;
 }) {
@@ -99,6 +109,12 @@ export function DraftFields({
     record.kind === "writing"
       ? fields.filter((field) => fieldKey(field) !== "opening")
       : fields;
+  const mediaPending = useRef(onMediaPending);
+  mediaPending.current = onMediaPending;
+  const featuredPending = useCallback(
+    (pending: boolean) => mediaPending.current("featured", pending),
+    [],
+  );
   const articleBody = useRef<HTMLDivElement>(null);
   const media = (storyIndex?: number) => {
     const slot = storyIndex === undefined ? "project" : `story-${storyIndex}`;
@@ -164,13 +180,26 @@ export function DraftFields({
     <Fragment key={fieldKey(field)}>
       {field.group && (
         <VStack data-section-start="" id={`home-field-${fieldKey(field)}`}>
-          <HomeSectionHeading
-            title={field.group}
-            section={parseable ? field.section : undefined}
-            data={draft.metadata}
-            disabled={disabled}
-            onEdit={onEdit}
-          />
+          {parseable && field.path[0] === "featured" ? (
+            <FeaturedCard
+              title={field.group}
+              data={draft.metadata}
+              disabled={disabled}
+              images={images}
+              fieldError={fieldError}
+              onEdit={onEdit}
+              onImageEdit={onImageEdit}
+              onPendingChange={featuredPending}
+            />
+          ) : (
+            <HomeSectionHeading
+              title={field.group}
+              section={parseable ? field.section : undefined}
+              data={draft.metadata}
+              disabled={disabled}
+              onEdit={onEdit}
+            />
+          )}
         </VStack>
       )}
       <VStack

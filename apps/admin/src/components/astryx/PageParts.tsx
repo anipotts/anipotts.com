@@ -23,7 +23,11 @@ import { down, RowAction, up } from "./RowAction";
 import { Banner, Button } from "./WritingControls";
 
 /** A published project, and where it sits on the pages that list projects. */
-export type ProjectOption = ProjectPlace & { title: string };
+export type ProjectOption = ProjectPlace & {
+  title: string;
+  /** Where its card is edited. */
+  href?: string;
+};
 type OnEdit = (change: (source: string) => string) => void;
 
 /** A saved draft can hold any YAML where a page's list belongs. */

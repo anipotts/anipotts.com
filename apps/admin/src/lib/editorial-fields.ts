@@ -1,4 +1,5 @@
 import type { EditorialRecord } from "@anipotts/content/editorial/record";
+import { featuredCardDefaults } from "@anipotts/content/public/featured-card";
 import {
   navItems,
   siteConfig,
@@ -112,6 +113,34 @@ const sharedFields: EditorialField[] = [
     defaultValue: siteConfig.feedDescription,
   },
 ].map((field) => ({ ...field, shared: true }));
+/** The homepage's featured card. Its logo and switch come with its title. */
+const featuredFields: EditorialField[] = [
+  {
+    label: "Card title",
+    path: ["featured", "title"],
+    defaultValue: featuredCardDefaults.title,
+    group: "Featured card",
+  },
+  {
+    label: "Card text",
+    path: ["featured", "copy"],
+    defaultValue: featuredCardDefaults.copy,
+    placeholder: "What it is, in a line",
+  },
+  {
+    label: "Card link text",
+    path: ["featured", "link_label"],
+    defaultValue: featuredCardDefaults.link_label,
+    short: true,
+  },
+  {
+    label: "Card link",
+    path: ["featured", "link_href"],
+    defaultValue: featuredCardDefaults.link_href,
+    short: true,
+    link: true,
+  },
+];
 export function editorialFields(
   record: EditorialRecord,
   data?: unknown,
@@ -218,13 +247,14 @@ export function editorialFields(
         : []),
     ];
     // In the order the page draws them.
-    const sections = homeSectionOrder(data).flatMap((id) =>
-      (id === "intro" ? intro : list(id)).map((field, index) => ({
+    const sections = homeSectionOrder(data).flatMap((id) => [
+      ...(id === "intro" ? intro : list(id)).map((field, index) => ({
         ...field,
         section: id,
         ...(index === 0 ? { group: HOME_SECTION_NAMES[id] } : {}),
       })),
-    );
+      ...(id === "intro" ? featuredFields : []),
+    ]);
     return [...sections, ...sharedFields];
   }
   const fields: EditorialField[] = [

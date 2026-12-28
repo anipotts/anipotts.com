@@ -144,6 +144,11 @@ export function publicationIssueField(field: string): string {
     public_state: "Visibility",
     published_at: "Publication date",
     body: "Article body",
+    "featured.title": "Card title",
+    "featured.link_label": "Card link text",
+    "featured.link_href": "Card link",
+    "featured.logo_alt": "What the logo shows",
+    "featured.logo_src": "Featured card logo",
   };
   return labels[field] ?? field.replaceAll("_", " ").split(".").join(" / ");
 }

@@ -280,6 +280,65 @@ it("orders projects, hides a section and trades Work and Writing from the homepa
   });
 });
 
+it("edits the featured card, which shows its words as they are typed", async () => {
+  let saved = "";
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, options?: RequestInit) => {
+      if (url.includes("/csrf"))
+        return jsonResponse(JSON.stringify({ csrf: "test" }));
+      if (url.includes("/save?")) {
+        saved = JSON.parse(String(options?.body)).source;
+        return jsonResponse(
+          JSON.stringify({
+            ok: true,
+            draft: { ...snapshot(saved).draft, revision: 2 },
+          }),
+        );
+      }
+      return jsonResponse(JSON.stringify(snapshot(homeSource)));
+    }),
+  );
+  window.history.replaceState(null, "", "/content/home/home");
+  await act(async () =>
+    root.render(<HomeEditor record={{ kind: "page", id: "home" }} />),
+  );
+  const labelled = (text: string) => {
+    const label = [...host.querySelectorAll("label")].find(
+      (label) => label.textContent === text,
+    )!;
+    return document.getElementById(label.htmlFor)!;
+  };
+  const preview = () => host.querySelector(".featured-card-preview")!;
+  await act(async () => {
+    await vi.waitFor(() => expect(preview()).not.toBeNull());
+  });
+  expect(preview().textContent).toContain("saturdays are for claude code");
+  const title = labelled("Card title") as HTMLTextAreaElement;
+  act(() => {
+    Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )!.set!.call(title, "a new card");
+    title.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(preview().textContent).toContain("a new card");
+  act(() => labelled("Show Featured card").click());
+  act(() =>
+    host.querySelector<HTMLElement>('[aria-label="Remove logo"]')!.click(),
+  );
+  expect(preview().querySelector("img")).toBeNull();
+  await act(async () => {
+    await vi.waitFor(() => expect(saved).toContain("logo_src"), {
+      timeout: 3000,
+    });
+  });
+  expect(parseEditorialSource(saved).data).toMatchObject({
+    featured: { title: "a new card", visible: false, logo_src: "" },
+    custom: "retained",
+  });
+});
+
 it.each([
   ["article", "writing_slugs: [first, second]", "writing_slugs: null"],
   ["project", "past_work: {", "past_work: { project_slugs: one,"],
