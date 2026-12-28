@@ -610,6 +610,8 @@ describe("Status view edge cases", () => {
     });
     const host = render(value);
     expect(cell(host, "pc.inference", "State").textContent).toBe("Paused");
+    // Nothing is late when nothing is meant to run.
+    expect(rowFor(host, "pc.inference")!.querySelector(".ops-over")).toBeNull();
     expect(groupTitles(host).at(-1)).toBe("Paused on purpose");
     expect(bodyRows(host).at(-1)).toBe(rowFor(host, "pc.inference"));
     expect(

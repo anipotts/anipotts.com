@@ -252,6 +252,7 @@ describe("routine events", () => {
     ["a run that failed", run(1, at, 3), false],
     ["a read", read(1, 200), true],
     ["a renewed credential", read(1, 401), true],
+    ["a question an older reader cannot answer", read(1, 404), true],
     ["a failed read", read(1, 503), false],
     ["losing sight of a check", change(1, at, "ok", "unknown"), true],
     ["finding it broken", change(1, at, "unknown", "failing"), false],

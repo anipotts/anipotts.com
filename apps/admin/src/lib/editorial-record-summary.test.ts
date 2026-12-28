@@ -40,6 +40,18 @@ it("derives summaries from actual record-specific metadata", () => {
       ),
     ).toBe("Introduction");
 });
+it("shows words where the field holds Markdown", () => {
+  expect(
+    editorialRecordSummary(
+      { kind: "page", id: "home" },
+      {
+        sections: {
+          intro: { subheading: "Now at [a **lab**](<https://example.com>)" },
+        },
+      },
+    ),
+  ).toBe("Now at a lab");
+});
 it("preserves deliberate clearing and ignores malformed metadata and body", () => {
   expect(
     editorialRecordSummary(

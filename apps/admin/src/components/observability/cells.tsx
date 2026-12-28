@@ -251,6 +251,8 @@ export function LastSuccess({
 }) {
   const over = useLiveText(
     (live) => {
+      // Off on purpose, so no success is expected.
+      if (opsPaused(service)) return "";
       const freshness = opsFreshness(service, live);
       return freshness.kind === "budget" && freshness.overBudget
         ? secondsText(freshness.budgetSeconds)

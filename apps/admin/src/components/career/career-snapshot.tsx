@@ -153,14 +153,25 @@ export function careerRows(
   return snapshot ? withIds(snapshot.attention) : undefined;
 }
 
-/** What was missed and what is ahead, or the three earliest steps while the
- * reader does not send both. */
+/** What is ahead, soonest first, and then the rest. A date that has passed
+ * often means the chance has too, so it never comes before one still open. */
+function aheadFirst(rows: Action[]): ActionRow[] {
+  const today = dayKey(Date.now());
+  const ahead = ({ due }: Action) => due !== null && due >= today;
+  return withIds([...rows.filter(ahead), ...rows.filter((row) => !ahead(row))]);
+}
+
+/** The steps the next step card goes through: the tracker's own lists, or
+ * its three earliest while the reader does not send both. */
 export function nextRows(
   snapshot: Snapshot | null,
   covered: boolean,
 ): ActionRow[] | undefined {
-  if (covered || !snapshot?.upNext) return careerRows(snapshot, covered);
-  return withIds([...snapshot.upNext.overdue, ...snapshot.upNext.upcoming]);
+  if (covered || !snapshot) return careerRows(snapshot, covered);
+  const { attention, upNext } = snapshot;
+  return aheadFirst(
+    upNext ? [...upNext.upcoming, ...upNext.overdue] : attention,
+  );
 }
 
 export type CareerSnapshot = ReturnType<typeof useOwnSnapshot>;

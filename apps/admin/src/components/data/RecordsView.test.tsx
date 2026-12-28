@@ -503,3 +503,28 @@ it("retries a conversation list that did not load", async () => {
   await act(async () => action("Try again")!.click());
   expect(rowNames()).toEqual(["Fixture friend 1"]);
 });
+
+it("reads on by itself when a page folds into a row, up to four pages", async () => {
+  const offsets: number[] = [];
+  const reader: DataReader = async (request) => {
+    if (request.method !== "search") return ready([], null);
+    const offset = request.offset ?? 0;
+    offsets.push(offset);
+    const { latest, messages: _messages, ...conversation } = chat(1);
+    return ready(
+      [1, 2].map((n) => ({
+        ...latest,
+        ...record(offset + n, "messages"),
+        kind: "message",
+        conversation,
+      })),
+      offset + 60,
+    );
+  };
+  await show(reader, null);
+  expect(offsets).toEqual([0, 60, 120, 180]);
+  expect(rowNames()).toEqual(["Fixture friend 1"]);
+  expect(host.textContent).toContain(", 8 messages");
+  await act(async () => action("Load more")!.click());
+  expect(offsets).toEqual([0, 60, 120, 180, 240]);
+});

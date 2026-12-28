@@ -190,7 +190,7 @@ describe("record rows", () => {
 
   it("is one line: record, what it says and time", () => {
     const host = table();
-    expect(headers(host)).toEqual(["Record", "What it says", "Occurred"]);
+    expect(headers(host)).toEqual(["Record", "What it says", "Time"]);
     const row = host
       .querySelector(`a[href="/r/${byKind("browsing_day").id}"]`)!
       .closest("tr")!;
