@@ -107,8 +107,7 @@ jobs:
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.actor == 'dependabot[bot]' &&
-      !startsWith(github.head_ref, 'dependabot/github_actions/') &&
-      !contains(github.event.pull_request.labels.*.name, 'no-auto-merge')
+      !startsWith(github.head_ref, 'dependabot/github_actions/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -117,7 +116,7 @@ jobs:
     steps:
       - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         id: update
-      # Auto-merge is only as safe as the live rules on main, so read them first.
+      # This merge is only as safe as the live rules on main, so read them first.
       - name: Require live branch protection
         run: |
           gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" | jq -e '
@@ -130,7 +129,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Merge unless it is a major
         if: contains(fromJSON('["version-update:semver-patch","version-update:semver-minor"]'), steps.update.outputs.update-type)
-        run: gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD_SHA"
+        # Both checks have passed by now, so this merges at once and leaves no
+        # armed auto-merge behind. The label is read live: it can be added late.
+        run: |
+          labels="$(gh pr view "$PR" --json labels --jq '.labels[].name')"
+          if grep -qx no-auto-merge <<< "$labels"; then exit 0; fi
+          gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.html_url }}
