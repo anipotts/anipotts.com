@@ -194,9 +194,51 @@ it("disables formatting with the editor while retaining its stable layout", asyn
   expect(editor!.isEditable).toBe(false);
 });
 
-it("preserves advanced Markdown through the source fallback", async () => {
-  const source =
+/** Never closed, so the visual editor cannot say where the code ends. */
+const unfinished = "```js\nconst value = 1;\n\n\n\n";
+
+it("locks advanced formatting in place while the text around it is written", async () => {
+  const block =
     "<details><summary>Details</summary>Keep this exact HTML.</details>";
+  await render(`Before\n\n${block}\n\nAfter`);
+  expect(host.querySelector("textarea")).toBeNull();
+  expect(host.querySelector(".article-locked")?.textContent).toBe(
+    `HTML${block}`,
+  );
+  act(() => editor!.commands.insertContentAt(1, "Written "));
+  act(() => flushRef.current?.());
+  expect(changed).toHaveBeenLastCalledWith(
+    `Written Before\n\n${block}\n\nAfter`,
+  );
+});
+
+it("edits a locked block as Markdown", async () => {
+  await render("Before\n\n<b>Old</b>\n\nAfter");
+  let position = 0;
+  editor!.state.doc.descendants((node, at) => {
+    if (node.type.name === "lockedBlock") position = at;
+  });
+  act(() => {
+    editor!.commands.setNodeSelection(position);
+    editor!.view.dom.dispatchEvent(
+      new FocusEvent("focusin", { bubbles: true }),
+    );
+  });
+  act(() => control("Edit").click());
+  const input = document.querySelector<HTMLTextAreaElement>("textarea")!;
+  expect(input.value).toBe("<b>Old</b>");
+  Object.getOwnPropertyDescriptor(
+    HTMLTextAreaElement.prototype,
+    "value",
+  )!.set!.call(input, "Now plain");
+  act(() => input.dispatchEvent(new Event("input", { bubbles: true })));
+  act(() => control("Done").click());
+  act(() => flushRef.current?.());
+  expect(changed).toHaveBeenLastCalledWith("Before\n\nNow plain\n\nAfter");
+});
+
+it("falls back to the source when the text cannot be read as blocks", async () => {
+  const source = unfinished;
   await render(source);
   expect(host.querySelector('[aria-label="Article formatting"]')).toBeNull();
   expect(host.querySelector<HTMLTextAreaElement>("textarea")?.value).toBe(
@@ -207,9 +249,7 @@ it("preserves advanced Markdown through the source fallback", async () => {
 
 it("keeps source edits focused until the author explicitly returns to rich text", async () => {
   function ControlledSource() {
-    const [value, setValue] = React.useState(
-      "<details>Advanced formatting</details>",
-    );
+    const [value, setValue] = React.useState(unfinished);
     return (
       <ArticleBody
         images={editorialImages}
@@ -243,7 +283,7 @@ it("keeps source edits focused until the author explicitly returns to rich text"
 });
 
 it("keeps unsupported source exact and chooses the appropriate mode on restore", async () => {
-  const source = "<details>Keep this exact HTML.</details>";
+  const source = unfinished;
   await render(source);
   expect(host.textContent).not.toContain("Use rich text");
   expect(host.querySelector<HTMLTextAreaElement>("textarea")?.value).toBe(

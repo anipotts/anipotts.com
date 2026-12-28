@@ -237,7 +237,7 @@ export function ArticleImageCrop({
         max={MAX_ZOOM}
         step={0.05}
         isDisabled={locked}
-        onChange={(zoom) => move({ scale: zoom / view.zoom })}
+        onChange={(zoom: number) => move({ scale: zoom / view.zoom })}
         formatValue={(value) => `${value.toFixed(2)}×`}
       />
       <Selector

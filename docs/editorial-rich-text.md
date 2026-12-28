@@ -73,6 +73,13 @@ A page owns the records it lists and their order.
 `packages/content/src/public/project-order.ts` holds these rules for the site and
 Admin. A project that is no longer published drops out of a list by itself.
 
+## Blocks the editor cannot draw
+
+Tables, checklists, HTML, footnotes and named link addresses stay in the text as
+locked blocks, byte for byte. Tapping one offers **Edit** (its Markdown) and
+**Remove**. Only text that cannot be split into blocks, such as a code block that
+never closes, opens as plain Markdown.
+
 ## Copies, addresses and unsaved text
 
 **Duplicate** makes a private copy with a new title and address, off the homepage.
