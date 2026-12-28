@@ -48,9 +48,12 @@ assert.match(route, /export const prerender = false/);
 assert.doesNotMatch(route, /getStaticPaths/);
 assert.match(route, /const context = publicContentContext\(Astro\.locals\)/);
 assert.match(route, /await visibleProjects\(context\)/);
-assert.match(route, /projectSlug\(entry\) === Astro\.params\.slug/);
+assert.match(route, /recordAtAddress\(entries\.map\(address\)/);
 assert.match(route, /if \(!found\)[\s\S]*?status = 404/);
-assert.ok(!route.includes("Astro.redirect"));
+// The one redirect goes from an address a project had to the one it has.
+assert.deepEqual(route.match(/Astro\.redirect\([^,]*/g), [
+  "Astro.redirect(`/work/${at.slug}${Astro.url.search}`",
+]);
 console.log(
   "work migration: legacy inputs, stable IDs, hidden records, smoke coverage passed",
 );

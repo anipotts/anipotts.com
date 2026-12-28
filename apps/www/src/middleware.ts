@@ -122,12 +122,6 @@ const RENAMES: Record<string, string> = {
   "/orchestrating": "/systems",
 };
 
-/** renamed work pages, exact path. applied after segment renames so an old
- *  /projects/<slug> link reaches the new page in one hop. */
-const WORK_SLUG_RENAMES: Record<string, string> = {
-  "/work/claude-code-tips": "/work/agents",
-};
-
 export const onRequest = defineMiddleware(async (context, next) => {
   // Log the runtime configuration contract once per isolate. It never blocks.
   // Static asset paths never get here: the adapter handler that src/worker.ts
@@ -174,7 +168,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
       break;
     }
   }
-  target = WORK_SLUG_RENAMES[target.replace(/(.)\/$/, "$1")] ?? target;
   if (target !== pathname) {
     return context.redirect(`${target}${search}`, 301);
   }

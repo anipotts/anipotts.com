@@ -518,6 +518,35 @@ test("visible and hidden project records overlay before public-state filtering",
   }
 });
 
+test("a work page renamed long ago follows its project and never loops", async () => {
+  const db = database();
+  try {
+    const project = source("projects", "agents");
+    const old = "/work/claude-code-tips";
+    db.publish({ kind: "work", id: "agents", text: project });
+    let response = await serve(`${old}?from=feed`, cms(db));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("location"), "/work/agents?from=feed");
+
+    // Its old name is free to be its address again.
+    db.publish({
+      kind: "work",
+      id: "agents",
+      text: edit(project, {
+        slug: "claude-code-tips",
+        former_slugs: ["agents"],
+        detail_path: old,
+      }),
+    });
+    assert.equal((await serve(old, cms(db))).status, 200);
+    response = await serve("/work/agents", cms(db));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("location"), old);
+  } finally {
+    db.close();
+  }
+});
+
 test("page overrides and a new CMS article render without bundled content or code changes", async () => {
   const db = database();
   try {

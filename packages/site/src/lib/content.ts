@@ -29,10 +29,18 @@ export type Project = Entry<"projects", typeof projectSchema>;
 export type Writing = Entry<"writing", typeof writingSchema>;
 export const writingSlug = (t: Writing): string => t.data.slug ?? t.id;
 export const projectSlug = (p: Project): string => p.data.slug ?? p.id;
+/** Work pages renamed before a record kept its own old addresses, by record
+ * id. They follow the record, so they can never point back at each other. */
+const RENAMED_WORK: Readonly<Record<string, readonly string[]>> = {
+  agents: ["claude-code-tips"],
+};
 /** Where an entry is and where it used to be. */
 export const address = <T extends Writing | Project>(entry: T) => ({
   slug: entry.data.slug ?? entry.id,
-  former_slugs: entry.data.former_slugs,
+  former_slugs: [
+    ...(entry.data.former_slugs ?? []),
+    ...((entry.collection === "projects" && RENAMED_WORK[entry.id]) || []),
+  ],
   entry,
 });
 /** Treatment written for a project here follows it to a new address. */
