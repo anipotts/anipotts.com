@@ -36,6 +36,15 @@ import {
   requiredField,
 } from "../../lib/draft-fields";
 import { DraftFields } from "./DraftFields";
+import { rememberedPlace, rememberPlace } from "../../lib/editor-place";
+import { restoreViewScroll } from "../../lib/view-scroll";
+import type { ProjectOption } from "./PageParts";
+import type { RecordOption } from "./RecordSelection";
+import {
+  editWorkflowSteps,
+  workflowSteps,
+  type WorkflowStepEdit,
+} from "../../lib/workflow-steps";
 import {
   closedDraft,
   comparisonLoaded,
@@ -238,6 +247,7 @@ function HomeEditorImpl({
   onReady,
   pageTitle,
   homepageWritingOptions = [],
+  projectOptions = [],
   back = { href: "/content/pages", label: "Back to Pages", name: "Pages" },
   publicUrl,
   autoFocus = false,
@@ -246,7 +256,8 @@ function HomeEditorImpl({
   autoFocus?: boolean;
   record: EditorialRecord;
   pageTitle?: string;
-  homepageWritingOptions?: { slug: string; title: string; status: string }[];
+  homepageWritingOptions?: RecordOption[];
+  projectOptions?: ProjectOption[];
   localPreview?: boolean;
   onTitleChange?: (title: string) => void;
   onReady?: () => void;
@@ -332,6 +343,13 @@ function HomeEditorImpl({
     (next: RecordWorkspaceState, write: "push" | "replace" | null) => void
   >(() => {});
   const editScroll = useRef(0);
+  const scrolledTo = () => {
+    const surface =
+      window.innerWidth <= COMPACT_MAX_WIDTH
+        ? null
+        : document.getElementById("astryx-app-shell-main");
+    return surface?.scrollTop ?? window.scrollY;
+  };
   const lastEditingFocus = useRef<HTMLElement | null>(null);
   const previousTab = useRef("edit");
   const fieldElements = useRef(new Map<string, HTMLElement>());
@@ -394,6 +412,16 @@ function HomeEditorImpl({
     return true;
   };
   const leavePending = useRef(false);
+  /** Remembers how far down the text the author is. */
+  const leavePlace = () => {
+    if (session.current)
+      rememberPlace(
+        record,
+        workspaceState.current.view === "edit"
+          ? scrolledTo()
+          : editScroll.current,
+      );
+  };
   const [previewRevision, setPreviewRevision] = useState<number | null>(null);
   const leaveDocument = async (href: string) => {
     if (holdForMedia()) return;
@@ -417,9 +445,10 @@ function HomeEditorImpl({
         // The banner above the text says what to do about a failed save.
         if (!session.current?.saveFailed && !session.current?.conflict)
           warn("Still saving. Try again in a moment.");
-        else window.scrollTo({ top: 0 });
+        else pageTop();
         return;
       }
+      leavePlace();
       commitAdminNavigation(href);
     } catch {
       if (navigation === navigationGeneration.current)
@@ -502,11 +531,7 @@ function HomeEditorImpl({
     navigationGeneration.current += 1;
     const previous = workspaceState.current;
     if (previous.view === "edit" && next.view !== "edit") {
-      const surface =
-        window.innerWidth <= COMPACT_MAX_WIDTH
-          ? null
-          : document.getElementById("astryx-app-shell-main");
-      editScroll.current = surface?.scrollTop ?? window.scrollY;
+      editScroll.current = scrolledTo();
     }
     session.handOver();
     workspaceState.current = next;
@@ -578,6 +603,27 @@ function HomeEditorImpl({
     });
     return () => cancelAnimationFrame(frame);
   }, [Boolean(state && snapshot)]);
+  // A piece opens where it was left. It is on screen once its text is, and
+  // leaving can be a click, a closed tab or a phone put away.
+  const isOpen = Boolean(state && snapshot);
+  useEffect(() => {
+    if (!isOpen) return;
+    const top = autoFocus ? 0 : rememberedPlace(record);
+    const stop =
+      top && workspaceState.current.view === "edit"
+        ? restoreViewScroll({ main: top, document: top })
+        : undefined;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") leavePlace();
+    };
+    window.addEventListener("pagehide", leavePlace);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      stop?.();
+      window.removeEventListener("pagehide", leavePlace);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, [isOpen]);
   useEffect(() => {
     if (state && snapshot)
       workspaceNavigate.current(
@@ -1478,7 +1524,10 @@ function HomeEditorImpl({
             : "Section removed",
         () => putBack(before, after, "The old version is in History."),
       );
-    const added = addedProjectPart(before, edit);
+    focusAdded(addedProjectPart(before, edit));
+  };
+  /** Writing continues in the part that was just added. */
+  const focusAdded = (added: string | null) => {
     if (added)
       requestAnimationFrame(() =>
         (document.getElementById(added) ?? fieldElements.current.get(added))
@@ -1487,6 +1536,23 @@ function HomeEditorImpl({
           )
           ?.focus(),
       );
+  };
+  const onStepEdit = (edit: WorkflowStepEdit) => {
+    if (discarded) return;
+    session.handOver();
+    const before = session.current?.source;
+    if (before === undefined) return;
+    session.edit((source) => editWorkflowSteps(source, edit));
+    const after = session.current!.source;
+    if (after === before) return;
+    if (edit.type === "remove")
+      done("Step removed", () =>
+        putBack(before, after, "The old version is in History."),
+      );
+    if (edit.type === "add") {
+      const last = workflowSteps(parseEditorialSource(after).data).length - 1;
+      focusAdded(`workflow.steps.${last}.label`);
+    }
   };
   const menu: EditorMenuSection[] = [
     siteHref
@@ -1781,6 +1847,7 @@ function HomeEditorImpl({
                 images={editorialImages}
                 fieldError={inlineFieldError}
                 homepageWritingOptions={homepageWritingOptions}
+                projectOptions={projectOptions}
                 onEdit={(change) => session.edit(change)}
                 onTyped={() => session.typed()}
                 onField={(key, element) => {
@@ -1795,6 +1862,7 @@ function HomeEditorImpl({
                 }}
                 onTitleEnter={focusAfterTitle}
                 onSectionEdit={onProjectSectionEdit}
+                onStepEdit={onStepEdit}
                 onMediaEdit={(edit) => {
                   if (!mediaAuthorized.current || discarded) return;
                   try {
