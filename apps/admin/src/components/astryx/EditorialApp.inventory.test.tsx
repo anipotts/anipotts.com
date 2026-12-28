@@ -169,10 +169,8 @@ it("follows a save and a create made in another open tab", async () => {
   const otherTab = new EventTarget() as Window;
   const stopOther = startEditorialInventoryRelay(otherTab);
   const writingCount = () =>
-    [...host.querySelectorAll(".editorial-nav-count")]
-      .map((node) => node.getAttribute("aria-label"))
-      .join(" ");
-  expect(writingCount()).toContain("1 record");
+    host.querySelector(".workspace-count")?.textContent;
+  expect(writingCount()).toBe("1 article");
   await act(async () => {
     otherTab.dispatchEvent(
       new CustomEvent(RECORD_SAVED_EVENT, {
@@ -202,7 +200,7 @@ it("follows a save and a create made in another open tab", async () => {
     );
   });
   expect(host.textContent).toContain("Made in the other tab");
-  expect(writingCount()).toContain("2 records");
+  expect(writingCount()).toBe("2 articles");
   await act(async () =>
     document.dispatchEvent(new CustomEvent("admin:search")),
   );

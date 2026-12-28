@@ -37,7 +37,7 @@ describe("workspace page frames", () => {
     );
   });
 
-  it("draws the group headings and the current page's icon in the workspace accent", () => {
+  it("draws the group headings and the current page's icon in the theme's accent", () => {
     expect(header).toContain(
       '.admin-unified-nav [aria-current="page"] svg { color: var(--color-icon-accent); }',
     );
@@ -48,8 +48,7 @@ describe("workspace page frames", () => {
     expect(header).not.toMatch(
       /\[data-sidebar-group\][^{]*\{[^}]*color: var\(--color-text-secondary\)/,
     );
-    // Workspace accents are the theme's own tokens, declared once in
-    // themes/workspace-accents.css; the shell keeps no copies.
+    // The accent is the theme's own token; the shell keeps no copies.
     for (const css of [header, shell]) expect(css).not.toMatch(/--ws-/);
   });
 

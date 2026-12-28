@@ -89,6 +89,11 @@ export function ArticleShape({
     <VStack className="wiki-article">
       {header ?? (
         <HStack className="wiki-article-header">
+          {tabs && (
+            <p className="wiki-article-about">
+              <Withheld size="line" />
+            </p>
+          )}
           <Withheld size="line" label="Details hidden" />
         </HStack>
       )}
@@ -208,6 +213,12 @@ export function wikiPlaceTitle(place: WikiPlace): string {
     ? WIKI_KINDS[place.kind].label
     : (TITLES[place.page] ?? "Wiki");
 }
+
+/** Every page but the first was opened from it. */
+export const wikiParent = ({ page }: WikiPlace) =>
+  page === "main" || page === "all"
+    ? undefined
+    : { label: "Wiki", href: "/wiki" };
 
 /** One page's layout under the title and the bar. */
 export function WikiShape({ place }: { place: WikiPlace }) {

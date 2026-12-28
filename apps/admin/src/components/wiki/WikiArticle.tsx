@@ -199,16 +199,16 @@ function Header({
   covered: boolean;
 }) {
   const { bySlug } = useWiki();
-  useWikiHead({
-    title: article?.title ?? humanized(slug),
-    meta: covered ? undefined : article?.description,
-  });
+  useWikiHead({ title: article?.title ?? humanized(slug) });
   if (!article) return null;
   const Glyph = WIKI_KIND_ICONS[article.kind];
   const year =
     article.kind === "era" && /^\d{4}$/.test(slug) ? Number(slug) : null;
   return (
     <div className="wiki-article-header">
+      {!covered && article.description && (
+        <p className="wiki-article-about">{article.description}</p>
+      )}
       <a href={wikiPortalHref(article.kind)} className="wiki-article-kind">
         <Glyph weight="regular" aria-hidden="true" />
         {WIKI_KINDS[article.kind].one}

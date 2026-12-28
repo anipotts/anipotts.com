@@ -1,12 +1,9 @@
 /*
  * Every colour a chart draws with. Changing one here changes it on Health,
- * Status, Alerts and Activity alike. The marks are one blue on every page: a
- * workspace accent (workspace-accents.css) can be green, which on a chart
- * means healthy.
+ * Status, Alerts and Activity alike. The marks are blue, because green on a
+ * chart means healthy.
  */
 :root {
-  /* One blue on every page: a workspace accent can be green, which here
-     means healthy. */
   --chart-mark: light-dark(#245dbe, #61abea);
   --chart-part: color-mix(in srgb, var(--chart-mark) 40%, transparent);
   --chart-good: color-mix(

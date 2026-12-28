@@ -21,7 +21,11 @@ export function StepPage({ enabled }: { enabled: boolean }) {
   const waiting = enabled && !current && career.status === "loading";
   const bars = career.covered || waiting;
   return (
-    <WorkspacePage title="Next step" badge={<HiddenBadge />}>
+    <WorkspacePage
+      title="Next step"
+      parent={{ label: "Career", href: "/career" }}
+      badge={<HiddenBadge />}
+    >
       <VStack gap={8}>
         <Board>
           <BoardCell span="next">

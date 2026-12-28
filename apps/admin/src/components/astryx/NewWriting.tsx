@@ -63,7 +63,7 @@ function addressHints(input: HTMLInputElement | null) {
 
 type NewWritingProps = {
   recordKind?: "writing" | "work";
-  back?: { href: string; label: string };
+  back?: { href: string; label: string; name?: string };
   /** Open the created draft in place. Without it the page navigates. */
   onCreated?: (record: { kind: "writing" | "work"; id: string }) => void;
 };
@@ -393,7 +393,7 @@ function NewWritingForm({
         void create();
       }}
     >
-      <VStack gap={4} className="new-writing-form">
+      <VStack gap={3} className="new-writing-form">
         {back && (
           <EditorActionBar
             back={back}

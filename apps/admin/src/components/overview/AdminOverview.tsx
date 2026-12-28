@@ -664,7 +664,6 @@ export function AdminOverview({
       title="Overview"
       badge={
         <>
-          <HiddenBadge />
           {(dataFixture || opsProps.fixture !== undefined) && (
             // Only the ops tiles can be a replay; records are the samples.
             <SampleBadge
@@ -673,6 +672,7 @@ export function AdminOverview({
               }
             />
           )}
+          <HiddenBadge />
         </>
       }
     >

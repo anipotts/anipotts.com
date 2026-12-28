@@ -128,39 +128,6 @@ export type EditorialAppProps = {
   children?: ReactNode;
 };
 
-/** Record counts for the Content items in the sidebar, on every Content
- * route: from the libraries when the page has them, otherwise from the
- * inventory's search entries, which every Content page carries. */
-function navigationCounts(
-  groups?: CatalogGroup[],
-  entries?: AdminSearchResult[],
-): Record<string, number> | undefined {
-  if (groups)
-    return Object.fromEntries(
-      groups.map((group) => [
-        group.name,
-        group.records.filter((record) => record.status !== "deleted").length,
-      ]),
-    );
-  if (!entries) return undefined;
-  const counts: Record<string, number> = {
-    website: 0,
-    writing: 0,
-    work: 0,
-  };
-  for (const entry of entries) {
-    if (entry.domain !== "content") continue;
-    const id =
-      entry.kind === "projects"
-        ? "work"
-        : entry.kind === "writing"
-          ? "writing"
-          : "website";
-    counts[id] = (counts[id] ?? 0) + 1;
-  }
-  return counts;
-}
-
 /** The library a URL shows in place: its group and name. */
 function libraryShown(url: URL) {
   // `/content` is a redirect, never drawn in place.
@@ -350,6 +317,7 @@ export function EditorialApp({
       libraryBack?.split("?")[0] === "/content/recent"
         ? "Back to recent content"
         : `Back to ${LIBRARY_NAMES[library]}`,
+    name: LIBRARY_NAMES[library],
   };
   const comparisonSiteUrl = localPreview ? "https://anipotts.com/" : siteUrl;
   useEffect(() => setMode(savedTheme()), []);
@@ -382,15 +350,6 @@ export function EditorialApp({
         localOwner={localOwner}
         searchEntries={inventoryView.searchEntries}
         knowledgeEnabled={knowledgeEnabled}
-        groupCounts={
-          // Without the published records a count would read as zero.
-          publicationUnavailable
-            ? undefined
-            : navigationCounts(
-                inventoryView.groups,
-                inventoryView.searchEntries,
-              )
-        }
         recordPage={recordPage}
       >
         <AdminUIProvider
