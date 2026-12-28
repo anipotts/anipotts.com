@@ -1,7 +1,7 @@
 import { siteConfig } from "@anipotts/content/public/site-config";
 import type { EditorialRecord } from "@anipotts/content/editorial/record";
 import {
-  parseEditorialSource,
+  setEditorialBody,
   setEditorialField,
 } from "@anipotts/content/editorial/source";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
@@ -111,10 +111,7 @@ export function DraftFields({
         label={label}
         disabled={disabled}
         onChange={(body) => {
-          onEdit((source) => {
-            const oldBody = parseEditorialSource(source).body;
-            return source.slice(0, source.length - oldBody.length) + body;
-          });
+          onEdit((source) => setEditorialBody(source, body));
         }}
       />
     </VStack>

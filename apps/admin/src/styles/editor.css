@@ -314,7 +314,7 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
 }
 /* In a form it is one field among others, so it gets a field's box. */
 .article-composer-field .tiptap {
-  min-height: 9rem;
+  min-height: calc(var(--spacing-12) * 3);
   padding: var(--spacing-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-element);
@@ -413,7 +413,7 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
 .article-composer-field > .document-editor-toolbar {
   margin-block-start: calc(-1 * var(--spacing-9));
   padding-block: 0;
-  padding-inline-start: 5.5rem;
+  padding-inline-start: calc(var(--spacing-11) * 2);
 }
 .article-composer-field:not(:focus-within) > .document-editor-toolbar {
   visibility: hidden;

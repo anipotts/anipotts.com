@@ -61,12 +61,12 @@ it("names the Work page's sections and a homepage link only where the draft has 
   expect(labels("work")).toEqual([]);
   expect(
     labels("work", {
-      buckets: ["experience", "selected", "archive"].map((id) => ({
+      buckets: ["archive", "experience", "selected"].map((id) => ({
         id,
         label: id,
       })),
     }),
-  ).toEqual(["buckets.0.label", "buckets.1.label", "buckets.2.label"]);
+  ).toEqual(["buckets.1.label", "buckets.2.label", "buckets.0.label"]);
   expect(labels("home")).not.toContain("sections.past_work.links.0.label");
   expect(
     labels("home", {

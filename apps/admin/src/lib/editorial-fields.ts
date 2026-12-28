@@ -223,20 +223,23 @@ export function editorialFields(
     { label: "Search description", path: ["description"] },
   ];
   // The page shows these above its projects, so they come before search text.
-  if (record.id === "work")
-    fields.splice(
-      -2,
-      0,
-      ...["Experience", "Selected projects", "Archive"].flatMap(
-        (name, index) =>
-          hasAt(data, ["buckets", String(index)])
-            ? {
-                label: `${name} section label`,
-                path: ["buckets", String(index), "label"],
-              }
-            : [],
-      ),
-    );
+  // It finds each by id, whatever their order.
+  if (record.id === "work") {
+    const buckets = (data as { buckets?: unknown } | undefined)?.buckets;
+    const ids = Array.isArray(buckets)
+      ? buckets.map((bucket: { id?: unknown } | null) => bucket?.id)
+      : [];
+    for (const [id, name] of [
+      ["experience", "Experience"],
+      ["selected", "Selected projects"],
+      ["archive", "Archive"],
+    ] as const)
+      if (ids.includes(id))
+        fields.splice(-2, 0, {
+          label: `${name} section label`,
+          path: ["buckets", String(ids.indexOf(id)), "label"],
+        });
+  }
   if (record.id === "systems")
     fields.push(
       {
