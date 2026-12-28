@@ -18,11 +18,14 @@ updates:
       # Moves by hand with patches/@astryxdesign__core.
       - dependency-name: "@astryxdesign/*"
     groups:
-      # These break when they move apart.
+      # These break when they move apart. A major comes on its own, so it cannot
+      # hold the others back.
       astro-cloudflare:
         patterns: ["astro", "@astrojs/*", "@cloudflare/*", "wrangler"]
+        update-types: [minor, patch]
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: [minor, patch]
       routine:
         patterns: ["*"]
         exclude-patterns:

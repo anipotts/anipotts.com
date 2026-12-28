@@ -24,6 +24,7 @@ on:
       - ".github/pull_request_template.md"
       - ".github/workflows/ci.yml"
       - ".github/workflows/preview.yml"
+      - ".github/workflows/update.yml"
   workflow_dispatch:
     inputs:
       source_sha:

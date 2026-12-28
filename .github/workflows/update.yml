@@ -1,0 +1,49 @@
+# GitHub tests every pull request against current main, so each merge leaves the
+# others behind. This brings main into every pull request that has auto-merge
+# turned on and checks it again. GitHub then merges it when it passes, in
+# whatever order they finish. Merge queues do this for organizations only.
+name: Update ready pull requests
+
+on:
+  push:
+    branches: [main]
+  # Merges GitHub makes for Dependabot start no workflow, so look again hourly.
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-ready-pull-requests
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Bring main into ready pull requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: read
+    steps:
+      # No pull request code runs here. A `no-auto-merge` label leaves the pull
+      # request behind main, which stops the merge.
+      - name: Merge main in and start the checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh pr list --base main --limit 50 \
+            --json number,headRefName,autoMergeRequest,isCrossRepository,isDraft,labels \
+            --jq '.[] | select(.autoMergeRequest and (.isCrossRepository or .isDraft | not))
+              | select(all(.labels[]; .name != "no-auto-merge")) | [.number, .headRefName] | @tsv' |
+          while IFS=$'\t' read -r number branch; do
+            if ! merged="$(gh api "repos/$GH_REPO/merges" -f base="$branch" -f head=main --jq .sha < /dev/null)"; then
+              echo "::warning::#$number needs its owner: main does not merge into it cleanly, or main changed a workflow."
+            elif [ -n "$merged" ]; then
+              gh workflow run ci.yml --ref "$branch" < /dev/null
+              echo "#$number now contains main and is being checked again." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
