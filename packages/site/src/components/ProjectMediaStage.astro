@@ -46,7 +46,7 @@ const stageId = `project-media-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")
             data-media-caption={item.caption ?? item.alt}
             aria-label={`enlarge video: ${item.alt}`}
           >
-            enlarge <Icon name="ph:arrow-bend-right-up" />
+            enlarge <Icon name="ph:arrows-out" />
           </button>
         </>
       ) : (
@@ -85,7 +85,7 @@ const stageId = `project-media-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")
           )}
           <span class="project-media__hint" aria-hidden="true">
             enlarge
-            <Icon name="ph:arrow-bend-right-up" />
+            <Icon name="ph:arrows-out" />
           </span>
         </a>
       )}
@@ -127,7 +127,7 @@ const stageId = `project-media-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")
       >
         open original
         <Icon
-          name="ph:arrow-bend-right-up"
+          name="ph:arrow-up-right"
           class="image-viewer__affordance"
           aria-hidden="true"
         />

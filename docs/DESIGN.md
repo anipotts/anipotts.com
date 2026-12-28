@@ -59,6 +59,10 @@ so nobody has to work out what goes with what.
 - One card: a logo tile and an arrow on the ribbon, then the name and one line on
   calm paper. A card with a screenshot puts it in a window above them. The arrow
   fills on hover; the card, its words and its ribbon hold still.
+- An icon has one meaning. `→` opens a page here, `↗` leaves the site, `←` goes
+  back, and the four-corner expand icon enlarges a picture or video. `linkIcon`
+  picks the arrow from the address, so never choose one by hand for a link whose
+  address can change.
 - One type scale, listed at the top of `global.css`. A page has one title, one
   line under it, then paragraphs, and all of it runs the full width of the page
   column. Add no sizes between the steps.

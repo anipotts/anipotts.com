@@ -239,8 +239,14 @@
   padding-block: var(--spacing-1-5);
   line-height: 24px;
 }
+/* What a row says reads at body size. Column names, group names, counts, state
+   chips and a row's second line stay at the supporting size. */
 .admin-data-table .openai-record-table td {
   padding-block: var(--spacing-1);
+  font-size: var(--text-body-size);
+}
+.admin-data-table .openai-record-table td .workspace-state {
+  font-size: var(--text-supporting-size);
 }
 .admin-data-table .editorial-record-summary {
   display: -webkit-box;
@@ -249,6 +255,9 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+.admin-data-table .openai-record-table td .editorial-record-summary:not(#\#) {
+  font-size: inherit;
 }
 .editorial-pending-label {
   margin-inline-start: var(--spacing-2);
@@ -564,6 +573,7 @@
   }
   .admin-data-table .workspace-row-meta:not(#\#) {
     grid-area: 2 / 3 / auto / -1;
+    font-size: var(--text-supporting-size);
     flex-wrap: wrap;
     gap: 0 var(--spacing-2);
     min-width: 0;

@@ -15,7 +15,7 @@ import {
   projectTitle,
   type Project,
 } from "../lib/content";
-import { isExternalDestination } from "../lib/link-destination";
+import { isExternalDestination, linkIcon } from "../lib/link-destination";
 
 interface Props {
   preview?: boolean;
@@ -51,7 +51,7 @@ const displayTitle = projectTitle(project);
     <header data-rise class="project-head">
       <div class="project-topline">
         <a href="/work" class="quiet-link back">
-          <Icon name="ph:arrow-bend-up-left" /> work
+          <Icon name="ph:arrow-left" /> work
         </a>
       </div>
 
@@ -97,7 +97,7 @@ const displayTitle = projectTitle(project);
                 : undefined
             }
           >
-            visit project <Icon name="ph:arrow-bend-right-up" />
+            visit project <Icon name={linkIcon(d.link_live)} />
           </a>}
           {d.link_repo && <a
             href={d.link_repo}

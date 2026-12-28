@@ -43,7 +43,7 @@ const isWordmark = card.logo_src === featuredCardDefaults.logo_src;
   {href && <div class="press-mention__links">
     <a class="press-mention__link" href={href} data-admin-motion-action>
       <span>{card.link_label}</span>
-      <CardArrow />
+      <CardArrow href={href} />
     </a>
   </div>}
 </aside>

@@ -84,8 +84,9 @@ export const OPS_WIDTHS = {
   /** A 20px tile as the last column, whose end inset is 16px. */
   lastTile: 48,
   figure: 72,
-  /** A daily strip (HealthStrip) of 14 blocks and its healthy share. */
-  strip: 176,
+  /** A daily strip (HealthStrip) of 14 blocks (110px) and its healthy share,
+   * "99.9%" (38px), with both insets. */
+  strip: 188,
   age: 88,
   /** "Last success" as the last column beside an open panel: "Not
    * recorded" (85px) with a 12px start and 16px end inset. */

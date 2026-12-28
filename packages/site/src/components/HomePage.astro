@@ -1,4 +1,5 @@
 ---
+import { linkIcon } from "../lib/link-destination";
 import FittedDisplayHeading from "./FittedDisplayHeading.astro";
 import Shell from "../layouts/Shell.astro";
 import WorkCard from "../components/WorkCard.astro";
@@ -145,7 +146,7 @@ const profileLd = {
           <h2 class="section-label">{workLabel}</h2>
           <a href={workHref} class="quiet-link mono view-all">
             {work.links?.[0]?.label ?? "view all"}
-            <Icon name="ph:arrow-bend-right-up" />
+            <Icon name={linkIcon(workHref)} />
           </a>
         </span>
         <div class="grid">
@@ -165,7 +166,7 @@ const profileLd = {
             class="quiet-link mono view-all"
           >
             {writing.links?.[0]?.label ?? "view all"}
-            <Icon name="ph:arrow-bend-right-up" />
+            <Icon name={linkIcon(writing.view_all)} />
           </a>
         </span>
         <WritingList items={writingEntries} />

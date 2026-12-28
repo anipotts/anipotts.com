@@ -17,7 +17,7 @@ import {
 import { siteConfig } from "@anipotts/content/public";
 import { personId } from "../lib/identity";
 import { entryCardPath } from "../lib/social-card/routes";
-import { isExternalDestination } from "../lib/link-destination";
+import { isExternalDestination, linkIcon } from "../lib/link-destination";
 
 interface Props {
   preview?: boolean;
@@ -81,7 +81,7 @@ const articleLd = {
           data-astro-prefetch="viewport"
           class="quiet-link back"
         >
-          <Icon name="ph:arrow-bend-up-left" /> all writing
+          <Icon name="ph:arrow-left" /> all writing
         </a>
         {d.published_at && <time
           class="date muted"
@@ -105,7 +105,7 @@ const articleLd = {
           externalArtifact ? `${artifactLabel} (opens in new tab)` : undefined
         }
       >
-        {artifactLabel} <Icon name="ph:arrow-bend-right-up" />
+        {artifactLabel} <Icon name={linkIcon(d.artifact_url)} />
       </a>}
     </header>
 
@@ -120,7 +120,7 @@ const articleLd = {
       <div class="more-heading">
         <h2 class="section-label">more writing</h2>
         <a href="/writing" class="quiet-link view-all"
-          >view all <Icon name="ph:arrow-bend-right-up"
+          >view all <Icon name="ph:arrow-right"
         /></a>
       </div>
       <WritingList items={moreWriting} />
