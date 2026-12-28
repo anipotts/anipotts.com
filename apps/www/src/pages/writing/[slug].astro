@@ -1,5 +1,6 @@
 ---
 import WritingDetail from "@anipotts/site/components/WritingDetail.astro";
+import NotFoundPage from "../../components/NotFoundPage.astro";
 import {
   publishedWriting,
   writingSlug,
@@ -10,14 +11,14 @@ export const prerender = false;
 const context = publicContentContext(Astro.locals);
 const entries = await publishedWriting(context);
 const found = entries.find((entry) => writingSlug(entry) === Astro.params.slug);
-if (!found)
-  return new Response("Not found", {
-    status: 404,
-    headers: { "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },
-  });
-const item = await renderPublishedEntry(found, context);
-if (item.publication)
+if (!found) {
+  Astro.response.status = 404;
+  Astro.response.headers.set("X-Robots-Tag", "noindex");
+  Astro.response.headers.set("Cache-Control", "no-store");
+}
+const item = found && (await renderPublishedEntry(found, context));
+if (item?.publication)
   Astro.response.headers.set("X-Content-SHA256", item.publication.sourceSha256);
 ---
 
-<WritingDetail item={item} allWriting={entries} />
+{item ? <WritingDetail item={item} allWriting={entries} /> : <NotFoundPage />}

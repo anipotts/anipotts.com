@@ -76,6 +76,16 @@ export function matchingRecords(
   );
 }
 
+/** Groups follow the order records move through, drafts first, whatever the
+ * sort. The sort holds inside each. */
+export function byStatus(records: readonly CatalogRecord[]): CatalogRecord[] {
+  const place = ({ status }: CatalogRecord) => {
+    const at = (LIBRARY_STATUSES as readonly string[]).indexOf(status);
+    return at < 0 ? LIBRARY_STATUSES.length : at;
+  };
+  return [...records].sort((a, b) => place(a) - place(b));
+}
+
 const UPDATE_LABELS: Record<string, string> = {
   cms: "Published",
   hidden: "Hidden from site",
@@ -515,7 +525,7 @@ export function ContentLibrary({
                     ? "Unpublished"
                     : badgeFor("content", key).label
             }
-            rows={records}
+            rows={byStatus(records)}
             columns={columns}
             rowKey="href"
             label={`${library.title} records`}

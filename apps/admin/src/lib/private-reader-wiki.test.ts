@@ -56,6 +56,15 @@ describe("the encyclopedia contract", () => {
     warn.mockRestore();
   });
 
+  it("says what changed without the commit prefix", () => {
+    const index = structuredClone(fixture.index);
+    index.recent[0]!.summary = "docs(wiki): add the snake_case page";
+    index.recent[1]!.summary = "Moved to: the harbor";
+    const { recent } = parseWikiIndex(envelope(index));
+    expect(recent[0]!.summary).toBe("Add the snake_case page");
+    expect(recent[1]!.summary).toBe("Moved to: the harbor");
+  });
+
   it("refuses a missing field, another schema, or an unknown tier or article", () => {
     const { body: _body, ...bodiless } = page();
     expect(() => parseWikiPage(envelope(bodiless))).toThrow(WikiContractError);
