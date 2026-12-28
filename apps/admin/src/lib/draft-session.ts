@@ -262,7 +262,9 @@ export class DraftSession {
     this.drain();
     this.copying = false;
     const { current } = this;
-    if (!current || current.status === "saved") return;
+    if (!current) return;
+    // Undone back to what is stored: an older copy would bring the edit back.
+    if (current.status === "saved") return this.copy.forget();
     this.copy.keep({
       source: current.source,
       revision: current.revision,
