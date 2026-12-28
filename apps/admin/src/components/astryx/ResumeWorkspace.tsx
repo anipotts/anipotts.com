@@ -18,6 +18,7 @@ import {
 import { readEditorialCsrf } from "../../lib/editorial-client";
 import { protectedAdminJson } from "../../lib/protected-admin-json";
 import type { ResumeAction, ResumeState } from "../../lib/resume-state";
+import { UnsentTextCopy } from "../../lib/unsent-text";
 import {
   InlineNotice,
   LoadingSkeleton,
@@ -48,6 +49,18 @@ const FAILURES: Record<string, string> = {
 
 class ResumeError extends Error {}
 
+type Unsent = { text: string; etag: string | null };
+/** Words this browser kept because no save of them landed. A session that ends
+ * empties the whole page, so they have to outlive it. */
+function readUnsent(copy: UnsentTextCopy): Unsent | null {
+  try {
+    const left = JSON.parse(copy.find()?.source ?? "null") as Unsent | null;
+    return typeof left?.text === "string" ? left : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The resume that no page links to. The words save privately as they are
  * typed; the public page changes only when the button is pressed. */
 export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
@@ -62,10 +75,21 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
   const etag = useRef<string | null>(null);
   const current = useRef("");
   const saved = useRef("");
+  const [unsent] = useState(
+    () => new UnsentTextCopy({ kind: "resume", id: "draft" }),
+  );
+  const kept = useRef(false);
 
+  const keep = () => {
+    kept.current = unsent.keep({
+      source: JSON.stringify({ text: current.current, etag: etag.current }),
+      revision: 0,
+    });
+  };
   const accept = (next: ResumeState) => {
     etag.current = next.etag;
     saved.current = next.text;
+    if (current.current === next.text) unsent.forget();
     setState(next);
     setFailure(null);
   };
@@ -75,9 +99,12 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
       .then(async (response) => {
         if (!response.ok) throw new ResumeError();
         const next = (await response.json()) as ResumeState;
+        const left = readUnsent(unsent);
+        current.current = left?.text ?? next.text;
         accept(next);
-        current.current = next.text;
-        setText(next.text);
+        // They save over the copy they were written on, or are refused.
+        if (left && left.text !== next.text) etag.current = left.etag;
+        setText(current.current);
       })
       .catch(() => setFailure("Your resume couldn’t be loaded"));
   };
@@ -113,7 +140,11 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
           // Taking those as this window's would let it save over them.
           setState((was) => was && { ...was, live: body.live });
           setFailure(null);
-        } else accept(body);
+        } else {
+          accept(body);
+          // Typed while that ran: they now go on top of the copy it made.
+          if (current.current !== body.text) keep();
+        }
       } catch (error) {
         setFailure(
           (error instanceof ResumeError && error.message) ||
@@ -137,7 +168,7 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
   }, [text, unsaved]);
   useEffect(() => {
     const guard = (event: BeforeUnloadEvent) => {
-      if (current.current === saved.current) return;
+      if (current.current === saved.current || kept.current) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -219,9 +250,12 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
               variant="ghost"
               onClick={() => {
                 if (!state) load();
-                else if (failure === FAILURES.changed_elsewhere || !unsaved)
+                else if (failure === FAILURES.changed_elsewhere || !unsaved) {
+                  // The notice said to copy them first.
+                  unsent.forget();
+                  current.current = saved.current;
                   window.location.reload();
-                else void send("save");
+                } else void send("save");
               }}
             />
           }
@@ -325,6 +359,7 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
                 onChange={(value) => {
                   const next = value.slice(0, RESUME_TEXT_LIMIT);
                   current.current = next;
+                  keep();
                   setText(next);
                 }}
               />

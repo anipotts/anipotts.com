@@ -115,6 +115,15 @@ describe("resume pdf", () => {
     for (const [, size, x, text] of shown)
       expect(Number(x) + text!.length * Number(size) * 0.4).toBeLessThan(612);
   });
+  it("puts dates too long for the title's line under it", () => {
+    const when =
+      "January 2019 to December 2020 (internship), January 2021 to December 2023 (part-time), January 2024 to present";
+    const file = read(
+      `# A\n## B\n### Software engineer, Example Labs | ${when}`,
+    );
+    expect(file).toContain("(Software engineer, Example Labs) Tj");
+    expect(file).toContain("(January 2019 to December 2020 \\(internship\\)");
+  });
   it("names the download after the person", () => {
     expect(resumeFileName(parseResume("# Zoë O’Neil"))).toBe(
       "zoe-oneil-resume.pdf",

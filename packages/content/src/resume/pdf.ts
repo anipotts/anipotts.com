@@ -262,17 +262,21 @@ function draw(resume: Resume, size: number): Sheet {
         sheet.room(size * 3);
         const when = encode(entry.when ?? "");
         const wide = measure(when, "regular", size);
+        // Dates too long to share the line go under the title instead.
+        const beside = wide > 0 && wide < (WIDTH - SIDE * 2) * 0.45;
         const top = sheet.y - size * 1.36;
         const page = sheet.pages.at(-1)!;
         sheet.flow(entry.title, {
           size,
           face: "bold",
-          width: WIDTH - SIDE * 2 - (wide ? wide + size * 1.5 : 0),
+          width: WIDTH - SIDE * 2 - (beside ? wide + size * 1.5 : 0),
         });
-        if (wide)
+        if (beside)
           page.push(
             `BT ${QUIET} /F1 ${size.toFixed(2)} Tf ${(WIDTH - SIDE - wide).toFixed(2)} ${top.toFixed(2)} Td (${literal(when)}) Tj ET`,
           );
+        else if (entry.when)
+          sheet.flow([{ text: entry.when }], { size, color: QUIET });
       }
       for (const line of entry.lines) {
         if (line.kind === "text") sheet.flow(line.spans, { size });
