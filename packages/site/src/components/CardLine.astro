@@ -1,0 +1,86 @@
+---
+import { projectLogoIsAdaptive, type Project } from "../lib/content";
+import CardArrow from "./CardArrow.astro";
+import CardMark from "./CardMark.astro";
+import ResponsiveCopy from "./ResponsiveCopy.astro";
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const d = project.data;
+---
+
+<span class="card-line">
+  <CardMark
+    logoSrc={d.identity.logo_src}
+    icon={d.identity.icon}
+    adaptive={projectLogoIsAdaptive(project)}
+  />
+  <span class="card-line__name">{d.card_title?.trim() || d.title}</span>
+  <CardArrow href={d.detail_path} />
+  <span class="card-line__copy"
+    ><ResponsiveCopy
+      text={d.card_copy}
+      compact={d.card_copy_compact}
+      links={false}
+  /></span>
+</span>
+
+<style>
+  /* The logo, the name and the button share one row as tall as the logo, so a
+     name on one line or two leaves the words below in the same place. */
+  .card-line {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+  }
+
+  .card-line__name,
+  .card-line__copy {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+  }
+
+  .card-line__name {
+    -webkit-line-clamp: 2;
+    /* Room for the tail of a g or a y inside the clamp. */
+    padding-bottom: 0.1em;
+    font-family: var(--display);
+    font-size: var(--card-title-size);
+    font-weight: var(--card-title-weight);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    font-synthesis: none;
+  }
+
+  /* Only a word too long for its line is ever split. */
+  @supports (hyphenate-limit-chars: 15 6 5) {
+    .card-line__name {
+      hyphens: auto;
+      hyphenate-limit-chars: 15 6 5;
+    }
+  }
+
+  .card-line__copy {
+    grid-column: 1 / -1;
+    -webkit-line-clamp: 3;
+    color: var(--paper-muted);
+    font-size: var(--card-copy-size);
+    font-weight: var(--card-copy-weight);
+    line-height: var(--card-copy-leading);
+    text-wrap: pretty;
+  }
+
+  /* Side by side, a short line keeps the height of a long one. */
+  @media (min-width: 641px) {
+    .card-line__copy {
+      min-height: 2lh;
+    }
+  }
+</style>

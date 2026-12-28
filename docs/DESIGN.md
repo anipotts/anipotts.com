@@ -56,9 +56,11 @@ so nobody has to work out what goes with what.
   `pnpm test:public-copy` checks the evergreen pages.
 - The ribbon lives inside cards and lists only. The page behind keeps its own
   quiet tide, so a card never looks see-through.
-- One card: a logo tile and an arrow on the ribbon, then the name and one line on
-  calm paper. A card with a screenshot puts it in a window above them. The arrow
-  fills on hover; the card, its words and its ribbon hold still.
+- One project card (`CardLine`): the logo with no tile behind it, the name and a
+  solid button share one row as tall as the logo, then the description runs the
+  full width. A cover sits in a window above them. A name stops at two lines and
+  a description at three, so any text keeps the same shape. The button turns
+  blue on hover; the card, its words and its ribbon hold still.
 - An icon has one meaning. `→` opens a page here, `↗` leaves the site, `←` goes
   back, and the four-corner expand icon enlarges a picture or video. `linkIcon`
   picks the arrow from the address, so never choose one by hand for a link whose

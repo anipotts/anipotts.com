@@ -1,15 +1,11 @@
 ---
-import ResponsiveCopy from "./ResponsiveCopy.astro";
-import CardArrow from "./CardArrow.astro";
-import CardMark from "./CardMark.astro";
 import type { Project } from "../lib/content";
 import AmbientFlow from "./AmbientFlow.astro";
-import ProjectMeta from "./ProjectMeta.astro";
+import CardLine from "./CardLine.astro";
 import ExperienceFeatureCard from "./ExperienceFeatureCard.astro";
 
 interface Props {
   project: Project;
-  variant?: "experience" | "project";
   flowVariant?: number;
   /** The first preview on a page is its likely lcp element. */
   priority?: boolean;
@@ -19,118 +15,39 @@ interface Props {
 
 const {
   project,
-  variant = project.data.kind,
   flowVariant,
   priority = false,
   eager = priority,
 } = Astro.props;
 const d = project.data;
-const displayTitle = d.card_title?.trim() || d.title;
-const slug = project.data.slug ?? project.id;
-const identity = d.identity;
+const slug = d.slug ?? project.id;
 ---
 
 {d.preview_media ? (
   <ExperienceFeatureCard project={project} priority={priority} eager={eager} />
 ) : (
-  <a href={d.detail_path} class:list={["work-card", `work-card--${variant}`]}>
+  <a href={d.detail_path} class="work-card">
     <AmbientFlow kind="work" seed={slug} variant={flowVariant} />
-    <span class="work-card__header">
-      <CardMark
-        logoSrc={identity.logo_src}
-        icon={identity.icon}
-        adaptive={
-          identity.logo_tone === "adaptive" || slug === "pgi-research-platform"
-        }
-      />
-      <CardArrow href={d.detail_path} />
-    </span>
-    <span class="work-card__body">
-      <span class="work-card__title">
-        <span class="work-card__name">{displayTitle}</span>
-        {variant === "project" && (
-          <ProjectMeta
-            status={d.status}
-            year={d.year}
-            kind={d.kind}
-            catalogGroup={d.catalog_group}
-            inline
-          />
-        )}
-      </span>
-      <span class="work-card__copy"
-        ><ResponsiveCopy
-          text={d.card_copy}
-          compact={d.card_copy_compact}
-          links={false}
-      /></span>
-    </span>
+    <CardLine project={project} />
   </a>
 )}
 
 <style>
-  /* The logo and arrow sit on the ribbon; the words sit on calm paper under it. */
+  /* Without a picture the ribbon has the top of the card to itself. */
   .work-card {
     position: relative;
     isolation: isolate;
     contain: paint;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: var(--card-rest);
+    justify-content: flex-end;
     min-width: 0;
     overflow: hidden;
-    padding: var(--card-inset);
+    padding: var(--card-rest) var(--card-inset) var(--card-inset);
     border-radius: var(--paper-radius);
     background: var(--paper-surface);
     color: var(--paper-ink);
     box-shadow: var(--paper-shadow);
     text-decoration: none;
-  }
-
-  .work-card__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--card-header-gap);
-  }
-
-  .work-card__body {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    gap: var(--card-content-gap);
-  }
-
-  .work-card__title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--s-0) var(--s-3);
-  }
-
-  .work-card__name {
-    font-family: var(--display);
-    font-size: var(--card-title-size);
-    font-weight: var(--card-title-weight);
-    line-height: 1.1;
-    letter-spacing: -0.015em;
-    font-synthesis: none;
-    overflow-wrap: anywhere;
-  }
-
-  .work-card__copy {
-    color: var(--paper-muted);
-    font-size: var(--card-copy-size);
-    font-weight: var(--card-copy-weight);
-    line-height: var(--card-copy-leading);
-  }
-
-  /* Side by side, a short line keeps the height of a long one so names align. */
-  @media (min-width: 641px) {
-    .work-card__copy {
-      min-height: 2lh;
-    }
   }
 </style>
