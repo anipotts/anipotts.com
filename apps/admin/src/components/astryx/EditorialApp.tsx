@@ -118,6 +118,7 @@ export type EditorialAppProps = {
   initialMode?: ThemePreference;
   homepageWritingOptions?: import("./RecordSelection").RecordOption[];
   projectOptions?: import("./PageParts").ProjectOption[];
+  siteLinks?: import("../../lib/site-links").SiteLink[];
   groups?: CatalogGroup[];
   selectedGroup?: string;
   librarySearch?: string;
@@ -162,6 +163,7 @@ export function EditorialApp({
   inventoryStatus,
   homepageWritingOptions,
   projectOptions,
+  siteLinks,
   editorRecord,
   hideHeader = false,
   children,
@@ -455,6 +457,7 @@ export function EditorialApp({
                     }
                     homepageWritingOptions={homepageWritingOptions}
                     projectOptions={projectOptions}
+                    siteLinks={siteLinks}
                     localPreview={localPreview}
                     key={openRecord?.id ?? "home"}
                     record={openRecord ?? { kind: "page", id: "home" }}

@@ -91,3 +91,6 @@ refuses a changed address that does not forward.
 Text that has not reached the server yet is kept in this browser for up to 14 days,
 restored when the piece opens again, and removed as soon as it is saved or Ani signs
 out.
+
+Link fields suggest the website's own pages, projects and articles by title while
+you type, and fill in their address.

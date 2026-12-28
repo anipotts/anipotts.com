@@ -1,4 +1,5 @@
 import { useState, type ComponentProps } from "react";
+import { SITE_LINKS } from "../../lib/site-links";
 import { completeUrl } from "../../lib/typed-text";
 import { TextInput } from "./WritingControls";
 
@@ -18,6 +19,7 @@ export function LinkInput({
     <TextInput
       {...props}
       value={value}
+      list={SITE_LINKS}
       status={typing ? undefined : status}
       onChange={(next) => onChange(next)}
       onFocus={() => setTyping(true)}

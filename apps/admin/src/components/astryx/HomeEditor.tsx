@@ -52,6 +52,7 @@ import {
 } from "../../lib/draft-session";
 import { copyRecord } from "../../lib/copy-record";
 import { forwardedSource, recordAddresses } from "../../lib/record-address";
+import { SITE_LINKS, type SiteLink } from "../../lib/site-links";
 import { RecordAddress } from "./RecordAddress";
 import { UnsentTextCopy } from "../../lib/unsent-text";
 import { recordChanges } from "../../lib/record-changes";
@@ -249,6 +250,7 @@ function HomeEditorImpl({
   pageTitle,
   homepageWritingOptions = [],
   projectOptions = [],
+  siteLinks = [],
   back = { href: "/content/pages", label: "Back to Pages", name: "Pages" },
   publicUrl,
   autoFocus = false,
@@ -259,6 +261,7 @@ function HomeEditorImpl({
   pageTitle?: string;
   homepageWritingOptions?: RecordOption[];
   projectOptions?: ProjectOption[];
+  siteLinks?: SiteLink[];
   localPreview?: boolean;
   onTitleChange?: (title: string) => void;
   onReady?: () => void;
@@ -495,10 +498,25 @@ function HomeEditorImpl({
       event.preventDefault();
       void leaveDocumentRef.current(anchor.href);
     };
+    // It saves by itself. The habit still works, without the browser offering
+    // to save the page as a file.
+    const saveKey = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() !== "s" ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      if (session.current) void session.save();
+    };
     window.addEventListener(adminNavigationEvent, requested);
+    window.addEventListener("keydown", saveKey);
     document.addEventListener("click", linked);
     return () => {
       window.removeEventListener(adminNavigationEvent, requested);
+      window.removeEventListener("keydown", saveKey);
       document.removeEventListener("click", linked);
     };
   }, []);
@@ -1722,6 +1740,11 @@ function HomeEditorImpl({
         isActionLoading={working}
         onAction={() => void runConfirmed()}
       />
+      <datalist id={SITE_LINKS}>
+        {siteLinks.map(({ href, title }) => (
+          <option key={href} value={href} label={title} />
+        ))}
+      </datalist>
       <HStack
         className="record-workspace-layout"
         data-record-workspace

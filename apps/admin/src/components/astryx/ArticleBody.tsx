@@ -35,6 +35,7 @@ import {
   TextItalicIcon,
 } from "@phosphor-icons/react";
 import { safeInlineUrl } from "@anipotts/content/public/inline";
+import { SITE_LINKS } from "../../lib/site-links";
 import { articleDocument, articleExtensions } from "../../lib/article-markdown";
 import { EditorSelectionBookmark } from "../../lib/editor-selection-bookmark";
 import {
@@ -825,6 +826,7 @@ function VisualArticleBody({
                     panel === "link" ? "Link" : "What does this photo show?"
                   }
                   placeholder={panel === "link" ? "example.com" : undefined}
+                  list={panel === "link" ? SITE_LINKS : undefined}
                   value={text}
                   isDisabled={disabled}
                   onChange={(next) => {

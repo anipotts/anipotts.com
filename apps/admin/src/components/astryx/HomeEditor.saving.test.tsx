@@ -439,6 +439,19 @@ it("stops resending text the server refused, then saves a different edit", async
   expect(host.textContent).not.toContain("The server didn’t accept this.");
 });
 
+it("saves at once on the save shortcut, and keeps the browser out of it", async () => {
+  await mountClean();
+  await type("Synthetic shortcut text");
+  const key = new KeyboardEvent("keydown", {
+    key: "s",
+    metaKey: true,
+    cancelable: true,
+  });
+  await act(async () => window.dispatchEvent(key));
+  expect(key.defaultPrevented).toBe(true);
+  expect(saves()).toHaveLength(1);
+});
+
 it("never sends text over the save limit, and offers a copy", async () => {
   await mountClean();
   await type("x".repeat(MAX_SOURCE_BYTES * 6 + 2048));
