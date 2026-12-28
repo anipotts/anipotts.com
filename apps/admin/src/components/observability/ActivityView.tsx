@@ -32,6 +32,7 @@ import {
 import {
   opsDayCounts,
   opsDigest,
+  opsReadFine,
   opsRoutine,
   opsStories,
   opsStoriesOn,
@@ -106,11 +107,14 @@ function entryOf(event: OpsEvent, catalog: OpsCatalog) {
   return event.kind === "access" ? undefined : catalog.get(event.subject);
 }
 
+/** The newest events a row lists. A job that failed all day has a hundred, and
+ * they all say the same. */
+const BURST_SHOWN = 10;
+
 function isProblem(event: OpsEvent) {
   switch (event.kind) {
     case "access":
-      // 401 only means a credential was renewed.
-      return event.status >= 400 && event.status !== 401;
+      return !opsReadFine(event.status);
     case "run":
       return event.exit !== null && event.exit !== 0;
     case "transition":
@@ -341,7 +345,7 @@ function When({ row, now }: { row: Row; now?: number }) {
     <span
       title={
         row.count > 1
-          ? `${row.count} events from ${new Date(row.earliest.at).toISOString().slice(11, 16)} to ${new Date(row.latest.at).toISOString().slice(11, 16)} UTC`
+          ? `${row.count} events from ${hourText(Date.parse(row.earliest.at))} to ${hourText(Date.parse(row.latest.at))}`
           : undefined
       }
     >
@@ -391,12 +395,15 @@ function activityColumns(
                   Show each
                 </summary>
                 <ul>
-                  {row.events.map((event) => (
+                  {row.events.slice(0, BURST_SHOWN).map((event) => (
                     <li key={event.seq}>
                       <RelativeTime value={event.at} format="time" />{" "}
                       {eventOutcome(event)}
                     </li>
                   ))}
+                  {row.count > BURST_SHOWN && (
+                    <li>and {row.count - BURST_SHOWN} earlier</li>
+                  )}
                 </ul>
               </details>
             ) : undefined,

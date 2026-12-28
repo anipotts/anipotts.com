@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   ContentLibrary,
+  byStatus,
   matchingRecords,
   recentlyUpdated,
   Updated,
@@ -22,6 +23,22 @@ const rows = [
   },
 ];
 describe("Content library", () => {
+  it("groups drafts before what is live, whichever was touched last", () => {
+    const record = (href: string, status: string) => ({
+      ...rows[0]!,
+      href,
+      status,
+    });
+    expect(
+      byStatus([
+        record("a", "published"),
+        record("b", "draft"),
+        record("c", "published"),
+        record("d", "unheard-of"),
+      ]).map(({ href }) => href),
+    ).toEqual(["b", "a", "c", "d"]);
+  });
+
   it("shows which records have edits the website does not", () => {
     const html = renderToStaticMarkup(
       <ContentLibrary

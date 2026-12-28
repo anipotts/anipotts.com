@@ -376,14 +376,17 @@ export function opsDayCounts(
   return [...days.values()];
 }
 
-/** Whether one event is routine: a run that worked, a read that worked or
- * only renewed its credential (401), and a check that lost sight of an entry
+/** Whether a read went as it should. 401 only renews a credential, and 404 is
+ * admin asking an older reader for something it does not have yet. */
+export const opsReadFine = (status: number): boolean =>
+  status < 400 || status === 401 || status === 404;
+
+/** Whether one event is routine: a run or a read that worked, and a check that lost sight of an entry
  * and found it again without a problem on either side. A machine's own
  * changes are news. */
 export function opsRoutine(event: OpsEvent): boolean {
   if (event.kind === "run") return !event.exit;
-  if (event.kind === "access")
-    return event.status < 400 || event.status === 401;
+  if (event.kind === "access") return opsReadFine(event.status);
   if (event.kind === "transition")
     return (
       !event.subject.startsWith("host.ap-") &&
