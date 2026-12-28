@@ -23,7 +23,7 @@ import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { AutoSizeTextArea } from "./AutoSizeTextArea";
 import { EditorActionBar } from "./EditorActionBar";
 import { writingId, validWritingId } from "../../lib/writing-draft";
-import { typedAddress } from "../../lib/record-address";
+import { typedAddress } from "../../lib/typed-text";
 import { logoutGenerationKey } from "../../lib/editorial-logout";
 import { readEditorialCsrf } from "../../lib/editorial-client";
 

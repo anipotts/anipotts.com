@@ -6,18 +6,6 @@ import type { EditorialRecord } from "@anipotts/content/editorial/record";
 import { canUnpublish, type UnpublishableRecord } from "./editorial-visibility";
 import { removeField, setOptionalField } from "./optional-field";
 
-/** An address as it is typed: lowercase, hyphens for anything else, and a
- * trailing hyphen kept so the next word can follow it. */
-export function typedAddress(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, "-")
-    .replace(/^-/u, "")
-    .slice(0, 120);
-}
-
 type Addresses = { slug?: unknown; former_slugs?: unknown };
 
 /** The address a source gives its record, and the ones it had before. */

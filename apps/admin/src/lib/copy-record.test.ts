@@ -5,8 +5,8 @@ import {
   forwardedSource,
   recordAddresses,
   setRecordAddress,
-  typedAddress,
 } from "./record-address";
+import { typedAddress } from "./typed-text";
 
 const article = `---
 title: Synthetic

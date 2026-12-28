@@ -2,11 +2,8 @@ import { useState } from "react";
 import { CopySimpleIcon, GlobeSimpleIcon } from "@phosphor-icons/react";
 import { HStack } from "@astryxdesign/core/HStack";
 import type { UnpublishableRecord } from "../../lib/editorial-visibility";
-import {
-  recordAddresses,
-  setRecordAddress,
-  typedAddress,
-} from "../../lib/record-address";
+import { recordAddresses, setRecordAddress } from "../../lib/record-address";
+import { typedAddress } from "../../lib/typed-text";
 import { validWritingId } from "../../lib/writing-draft";
 import { IconButton, TextInput } from "./WritingControls";
 
