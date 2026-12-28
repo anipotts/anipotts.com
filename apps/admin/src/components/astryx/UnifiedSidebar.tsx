@@ -14,6 +14,7 @@ import {
   BriefcaseIcon,
   BrowserIcon,
   ClockCounterClockwiseIcon,
+  FileTextIcon,
   HeartbeatIcon,
   IdentificationBadgeIcon,
   ArticleIcon,
@@ -148,6 +149,14 @@ export const sidebarGroups: ReadonlyArray<{
   },
 ];
 
+/** A page that search finds and no menu lists. */
+export const resumeDestination: Destination = {
+  id: "resume",
+  label: "Resume",
+  href: "/content/resume",
+  icon: FileTextIcon,
+};
+
 /** A page of a group by its id, for a place outside the sidebar that links to
  * it under the same name and icon. */
 export function sidebarDestination(id: string): Destination {
@@ -170,7 +179,25 @@ const DESTINATION_WORDS: Readonly<Record<string, readonly string[]>> = {
   status: ["services", "jobs", "uptime", "machines", "backups"],
   activity: ["history", "events", "runs"],
   alerts: ["problems", "failures", "incidents"],
+  resume: ["cv", "resume link", "resume pdf", "curriculum vitae"],
 };
+
+const searchEntry = ({
+  id,
+  label,
+  href,
+  group,
+}: Destination & { group: string }): AdminSearchResult => ({
+  id: `nav:${href}`,
+  label,
+  href,
+  domain: "navigation",
+  kind: "destination",
+  currentFact: group,
+  source: "admin",
+  freshness: "current",
+  keywords: [label, group, ...(DESTINATION_WORDS[id] ?? [])],
+});
 
 /** Every sidebar destination, so search
  * reaches the whole app from any page. */
@@ -181,17 +208,13 @@ export const sidebarSearchEntries: AdminSearchResult[] = [
   ...sidebarGroups.flatMap((group) =>
     group.items.map((item) => ({ ...item, group: group.label })),
   ),
-].map(({ id, label, href, group }) => ({
-  id: `nav:${href}`,
-  label,
-  href,
-  domain: "navigation" as const,
-  kind: "destination",
-  currentFact: group,
-  source: "admin",
-  freshness: "current",
-  keywords: [label, group, ...(DESTINATION_WORDS[id] ?? [])],
-}));
+].map(searchEntry);
+
+/** Search answers with it once it is asked for, and never lists it before. */
+export const resumeSearchEntry = searchEntry({
+  ...resumeDestination,
+  group: "Content",
+});
 
 /** Which overview, Data or Observability item a route selects. A Data record
  * detail selects Records. Content selection comes from the editorial page's

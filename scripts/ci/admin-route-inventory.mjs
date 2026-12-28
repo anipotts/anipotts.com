@@ -33,6 +33,12 @@ export const ADMIN_ROUTES = [
     nav: true,
   },
   {
+    // Found by search alone.
+    route: "/content/resume",
+    file: "apps/admin/src/pages/content/resume.astro",
+    nav: false,
+  },
+  {
     route: "/data/records",
     file: "apps/admin/src/pages/data/[...path].astro",
     nav: true,
@@ -190,6 +196,11 @@ export const ADMIN_ROUTES = [
   {
     route: "/api/editorial/readiness",
     file: "apps/admin/src/pages/api/editorial/readiness.ts",
+    nav: false,
+  },
+  {
+    route: "/api/editorial/resume",
+    file: "apps/admin/src/pages/api/editorial/resume.ts",
     nav: false,
   },
   {

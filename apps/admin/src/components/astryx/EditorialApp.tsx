@@ -33,6 +33,11 @@ import React, { useEffect, useRef, useState, type ReactNode } from "react";
 const HomeEditor = React.lazy(() =>
   import("./HomeEditor").then((module) => ({ default: module.HomeEditor })),
 );
+const ResumeWorkspace = React.lazy(() =>
+  import("./ResumeWorkspace").then((module) => ({
+    default: module.ResumeWorkspace,
+  })),
+);
 import {
   savedTheme,
   saveTheme,
@@ -127,6 +132,8 @@ export type EditorialAppProps = {
   newWriting?: boolean;
   newProject?: boolean;
   editHome?: boolean;
+  /** The unlisted resume's own page. */
+  resume?: boolean;
   editorRecord?: import("@anipotts/content/editorial/record").EditorialRecord;
   /** The slotted page content supplies its own primary heading. */
   hideHeader?: boolean;
@@ -159,6 +166,7 @@ export function EditorialApp({
   editHome,
   newWriting,
   newProject,
+  resume,
   inventoryError,
   inventoryStatus,
   homepageWritingOptions,
@@ -366,7 +374,7 @@ export function EditorialApp({
             // "website" is also the fallback for a surface that is no library.
             (library === "website" &&
               (selectedGroup === "website" ||
-                Boolean(groups || editHome || editorRecord)))
+                Boolean(groups || editHome || editorRecord || resume)))
           }
           mode={mode}
         >
@@ -424,6 +432,13 @@ export function EditorialApp({
                 draftInventoryError={draftsUnavailable}
               />
             )}
+            {resume && (
+              <EditorLoadingBoundary>
+                <React.Suspense fallback={<WorkspacePage title={title} />}>
+                  <ResumeWorkspace siteUrl={comparisonSiteUrl} />
+                </React.Suspense>
+              </EditorLoadingBoundary>
+            )}
             {(editHome || openRecord) && (
               <EditorLoadingBoundary
                 key={`${openRecord?.kind ?? "page"}:${openRecord?.id ?? "home"}`}
@@ -471,6 +486,7 @@ export function EditorialApp({
               !newProject &&
               !editorRecord &&
               !editHome &&
+              !resume &&
               (children || (
                 <EmptyState
                   title={title}

@@ -1,0 +1,140 @@
+---
+import { Icon } from "astro-icon/components";
+import { resumePath } from "@anipotts/content/resume/link";
+import { resumeBlocks } from "@anipotts/content/resume/text";
+import Shell from "@anipotts/site/layouts/Shell.astro";
+import NotFoundPage from "../../components/NotFoundPage.astro";
+import ResumeWords from "../../components/ResumeWords.astro";
+import { RESUME_HEADERS, liveResume } from "../../lib/live-resume";
+
+export const prerender = false;
+
+const code = Astro.params.code ?? "";
+const resume = await liveResume(code, Astro.locals);
+if (!resume) Astro.response.status = 404;
+for (const [name, value] of Object.entries(RESUME_HEADERS))
+  Astro.response.headers.set(name, value);
+---
+
+{resume ? (
+  <Shell
+    title="resume"
+    description={`${resume.name}'s resume.`}
+    path={resumePath(code)}
+    robots="noindex, nofollow, noarchive"
+  >
+    <div class="resume">
+      <header data-rise class="resume-head">
+        <h1>{resume.name}</h1>
+        <div class="resume-intro">
+          {resume.intro.map((line) => <p>
+            <ResumeWords spans={line} />
+          </p>)}
+        </div>
+        <a
+          href={`${resumePath(code)}.pdf`}
+          class="button button--main"
+          data-astro-reload
+        >
+          pdf <Icon name="ph:arrow-bend-right-up" aria-hidden="true" />
+        </a>
+      </header>
+      <div data-rise class="resume-paper">
+        {resume.sections.map(({ title, entries }) => <section>
+          <h2>{title}</h2>
+          {entries.map((entry) => <div class="resume-entry">
+            {entry.title && <div class="resume-entry__head">
+              <h3>
+                <ResumeWords spans={entry.title} />
+              </h3>
+              {entry.when && <p>{entry.when}</p>}
+            </div>}
+            {resumeBlocks(entry.lines).map(({ kind, lines }) =>
+              kind === "point" ? (
+                <ul>
+                  {lines.map((spans) => <li><ResumeWords spans={spans} /></li>)}
+                </ul>
+              ) : (
+                lines.map((spans) => <p><ResumeWords spans={spans} /></p>)
+              ),
+            )}
+          </div>)}
+        </section>)}
+      </div>
+    </div>
+  </Shell>
+) : (
+  <NotFoundPage />
+)}
+
+<style>
+  .resume {
+    display: grid;
+    gap: var(--s-6);
+  }
+  .resume-head {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .resume-head h1 {
+    margin: 0;
+    font-size: var(--d-hero-detail);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+  }
+  .resume-intro p {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: var(--d-lede);
+    line-height: var(--d-lede-leading);
+  }
+  .resume-paper {
+    display: grid;
+    gap: var(--s-5);
+    padding: var(--card-inset);
+    border-radius: var(--paper-radius);
+    background: var(--paper-surface);
+    color: var(--paper-ink);
+    box-shadow: var(--paper-shadow);
+  }
+  .resume-paper h2 {
+    margin: 0 0 var(--s-3);
+    color: var(--paper-ink);
+    font-size: var(--card-title-size);
+    line-height: 1.1;
+  }
+  .resume-paper :is(h3, p, li) {
+    margin: 0;
+    font-size: var(--card-copy-size);
+    line-height: var(--card-copy-leading);
+  }
+  .resume-paper h3 {
+    font-family: inherit;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .resume-entry + .resume-entry {
+    margin-top: var(--s-4);
+  }
+  .resume-entry__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: var(--s-4);
+  }
+  @media (max-width: 640px) {
+    /* Every date sits under its title, not only the ones that do not fit. */
+    .resume-entry__head {
+      display: block;
+    }
+  }
+  .resume-entry__head p {
+    color: var(--paper-muted);
+  }
+  .resume-paper ul {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.35rem 0 0;
+    padding-left: 1.15rem;
+  }
+</style>

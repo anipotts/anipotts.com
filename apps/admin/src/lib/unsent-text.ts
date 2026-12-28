@@ -1,5 +1,3 @@
-import type { EditorialRecord } from "@anipotts/content/editorial/record";
-
 /** Text this browser holds until the server has it, so a closed page or an
  * ended session loses nothing. Signing out removes every copy. */
 export const unsentTextPrefix = "editorial-recovery:v4:";
@@ -34,7 +32,7 @@ export class UnsentTextCopy {
   private last: string | null = null;
 
   constructor(
-    record: EditorialRecord,
+    record: { kind: string; id: string },
     private readonly storage: () => Storage = () => window.localStorage,
   ) {
     this.key = `${unsentTextPrefix}${record.kind}:${record.id}`;
@@ -56,13 +54,16 @@ export class UnsentTextCopy {
     }
   }
 
-  keep(copy: Omit<UnsentText, "at">, now = Date.now()) {
+  /** Whether this browser now holds it. */
+  keep(copy: Omit<UnsentText, "at">, now = Date.now()): boolean {
     try {
       const value = JSON.stringify({ ...copy, at: now });
       this.storage().setItem(this.key, value);
       this.last = value;
+      return true;
     } catch {
-      /* The server save still runs. */
+      // The server save still runs.
+      return false;
     }
   }
 
