@@ -31,6 +31,10 @@ on:
         description: "exact main commit to release"
         required: true
         type: string
+      rehearse_rollback:
+        description: "ship the live commit again, then fail on purpose so the rollback runs"
+        type: boolean
+        default: false
 
 concurrency:
   group: production-release
@@ -227,6 +231,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      # Checks both Workers, so the versions before and after a rehearsal run
+      # the same code.
+      - name: Refuse to rehearse with anything but the live commit
+        if: inputs.rehearse_rollback
+        run: |
+          jq -e --arg sha "$GITHUB_SHA" 'any(.[]; .release.sha == $sha)' "$RUNNER_TEMP/live-versions.json"
+          node scripts/ci/editorial-release-smoke.mjs verify "$GITHUB_SHA" "$SCHEMA"
+        env: *cloudflare
+
       # Production's own ledger says what is left to apply. A rolled back
       # release keeps its migrations, so the diff cannot answer that.
       - name: Read the migration ledger
@@ -288,6 +301,12 @@ jobs:
       - name: Verify editorial release and owner boundary
         run: node scripts/ci/editorial-release-smoke.mjs verify "$GITHUB_SHA" "$SCHEMA"
         env: *cloudflare
+
+      - name: Fail on purpose to rehearse the rollback
+        if: inputs.rehearse_rollback
+        run: |
+          echo "::notice::This failure is the rehearsal. The next step has to restore both Workers."
+          exit 1
 
       # Eligible migrations only add, so the previous Workers run on the new
       # schema. The database itself is never restored here.
