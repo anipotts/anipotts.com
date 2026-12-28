@@ -157,6 +157,11 @@ const DISCOVERY = [
   "/search-index.json",
   "/",
 ];
+/** The article and the image its links show, public and hidden together. */
+const ARTICLE = [
+  "/writing/awareness-is-alpha",
+  "/social/writing/awareness-is-alpha.png",
+];
 const NAMED =
   /\/writing\/awareness-is-alpha(?![a-z0-9-])|"slug":"awareness-is-alpha"/u;
 
@@ -166,6 +171,11 @@ async function assertPublic(origin, version, body) {
   assert.equal(detail.status, 200);
   assert.equal(detail.headers.get("x-content-version"), String(version));
   assert.match(await detail.text(), body);
+  const image = await fetch(`${origin}${ARTICLE[1]}`);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get("content-type"), "image/png");
+  assert.equal(image.headers.get("x-content-version"), String(version));
+  await image.body?.cancel();
   for (const path of DISCOVERY) {
     const response = await fetch(`${origin}${path}`);
     assert.equal(response.status, 200, path);
@@ -266,7 +276,7 @@ try {
   // Warm every discovery copy at v2, so a stale validator or colo entry
   // would have something to answer with after the unpublish.
   const warmed = new Map();
-  for (const path of [...DISCOVERY, "/writing/awareness-is-alpha"]) {
+  for (const path of [...DISCOVERY, ...ARTICLE]) {
     const response = await fetch(`${origin}${path}`);
     warmed.set(path, response.headers.get("etag"));
     await response.body?.cancel();
@@ -283,14 +293,16 @@ try {
     3,
     3,
   );
-  const gone = await fetch(article, {
-    headers: { "if-none-match": warmed.get("/writing/awareness-is-alpha") },
-  });
-  assert.equal(gone.status, 404);
-  assert.equal(gone.headers.get("x-content-version"), "3");
-  assert.equal(gone.headers.get("cache-control"), "no-store");
-  assert.equal(gone.headers.get("etag"), null);
-  await gone.body?.cancel();
+  for (const path of ARTICLE) {
+    const gone = await fetch(`${origin}${path}`, {
+      headers: { "if-none-match": warmed.get(path) },
+    });
+    assert.equal(gone.status, 404, path);
+    assert.equal(gone.headers.get("x-content-version"), "3", path);
+    assert.equal(gone.headers.get("cache-control"), "no-store", path);
+    assert.equal(gone.headers.get("etag"), null, path);
+    await gone.body?.cancel();
+  }
   for (const path of DISCOVERY) {
     const response = await fetch(`${origin}${path}`, {
       headers: { "if-none-match": warmed.get(path) },

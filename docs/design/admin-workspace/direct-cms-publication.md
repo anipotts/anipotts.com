@@ -44,7 +44,7 @@ Unpublish is the same durable operation with `action: "unpublish"`. It never del
 - Pages are refused (`unpublish_unsupported`): every required page renders a route. A record that is not public is refused (`already_hidden`). An article the homepage still features blocks in preparation (`unpublish_breaks_reference`) with no write, until the homepage is published without it.
 - Verification for an unpublish: `/api/content-version` reports `visible: false` at an inventory at or after the activation, the detail route returns 404 with that `X-Content-Version`, and `/writing` (or `/work`), `/feed.xml`, `/search-index.json`, `/sitemap.xml` and `/` return 200 at that version without naming the route or slug. A stale validator, colo copy or older 404 fails verification.
 - The private draft and its full history are untouched, and every revision stays in `editorial_published_revisions`. Publish again is the normal publish flow: the draft still says published, so review shows the visibility change and approval activates the next revision.
-- Every page shares one social card, `/social/site.png`, built at deploy time. Articles have no card of their own.
+- Each published article and project has its own social card, `/social/writing/<slug>.png` or `/social/work/<slug>.png`, painted by the Worker from the active publication. An unpublish turns it into a 404 with the page. Every other page shares `/social/site.png`, built at deploy time.
 - Editor: a ghost Unpublish action (Phosphor EyeSlash) opens a compact inline confirmation; while hidden, the primary action reads Publish again. The Content library labels an unpublished record Hidden from site, apart from never-published drafts.
 
 ## Deployment and controls

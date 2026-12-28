@@ -20,6 +20,8 @@ import {
   CARD_HEIGHT,
   CARD_WIDTH,
   SITE_CARD_PATH,
+  entryCardPath,
+  type EntryCard,
 } from "../lib/social-card/routes";
 
 interface Props {
@@ -31,6 +33,8 @@ interface Props {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   robots?: string;
   canonicalUrl?: string;
+  /** A post or project with its own share image. */
+  card?: EntryCard;
   detail?: boolean;
   adminEntry?: boolean;
   preview?: boolean;
@@ -44,6 +48,7 @@ const {
   jsonLd,
   canonicalUrl,
   robots,
+  card,
   detail = false,
   adminEntry = false,
   preview = false,
@@ -60,8 +65,8 @@ const canonical =
   canonicalUrl ?? `${siteConfig.url}${path === "/" ? "" : path}`;
 const fullTitle =
   path === "/" ? title : `${title} / ${settings.seo.titleSuffix}`;
-// Every route uses the approved canonical brand card.
-const cardUrl = `${siteConfig.url}${SITE_CARD_PATH}?v=corner-1`;
+// Posts and projects share their own card. Every other route uses the site's.
+const cardUrl = `${siteConfig.url}${card ? entryCardPath(card) : `${SITE_CARD_PATH}?v=corner-1`}`;
 
 const siteLd = {
   "@context": "https://schema.org",

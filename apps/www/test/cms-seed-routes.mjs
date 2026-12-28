@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { decodePng } from "../src/lib/social-card/png.mjs";
 import { collectGitSeed } from "../../../scripts/content/content-d1-seed.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -120,6 +121,7 @@ function get(origin, host, path) {
           resolve({
             status: res.statusCode,
             headers: res.headers,
+            bytes: Buffer.concat(chunks),
             body: Buffer.concat(chunks).toString("utf8"),
           }),
         );
@@ -227,6 +229,19 @@ try {
         404,
       ]),
   ]);
+  // Each page's share image is there exactly when the page is.
+  for (const [path, status] of [...expected])
+    if (/^\/(?:work|writing)\/./u.test(path))
+      expected.set(`/social${path}.png`, status);
+  // The Workers runtime has to decode every logo, not only Node.
+  const withLogo = new Set(
+    seed.records
+      .filter(
+        (r) => r.record.kind === "work" && /^\s+logo_src:/mu.test(r.source),
+      )
+      .map((r) => `/social/work/${slugOf(r)}.png`),
+  );
+  if (!withLogo.size) throw new Error("no seeded project has a logo");
   worker = await serve();
   const version = await get(
     worker.origin,
@@ -256,6 +271,18 @@ try {
         response.headers["x-content-sha256"] !== detail.get(path)
       )
         issues.push("not answered from the seeded record");
+      if (
+        want === 200 &&
+        path.startsWith("/social/") &&
+        response.headers["content-type"] !== "image/png"
+      )
+        issues.push(`served ${response.headers["content-type"]}`);
+      if (want === 200 && withLogo.has(path)) {
+        // Near the top of the logo tile, above the logo, the card is white.
+        const card = decodePng(response.bytes);
+        const at = card && (54 * card.width + 1088) * 4;
+        if (!card || card.pixels[at] !== 255) issues.push("no logo tile");
+      }
       report.routes.push({ host, path, status: response.status, issues });
     }
   report.problems = problems;

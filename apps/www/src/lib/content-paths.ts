@@ -15,8 +15,8 @@ export function canonicalContentPath(pathname: string): string | null {
   }
 }
 
-/** CMS surfaces whose 200 is a rendered view of the inventory: pages, the
- * feed, the sitemap and the search index. They get a version validator and
+/** CMS surfaces whose 200 is a rendered view of the inventory: pages, their
+ * share images, the feed, the sitemap and the search index. They get a version validator and
  * the edge copy. The verification API and editorial media stay no-store. */
 export function isCacheableContentPath(pathname: string): boolean {
   return (
@@ -32,7 +32,7 @@ export function isRuntimeContentPath(pathname: string): boolean {
   if (canonical === null) return true;
   pathname = canonical;
   return (
-    /^\/(?:work(?:\/.*)?|writing(?:\/.*)?|systems|links|business|feed\.xml|sitemap\.xml|search-index\.json)?\/?$/u.test(
+    /^\/(?:work(?:\/.*)?|writing(?:\/.*)?|social\/(?:work|writing)\/.*|systems|links|business|feed\.xml|sitemap\.xml|search-index\.json)?\/?$/u.test(
       pathname,
     ) ||
     pathname === "/api/content-version" ||
