@@ -2,6 +2,7 @@ import { D1DraftRepository } from "./d1-drafts";
 import { RecoveryCoordinator } from "./recovery-coordinator";
 import { DurableObject } from "cloudflare:workers";
 import { EditorialMediaStore } from "./media-store";
+import { deleteOldObjectCopy } from "./old-object-copy";
 import { DirectPublisher } from "./direct-publisher";
 import type { PublicationDatabase } from "@anipotts/content/editorial/direct-publication";
 import type {
@@ -67,9 +68,7 @@ type DraftBindings = {
 
 /** One object per site and environment serializes its editor's draft calls and
  * owns the durable publishing queue. Drafts live in DRAFTS_DB and private
- * images in DRAFTS_MEDIA, which only admin binds. The production object also
- * holds the drafts and images it stored before November 2026. No code reads
- * them. */
+ * images in DRAFTS_MEDIA, which only admin binds. */
 export class EditorialDraftStore extends DurableObject<unknown> {
   #recovery: RecoveryCoordinator;
   #repository: D1DraftRepository | null = null;
@@ -239,6 +238,20 @@ export class EditorialDraftStore extends DurableObject<unknown> {
     this.#recovery = new RecoveryCoordinator(ctx.storage);
     // Alarms and RPC construct the object without the Worker fetch wrapper.
     reportRuntimeContract(env, "durable_object");
+    const { DRAFTS_MEDIA } = env as DraftBindings;
+    if (DRAFTS_MEDIA && !this.#recovery.isFenced())
+      ctx.waitUntil(
+        deleteOldObjectCopy(ctx.storage, DRAFTS_MEDIA).then(
+          (result) => {
+            if (result !== "absent")
+              console.log(JSON.stringify({ event: "old_object_copy", result }));
+          },
+          () =>
+            console.error(
+              JSON.stringify({ event: "old_object_copy", result: "failed" }),
+            ),
+        ),
+      );
   }
 
   async get(record: EditorialRecord): Promise<Draft | null> {

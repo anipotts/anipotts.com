@@ -27,6 +27,18 @@ test("a release that rolled back leaves nothing to apply again", () => {
   });
 });
 
+test("a release never applies an approval migration itself", () => {
+  const drop = { ...record(3), risk: "approval", applied: "2026-12-28" };
+  const held = { migrations: [...manifest.migrations, drop] };
+  const before = ["0001_x.sql", "0002_x.sql"];
+  assert.throws(() => migrationState(held, before), /applied by hand/);
+  assert.throws(() => migrationState(held, []), /applied by hand/);
+  assert.deepEqual(migrationState(held, [...before, "0003_x.sql"]), {
+    pending: false,
+    schema: "after-3",
+  });
+});
+
 test("a gap in the ledger stops the release", () => {
   assert.throws(() => migrationState(manifest, ["0002_x.sql"]), /skipped/);
 });

@@ -53,6 +53,11 @@ migrates, and stops if they differ. To hold migrations again, set
 `apps/admin/migrations/held` keeps SQL that must not be applied. Wrangler never
 reads it.
 
+A destructive migration is an `approval` record, and no release applies it. It
+is applied by hand with its ledger row after Ani approves it, and the manifest
+then dates it as `applied`. A release that finds it missing from production's
+ledger stops.
+
 Every future migration needs a checksum, risk, consumers, preconditions,
 postconditions, and rollback strategy. Recorded migration edits fail CI. The
 local replay also requires a second run to be a no-op.

@@ -18,12 +18,11 @@ moves a draft's base in D1 only, in one batch. Private images are in
 `anipotts-drafts-media` under `editorial-private/`; publishing copies a
 referenced image to a public content-addressed key in `anipotts-content-media`.
 
-Two older copies are left. No code reads or writes them, and Ani approved
-deleting them on 2026-12-28 (anipotts/system#696):
-
-- the object's own draft tables and image chunks, from before November 2026
-- the draft tables in `anipotts-content` and the `editorial-private/` files in
-  `anipotts-content-media`, from before the split on 2026-12-27
+The older copies are deleted, with Ani's approval on 2026-12-28
+(anipotts/system#696): the draft tables in `anipotts-content`, the
+`editorial-private/` files in `anipotts-content-media`, and the object's own
+draft tables and image chunks. `src/editorial/old-object-copy.ts` deletes that
+last copy when the object starts.
 
 At the split, the object copied every row and image to the private stores and
 compared row counts and SHA-256 for each table.
@@ -53,8 +52,8 @@ D1 is the only draft store, so no rollback moves drafts back to the object.
 - A bad admin release: restore the previous Worker version, as the release
   workflow does. Versions that bind `DRAFTS_DB` share the same drafts.
 - Never roll back to a version that still has
-  `apps/admin/src/editorial/draft-move.ts`, or an older one, once the old copies
-  are deleted. Those versions read them, so drafts would not open. Fix forward.
+  `apps/admin/src/editorial/draft-move.ts`, or an older one. Those versions read
+  the deleted copies, so drafts would not open. Fix forward.
 - Bad draft data: publishing can be switched off with
   `EDITORIAL_PUBLISH_ENABLED = "false"` while drafts are repaired. Use D1 Time
   Travel on `anipotts-drafts`, or its nightly System export, and compare before

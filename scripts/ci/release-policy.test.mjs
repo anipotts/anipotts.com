@@ -284,6 +284,43 @@ const heldChainRelease = classifyRelease(
 );
 assert.equal(heldChainRelease.remote_migration_allowed, false);
 
+// An approval record dated as applied by hand no longer holds a release. The
+// release then checks production's ledger (d1-migration-state.mjs).
+const handApplied = { ...heldApprovalRecord, applied: "2026-12-28" };
+const handAppliedOptions = {
+  ...base,
+  manifest: { ...appliedManifest, migrations: [appliedRecord, handApplied] },
+  files: [appliedFile, heldApprovalFile],
+  readFile: heldReadFile,
+};
+const handAppliedRelease = classifyRelease(
+  [`A\tapps/admin/migrations/content-publication/${heldApprovalFile}`],
+  handAppliedOptions,
+);
+assert.equal(handAppliedRelease.migration_risk, "approval");
+assert.equal(handAppliedRelease.remote_migration_allowed, true);
+assert.equal(
+  classifyRelease(cssOnly, handAppliedOptions).database_schema_version,
+  "0045",
+);
+for (const record of [
+  { ...handApplied, applied: "yes" },
+  { ...appliedRecord, applied: "2026-12-28" },
+])
+  assert.throws(
+    () =>
+      classifyRelease(
+        [`A\tapps/admin/migrations/content-publication/${record.file}`],
+        {
+          ...base,
+          manifest: { ...appliedManifest, migrations: [record] },
+          files: [record.file],
+          readFile: heldReadFile,
+        },
+      ),
+    /invalid applied date/,
+  );
+
 // A-23: after the approval file is applied under approval and a reviewed
 // manifest change records it as history, the version advances.
 const approvalRecorded = classifyRelease(cssOnly, {
@@ -353,7 +390,7 @@ assert.equal(
 const repositoryManifest = loadManifest();
 const firstHeldRecord = [...repositoryManifest.migrations]
   .sort((a, b) => a.file.localeCompare(b.file))
-  .find((record) => record.risk !== "automatic");
+  .find((record) => record.risk !== "automatic" && !record.applied);
 const appliedOnDisk = readdirSync("apps/admin/migrations/content-publication")
   .filter((file) => /^\d{4}_.+\.sql$/.test(file))
   .filter((file) => !firstHeldRecord || file < firstHeldRecord.file)
