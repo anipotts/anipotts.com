@@ -133,10 +133,12 @@ export function DraftFields({
     </VStack>
   );
   const [sharedOpen, setSharedOpen] = useState(false);
-  // Something to fix is never folded away.
-  const isSharedOpen =
-    sharedOpen ||
-    fields.some((field) => field.shared && fieldError(fieldKey(field)));
+  // Something to fix is never folded away, nor folded up once it is fixed.
+  if (
+    !sharedOpen &&
+    fields.some((field) => field.shared && fieldError(fieldKey(field)))
+  )
+    setSharedOpen(true);
   /** The page's own name for itself, wherever its section sits. */
   const titleKey = home ? "sections.intro.heading" : fieldKey(fields[0]!);
   /** Whether a list of records follows this field: after a homepage
@@ -369,7 +371,7 @@ export function DraftFields({
                 </span>
               </Heading>
             }
-            isOpen={isSharedOpen}
+            isOpen={sharedOpen}
             onOpenChange={setSharedOpen}
           >
             <FormLayout className="editor-fields">

@@ -8,7 +8,7 @@ import PressMention from "../components/PressMention.astro";
 import { Icon } from "astro-icon/components";
 import type { Homepage } from "@anipotts/content/public/pages";
 import {
-  projectSlug,
+  address,
   writingSlug,
   type Project,
   type Writing,
@@ -16,6 +16,7 @@ import {
 import { personIdentity, websiteId } from "../lib/identity";
 import { siteConfig, resolveSiteSettings } from "@anipotts/content/public/site";
 import { normalizeHomepageSectionOrder } from "@anipotts/content/public/homepage";
+import { currentAddresses } from "@anipotts/content/public/addresses";
 import { homepageProjects } from "@anipotts/content/public/project-order";
 
 type Props = {
@@ -32,7 +33,10 @@ const work = cmsHome.sections.past_work;
 const writing = cmsHome.sections.latest_thoughts;
 const heading = intro.heading;
 const mentionMap = cmsHome.mentions;
-const selectedWritingSlugs = writing.writing_slugs ?? [];
+const selectedWritingSlugs = currentAddresses(
+  allWriting.map(address),
+  writing.writing_slugs ?? [],
+);
 const homeWritingOrder = new Map<string, number>(
   selectedWritingSlugs.map((slug, index) => [slug, index]),
 );
@@ -41,7 +45,7 @@ const codingAgentEssay = allWriting.find(
 );
 const places = allWork.map((project) => ({
   ...project.data,
-  slug: projectSlug(project),
+  ...address(project),
   project,
 }));
 const shown = (

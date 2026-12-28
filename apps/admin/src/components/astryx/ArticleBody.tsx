@@ -75,7 +75,7 @@ const insertionSource = createStaticSource([
   { id: "orderedList", label: "Numbered list" },
   { id: "blockquote", label: "Quote" },
   { id: "codeBlock", label: "Code" },
-  { id: "divider", label: "Divider" },
+  { id: "divider", label: "Line" },
   { id: "image", label: "Photo" },
   { id: "link", label: "Link" },
 ]);

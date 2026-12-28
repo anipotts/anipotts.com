@@ -83,7 +83,10 @@ never closes, opens as plain Markdown.
 ## Copies, addresses and unsaved text
 
 **Duplicate** makes a private copy with a new title and address, off the homepage.
-An address can be changed in Properties until the first publish.
+An address can be changed in Properties at any time. Once a piece is published, the
+address it had is kept in `former_slugs` and forwards (301) to the new one, and page
+lists that name it still find it. A new piece can take an old address. The server
+refuses a changed address that does not forward.
 
 Text that has not reached the server yet is kept in this browser for up to 14 days,
 restored when the piece opens again, and removed as soon as it is saved or Ani signs

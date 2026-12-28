@@ -1,3 +1,4 @@
+import { currentAddresses } from "@anipotts/content/public/addresses";
 import { Field } from "@astryxdesign/core/Field";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Selector } from "@astryxdesign/core/Selector";
@@ -11,6 +12,7 @@ import { down, remove, RowAction, up } from "./RowAction";
 export type RecordOption = {
   /** Published public slug, which may differ from the record id. */
   slug: string;
+  former_slugs?: readonly string[];
   title: string;
   /** Only a published record can be added; without it the record is. */
   status?: string;
@@ -23,7 +25,7 @@ export type RecordOption = {
 export function RecordSelection({
   label,
   noun,
-  value,
+  value: stored,
   options,
   disabled = false,
   fixed = false,
@@ -39,6 +41,7 @@ export function RecordSelection({
   onChange: (value: string[]) => void;
 }) {
   const id = useId();
+  const value = currentAddresses(options, stored);
   const isPublished = (option: RecordOption) =>
     (option.status ?? "published") === "published";
   const available = options.filter(
@@ -60,8 +63,7 @@ export function RecordSelection({
               : "Not published";
           return (
             <HStack
-              // The same missing address can be listed twice.
-              key={`${slug}:${value.slice(0, index).filter((entry) => entry === slug).length}`}
+              key={slug}
               gap={2}
               vAlign="center"
               hAlign="between"

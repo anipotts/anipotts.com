@@ -552,7 +552,7 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
     );
     expect(await getPublished(env.CONTENT_DB, collision.record)).toBeNull();
   });
-  it("rejects existing route renames until redirects are supported", async () => {
+  it("changes a published address only when the old one forwards", async () => {
     const f = await fixture();
     await f.store.startDirectPublication(f.input);
     await f.advance();
@@ -585,6 +585,22 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
       base.publicationId,
     );
     expect((await f.store.get(f.record))?.source).toBe(next);
+    const forwarding = setEditorialField(
+      next,
+      ["former_slugs"],
+      [String(parseEditorialSource(source).data.slug ?? f.record.id)],
+    );
+    await f.store.save(save(f.record, forwarding, 2));
+    expect(
+      await f.store.startDirectPublication({
+        ...f.input,
+        operationId: crypto.randomUUID(),
+        expectedRevision: 3,
+        reviewedSourceSha256: hash(forwarding),
+        expectedPublicationId: base.publicationId,
+        expectedBaselineSha256: base.sourceSha256,
+      }),
+    ).toMatchObject({ ok: true });
   });
   it("retains an incomplete private draft while refusing publication with exact fields", async () => {
     const text = setEditorialField(source, ["summary"], "");

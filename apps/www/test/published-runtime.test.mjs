@@ -467,10 +467,18 @@ test("homepage essay attribution follows its published slug and withdrawal", asy
     assert.equal((await serve(`/writing/${renamedSlug}`, cms(db))).status, 200);
     assert.equal((await serve(`/writing/${id}`, cms(db))).status, 404);
 
-    db.publish({
-      id,
-      text: edit(essay, { slug: renamedSlug, status: "draft" }),
-    });
+    // An address it had before forwards, and lists that name it still show it.
+    const moved = { slug: renamedSlug, former_slugs: [id] };
+    db.publish({ id, text: edit(essay, moved) });
+    const old = await serve(`/writing/${id}?from=feed`, cms(db));
+    assert.equal(old.status, 301);
+    assert.equal(
+      old.headers.get("location"),
+      `/writing/${renamedSlug}?from=feed`,
+    );
+
+    db.publish({ id, text: edit(essay, { ...moved, status: "draft" }) });
+    assert.equal((await serve(`/writing/${id}`, cms(db))).status, 404);
     attribution = coverage(await (await serve("/", cms(db))).text());
     assert.doesNotMatch(attribution, /<a\b|read the story|\/writing\//);
     assert.equal((await serve(`/writing/${renamedSlug}`, cms(db))).status, 404);

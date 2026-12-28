@@ -1,3 +1,4 @@
+import { currentAddresses } from "./addresses.js";
 import type { ProjectFrontmatter } from "./schema.js";
 
 /** What places a project on the homepage and the Work page. */
@@ -8,6 +9,7 @@ export type ProjectPlace = Pick<
   | "homepage_placement"
   | "homepage_order"
   | "sort_order"
+  | "former_slugs"
 > & { slug: string };
 
 const byRank =
@@ -21,7 +23,9 @@ function named<T extends ProjectPlace>(
   slugs: readonly string[],
 ): T[] {
   const bySlug = new Map(projects.map((project) => [project.slug, project]));
-  return [...new Set(slugs)].flatMap((slug) => bySlug.get(slug) ?? []);
+  return currentAddresses(projects, slugs).flatMap(
+    (slug) => bySlug.get(slug) ?? [],
+  );
 }
 
 /**

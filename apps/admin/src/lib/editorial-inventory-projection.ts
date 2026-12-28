@@ -85,6 +85,9 @@ export const isDeleted = (record: { status: string }) =>
 /** A record's public state that keeps it on the site. */
 const LIVE_STATES = new Set(["published", "featured", "listed"]);
 
+const formerSlugs = ({ data }: InventoryEntry): string[] | undefined =>
+  Array.isArray(data.former_slugs) ? data.former_slugs : undefined;
+
 /** Where a published project sits, for the pages that list projects. */
 function projectPlace(entry: InventoryEntry): ProjectPlace {
   const data = entry.data as Partial<ProjectPlace>;
@@ -93,6 +96,7 @@ function projectPlace(entry: InventoryEntry): ProjectPlace {
   const placement = data.homepage_placement as string | undefined;
   return {
     slug: text(entry.data.slug) ?? entry.id,
+    former_slugs: formerSlugs(entry),
     kind: data.kind ?? "project",
     public_state: data.public_state ?? "hidden",
     homepage_placement:
@@ -305,7 +309,10 @@ export function projectEditorialInventory(
       ...(entry.collection === "writing" &&
       status === "published" &&
       !isPrivateOnly
-        ? { publishedSlug: text(entry.data.slug) ?? entry.id }
+        ? {
+            publishedSlug: text(entry.data.slug) ?? entry.id,
+            formerSlugs: formerSlugs(entry),
+          }
         : {}),
       ...(entry.collection === "projects" && isOnSite
         ? { projectPlace: projectPlace(entry) }

@@ -23,14 +23,15 @@ vi.mock("@astryxdesign/core/Selector", () => ({
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const options = [
   { slug: "live", title: "Live article", status: "published" },
+  { slug: "moved", former_slugs: ["before"], title: "Moved article" },
   { slug: "private", title: "Private article", status: "draft" },
   { slug: "later", title: "Scheduled article", status: "scheduled" },
 ];
-it("retains unresolved and unpublished selections while moving or removing only the requested position", async () => {
+it("keeps unresolved and unpublished entries, once each, and follows a changed address", async () => {
   const host = document.createElement("div");
   const root = createRoot(host);
   const onChange = vi.fn();
-  const value = ["missing", "private", "missing"];
+  const value = ["missing", "private", "missing", "before"];
   await act(async () =>
     root.render(
       <RecordSelection
@@ -54,14 +55,14 @@ it("retains unresolved and unpublished selections while moving or removing only 
       )!
       .click(),
   );
-  expect(onChange).toHaveBeenLastCalledWith(["private", "missing", "missing"]);
+  expect(onChange).toHaveBeenLastCalledWith(["private", "missing", "moved"]);
   act(() =>
     host
-      .querySelectorAll<HTMLButtonElement>('[aria-label="Remove missing"]')[1]!
+      .querySelector<HTMLButtonElement>('[aria-label="Remove missing"]')!
       .click(),
   );
-  expect(onChange).toHaveBeenLastCalledWith(["missing", "private"]);
-  expect(value).toEqual(["missing", "private", "missing"]);
+  expect(onChange).toHaveBeenLastCalledWith(["private", "moved"]);
+  expect(value).toHaveLength(4);
   await act(async () => root.unmount());
 });
 it("adds a published article as soon as it is chosen and disables all edits", async () => {
@@ -81,7 +82,7 @@ it("adds a published article as soon as it is chosen and disables all edits", as
   );
   expect(
     [...host.querySelectorAll("option")].map((option) => option.value),
-  ).toEqual(["", "live"]);
+  ).toEqual(["", "live", "moved"]);
   expect(onChange).not.toHaveBeenCalled();
   // Choosing an article adds it at once.
   act(() => {
@@ -111,7 +112,7 @@ it("adds a published article as soon as it is chosen and disables all edits", as
   expect(host.querySelector("select")!.disabled).toBe(true);
   expect(
     [...host.querySelectorAll("option")].map((option) => option.value),
-  ).toEqual([""]);
+  ).toEqual(["", "moved"]);
   await act(async () => root.unmount());
 });
 it("only reorders a list whose members are decided elsewhere", async () => {

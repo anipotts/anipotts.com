@@ -51,6 +51,7 @@ import {
   DraftSession,
 } from "../../lib/draft-session";
 import { copyRecord } from "../../lib/copy-record";
+import { forwardedSource, recordAddresses } from "../../lib/record-address";
 import { RecordAddress } from "./RecordAddress";
 import { UnsentTextCopy } from "../../lib/unsent-text";
 import { recordChanges } from "../../lib/record-changes";
@@ -363,31 +364,29 @@ function HomeEditorImpl({
     },
     [],
   );
+  /** Goes to the field that was asked for. False when none was, or when it
+   * isn't on screen. */
+  const showRequestedField = () => {
+    const requested = requestedEditingField.current;
+    requestedEditingField.current = null;
+    if (!requested) return false;
+    const target =
+      fieldElements.current
+        .get(requested)
+        ?.querySelector<HTMLElement>(
+          'input, textarea, [contenteditable="true"]',
+        ) ??
+      document.querySelector<HTMLElement>(
+        '.record-workspace-main [aria-invalid="true"]',
+      );
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center", behavior: "instant" });
+    return Boolean(target);
+  };
   useEffect(() => {
     if (tab === "edit" && previousTab.current !== "edit") {
       const frame = requestAnimationFrame(() => {
-        const requested = requestedEditingField.current;
-        requestedEditingField.current = null;
-        const target = requested
-          ? fieldElements.current
-              .get(requested)
-              ?.querySelector<HTMLElement>(
-                'input, textarea, [contenteditable="true"]',
-              )
-          : null;
-        if (target) {
-          target.focus({ preventScroll: true });
-          target.scrollIntoView({ block: "center", behavior: "instant" });
-          return;
-        }
-        if (requested) {
-          const invalid = document.querySelector<HTMLElement>(
-            '.record-workspace-main [aria-invalid="true"]',
-          );
-          invalid?.focus({ preventScroll: true });
-          invalid?.scrollIntoView({ block: "center", behavior: "instant" });
-          if (invalid) return;
-        }
+        if (showRequestedField()) return;
         if (lastEditingFocus.current?.isConnected)
           lastEditingFocus.current.focus({ preventScroll: true });
         const surface =
@@ -1172,13 +1171,22 @@ function HomeEditorImpl({
       : record.kind === "writing"
         ? "article"
         : "page";
-  const livePath =
+  /** Where the piece is, or where publishing will put it. */
+  const sitePath = (address: string) =>
     record.kind === "page"
       ? record.id === "home"
         ? "/"
         : `/${record.id}`
-      : `/${record.kind}/${draft.destinationId}`;
-  const siteHref = isLive ? publicUrl?.(livePath) : undefined;
+      : `/${record.kind}/${address}`;
+  const siteHref = isLive
+    ? publicUrl?.(
+        sitePath(
+          canUnpublish(record) && !matchesSite
+            ? recordAddresses(record, snapshot.base.source).address
+            : draft.destinationId,
+        ),
+      )
+    : undefined;
   const done = (body: string, undo?: () => void) =>
     void toast({
       body,
@@ -1220,7 +1228,9 @@ function HomeEditorImpl({
       return;
     }
     requestedEditingField.current = key;
-    setTab("edit");
+    if (tab !== "edit") setTab("edit");
+    // Already there, so nothing changes view and the marks come first.
+    else fieldFocusFrame.current = requestAnimationFrame(showRequestedField);
   };
   const publishNow = async () => {
     if (publishPending.current || holdForMedia()) return;
@@ -1232,7 +1242,7 @@ function HomeEditorImpl({
     try {
       session.handOver();
       await publisher.publish();
-      const href = publicUrl?.(livePath);
+      const href = publicUrl?.(sitePath(draft.destinationId));
       void toast({
         body: isLive ? "The website is up to date" : "Published",
         uniqueID: "editor",
@@ -1618,7 +1628,7 @@ function HomeEditorImpl({
       record={record}
       source={state.source}
       address={draft.destinationId}
-      isFixed={everPublished}
+      publishedSource={everPublished ? snapshot.base.source : undefined}
       disabled={discarded}
       error={fieldErrors.get("slug")}
       publicUrl={siteHref}
@@ -1990,7 +2000,16 @@ function HomeEditorImpl({
                 hasFailed={historyError}
                 isDisabled={discarded}
                 onRestore={(revision) =>
-                  replaceText(revision.source, "Earlier version restored")
+                  replaceText(
+                    everPublished
+                      ? forwardedSource(
+                          record,
+                          revision.source,
+                          snapshot.base.source,
+                        )
+                      : revision.source,
+                    "Earlier version restored",
+                  )
                 }
                 onOlder={() =>
                   void loadHistory(snapshot.nextBeforeRevision ?? undefined)
@@ -2010,7 +2029,7 @@ function HomeEditorImpl({
           >
             <PublishSheet
               title={barTitle}
-              address={`anipotts.com${livePath}`}
+              address={`anipotts.com${sitePath(draft.destinationId)}`}
               fixes={publishFixes()}
               changes={publishChanges}
               isCurrent={site === "current"}

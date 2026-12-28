@@ -151,14 +151,13 @@ header.editor-bar {
   min-width: 0;
   max-width: 100%;
 }
-.editor-address-path {
+.editor-address > :first-child {
+  flex: 1;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-family: var(--font-family-code);
-  font-size: var(--text-supporting-size, var(--font-size-sm));
-  color: var(--color-text-secondary);
+}
+/* Beside the input, below its label's line. */
+.editor-address > :not(:first-child) {
+  margin-block-start: var(--spacing-6);
 }
 @media (max-width: 640px) {
   .document-title textarea {

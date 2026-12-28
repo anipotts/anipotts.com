@@ -34,22 +34,27 @@ describe("article properties", () => {
     expect(html).not.toContain("astryx-collapsible");
     expect(html).not.toContain("Body stays here.");
   });
-  it("shows a published address as a fact and an unpublished one as a field", () => {
-    const address = (isFixed: boolean) =>
+  it("says what happens to old links", () => {
+    const address = (publishedSource?: string) =>
       renderToStaticMarkup(
         <RecordAddress
           record={{ kind: "writing", id: "original-id" }}
           source={source}
           address="stable-address"
-          isFixed={isFixed}
+          publishedSource={publishedSource}
           onChange={() => {
             throw new Error("must not rewrite source");
           }}
         />,
       );
-    expect(address(true)).toContain("/writing/stable-address");
-    expect(address(true)).not.toContain("<input");
-    expect(address(false)).toContain('value="stable-address"');
+    expect(address()).toContain('value="stable-address"');
+    expect(address()).not.toContain("forward");
+    expect(address("---\ntitle: Synthetic\n---\n")).toContain(
+      "Old links will forward here",
+    );
+    expect(
+      address("---\ntitle: Synthetic\nslug: stable-address\n---\n"),
+    ).toContain("Changing it keeps old links working");
   });
   it("retains disclosure by default for existing callers", () => {
     const html = renderToStaticMarkup(

@@ -59,6 +59,7 @@ const appProps = {
           )
           .map((record) => ({
             slug: record.publishedSlug!,
+            former_slugs: record.formerSlugs,
             title: record.title,
             status: record.status,
           }))

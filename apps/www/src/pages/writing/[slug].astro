@@ -1,16 +1,21 @@
 ---
 import WritingDetail from "@anipotts/site/components/WritingDetail.astro";
+import { recordAtAddress } from "@anipotts/content/public/addresses";
 import NotFoundPage from "../../components/NotFoundPage.astro";
 import {
   publishedWriting,
-  writingSlug,
+  address,
   publicContentContext,
   renderPublishedEntry,
 } from "@anipotts/site/lib/content";
 export const prerender = false;
 const context = publicContentContext(Astro.locals);
 const entries = await publishedWriting(context);
-const found = entries.find((entry) => writingSlug(entry) === Astro.params.slug);
+const at = recordAtAddress(entries.map(address), Astro.params.slug ?? "");
+// An address this used to have forwards to the one it has now.
+if (at && at.slug !== Astro.params.slug)
+  return Astro.redirect(`/writing/${at.slug}${Astro.url.search}`, 301);
+const found = at?.entry;
 if (!found) {
   Astro.response.status = 404;
   Astro.response.headers.set("X-Robots-Tag", "noindex");

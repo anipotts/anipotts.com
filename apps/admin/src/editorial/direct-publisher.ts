@@ -375,7 +375,15 @@ export class DirectPublisher {
       const base = parseEditorialSource(candidate.baseline.source)
         .data as Record<string, unknown>;
       const next = parseEditorialSource(source).data as Record<string, unknown>;
-      if ((base.slug ?? intent.record.id) !== (next.slug ?? intent.record.id))
+      const address = base.slug ?? intent.record.id;
+      // Links to a published address keep working only if it forwards.
+      if (
+        address !== (next.slug ?? intent.record.id) &&
+        !(
+          Array.isArray(next.former_slugs) &&
+          next.former_slugs.includes(address)
+        )
+      )
         return {
           code: "unsupported_slug_change",
           issues: [

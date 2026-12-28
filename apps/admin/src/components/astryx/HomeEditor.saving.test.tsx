@@ -229,7 +229,6 @@ beforeEach(async () => {
     },
   );
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.stubGlobal(
     "fetch",
     (fetcher = vi.fn(async (url: string, options?: RequestInit) => {
@@ -477,12 +476,17 @@ it.each([
         );
     await mount(message);
     toasts.length = 0;
+    const main = document.createElement("div");
+    main.id = "astryx-app-shell-main";
+    main.scrollTo = vi.fn();
+    document.body.append(main);
     await act(async () => navigation.navigateAdmin("/content"));
     expect(commit).not.toHaveBeenCalled();
     expect(toasts).toEqual([]);
     expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
     // The banner is at the top, so the page goes there.
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
+    expect(main.scrollTo).toHaveBeenCalledWith(0, 0);
+    main.remove();
   },
 );
 

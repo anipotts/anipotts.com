@@ -35,7 +35,12 @@ const names: Record<string, string> = {
 
 /** Set by the editor itself, never written by the author. */
 const internal = (path: string[]) =>
-  path.some((part) => part === "mention_keys" || part.endsWith("_format"));
+  path.some(
+    (part) =>
+      part === "mention_keys" ||
+      part === "former_slugs" ||
+      part.endsWith("_format"),
+  );
 
 function name(path: string[]): string {
   const words = path

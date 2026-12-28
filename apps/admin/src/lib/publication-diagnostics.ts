@@ -46,7 +46,7 @@ export function publicationIssueMessage(issue: SnapshotIssue): string {
     case "featured_writing_unavailable":
       return "The homepage shows this article. Remove it there first.";
     case "unsupported_slug_change":
-      return "The address can’t change once it is live. Put the old one back.";
+      return "Change the address in the form, so the old one keeps working. Put the old one back.";
     case "route_mismatch":
       return "The address doesn’t match this project.";
     case "private_homepage_selection":
@@ -103,7 +103,9 @@ export function publicationProblem(code: unknown): {
     case "invalid_source":
       return fix("Something here isn’t filled in the right way yet.");
     case "unsupported_slug_change":
-      return fix("The address can’t change once it is live.");
+      return fix(
+        "Change the address in the form, so the old one keeps working.",
+      );
     case "unpublish_breaks_reference":
       return fix("Another page still links to this. Remove it there first.");
     case "unsupported_visibility_change":

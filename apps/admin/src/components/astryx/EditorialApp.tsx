@@ -80,6 +80,8 @@ export type CatalogRecord = {
   collection?: string;
   id?: string;
   publishedSlug?: string;
+  /** Addresses an article had before; they forward to it. */
+  formerSlugs?: string[];
   projectPlace?: import("@anipotts/content/public/project-order").ProjectPlace;
   projectIdentity?: import("../../lib/project-identity").ProjectRecordIdentity;
   changesPending?: boolean;

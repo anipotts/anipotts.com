@@ -1,7 +1,12 @@
 import { expect, it } from "vitest";
 import { parseEditorialSource } from "@anipotts/content/editorial/source";
 import { copiedSource, copyRecord } from "./copy-record";
-import { setRecordAddress, typedAddress } from "./record-address";
+import {
+  forwardedSource,
+  recordAddresses,
+  setRecordAddress,
+  typedAddress,
+} from "./record-address";
 
 const article = `---
 title: Synthetic
@@ -70,4 +75,30 @@ it("sets an address without renaming the record", () => {
   expect(back.data).not.toHaveProperty("slug");
   expect(back.data).toMatchObject({ detail_path: "/work/synthetic" });
   expect(typedAddress("Café, au lait!")).toBe("cafe-au-lait-");
+});
+
+it("keeps every published address, and only those, forwarding", () => {
+  const work = { kind: "work", id: "synthetic" } as const;
+  const addresses = (source: string) => recordAddresses(work, source);
+  // What was typed on the way is not an address anyone has.
+  const typing = setRecordAddress(work, project, "fir", project);
+  const first = setRecordAddress(work, typing, "first", project);
+  expect(addresses(first)).toEqual({ address: "first", former: ["synthetic"] });
+  const second = setRecordAddress(work, first, "second", first);
+  expect(addresses(second).former).toEqual(["synthetic", "first"]);
+  // Going back takes the address out of the ones that forward.
+  expect(addresses(setRecordAddress(work, second, "first", second))).toEqual({
+    address: "first",
+    former: ["synthetic", "second"],
+  });
+  // An earlier version put back keeps the live address working.
+  expect(addresses(forwardedSource(work, project, second))).toEqual({
+    address: "synthetic",
+    former: ["first", "second"],
+  });
+  expect(
+    parseEditorialSource(
+      copiedSource({ kind: "work", id: "b" }, second, "Copy"),
+    ).data,
+  ).not.toHaveProperty("former_slugs");
 });
