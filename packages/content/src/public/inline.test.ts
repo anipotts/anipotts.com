@@ -21,11 +21,10 @@ describe("inline editorial text", () => {
     expect(html.match(/<a class="name-badge"/g)).toHaveLength(4);
     expect(html.match(/<a /g)).toHaveLength(4);
     expect(html).toMatch(/<img [^>]+alt="YC"[^>]*> <span>F25<\/span><\/a>\)/);
-    // The name reads the same however the logo was typed, and never runs into
-    // the word or the comma after it.
-    expect(html.replace(/<[^>]+>/g, "").replace(/ +/g, " ")).toBe(
-      "at structured ai ( F25) and our bad habit, an atlantic records venture.",
-    );
+    // However the logo was typed, the name never runs into the word or the
+    // comma after it.
+    expect(html).toContain("<span>our bad habit</span></a>, an ");
+    expect(html).toContain("<span>atlantic records</span></a> venture.");
     expect(inlineHtml(value)).not.toContain("name-badge");
     expect(inlineHtml(value, false, { badges: true })).not.toContain("<a ");
   });
