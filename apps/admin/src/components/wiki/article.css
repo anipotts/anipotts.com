@@ -539,7 +539,7 @@ h3.wiki-article-heading {
 
 .wiki-article-uses a {
   min-width: var(--spacing-6);
-  padding-block: var(--spacing-0-5, 2px);
+  padding-block: var(--spacing-0-5);
   text-align: center;
 }
 

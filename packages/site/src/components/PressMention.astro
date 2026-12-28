@@ -43,7 +43,7 @@ const isWordmark = card.logo_src === featuredCardDefaults.logo_src;
   {href && <div class="press-mention__links">
     <a class="press-mention__link" href={href} data-admin-motion-action>
       <span>{card.link_label}</span>
-      <CardArrow />
+      <CardArrow href={href} />
     </a>
   </div>}
 </aside>
@@ -53,7 +53,7 @@ const isWordmark = card.logo_src === featuredCardDefaults.logo_src;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.75rem clamp(1.25rem, 3vw, 2rem);
+    gap: var(--s-2) var(--grid-gap);
     margin-top: var(--s-6);
     padding: var(--card-inset);
     border-radius: var(--paper-radius);
@@ -81,7 +81,7 @@ const isWordmark = card.logo_src === featuredCardDefaults.logo_src;
   }
   .press-mention__content {
     display: grid;
-    gap: 0.35rem;
+    gap: var(--card-content-gap);
     min-width: 0;
   }
   .press-mention__title {
@@ -104,7 +104,7 @@ const isWordmark = card.logo_src === featuredCardDefaults.logo_src;
   .press-mention__link {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--control-icon-gap);
     min-height: 2.75rem;
     color: var(--paper-ink);
     font-size: var(--card-copy-size);
@@ -140,7 +140,7 @@ const isWordmark = card.logo_src === featuredCardDefaults.logo_src;
     }
     .press-mention[data-logo] .press-mention__content {
       grid-column: 1 / -1;
-      margin-top: 0.75rem;
+      margin-top: var(--s-2);
     }
   }
 </style>

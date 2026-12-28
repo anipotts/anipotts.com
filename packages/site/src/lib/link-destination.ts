@@ -12,3 +12,9 @@ export function isExternalDestination(
 ): boolean {
   return Boolean(href && /^https:\/\//iu.test(href));
 }
+
+/** The arrow a link ends with: across for a page here, up and out for a
+ * destination that leaves the site. */
+export function linkIcon(href: string | null | undefined) {
+  return isExternalDestination(href) ? "ph:arrow-up-right" : "ph:arrow-right";
+}

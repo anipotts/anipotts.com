@@ -90,11 +90,12 @@ const names = new Intl.ListFormat("en");
     min-width: 0;
     width: 100%;
     --app-tile-size: 36px;
+    --step-gap: var(--s-5);
     --app-tile-bg: linear-gradient(#fff, #f4f4f4);
     --app-tile-border: rgb(0 0 0 / 16%);
-    /* Centers of the outer columns, accounting for the 2.25rem gaps. */
+    /* Centers of the outer columns, accounting for the gaps between them. */
     --edge-step-center: calc(
-      (100% - (var(--steps) - 1) * 2.25rem) / var(--steps) / 2
+      (100% - (var(--steps) - 1) * var(--step-gap)) / var(--steps) / 2
     );
     margin: 0;
     position: relative;
@@ -110,7 +111,7 @@ const names = new Intl.ListFormat("en");
   .steps {
     display: grid;
     grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
-    gap: 2.25rem;
+    gap: var(--step-gap);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -118,21 +119,21 @@ const names = new Intl.ListFormat("en");
   .step {
     position: relative;
     min-width: 0;
-    padding: 1.1rem 0;
+    padding: var(--s-3) 0;
     border-top: 1px solid var(--border-strong);
   }
   .step h2 {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: var(--s-2);
     min-height: 2.5em;
     font-family: var(--display);
     font-size: var(--d-sub);
     font-weight: var(--card-title-weight);
     letter-spacing: -0.01em;
     line-height: 1.25;
-    margin: 0 0 0.75rem;
+    margin: 0 0 var(--s-2);
     text-wrap: balance;
   }
   .step-mark {
@@ -142,15 +143,15 @@ const names = new Intl.ListFormat("en");
     justify-content: center;
     min-height: 1.2em;
     color: currentColor;
-    gap: 0.5rem;
+    gap: var(--s-1);
   }
   .device-files {
-    gap: 4px;
-    padding-inline: 4px;
+    gap: var(--s-0);
+    padding-inline: var(--s-0);
     width: max-content;
     height: 36px;
     border: 1px solid var(--app-tile-border);
-    border-radius: 9px;
+    border-radius: var(--radius-control);
     background: var(--app-tile-bg);
     box-sizing: border-box;
   }
@@ -163,7 +164,8 @@ const names = new Intl.ListFormat("en");
   .step:not(:last-child)::after {
     content: "→";
     position: absolute;
-    right: -1.875rem;
+    /* The arrow sits in the middle of the gap. */
+    right: calc((var(--step-gap) + 1.5rem) / -2);
     top: -1px;
     width: 1.5rem;
     line-height: 1.5rem;
@@ -175,7 +177,7 @@ const names = new Intl.ListFormat("en");
     display: block;
     position: relative;
     height: 1.75rem;
-    margin: 0.75rem var(--edge-step-center) 0;
+    margin: var(--s-2) var(--edge-step-center) 0;
     border: 1px solid var(--border-strong);
     border-top: 0;
   }
@@ -200,8 +202,8 @@ const names = new Intl.ListFormat("en");
   .loop-note {
     display: grid;
     justify-items: center;
-    gap: 0.75rem;
-    margin-top: 1.25rem;
+    gap: var(--s-2);
+    margin-top: var(--s-3);
     text-align: center;
   }
   @media (min-width: 880px) {
@@ -209,7 +211,7 @@ const names = new Intl.ListFormat("en");
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
-      padding-block: 2rem;
+      padding-block: var(--s-5);
       text-align: center;
     }
     .step-flow::after {
@@ -256,7 +258,7 @@ const names = new Intl.ListFormat("en");
   @media (width < 880px) {
     .workflow {
       --step-inset: 4rem;
-      --step-padding: 1.35rem;
+      --step-padding: var(--s-4);
       --step-title-size: var(--d-sub);
       --step-title-leading: 1.25;
       /* Step border + padding + half the first title's line box. */
@@ -276,7 +278,7 @@ const names = new Intl.ListFormat("en");
     .step {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      row-gap: 0.75rem;
+      row-gap: var(--s-2);
       padding: var(--step-padding) 0;
       text-align: center;
     }
@@ -284,7 +286,7 @@ const names = new Intl.ListFormat("en");
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       justify-items: center;
-      gap: 0.75rem;
+      gap: var(--s-2);
       min-height: 0;
       font-size: var(--step-title-size);
       line-height: var(--step-title-leading);
@@ -377,6 +379,7 @@ const names = new Intl.ListFormat("en");
   .source-panel {
     min-width: 0;
     position: relative;
+    /* off-scale: room for the 44px pause button */
     padding-right: 44px;
   }
   [data-motion-toggle] {
@@ -434,13 +437,13 @@ const names = new Intl.ListFormat("en");
   .source-window {
     min-width: 0;
     max-width: 100%;
-    padding: 12px 0;
+    padding: var(--s-2) 0;
   }
   .source-track {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 24px;
+    gap: var(--s-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -519,7 +522,7 @@ const names = new Intl.ListFormat("en");
         0 16px var(--ink-muted);
     }
     .source-track {
-      gap: 18px;
+      gap: var(--s-3);
     }
   }
 </style>

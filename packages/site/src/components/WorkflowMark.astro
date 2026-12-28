@@ -48,7 +48,7 @@ if (!mark) throw new Error(`Unknown workflow provider: ${id}`);
     height: 36px;
     box-sizing: border-box;
     border: 1px solid var(--app-tile-border);
-    border-radius: 9px;
+    border-radius: var(--radius-control);
     background: var(--app-tile-bg);
     box-shadow: 0 1px 3px rgb(0 0 0 / 16%);
     color: #171717;
@@ -65,7 +65,7 @@ if (!mark) throw new Error(`Unknown workflow provider: ${id}`);
     display: block;
     width: 26px;
     height: 26px;
-    border-radius: 5px;
+    border-radius: var(--radius-mark);
     max-width: none;
     object-fit: contain;
   }

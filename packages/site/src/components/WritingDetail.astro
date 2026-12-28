@@ -17,7 +17,7 @@ import {
 import { siteConfig } from "@anipotts/content/public";
 import { personId } from "../lib/identity";
 import { entryCardPath } from "../lib/social-card/routes";
-import { isExternalDestination } from "../lib/link-destination";
+import { isExternalDestination, linkIcon } from "../lib/link-destination";
 
 interface Props {
   preview?: boolean;
@@ -81,7 +81,7 @@ const articleLd = {
           data-astro-prefetch="viewport"
           class="quiet-link back"
         >
-          <Icon name="ph:arrow-bend-up-left" /> all writing
+          <Icon name="ph:arrow-left" /> all writing
         </a>
         {d.published_at && <time
           class="date muted"
@@ -105,7 +105,7 @@ const articleLd = {
           externalArtifact ? `${artifactLabel} (opens in new tab)` : undefined
         }
       >
-        {artifactLabel} <Icon name="ph:arrow-bend-right-up" />
+        {artifactLabel} <Icon name={linkIcon(d.artifact_url)} />
       </a>}
     </header>
 
@@ -120,7 +120,7 @@ const articleLd = {
       <div class="more-heading">
         <h2 class="section-label">more writing</h2>
         <a href="/writing" class="quiet-link view-all"
-          >view all <Icon name="ph:arrow-bend-right-up"
+          >view all <Icon name="ph:arrow-right"
         /></a>
       </div>
       <WritingList items={moreWriting} />
@@ -139,7 +139,7 @@ const articleLd = {
     isolation: isolate;
     display: flex;
     flex-direction: column;
-    gap: clamp(2rem, 4vw, 3rem);
+    gap: var(--block-gap);
   }
   .head {
     display: flex;
@@ -151,7 +151,7 @@ const articleLd = {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    gap: var(--s-1) var(--s-4);
   }
   .date {
     font-size: var(--control-size);
@@ -193,20 +193,20 @@ const articleLd = {
     align-self: flex-start;
   }
   .article-end {
-    padding-top: 1rem;
+    padding-top: var(--s-3);
     display: grid;
-    gap: 1.5rem;
+    gap: var(--s-4);
   }
   .topics {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--s-1);
     padding: 0;
     margin: 0;
     list-style: none;
   }
   .topics .pill {
-    padding: 0.45rem 0.9rem;
+    padding: var(--s-1) var(--s-3);
     border-radius: var(--squircle);
     font-size: var(--control-size);
     font-weight: 500;
@@ -214,11 +214,11 @@ const articleLd = {
     background: var(--surface);
   }
   .more-heading {
-    margin-top: clamp(1.5rem, 4vw, 3rem);
+    margin-top: var(--block-gap);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: var(--s-3);
   }
   .more-heading a {
     display: inline-flex;

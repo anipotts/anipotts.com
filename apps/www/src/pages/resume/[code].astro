@@ -36,7 +36,7 @@ for (const [name, value] of Object.entries(RESUME_HEADERS))
           class="button button--main"
           data-astro-reload
         >
-          pdf <Icon name="ph:arrow-bend-right-up" aria-hidden="true" />
+          pdf <Icon name="ph:arrow-right" aria-hidden="true" />
         </a>
       </header>
       <div data-rise class="resume-paper">
@@ -133,8 +133,8 @@ for (const [name, value] of Object.entries(RESUME_HEADERS))
   }
   .resume-paper ul {
     display: grid;
-    gap: 0.35rem;
-    margin: 0.35rem 0 0;
-    padding-left: 1.15rem;
+    gap: var(--s-0);
+    margin: var(--s-0) 0 0;
+    padding-left: var(--s-3);
   }
 </style>

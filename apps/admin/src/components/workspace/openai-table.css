@@ -4,9 +4,9 @@
   min-width: 0;
   container-type: inline-size;
   color: var(--color-text-primary);
-  font-size: var(--text-supporting-size, 14px);
+  font-size: var(--text-supporting-size);
   background: var(--color-background-surface);
-  border-radius: var(--radius-container, 8px);
+  border-radius: var(--radius-container);
 }
 .admin-data-table .openai-table-frame {
   min-width: 0;
@@ -22,7 +22,7 @@
   font: inherit;
 }
 .admin-data-table .openai-record-table :is(th, td) {
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  padding: var(--spacing-2) var(--spacing-3);
   text-align: start;
   vertical-align: middle;
   white-space: normal;
@@ -81,9 +81,9 @@
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: var(--radius-control, 4px);
+  border-radius: var(--radius-inner);
   min-height: 36px;
-  padding: var(--spacing-1, 4px) var(--spacing-2, 8px);
+  padding: var(--spacing-1) var(--spacing-2);
 }
 .admin-data-table button:disabled {
   opacity: 0.5;
@@ -97,22 +97,22 @@
   display: flex;
   width: 100%;
   align-items: center;
-  gap: var(--spacing-2, 8px);
+  gap: var(--spacing-2);
   text-align: start;
 }
 .admin-data-table .admin-table-group-toggle svg {
-  width: var(--spacing-4, 16px);
-  height: var(--spacing-4, 16px);
+  width: var(--spacing-4);
+  height: var(--spacing-4);
   flex: 0 0 auto;
 }
 .admin-data-table .admin-table-group-toggle[aria-expanded="true"] svg {
   transform: rotate(90deg);
 }
 .admin-data-table .admin-table-count {
-  font-size: var(--text-caption-size, 12px);
+  font-size: var(--text-supporting-size);
   font-variant-numeric: tabular-nums;
-  padding: 0 var(--spacing-1, 4px);
-  border-radius: var(--radius-control, 4px);
+  padding: 0 var(--spacing-1);
+  border-radius: var(--radius-inner);
   background: color-mix(in srgb, var(--color-text-secondary) 10%, transparent);
 }
 .admin-data-table .admin-table-select {
@@ -166,15 +166,15 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--spacing-3, 12px);
-  padding: var(--spacing-2, 8px) var(--spacing-3, 12px);
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-3);
   color: var(--color-text-secondary);
 }
 .admin-data-table .openai-pagination {
   justify-content: flex-end;
 }
 .admin-data-table .admin-table-state {
-  padding: var(--spacing-5, 20px) var(--spacing-3, 12px);
+  padding: var(--spacing-5) var(--spacing-3);
   color: var(--color-text-secondary);
 }
 .admin-data-table[data-interactive="true"]
@@ -206,7 +206,7 @@
 /* Table controls never inherit the legacy disclosure's negative gutter. */
 .admin-data-table .admin-table-group-toggle {
   margin: 0;
-  padding-inline: 12px;
+  padding-inline: var(--spacing-3);
   border-radius: 0;
 }
 .admin-data-table .openai-group-row:first-child .admin-table-group-toggle {
@@ -215,11 +215,11 @@
 .admin-data-table .workspace-row {
   --row-mark-size: 20px;
   --row-mark-glyph: 16px;
-  gap: 8px;
+  gap: var(--spacing-2);
   align-items: flex-start;
 }
 .admin-data-table .workspace-row-mark {
-  margin-top: 8px;
+  margin-top: var(--spacing-2);
   background: transparent;
   border-radius: 0;
 }
@@ -229,16 +229,24 @@
 }
 .admin-data-table .workspace-row-link {
   align-items: flex-start;
-  padding-block: 6px;
+  /* A title that opens a panel is a button and one that opens a page is a link.
+     Both start where the column does. */
+  padding: var(--spacing-1-5) 0;
   margin: 0;
   line-height: 24px;
 }
 .admin-data-table .workspace-row-text {
-  padding-block: 6px;
+  padding-block: var(--spacing-1-5);
   line-height: 24px;
 }
+/* What a row says reads at body size. Column names, group names, counts, state
+   chips and a row's second line stay at the supporting size. */
 .admin-data-table .openai-record-table td {
-  padding-block: 4px;
+  padding-block: var(--spacing-1);
+  font-size: var(--text-body-size);
+}
+.admin-data-table .openai-record-table td .workspace-state {
+  font-size: var(--text-supporting-size);
 }
 .admin-data-table .editorial-record-summary {
   display: -webkit-box;
@@ -247,6 +255,9 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+.admin-data-table .openai-record-table td .editorial-record-summary:not(#\#) {
+  font-size: inherit;
 }
 .editorial-pending-label {
   margin-inline-start: var(--spacing-2);
@@ -257,14 +268,14 @@
 .admin-data-table .editorial-record-exception {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--spacing-1-5);
 }
 @media (pointer: coarse) {
   .admin-data-table .workspace-row-link {
-    padding-block: 10px;
+    padding-block: var(--admin-touch-pad);
   }
   .admin-data-table .workspace-row-mark {
-    margin-top: 12px;
+    margin-top: var(--spacing-3);
   }
 }
 
@@ -435,7 +446,7 @@
   .admin-data-table .openai-record-table tr[data-record-id] {
     align-content: center;
     min-height: var(--spacing-11);
-    padding-block: var(--spacing-2-5, 10px);
+    padding-block: var(--admin-touch-pad);
   }
   .admin-data-table .openai-record-table :is(thead th, tbody td) {
     padding: 0;
@@ -498,7 +509,7 @@
   }
   .admin-data-table .admin-table-select {
     grid-area: 1 / 1;
-    margin-block: calc(-1 * var(--spacing-2-5, 10px));
+    margin-block: calc(-1 * var(--admin-touch-pad));
   }
   .admin-data-table .workspace-row-mark {
     grid-area: 1 / 2;
@@ -544,6 +555,13 @@
     justify-content: flex-end;
     min-height: var(--spacing-6);
   }
+  /* At the end of a line a dot meets the edge the times above it end on. */
+  .admin-data-table
+    td:not([data-lead])
+    > .admin-table-value
+    > .workspace-state-quiet {
+    padding-inline-end: 0;
+  }
 
   /* Two lines at most for each: what a row opens has the rest. */
   .admin-data-table .workspace-row-title[data-wrap]:not(#\#, [data-keep]) {
@@ -555,6 +573,7 @@
   }
   .admin-data-table .workspace-row-meta:not(#\#) {
     grid-area: 2 / 3 / auto / -1;
+    font-size: var(--text-supporting-size);
     flex-wrap: wrap;
     gap: 0 var(--spacing-2);
     min-width: 0;

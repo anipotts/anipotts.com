@@ -399,7 +399,7 @@
   vertical-align: middle;
 }
 .workspace-state-quiet[data-labelled="true"] {
-  gap: var(--spacing-1-5, 6px);
+  gap: var(--spacing-1-5);
   color: var(--color-text-primary);
 }
 /* A change of state: the state left as a word, a muted glyph, then the state
@@ -504,7 +504,7 @@
   max-width: 40rem;
 }
 .workspace-notice-title:not(#\#) {
-  font-size: var(--font-size-body, 15px);
+  font-size: var(--text-body-size);
   line-height: var(--spacing-6);
 }
 .workspace-notice-action {
@@ -739,7 +739,7 @@
 @container workspace-definitions (max-width: 15rem) {
   .workspace-definition {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 2px;
+    row-gap: var(--spacing-0-5);
   }
 }
 

@@ -209,7 +209,7 @@
 }
 
 .wiki .workspace-history-item > * {
-  padding-block: 2px;
+  padding-block: var(--spacing-0-5);
 }
 
 @media (max-width: 640px) {

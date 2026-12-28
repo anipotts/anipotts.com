@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isExternalDestination } from "../src/lib/link-destination.ts";
+import {
+  isExternalDestination,
+  linkIcon,
+} from "../src/lib/link-destination.ts";
 
 test("absolute https destinations are external", () => {
   for (const href of [
@@ -24,4 +27,10 @@ test("internal destinations stay in the current tab", () => {
 test("absent destinations are not external", () => {
   for (const href of [undefined, null, ""])
     assert.equal(isExternalDestination(href), false, String(href));
+});
+
+test("a link's arrow says whether it leaves the site", () => {
+  assert.equal(linkIcon("https://example.com"), "ph:arrow-up-right");
+  for (const href of ["/work/example", "#details", undefined])
+    assert.equal(linkIcon(href), "ph:arrow-right", String(href));
 });

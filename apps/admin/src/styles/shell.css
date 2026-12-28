@@ -24,6 +24,14 @@ body [data-astryx-theme]:not([data-astryx-media]) {
   color-scheme: inherit;
 }
 
+/* Two insets that come from the thing they hold, so they sit between steps of
+   the scale. An 18px icon centres in a 36px control; a 24px line of text
+   becomes a 44px touch target. */
+:root {
+  --admin-icon-inset: calc(var(--spacing-9) / 4);
+  --admin-touch-pad: calc((var(--spacing-11) - var(--spacing-6)) / 2);
+}
+
 /* The one inline gutter, applied once, on main. The frames inside it add no
    inline padding of their own; compact lists bleed back to the screen edge
    with it (workspace.css). The shell insets by the landscape safe areas, so
@@ -398,6 +406,7 @@ body [data-astryx-theme]:not([data-astryx-media]) {
   align-items: flex-start;
   padding-block: max(var(--spacing-8), env(safe-area-inset-top))
     max(var(--spacing-8), env(safe-area-inset-bottom));
+  /* off-scale: a page with no sidebar has a margin that grows with the window */
   padding-inline: max(
       clamp(var(--spacing-6), 10vw, 7.5rem),
       env(safe-area-inset-left)

@@ -5,8 +5,9 @@
 export const publicIcons = [
   "activity",
   "archive",
-  "arrow-bend-right-up",
-  "arrow-bend-up-left",
+  "arrows-out",
+  "arrow-right",
+  "arrow-up-right",
   "arrow-left",
   "arrow-up-right-bold",
   "bell-simple",

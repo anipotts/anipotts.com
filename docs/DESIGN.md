@@ -14,6 +14,37 @@ documents and in the components, which win if they disagree with this page.
 5. **Everyone can use it.** Keyboard access, visible focus, readable contrast
    and labelled controls are part of done.
 
+## Space and edges
+
+Distance says what belongs together, the way the knobs beside a burner say which
+burner they light. The gap inside a thing is always smaller than the gap around it,
+so nobody has to work out what goes with what.
+
+| job                                                | site                        | admin               |
+| -------------------------------------------------- | --------------------------- | ------------------- |
+| a label and the line right under it                | `--s-0`, 4px                | `--spacing-1`, 4px  |
+| parts of one thing: an icon and its word           | `--s-1`, 8px                | `--spacing-2`, 8px  |
+| a control's side padding, small groups of controls | `--s-2`, 12px               | `--spacing-3`, 12px |
+| neighbours: cards, tiles                           | `--grid-gap`, 16 to 24px    | `--spacing-3`, 12px |
+| a heading and what it names                        | `--s-4`, 24px               | `--spacing-2`, 8px  |
+| blocks of one page                                 | `--block-gap`, 32 to 48px   | `--spacing-5`, 20px |
+| named sections                                     | `--section-gap`, 64 to 96px | `--spacing-6`, 24px |
+| the edge of the page                               | `--page-gutter`, 20 to 40px | `--admin-gutter`    |
+
+- Only the named gaps above grow with the window. Everything else is a fixed step.
+- Corners go from small to large with the thing they are on. Site: `--radius-mark`
+  (a logo in a tile), `--radius-control` (controls, blocks in a paragraph),
+  `--radius-window` (a picture in a card), `--paper-radius` (the card). Admin:
+  `--radius-inner`, `--radius-element`, `--radius-container`.
+- A border marks something to type in or press, or the edge of a picture. It never
+  separates two things; space does that.
+- What sits at the end of a line meets the edge of the lines above and below it.
+  An icon in a larger touch target is pulled out until the icon meets the edge
+  (`--icon-overhang`).
+- `pnpm test:brand` refuses a margin, padding, gap or corner that is off the scale.
+  When a length comes from the thing it holds, say so on the line above:
+  `/* off-scale: room for the 44px pause button */`.
+
 ## Public site
 
 - Light pages run on ocean blue and dark pages on deep navy, both deepening from
@@ -28,6 +59,10 @@ documents and in the components, which win if they disagree with this page.
 - One card: a logo tile and an arrow on the ribbon, then the name and one line on
   calm paper. A card with a screenshot puts it in a window above them. The arrow
   fills on hover; the card, its words and its ribbon hold still.
+- An icon has one meaning. `→` opens a page here, `↗` leaves the site, `←` goes
+  back, and the four-corner expand icon enlarges a picture or video. `linkIcon`
+  picks the arrow from the address, so never choose one by hand for a link whose
+  address can change.
 - One type scale, listed at the top of `global.css`. A page has one title, one
   line under it, then paragraphs, and all of it runs the full width of the page
   column. Add no sizes between the steps.

@@ -152,7 +152,7 @@
 }
 /* The record's title: whole on its page, two lines beside the list. */
 .data-record-title:not(#\#) {
-  font-size: var(--font-size-heading-3, 18px);
+  font-size: var(--text-heading-3-size);
   line-height: var(--spacing-7);
   overflow-wrap: anywhere;
 }
