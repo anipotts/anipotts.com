@@ -110,6 +110,16 @@ export function setEditorialField(
   return `${parsed.opening}${yaml}${parsed.closing}${parsed.body}`;
 }
 
+/** Replaces the text after the fields. */
+export function setEditorialBody(source: string, body: string): string {
+  const parsed = parseEditorialSource(source);
+  const head = source.slice(0, source.length - parsed.body.length);
+  // A file may end at its closing line, which needs an end before any text.
+  return head.endsWith("\n") || !body
+    ? head + body
+    : `${head}${parsed.newline}${body}`;
+}
+
 export function validateEditorialSource(
   record: EditorialRecord,
   source: string,

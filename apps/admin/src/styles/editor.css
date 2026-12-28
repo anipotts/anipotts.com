@@ -312,6 +312,14 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
+/* In a form it is one field among others, so it gets a field's box. */
+.article-composer-field .tiptap {
+  min-height: calc(var(--spacing-12) * 3);
+  padding: var(--spacing-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+}
 .article-composer .tiptap > * + * {
   margin-top: var(--spacing-4);
 }
@@ -399,6 +407,28 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
       var(--editor-bar-height, var(--spacing-11))
   );
   z-index: 10;
+}
+/* In a form the tools share the label's line and show while it is edited, like
+   every other field's, so the text never moves. */
+.article-composer-field > .document-editor-toolbar {
+  margin-block-start: calc(-1 * var(--spacing-9));
+  padding-block: 0;
+  padding-inline-start: calc(var(--spacing-11) * 2);
+}
+.article-composer-field:not(:focus-within) > .document-editor-toolbar {
+  visibility: hidden;
+}
+.astryx-field:has(.article-composer-field) label {
+  position: relative;
+  z-index: 11;
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .article-composer-field > .document-editor-toolbar {
+    margin-block-start: calc(-1 * var(--spacing-11));
+  }
+  .astryx-field:has(.article-composer-field) {
+    margin-block-start: var(--spacing-2);
+  }
 }
 /* One row on every width. A phone swipes it sideways. */
 .article-composer .editor-toolbar-controls {

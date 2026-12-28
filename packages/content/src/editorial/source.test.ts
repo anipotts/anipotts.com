@@ -4,6 +4,7 @@ import {
   editorialRecordPath,
   MAX_SOURCE_BYTES,
   parseEditorialSource,
+  setEditorialBody,
   setEditorialField,
   validateEditorialSource,
 } from "./source.js";
@@ -163,4 +164,13 @@ it("retains independent home rich fields and optional compact copy on a source r
     "",
   );
   expect(validateEditorialSource(record, blank).success).toBe(true);
+});
+
+it("replaces the text after a closing line with or without an end", () => {
+  const fields = "---\ntitle: Synthetic\n---";
+  expect(setEditorialBody(fields, "Text.")).toBe(`${fields}\nText.`);
+  expect(setEditorialBody(`${fields}\nOld.\n`, "Text.")).toBe(
+    `${fields}\nText.`,
+  );
+  expect(setEditorialBody(fields, "")).toBe(fields);
 });

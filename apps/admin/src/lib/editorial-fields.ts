@@ -25,6 +25,15 @@ export type EditorialField = {
   /** Visible characters the field allows; its counter shows near the end. */
   limit?: number;
 };
+/** Whether the draft holds something at a path. */
+const hasAt = (data: unknown, path: string[]) =>
+  path.reduce<unknown>(
+    (value, key) =>
+      value && typeof value === "object"
+        ? (value as Record<string, unknown>)[key]
+        : undefined,
+    data,
+  ) !== undefined;
 export function editorialFields(
   record: EditorialRecord,
   data?: unknown,
@@ -51,7 +60,7 @@ export function editorialFields(
         placeholder: "What it is, in a line",
       },
       {
-        label: "Description",
+        label: "Search description",
         path: ["description"],
         rich: true,
         placeholder: "More about it, for search results",
@@ -127,6 +136,19 @@ export function editorialFields(
         path: ["sections", "latest_thoughts", "label"],
         short: true,
       },
+      // The website says "view all" where a section has no link of its own.
+      ...(
+        [
+          ["past_work", "Work link text"],
+          ["latest_thoughts", "Writing link text"],
+        ] as const
+      )
+        .filter(([section]) => hasAt(data, ["sections", section, "links", "0"]))
+        .map(([section, label]) => ({
+          label,
+          path: ["sections", section, "links", "0", "label"],
+          short: true,
+        })),
       ...navItems.map((item, index) => ({
         label: `${item.name[0]!.toUpperCase()}${item.name.slice(1)} navigation label`,
         path: ["site_settings", "navigation", item.name],
@@ -200,6 +222,24 @@ export function editorialFields(
     { label: "Search title", path: ["title"] },
     { label: "Search description", path: ["description"] },
   ];
+  // The page shows these above its projects, so they come before search text.
+  // It finds each by id, whatever their order.
+  if (record.id === "work") {
+    const buckets = (data as { buckets?: unknown } | undefined)?.buckets;
+    const ids = Array.isArray(buckets)
+      ? buckets.map((bucket: { id?: unknown } | null) => bucket?.id)
+      : [];
+    for (const [id, name] of [
+      ["experience", "Experience"],
+      ["selected", "Selected projects"],
+      ["archive", "Archive"],
+    ] as const)
+      if (ids.includes(id))
+        fields.splice(-2, 0, {
+          label: `${name} section label`,
+          path: ["buckets", String(ids.indexOf(id)), "label"],
+        });
+  }
   if (record.id === "systems")
     fields.push(
       {

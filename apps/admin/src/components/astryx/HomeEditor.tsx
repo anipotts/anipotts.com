@@ -1652,7 +1652,8 @@ function HomeEditorImpl({
                 }
               />
             ))}
-          {(showFields || record.kind === "writing") && (
+          {/* Text and photos on their way in outlive a look at the preview. */}
+          {(showFields || record.kind !== "page") && (
             <VStack
               gap={0}
               className={isHome ? "editor-outlined" : undefined}

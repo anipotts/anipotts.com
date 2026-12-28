@@ -1087,8 +1087,11 @@ test(
     await projectAppearance(fixtures, "light");
     await assertMigrationTypography(browser, ["Title"], true);
     await screen
-      .getByRole("textbox", { name: "Description", exact: true })
+      .getByRole("textbox", { name: "Search description", exact: true })
       .fill("Synthetic project authoring acceptance only.");
+    await screen
+      .getByRole("textbox", { name: "Main text", exact: true })
+      .fill("Synthetic main text.");
     await openTool(fixtures, "Properties");
     await screen
       .getByRole("textbox", { name: "Year", exact: true })
@@ -1162,11 +1165,11 @@ test(
     await expect(
       screen.getByRole("textbox", { name: "Story 2 heading", exact: true }),
     ).toHaveValue("Second synthetic section");
-    // Cover image, logo and one picture for each story. All bytes are
+    // Main text, cover image, logo and one picture for each story. All bytes are
     // generated inside this disposable browser.
     await expect(
       browser.locator('input[type="file"][aria-label^="Choose "]'),
-    ).toHaveCount(4);
+    ).toHaveCount(5);
     const preview = await projectImage(browser, "cover image");
     const previewAlt = screen.getByRole("textbox", {
       name: "What the cover image shows",
@@ -1229,6 +1232,7 @@ test(
               preview.id,
               storyImage.id,
               "Review this synthetic project",
+              "Synthetic main text.",
               "status: done",
             ].every((text) => saved.source.includes(text)) &&
             saved.source.indexOf("Second synthetic section") <

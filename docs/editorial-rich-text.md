@@ -22,7 +22,10 @@ and images by `/images/…` path or HTTPS address; their description may be blan
 name. An article's opening note is in Properties. A missing field is only marked on
 the page after choosing it from the publish sheet.
 
-A project page holds its title, summary, description, sections and pictures. The
+A project page holds its title, summary, search description, main text, sections and
+pictures, in the order the website shows them. The main text comes before the story
+sections, and the website shows both when a project has both. The search description
+appears on the page only while a project has neither. The
 rest is in Properties, with the rarely used fields under **More**. A cover image
 starts described by the project's title and a story image by its heading. Removing a
 section offers Undo. An unfinished project can be previewed, and publishing leaves
