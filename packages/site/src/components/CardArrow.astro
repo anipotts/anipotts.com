@@ -6,7 +6,7 @@ interface Props {
   href?: string | null;
 }
 const { href } = Astro.props;
-const icon = linkIcon(href);
+const icon = `${linkIcon(href)}-bold`;
 ---
 
 <span

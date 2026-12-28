@@ -92,7 +92,6 @@
   --card-rest: clamp(2rem, 5vw, 4rem);
   --page-gutter: clamp(1.25rem, 5vw, 2.5rem);
   --card-content-gap: var(--s-1);
-  --card-header-gap: var(--s-2);
   --card-title-size: clamp(1.25rem, 2vw, 1.5rem);
   --card-title-weight: 900;
   --card-copy-size: 1rem;
@@ -140,7 +139,6 @@
     .site-action,
     .pill,
     .card-arrow,
-    .card-mark,
     .project-tile,
     .theme-toggle,
     .nav-toggle,
@@ -839,47 +837,41 @@ a.writing-card[data-pointer-focus]:focus-visible:not(:hover) .affordance {
 html[data-theme="dark"] .site-action__mark--adaptive {
   filter: brightness(0) invert(1);
 }
-/* A card opens with its logo on a tile and the arrow across from it. The whole
-   card is the link, so the arrow is a mark, not a button. */
+/* A project's logo stands on the card itself, with no tile behind it. */
 .card-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: var(--s-1);
-  border-radius: var(--squircle);
-  background: var(--card-tile);
+  width: 3.5rem;
+  height: 3.5rem;
   color: var(--paper-ink);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper-ink) 9%, transparent);
 }
 .card-mark > :is(img, svg) {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: var(--radius-mark);
 }
-/* The arrow leaves the way it points and the next one follows it in: across for
-   a page here, up and out for a link that leaves the site. */
+/* A square logo gets the button's corners; a one-ink mark keeps its own. */
+.card-mark > img:not(.site-action__mark--adaptive) {
+  border-radius: var(--radius-window);
+}
+/* The whole card is the link, so its button is drawn, not focused. The arrow
+   leaves the way it points and the next one follows it in: across for a page
+   here, up and out for a link that leaves the site. */
 .card-arrow {
-  --arrow-x: 2rem;
+  --arrow-x: 2.2rem;
   --arrow-y: 0rem;
   position: relative;
   display: grid;
   place-items: center;
   flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  /* The arrow itself, not its square, meets the edge the dates sit on. */
-  margin-right: calc(-1 * var(--s-1));
+  width: 2.75rem;
+  height: 2.75rem;
   overflow: hidden;
   border-radius: var(--squircle);
-  background: transparent;
-  color: var(--paper-ink);
-  transition:
-    background-color var(--quick) ease,
-    color var(--quick) ease;
+  background: var(--paper-ink);
+  color: var(--paper-surface);
+  transition: background-color var(--quick) ease;
 }
 .card-arrow svg {
   grid-area: 1 / 1;
@@ -891,13 +883,12 @@ html[data-theme="dark"] .site-action__mark--adaptive {
   translate: calc(-1 * var(--arrow-x)) calc(-1 * var(--arrow-y));
 }
 .card-arrow[data-leaves] {
-  --arrow-x: 1.6rem;
-  --arrow-y: -1.6rem;
+  --arrow-x: 2rem;
+  --arrow-y: -2rem;
 }
 @media (hover: hover) and (pointer: fine) {
   html:not([data-touch-input]) a:hover .card-arrow {
     background: var(--paper-accent);
-    color: var(--paper-surface);
   }
   html:not([data-touch-input]) a:hover .card-arrow svg {
     translate: var(--arrow-x) var(--arrow-y);
@@ -916,7 +907,6 @@ html[data-theme="dark"] .site-action__mark--adaptive {
 }
 a:focus-visible .card-arrow {
   background: var(--paper-accent);
-  color: var(--paper-surface);
 }
 a.site-action:focus-visible {
   outline: 2px solid var(--paper-accent);
@@ -989,8 +979,7 @@ img[src="/images/brand/quantercise-legacy-icon.png"] {
     :is(.work-card, .experience-feature) {
       view-timeline: --card block;
     }
-    :is(.work-card, .experience-feature)
-      > :is(.work-card__body, .experience-feature__body) {
+    :is(.work-card, .experience-feature) > .card-line {
       animation: surface linear both;
       animation-timeline: --card;
       animation-range: entry 0% entry 90%;
@@ -1069,8 +1058,7 @@ html[data-touch-input] :where(a, button, summary):focus-visible {
   outline: none !important;
 }
 html[data-touch-input] a:focus-visible .card-arrow {
-  background: transparent;
-  color: var(--paper-ink);
+  background: var(--paper-ink);
 }
 html[data-touch-input] .wordmark .brand-mark__half {
   transform: none !important;

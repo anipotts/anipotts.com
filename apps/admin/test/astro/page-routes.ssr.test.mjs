@@ -424,7 +424,7 @@ it("renders the exact saved project candidate body and card title without changi
         "candidate-body",
       );
       expect(document.querySelector(".project-prose script")).toBeNull();
-      expect(document.querySelector(".work-card__name")?.textContent).toBe(
+      expect(document.querySelector(".card-line__name")?.textContent).toBe(
         "Candidate card title",
       );
       expect(

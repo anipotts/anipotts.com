@@ -4,11 +4,10 @@ interface Props {
   status: string;
   year: string;
   role?: string;
-  inline?: boolean;
   kind?: "experience" | "project";
   catalogGroup?: "active" | "past" | "taken_down";
 }
-const { status, year, role, inline = false, kind, catalogGroup } = Astro.props;
+const { status, year, role, kind, catalogGroup } = Astro.props;
 const label = workStatusLabel({ kind, status, catalogGroup });
 // Live is the normal state, so only the others are named.
 const showStatus =
@@ -19,9 +18,7 @@ const timeframe = year
   .replace(/\s*[-–—]\s*/gu, " – ");
 ---
 
-<span
-  class:list={["project-meta-group", { "project-meta-group--inline": inline }]}
->
+<span class="project-meta-group">
   {(showStatus || timeframe) && <span class="project-meta-ui">
     {showStatus && <span class="status">
       <span class="sr-only">Status: </span>
@@ -57,10 +54,6 @@ const timeframe = year
   .project-meta-ui,
   .role {
     font-size: var(--card-copy-size);
-  }
-  .project-meta-group--inline .project-meta-ui {
-    gap: var(--s-1);
-    font-size: var(--control-size);
   }
   .status {
     display: inline-flex;
