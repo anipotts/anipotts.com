@@ -588,7 +588,10 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
     const forwarding = setEditorialField(
       next,
       ["former_slugs"],
-      [String(parseEditorialSource(source).data.slug ?? f.record.id)],
+      [
+        (parseEditorialSource(source).data as { slug?: string }).slug ??
+          f.record.id,
+      ],
     );
     await f.store.save(save(f.record, forwarding, 2));
     expect(

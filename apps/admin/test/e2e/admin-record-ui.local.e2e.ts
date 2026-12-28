@@ -145,6 +145,16 @@ async function viewSource(fixtures: Fixtures) {
     exact: true,
   });
   await expect(source).toBeVisible();
+  // Safari takes no typing while the change of view is still being drawn.
+  await expect
+    .poll(() =>
+      fixtures.browser.evaluate(
+        () =>
+          document.querySelector<HTMLElement>('[aria-label="record source"]')
+            ?.isContentEditable && !document.activeViewTransition,
+      ),
+    )
+    .toBe(true);
   return source;
 }
 
@@ -187,7 +197,7 @@ test(
     const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
     await openTool(fixtures, "Properties");
-    const destination = screen.getByRole("textbox", {
+    const destination = screen.getByRole("combobox", {
       name: "Source or demo link",
       exact: true,
     });
@@ -464,15 +474,14 @@ test(
     const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
     const source = await viewSource(fixtures);
-    // Reference definitions intentionally use the existing Markdown-preserving
-    // textarea rather than asking the visual editor to round-trip that syntax.
+    // A block that never closes is the one thing that still opens in the
+    // Markdown textarea rather than the visual editor.
     const body =
-      "[synthetic-reference]: https://example.test/reference\n\n" +
       Array.from(
         { length: 180 },
         (_, index) =>
           `Synthetic paragraph ${index + 1}. Keyboard scrolling must preserve this text.\n`,
-      ).join("\n");
+      ).join("\n") + "\n<!-- Never closed\n";
     const document = `---\ntitle: ${JSON.stringify(article.title)}\nsummary: Synthetic scroll acceptance only.\nstatus: draft\ncontent_type: article\ntags: []\n---\n${body}`;
     await source.fill(document);
     await expect
@@ -780,7 +789,10 @@ test(
     }
     await openTool(fixtures, "Properties");
     await expect(
-      screen.getByRole("textbox", { name: "Source or demo link", exact: true }),
+      screen.getByRole("combobox", {
+        name: "Source or demo link",
+        exact: true,
+      }),
     ).toBeVisible();
     await assertMigrationTypography(
       browser,
@@ -801,7 +813,10 @@ test(
     await browser.keyboard.press("Escape");
     await expect(selector).toBeFocused();
     await expect(
-      screen.getByRole("textbox", { name: "Source or demo link", exact: true }),
+      screen.getByRole("combobox", {
+        name: "Source or demo link",
+        exact: true,
+      }),
     ).toBeVisible();
     expect(await panelRelationships(browser)).toEqual([]);
     await chooseType(fixtures, "Demo");

@@ -77,7 +77,7 @@ Admin. A project that is no longer published drops out of a list by itself.
 
 Tables, checklists, HTML, footnotes and named link addresses stay in the text as
 locked blocks, byte for byte. Tapping one offers **Edit** (its Markdown) and
-**Remove**. Only text that cannot be split into blocks, such as a code block that
+**Remove**. Only text that cannot be split into blocks, such as HTML that
 never closes, opens as plain Markdown.
 
 ## Copies, addresses and unsaved text
