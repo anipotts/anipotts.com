@@ -9,6 +9,8 @@ const localAsset = z.string().refine(safeLocalAssetUrl, {
 });
 const status = z.enum(["draft", "scheduled", "published"]);
 export const publicSlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+/** Addresses a record had while it was public. They forward to it. */
+const formerSlugs = z.array(publicSlugSchema).max(50).optional();
 const phosphor = z
   .string()
   .regex(/^[a-z-]+$/, "phosphor icon name only")
@@ -26,6 +28,7 @@ export const writingSchema = z
   .object({
     title: z.string(),
     slug: publicSlugSchema.optional(),
+    former_slugs: formerSlugs,
     summary: z.string().min(1),
     // Optional personal context, kept separate from the listing subtitle and body.
     opening: z.string().max(2000).optional(),
@@ -52,6 +55,7 @@ export const writingSchema = z
 export const projectSchema = z.object({
   title: z.string(),
   slug: publicSlugSchema.optional(),
+  former_slugs: formerSlugs,
   subtitle: z.string().optional(),
   description: z.string(),
   year: z.string(),

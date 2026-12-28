@@ -5,6 +5,7 @@ import AdminDocument from "./AdminDocument.astro";
 import { initialAdminTheme } from "../lib/admin-theme";
 import { publicSiteUrl } from "../lib/public-site-url";
 import { loadEditorialInventory } from "../lib/editorial-inventory-server";
+import { siteLinks } from "../lib/site-links";
 import { measureServerTiming } from "../lib/server-timing";
 import {
   EditorialApp,
@@ -41,6 +42,18 @@ const appProps = {
   knowledgeEnabled:
     import.meta.env.DEV || privateShellFlags(runtimeEnv()).knowledgeEnabled,
   inventoryStatus: inventory.status,
+  projectOptions:
+    pageProps.editHome || pageProps.editorRecord?.kind === "page"
+      ? inventory.records.flatMap((record) =>
+          record.projectPlace
+            ? [{ ...record.projectPlace, title: record.title }]
+            : [],
+        )
+      : undefined,
+  siteLinks:
+    pageProps.editHome || pageProps.editorRecord
+      ? siteLinks(inventory.records)
+      : undefined,
   homepageWritingOptions:
     pageProps.editHome ||
     (pageProps.editorRecord?.kind === "page" &&
@@ -51,6 +64,7 @@ const appProps = {
           )
           .map((record) => ({
             slug: record.publishedSlug!,
+            former_slugs: record.formerSlugs,
             title: record.title,
             status: record.status,
           }))

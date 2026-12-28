@@ -2,7 +2,7 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { HomepageWritingSelection } from "./HomepageWritingSelection";
+import { RecordSelection } from "./RecordSelection";
 
 vi.mock("@astryxdesign/core/Selector", () => ({
   Selector: ({ label, value, options, isDisabled, onChange }: any) => (
@@ -23,17 +23,20 @@ vi.mock("@astryxdesign/core/Selector", () => ({
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const options = [
   { slug: "live", title: "Live article", status: "published" },
+  { slug: "moved", former_slugs: ["before"], title: "Moved article" },
   { slug: "private", title: "Private article", status: "draft" },
   { slug: "later", title: "Scheduled article", status: "scheduled" },
 ];
-it("retains unresolved and unpublished selections while moving or removing only the requested position", async () => {
+it("keeps unresolved and unpublished entries, once each, and follows a changed address", async () => {
   const host = document.createElement("div");
   const root = createRoot(host);
   const onChange = vi.fn();
-  const value = ["missing", "private", "missing"];
+  const value = ["missing", "private", "missing", "before"];
   await act(async () =>
     root.render(
-      <HomepageWritingSelection
+      <RecordSelection
+        label="Articles"
+        noun="article"
         value={value}
         options={options}
         onChange={onChange}
@@ -42,28 +45,24 @@ it("retains unresolved and unpublished selections while moving or removing only 
   );
   // Only exceptions carry a chip: an address that resolves to nothing, and
   // an article that is not published.
-  expect(host.textContent).toContain("Unresolved");
+  expect(host.textContent).toContain("Not on the site");
   expect(host.textContent).toContain("Not published");
   expect(onChange).not.toHaveBeenCalled();
-  // Up, down and remove keep their columns: a move that does not apply
-  // leaves an empty slot, so every row has three.
-  for (const row of host.querySelectorAll(".editor-homepage-row"))
-    expect(row.querySelectorAll("button, .editor-homepage-slot")).toHaveLength(
-      3,
-    );
   act(() =>
     host
-      .querySelector<HTMLButtonElement>('[aria-label="Move selection 2 up"]')!
+      .querySelector<HTMLButtonElement>(
+        '[aria-label="Move Private article up"]',
+      )!
       .click(),
   );
-  expect(onChange).toHaveBeenLastCalledWith(["private", "missing", "missing"]);
+  expect(onChange).toHaveBeenLastCalledWith(["private", "missing", "moved"]);
   act(() =>
     host
-      .querySelector<HTMLButtonElement>('[aria-label="Remove selection 3"]')!
+      .querySelector<HTMLButtonElement>('[aria-label="Remove missing"]')!
       .click(),
   );
-  expect(onChange).toHaveBeenLastCalledWith(["missing", "private"]);
-  expect(value).toEqual(["missing", "private", "missing"]);
+  expect(onChange).toHaveBeenLastCalledWith(["private", "moved"]);
+  expect(value).toHaveLength(4);
   await act(async () => root.unmount());
 });
 it("adds a published article as soon as it is chosen and disables all edits", async () => {
@@ -72,7 +71,9 @@ it("adds a published article as soon as it is chosen and disables all edits", as
   const onChange = vi.fn();
   await act(async () =>
     root.render(
-      <HomepageWritingSelection
+      <RecordSelection
+        label="Articles"
+        noun="article"
         value={["missing"]}
         options={options}
         onChange={onChange}
@@ -81,7 +82,7 @@ it("adds a published article as soon as it is chosen and disables all edits", as
   );
   expect(
     [...host.querySelectorAll("option")].map((option) => option.value),
-  ).toEqual(["", "live"]);
+  ).toEqual(["", "live", "moved"]);
   expect(onChange).not.toHaveBeenCalled();
   // Choosing an article adds it at once.
   act(() => {
@@ -92,7 +93,9 @@ it("adds a published article as soon as it is chosen and disables all edits", as
   expect(onChange).toHaveBeenLastCalledWith(["missing", "live"]);
   await act(async () =>
     root.render(
-      <HomepageWritingSelection
+      <RecordSelection
+        label="Articles"
+        noun="article"
         value={["missing", "live"]}
         options={options}
         disabled
@@ -109,52 +112,34 @@ it("adds a published article as soon as it is chosen and disables all edits", as
   expect(host.querySelector("select")!.disabled).toBe(true);
   expect(
     [...host.querySelectorAll("option")].map((option) => option.value),
-  ).toEqual([""]);
+  ).toEqual(["", "moved"]);
   await act(async () => root.unmount());
 });
-it("prevents adding beyond the selection limit while leaving removals available", async () => {
+it("only reorders a list whose members are decided elsewhere", async () => {
   const host = document.createElement("div");
   const root = createRoot(host);
   const onChange = vi.fn();
   await act(async () =>
     root.render(
-      <HomepageWritingSelection
-        value={["missing"]}
+      <RecordSelection
+        label="Order"
+        noun="project"
+        fixed
+        value={["live", "private"]}
         options={options}
-        limit={1}
         onChange={onChange}
       />,
     ),
   );
-  expect(host.querySelector("select")!.disabled).toBe(true);
-  act(() => {
-    const select = host.querySelector("select")!;
-    select.value = "live";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  expect(onChange).not.toHaveBeenCalled();
+  expect(host.querySelector("select")).toBeNull();
+  expect(host.querySelector('[aria-label^="Remove"]')).toBeNull();
   act(() =>
     host
-      .querySelector<HTMLButtonElement>('[aria-label="Remove selection 1"]')!
+      .querySelector<HTMLButtonElement>(
+        '[aria-label="Move Live article down"]',
+      )!
       .click(),
   );
-  expect(onChange).toHaveBeenLastCalledWith([]);
-  await act(async () => root.unmount());
-});
-
-it("shows one empty selection message without an empty table", async () => {
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  await act(async () =>
-    root.render(
-      <HomepageWritingSelection
-        value={[]}
-        options={options}
-        onChange={() => {}}
-      />,
-    ),
-  );
-  expect(host.textContent?.match(/No articles selected\./g)).toHaveLength(1);
-  expect(host.querySelector("table")).toBeNull();
+  expect(onChange).toHaveBeenLastCalledWith(["private", "live"]);
   await act(async () => root.unmount());
 });

@@ -196,14 +196,10 @@ it("saves homepage selection changes through the existing editor without replaci
   );
   await act(async () => {
     await vi.waitFor(() =>
-      expect(
-        host.querySelector('[aria-label="Remove selection 1"]'),
-      ).not.toBeNull(),
+      expect(host.querySelector('[aria-label="Remove First"]')).not.toBeNull(),
     );
     (
-      host.querySelector(
-        '[aria-label="Remove selection 1"]',
-      ) as HTMLButtonElement
+      host.querySelector('[aria-label="Remove First"]') as HTMLButtonElement
     ).click();
   });
   await act(async () => {
@@ -216,27 +212,103 @@ it("saves homepage selection changes through the existing editor without replaci
   expect(saved).toContain("Synthetic body.");
 });
 
-it("retains malformed homepage selections instead of exposing destructive replacement controls", async () => {
-  const source = homeSource.replace(
-    "writing_slugs: [first, second]",
-    "writing_slugs: null",
-  );
+it("orders projects, hides a section and trades Work and Writing from the homepage", async () => {
+  let saved = "";
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => jsonResponse(JSON.stringify(snapshot(source)))),
+    vi.fn(async (url: string, options?: RequestInit) => {
+      if (url.includes("/csrf"))
+        return jsonResponse(JSON.stringify({ csrf: "test" }));
+      if (url.includes("/save?")) {
+        saved = JSON.parse(String(options?.body)).source;
+        return jsonResponse(
+          JSON.stringify({
+            ok: true,
+            draft: { ...snapshot(saved).draft, revision: 2 },
+          }),
+        );
+      }
+      return jsonResponse(JSON.stringify(snapshot(homeSource)));
+    }),
   );
+  window.history.replaceState(null, "", "/content/home/home");
+  const project = (slug: string, order: number) => ({
+    slug,
+    title: slug,
+    kind: "project" as const,
+    public_state: "featured" as const,
+    homepage_placement: "work" as const,
+    homepage_order: order,
+    sort_order: 0,
+  });
   await act(async () =>
-    root.render(<HomeEditor record={{ kind: "page", id: "home" }} />),
+    root.render(
+      <HomeEditor
+        record={{ kind: "page", id: "home" }}
+        projectOptions={[project("alpha", 9), project("beta", 5)]}
+      />,
+    ),
   );
+  const press = (label: string) =>
+    act(() =>
+      host.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click(),
+    );
   await act(async () => {
     await vi.waitFor(() =>
-      expect(host.textContent).toContain(
-        "Homepage article selection needs repair",
-      ),
+      expect(
+        host.querySelector('[aria-label="Move alpha down"]'),
+      ).not.toBeNull(),
     );
   });
-  expect(host.querySelector('[aria-label="Add article"]')).toBeNull();
+  press("Move alpha down");
+  press("Move Writing up");
+  const show = [...host.querySelectorAll("label")].find(
+    (label) => label.textContent === "Show Writing",
+  )!;
+  act(() => document.getElementById(show.htmlFor)!.click());
+  await act(async () => {
+    await vi.waitFor(() => expect(saved).toContain("visible: false"), {
+      timeout: 3000,
+    });
+  });
+  expect(parseEditorialSource(saved).data).toMatchObject({
+    sections: {
+      past_work: { visible: true, project_slugs: ["beta", "alpha"] },
+      latest_thoughts: { visible: false },
+    },
+    section_order: ["intro", "latest_thoughts", "past_work"],
+  });
 });
+
+it.each([
+  ["article", "writing_slugs: [first, second]", "writing_slugs: null"],
+  ["project", "past_work: {", "past_work: { project_slugs: one,"],
+])(
+  "asks to repair a malformed homepage %s selection instead of replacing it",
+  async (noun, valid, malformed) => {
+    const source = homeSource.replace(valid, malformed);
+    expect(parseEditorialSource(source).data).not.toEqual(
+      parseEditorialSource(homeSource).data,
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(JSON.stringify(snapshot(source)))),
+    );
+    await act(async () =>
+      root.render(<HomeEditor record={{ kind: "page", id: "home" }} />),
+    );
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(host.textContent).toContain(
+          `Homepage ${noun} selection needs repair`,
+        ),
+      );
+    });
+    expect(
+      host.querySelector(`[aria-label^="Add a"][aria-label$="${noun}"]`),
+    ).toBeNull();
+  },
+);
 
 it("opens project properties from what Publish still needs", async () => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -365,10 +437,13 @@ it("shows shared defaults without changing source and saves a settings edit in t
     return document.getElementById(label!.htmlFor) as HTMLTextAreaElement;
   };
   await act(async () => {
-    await vi.waitFor(() =>
-      expect(host.textContent).toContain("Shared navigation"),
-    );
+    await vi.waitFor(() => expect(host.textContent).toContain("Every page"));
   });
+  act(() =>
+    [...host.querySelectorAll<HTMLElement>("button, [role=button]")]
+      .find((item) => item.textContent?.startsWith("Every page"))!
+      .click(),
+  );
   expect(field("Work navigation label").value).toBe("work");
   expect(field("Footer prompt").value).toBe("have a question?");
   expect(saved).toBe("");

@@ -312,8 +312,28 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   sessionStorage.clear();
+  localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it("asks for a copy again by the same id when its answer was lost", async () => {
+  // The first address is taken, and the second one's answer never arrives.
+  answer = (post) =>
+    post.action === "create"
+      ? reply({}, sent("create").length % 2 ? 409 : 502)
+      : undefined;
+  await mount();
+  await choose("Duplicate");
+  await eventually(() => expect(sent("create")).toHaveLength(2));
+  await eventually(() =>
+    expect(lastToast()?.body).toBe("Couldn’t duplicate it. Try again."),
+  );
+  await choose("Duplicate");
+  await eventually(() => expect(sent("create")).toHaveLength(4));
+  const ids = sent("create").map((post) => post.body.requestId);
+  expect(ids[0]).not.toBe(ids[1]);
+  expect(ids.slice(2)).toEqual(ids.slice(0, 2));
 });
 
 /** The record is on the website and nothing is waiting. */

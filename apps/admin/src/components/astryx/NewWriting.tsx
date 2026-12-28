@@ -23,6 +23,7 @@ import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { AutoSizeTextArea } from "./AutoSizeTextArea";
 import { EditorActionBar } from "./EditorActionBar";
 import { writingId, validWritingId } from "../../lib/writing-draft";
+import { typedAddress } from "../../lib/typed-text";
 import { logoutGenerationKey } from "../../lib/editorial-logout";
 import { readEditorialCsrf } from "../../lib/editorial-client";
 
@@ -33,18 +34,6 @@ class AddressTakenError extends DraftCreationError {}
 /** Addresses tried for one title before asking. */
 const LAST_ATTEMPT = 9;
 const unconfirmedCreation = "Couldn’t confirm draft creation";
-
-/** An address as it is typed: lowercase, hyphens for anything else, and a
- * trailing hyphen kept so the next word can follow it. */
-function typedAddress(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, "-")
-    .replace(/^-/u, "")
-    .slice(0, 120);
-}
 
 /** An address keyboard: no capitals, corrections or spelling marks. */
 const ADDRESS_HINTS: Record<string, string> = {

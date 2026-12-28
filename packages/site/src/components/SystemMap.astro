@@ -2,15 +2,22 @@
 import { Icon } from "astro-icon/components";
 import InlineText from "./InlineText.astro";
 import type { SystemsPageContent } from "@anipotts/content/public";
+import { workflowProviders } from "@anipotts/content/public";
 import WorkflowMark from "./WorkflowMark.astro";
 
 interface Props {
   workflow: SystemsPageContent["workflow"];
 }
 const { workflow } = Astro.props;
+const names = new Intl.ListFormat("en");
 ---
 
-<figure class="workflow" data-workflow aria-label="How I work with agents">
+<figure
+  class="workflow"
+  data-workflow
+  aria-label="How I work with agents"
+  style={`--steps: ${workflow.steps.length}`}
+>
   <div class="source-panel">
     <div class="source-window">
       <ul class="source-track" aria-label="Everyday sources">
@@ -33,13 +40,13 @@ const { workflow } = Astro.props;
   <div class="intake-space" aria-hidden="true">
     <span class="intake-line"></span>
   </div>
-  <div class="diagram">
+  <div class:list={["diagram", { "diagram--many": workflow.steps.length > 4 }]}>
     <div class="step-flow">
       <ol class="steps">
         {workflow.steps.map((step) => <li class="step" data-step={step.id}>
           <h2>
             <span>{step.label}</span>
-            <span
+            {step.marks.length > 0 && <span
               class:list={[
                 "step-mark",
                 { "device-files": step.id === "outcome" },
@@ -47,14 +54,16 @@ const { workflow } = Astro.props;
               role={step.id === "outcome" ? "img" : undefined}
               aria-label={
                 step.id === "outcome"
-                  ? "Mac mini with GitHub and Linear records"
+                  ? names.format(
+                      step.marks.map((id) => workflowProviders[id]!.label),
+                    )
                   : undefined
               }
             >
               {step.marks.map((id) => (
                 <WorkflowMark id={id} grouped={step.id === "outcome"} />
               ))}
-            </span>
+            </span>}
           </h2>
           <p>
             <InlineText text={step.detail} />
@@ -83,8 +92,10 @@ const { workflow } = Astro.props;
     --app-tile-size: 36px;
     --app-tile-bg: linear-gradient(#fff, #f4f4f4);
     --app-tile-border: rgb(0 0 0 / 16%);
-    /* Centers of the outer columns, accounting for three 2.25rem gaps. */
-    --edge-step-center: calc(12.5% - 0.84375rem);
+    /* Centers of the outer columns, accounting for the 2.25rem gaps. */
+    --edge-step-center: calc(
+      (100% - (var(--steps) - 1) * 2.25rem) / var(--steps) / 2
+    );
     margin: 0;
     position: relative;
   }
@@ -98,7 +109,7 @@ const { workflow } = Astro.props;
   }
   .steps {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
     gap: 2.25rem;
     margin: 0;
     padding: 0;
@@ -205,8 +216,8 @@ const { workflow } = Astro.props;
       content: "";
       position: absolute;
       top: 0;
-      /* Fourth column starts at 75% plus three quarters of the 2.25rem gap. */
-      left: calc(75% + 1.6875rem);
+      /* Where the last column starts. */
+      left: calc(100% - 2 * var(--edge-step-center));
       right: var(--edge-step-center);
       height: 0.75rem;
       border-top: 1px solid var(--border-strong);
@@ -232,6 +243,11 @@ const { workflow } = Astro.props;
       justify-items: center;
       min-height: 0;
       white-space: nowrap;
+    }
+    /* Narrower columns: a label takes two lines. */
+    .diagram--many .step h2 {
+      grid-template-rows: 2.5em 36px;
+      white-space: normal;
     }
     .step-mark {
       justify-content: center;

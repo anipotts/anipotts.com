@@ -1,9 +1,15 @@
+import { recordAtAddress } from "./addresses.js";
 import { publicSlugSchema } from "./schema.js";
 import { isPublishedWriting } from "./visibility.js";
 
 type RecordEntry = {
   id: string;
-  data: { slug?: string; status?: string; project?: string };
+  data: {
+    slug?: string;
+    former_slugs?: string[];
+    status?: string;
+    project?: string;
+  };
 };
 
 export type ContentReferenceIssue = {
@@ -16,6 +22,11 @@ export type ContentReferenceIssue = {
     | "unknown_project_reference"
     | "featured_writing_unavailable";
 };
+
+const addressed = ({ id, data }: RecordEntry) => ({
+  slug: data.slug ?? id,
+  former_slugs: data.former_slugs,
+});
 
 /** Bounded diagnostics contain identities and field paths, never source text. */
 export function contentReferenceIssues(
@@ -44,12 +55,15 @@ export function contentReferenceIssues(
         for (const id of owners)
           add({ collection, id, field: "slug", code: "duplicate_slug" });
     }
-    return new Set(seen.keys());
   }
-  const projectSlugs = slugs(projects, "project");
+  slugs(projects, "project");
+  const projectAddresses = projects.map(addressed);
   slugs(writing, "writing");
   for (const entry of writing) {
-    if (entry.data.project && !projectSlugs.has(entry.data.project))
+    if (
+      entry.data.project &&
+      !recordAtAddress(projectAddresses, entry.data.project)
+    )
       add({
         collection: "writing",
         id: entry.id,
@@ -57,13 +71,11 @@ export function contentReferenceIssues(
         code: "unknown_project_reference",
       });
   }
-  const published = new Set(
-    writing
-      .filter((entry) => isPublishedWriting(entry.data))
-      .map((entry) => entry.data.slug ?? entry.id),
-  );
+  const published = writing
+    .filter((entry) => isPublishedWriting(entry.data))
+    .map(addressed);
   featuredWriting.forEach((slug, index) => {
-    if (!published.has(slug))
+    if (!recordAtAddress(published, slug))
       add({
         collection: "home",
         id: "home",

@@ -229,7 +229,6 @@ beforeEach(async () => {
     },
   );
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.stubGlobal(
     "fetch",
     (fetcher = vi.fn(async (url: string, options?: RequestInit) => {
@@ -440,6 +439,19 @@ it("stops resending text the server refused, then saves a different edit", async
   expect(host.textContent).not.toContain("The server didn’t accept this.");
 });
 
+it("saves at once on the save shortcut, and keeps the browser out of it", async () => {
+  await mountClean();
+  await type("Synthetic shortcut text");
+  const key = new KeyboardEvent("keydown", {
+    key: "s",
+    metaKey: true,
+    cancelable: true,
+  });
+  await act(async () => window.dispatchEvent(key));
+  expect(key.defaultPrevented).toBe(true);
+  expect(saves()).toHaveLength(1);
+});
+
 it("never sends text over the save limit, and offers a copy", async () => {
   await mountClean();
   await type("x".repeat(MAX_SOURCE_BYTES * 6 + 2048));
@@ -477,12 +489,17 @@ it.each([
         );
     await mount(message);
     toasts.length = 0;
+    const main = document.createElement("div");
+    main.id = "astryx-app-shell-main";
+    main.scrollTo = vi.fn();
+    document.body.append(main);
     await act(async () => navigation.navigateAdmin("/content"));
     expect(commit).not.toHaveBeenCalled();
     expect(toasts).toEqual([]);
     expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
     // The banner is at the top, so the page goes there.
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
+    expect(main.scrollTo).toHaveBeenCalledWith(0, 0);
+    main.remove();
   },
 );
 

@@ -9,6 +9,7 @@ import {
   sidebarSearchEntries,
 } from "./UnifiedSidebar";
 import type { SidebarGroupId } from "../../lib/admin-sidebar";
+import { searchAdminResults } from "../../data/admin-search";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let host: HTMLDivElement;
@@ -211,5 +212,20 @@ describe("sidebar selection and search", () => {
       "/observability/activity",
       "/observability/alerts",
     ]);
+  });
+
+  it("offers Writing first for write, before a piece that mentions it", () => {
+    const piece = {
+      ...sidebarSearchEntries[0]!,
+      id: "piece",
+      label: "sums",
+      kind: "projects",
+      keywords: ["write down each answer"],
+    };
+    expect(
+      searchAdminResults([piece, ...sidebarSearchEntries], "write").map(
+        ({ label }) => label,
+      ),
+    ).toEqual(["Writing", "sums"]);
   });
 });

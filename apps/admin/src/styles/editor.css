@@ -151,14 +151,13 @@ header.editor-bar {
   min-width: 0;
   max-width: 100%;
 }
-.editor-address-path {
+.editor-address > :first-child {
+  flex: 1;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-family: var(--font-family-code);
-  font-size: var(--text-supporting-size, var(--font-size-sm));
-  color: var(--color-text-secondary);
+}
+/* Beside the input, below its label's line. */
+.editor-address > :not(:first-child) {
+  margin-block-start: var(--spacing-6);
 }
 @media (max-width: 640px) {
   .document-title textarea {
@@ -358,15 +357,62 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   color: var(--color-accent);
   text-decoration: underline;
 }
+/* Code keeps its lines and scrolls sideways inside its own box. */
 .article-composer .tiptap pre {
-  white-space: pre-wrap;
-  padding: var(--spacing-3);
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-container);
+  background: var(--color-background-muted);
+  line-height: 1.6;
+}
+.article-composer .tiptap code {
+  font-family: var(--font-family-code);
+  font-size: var(--text-body-size);
+}
+.article-composer .tiptap :not(pre, .article-locked) > code {
+  padding: var(--spacing-0-5) var(--spacing-1);
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+}
+/* A block the editor cannot draw: what it is, and how it was written. */
+.article-locked {
+  display: grid;
+  gap: var(--spacing-1);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-container);
+  background: var(--color-background-muted);
+  cursor: pointer;
+}
+.article-locked > span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+}
+.article-locked > code {
+  overflow: auto;
+  max-height: calc(var(--spacing-12) * 3);
+  line-height: 1.6;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.article-locked.ProseMirror-selectednode {
+  outline: var(--spacing-0-5) solid var(--color-accent);
 }
 .article-image-preview {
   width: 100%;
   max-height: 24rem;
   object-fit: contain;
   border-radius: var(--radius-element);
+}
+.image-crop-frame {
+  aspect-ratio: 4 / 3;
+  background: var(--color-neutral);
+  cursor: grab;
+  touch-action: none;
+}
+.image-crop-frame:active {
+  cursor: grabbing;
 }
 .article-word-count {
   display: block;
@@ -681,31 +727,17 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
 .editor-add-row:not(#\#) {
   margin-inline-start: calc(-1 * var(--spacing-3));
 }
-.editor-homepage-row {
+.editor-selection-row {
   min-height: var(--spacing-11);
 }
-/* The count reads on the heading's line, like every page count. */
-.editor-homepage-heading:not(#\#) {
-  align-items: baseline;
+.editor-selection-row > :first-child {
+  min-width: 0;
 }
-.editor-homepage-writing > :last-child {
-  margin-block-start: var(--spacing-2);
-}
-@media (max-width: 640px) {
-  .editor-homepage-row > button[aria-label^="Remove selection"]:not(#\#) {
-    padding-inline-end: 0;
-    justify-content: flex-end;
-  }
-}
-/* An empty move slot holds an icon button's width (36px, 44px on touch). */
-.editor-homepage-slot {
+.editor-selection-row > :last-child {
   flex: none;
-  width: var(--spacing-9);
 }
-@media (pointer: coarse), (max-width: 640px) {
-  .editor-homepage-slot {
-    width: var(--spacing-11);
-  }
+.editor-selection-row + :not(.editor-selection-row) {
+  margin-block-start: var(--spacing-1);
 }
 
 /* Media: a 56px thumb with its controls beside it. */
@@ -757,7 +789,12 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
     column-gap: var(--spacing-8);
     align-items: start;
   }
+  /* What every page shares sits under the page's own fields. */
+  #home-every-page {
+    grid-column: 2;
+  }
   .editor-outline {
+    grid-row: 1 / span 2;
     position: sticky;
     inset-block-start: calc(var(--spacing-12) + var(--spacing-6));
     flex-direction: column;
@@ -780,8 +817,13 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
 }
 /* A section's title sits closer to its own fields than to the last one's. */
 .editor-fields > [data-section-start]:not(:first-child),
-#home-featured-writing {
+#home-every-page {
   margin-block-start: var(--spacing-5);
+}
+/* The space above belongs to its row, so it lines up with what it holds. */
+[data-section-start] .editor-sections-title,
+#home-every-page .editor-sections-title {
+  margin-block-start: 0;
 }
 .editor-sections-title > .workspace-count {
   margin-inline-start: var(--spacing-2);
@@ -790,7 +832,7 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   font-weight: var(--font-weight-normal, 400);
 }
 @container editor-page (min-width: 34rem) {
-  .editor-outlined > .editor-fields {
+  .editor-outlined .editor-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
@@ -803,6 +845,6 @@ html[data-theme="light"] .editor-inline-icon.inline-image-white {
   }
 }
 [id^="home-field-"],
-#home-featured-writing {
+#home-every-page {
   scroll-margin-block-start: calc(var(--spacing-12) * 2 + var(--spacing-4));
 }

@@ -1,7 +1,8 @@
 # Shared website settings
 
-Open **Content → Pages → Home** in Admin. The Shared navigation, Shared footer,
-and Shared search and feeds groups edit the public shell alongside the homepage.
+Open **Content → Pages → Home** in Admin. **Every page**, folded under the
+homepage's own sections, holds the navigation, footer, search and feed text of the
+whole site.
 Saving retains a private draft. Review and publish the home record to activate
 its homepage and shared settings together. The home preview shows the exact
 candidate settings before publication.

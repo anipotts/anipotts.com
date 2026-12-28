@@ -1,9 +1,5 @@
-import {
-  NumberInput,
-  TextInput,
-  Selector,
-} from "../workspace/WorkspaceControls";
-import React, { useState } from "react";
+import { TextInput, Selector } from "../workspace/WorkspaceControls";
+import React, { useState, type ReactNode } from "react";
 import { LinkInput } from "./LinkInput";
 import { RichTextField } from "./RichTextField";
 import { TagInput } from "./TagInput";
@@ -31,26 +27,15 @@ const status: Choice = {
     ["archived", "Archived"],
   ],
 };
-const placement: Choice[] = [
-  {
-    key: "public_state",
-    label: "On the Work page",
-    options: [
-      ["featured", "Featured"],
-      ["listed", "Listed"],
-      ["hidden", "Not on the site"],
-    ],
-  },
-  {
-    key: "homepage_placement",
-    label: "On the homepage",
-    options: [
-      ["work", "Under Work"],
-      ["experience", "Under Experience"],
-      ["none", "No"],
-    ],
-  },
-];
+const visibility: Choice = {
+  key: "public_state",
+  label: "On the Work page",
+  options: [
+    ["featured", "Featured"],
+    ["listed", "Listed"],
+    ["hidden", "Not on the site"],
+  ],
+};
 const sorting: Choice[] = [
   {
     key: "kind",
@@ -81,17 +66,12 @@ const sorting: Choice[] = [
     ],
   },
 ];
-const orders = [
-  ["homepage_order", "Order on the homepage"],
-  ["sort_order", "Order on the Work page"],
-] as const;
 /** Rarely touched, so they wait under More. */
 const folded = [
   "card_title",
   "card_copy_compact",
   "duration",
   ...sorting.map((choice) => choice.key),
-  ...orders.map(([key]) => key),
 ];
 
 export function ProjectSettings({
@@ -99,6 +79,7 @@ export function ProjectSettings({
   errors,
   disabled,
   resetGeneration,
+  address,
   onChange,
 }: {
   source: string;
@@ -106,6 +87,8 @@ export function ProjectSettings({
   disabled?: boolean;
   /** Changes when the text is replaced from outside the form. */
   resetGeneration?: number;
+  /** Where the project lives, as its own field. */
+  address?: ReactNode;
   onChange: (source: string) => void;
 }) {
   const data = parseEditorialSource(source).data as Record<string, unknown>;
@@ -137,11 +120,7 @@ export function ProjectSettings({
     <Selector
       key={key}
       label={label}
-      value={
-        key === "homepage_placement" && data[key] === "making"
-          ? "work"
-          : text(key)
-      }
+      value={text(key)}
       isDisabled={disabled}
       status={problem(key)}
       options={options.map(([value, name]) => ({
@@ -179,7 +158,8 @@ export function ProjectSettings({
         error={errors.get("tags")}
         onChange={(tags) => update("tags", tags)}
       />
-      {placement.map(choice)}
+      {choice(visibility)}
+      {address}
       <Collapsible
         trigger={<Text weight="semibold">More</Text>}
         isOpen={isOpen}
@@ -203,16 +183,6 @@ export function ProjectSettings({
           />
           {line("duration", "Duration")}
           {sorting.map(choice)}
-          {orders.map(([key, label]) => (
-            <NumberInput
-              key={key}
-              label={label}
-              value={typeof data[key] === "number" ? data[key] : 0}
-              isDisabled={disabled}
-              status={problem(key)}
-              onChange={(value) => update(key, value)}
-            />
-          ))}
         </FormLayout>
       </Collapsible>
     </FormLayout>

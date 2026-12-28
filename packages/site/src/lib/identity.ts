@@ -13,7 +13,7 @@ export const creatorLinks = {
   tiktok: footerProfileDefaults.tiktok,
   youtube: {
     label: "youtube",
-    title: "YouTube · @anipottsbuilds",
+    title: "YouTube (@anipottsbuilds)",
     href: "https://www.youtube.com/@anipottsbuilds",
     icon: "ph:youtube-logo",
   },

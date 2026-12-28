@@ -20,6 +20,10 @@
     "./public/site-config": "./src/public/site-config.ts",
     "./public/site": "./src/public/site.ts",
     "./public/pages": "./src/public/pages.ts",
+    "./public/addresses": "./src/public/addresses.ts",
+    "./public/home-order": "./src/public/home-order.ts",
+    "./public/project-order": "./src/public/project-order.ts",
+    "./public/providers": "./src/public/providers.ts",
     "./public/references": "./src/public/references.ts",
     "./public/schema": {
       "types": "./dist/public/schema.d.ts",

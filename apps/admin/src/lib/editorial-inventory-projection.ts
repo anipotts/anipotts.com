@@ -13,6 +13,7 @@ import {
   type InventoryDraftMetadata,
 } from "../editorial/draft-inventory-metadata";
 import type { Draft } from "../editorial/draft-store";
+import { type ProjectPlace } from "@anipotts/content/public/project-order";
 import type { CatalogRecord } from "../components/astryx/EditorialApp";
 
 export {
@@ -83,6 +84,27 @@ export const isDeleted = (record: { status: string }) =>
   record.status === DELETED;
 /** A record's public state that keeps it on the site. */
 const LIVE_STATES = new Set(["published", "featured", "listed"]);
+
+const formerSlugs = ({ data }: InventoryEntry): string[] | undefined =>
+  Array.isArray(data.former_slugs) ? data.former_slugs : undefined;
+
+/** Where a published project sits, for the pages that list projects. */
+function projectPlace(entry: InventoryEntry): ProjectPlace {
+  const data = entry.data as Partial<ProjectPlace>;
+  const order = (value: unknown) => (typeof value === "number" ? value : 0);
+  // An old name for the homepage's Work section.
+  const placement = data.homepage_placement as string | undefined;
+  return {
+    slug: text(entry.data.slug) ?? entry.id,
+    former_slugs: formerSlugs(entry),
+    kind: data.kind ?? "project",
+    public_state: data.public_state ?? "hidden",
+    homepage_placement:
+      placement === "making" ? "work" : (data.homepage_placement ?? "none"),
+    homepage_order: order(data.homepage_order),
+    sort_order: order(data.sort_order),
+  };
+}
 
 /** When the content store last published or hid a record. */
 function latestPublishedUpdate(
@@ -287,7 +309,13 @@ export function projectEditorialInventory(
       ...(entry.collection === "writing" &&
       status === "published" &&
       !isPrivateOnly
-        ? { publishedSlug: text(entry.data.slug) ?? entry.id }
+        ? {
+            publishedSlug: text(entry.data.slug) ?? entry.id,
+            formerSlugs: formerSlugs(entry),
+          }
+        : {}),
+      ...(entry.collection === "projects" && isOnSite
+        ? { projectPlace: projectPlace(entry) }
         : {}),
       title: privateMetadata?.title ?? text(entry.data.title) ?? entry.id,
       summary:

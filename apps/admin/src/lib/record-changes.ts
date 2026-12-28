@@ -20,18 +20,27 @@ const names: Record<string, string> = {
   link_repo: "Repository link",
   past_work: "Work",
   preview_media: "Cover image",
+  marks: "Apps",
+  project_slugs: "Projects",
   public_state: "On the Work page",
   published_at: "Publication date",
   slug: "Address",
+  sources: "Everyday apps",
   sort_order: "Order on the Work page",
   story: "Story",
   technical: "Technical section",
+  visible: "Shown",
   writing_slugs: "Articles",
 };
 
 /** Set by the editor itself, never written by the author. */
 const internal = (path: string[]) =>
-  path.some((part) => part === "mention_keys" || part.endsWith("_format"));
+  path.some(
+    (part) =>
+      part === "mention_keys" ||
+      part === "former_slugs" ||
+      part.endsWith("_format"),
+  );
 
 function name(path: string[]): string {
   const words = path

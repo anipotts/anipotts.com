@@ -36,6 +36,7 @@ import { drainBounded, readBoundedBytes } from "../lib/bounded-body";
 import { HEX64 } from "../lib/patterns";
 import { publicationIssues } from "../lib/publication-diagnostics";
 import { publicationGaps } from "../lib/publication-gaps";
+import { recordAddresses } from "../lib/record-address";
 import type { SnapshotIssue } from "@anipotts/content/editorial/snapshot";
 import type { Draft } from "./draft-store";
 import type { EditorialMedia } from "./media-store";
@@ -369,13 +370,15 @@ export class DirectPublisher {
       return { code: "baseline_changed" };
     if (
       actionOf(intent) === "publish" &&
-      intent.record.kind !== "page" &&
+      canUnpublish(intent.record) &&
       candidate.baseline.publicationId !== null
     ) {
-      const base = parseEditorialSource(candidate.baseline.source)
-        .data as Record<string, unknown>;
-      const next = parseEditorialSource(source).data as Record<string, unknown>;
-      if ((base.slug ?? intent.record.id) !== (next.slug ?? intent.record.id))
+      const base = recordAddresses(intent.record, candidate.baseline.source);
+      const next = recordAddresses(intent.record, source);
+      const kept = [next.address, ...next.former];
+      // Links to every address it was ever published at keep working only if
+      // each one still forwards.
+      if ([base.address, ...base.former].some((slug) => !kept.includes(slug)))
         return {
           code: "unsupported_slug_change",
           issues: [

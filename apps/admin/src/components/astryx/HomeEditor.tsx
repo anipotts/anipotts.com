@@ -14,7 +14,10 @@ import {
 } from "../../lib/editorial-navigation";
 import { editorialRecordSummary } from "../../lib/editorial-record-summary";
 import { recordCollection } from "../../lib/editorial-collections";
-import { dispatchEditorialRecordSaved } from "../../lib/editorial-inventory-events";
+import {
+  dispatchEditorialRecordCreated,
+  dispatchEditorialRecordSaved,
+} from "../../lib/editorial-inventory-events";
 import { RecordPanel } from "./RecordPanel";
 import { PANEL_MIN_WIDTH } from "./SplitView";
 import { moveView, pageTop } from "../../lib/motion";
@@ -33,11 +36,22 @@ import {
   requiredField,
 } from "../../lib/draft-fields";
 import { DraftFields } from "./DraftFields";
+import { rememberedPlace, rememberPlace } from "../../lib/editor-place";
+import { restoreViewScroll } from "../../lib/view-scroll";
+import type { ProjectOption } from "./PageParts";
+import type { RecordOption } from "./RecordSelection";
+import { workflowSteps, type WorkflowStepEdit } from "../../lib/workflow-steps";
+import { editWorkflowSteps } from "../../lib/edit-workflow-steps";
 import {
   closedDraft,
   comparisonLoaded,
   DraftSession,
 } from "../../lib/draft-session";
+import { copyRecord } from "../../lib/copy-record";
+import { forwardedSource, recordAddresses } from "../../lib/record-address";
+import { SITE_LINKS, type SiteLink } from "../../lib/site-links";
+import { RecordAddress } from "./RecordAddress";
+import { UnsentTextCopy } from "../../lib/unsent-text";
 import { recordChanges } from "../../lib/record-changes";
 import {
   addedProjectPart,
@@ -116,7 +130,11 @@ import { previewableSource, visibleSource } from "../../lib/publication-source";
 import { publicationGaps } from "../../lib/publication-gaps";
 import { clearedSource } from "../../lib/clear-record";
 import { rememberDeleted } from "../../lib/deleted-record";
-import { canUnpublish, sourceIsPublic } from "../../lib/editorial-visibility";
+import {
+  canUnpublish,
+  sourceIsPublic,
+  type UnpublishableRecord,
+} from "../../lib/editorial-visibility";
 
 type VisiblePublication = DirectPublicationStatus;
 
@@ -228,6 +246,8 @@ function HomeEditorImpl({
   onReady,
   pageTitle,
   homepageWritingOptions = [],
+  projectOptions = [],
+  siteLinks = [],
   back = { href: "/content/pages", label: "Back to Pages", name: "Pages" },
   publicUrl,
   autoFocus = false,
@@ -236,7 +256,9 @@ function HomeEditorImpl({
   autoFocus?: boolean;
   record: EditorialRecord;
   pageTitle?: string;
-  homepageWritingOptions?: { slug: string; title: string; status: string }[];
+  homepageWritingOptions?: RecordOption[];
+  projectOptions?: ProjectOption[];
+  siteLinks?: SiteLink[];
   localPreview?: boolean;
   onTitleChange?: (title: string) => void;
   onReady?: () => void;
@@ -262,13 +284,17 @@ function HomeEditorImpl({
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [historyError, setHistoryError] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
-  const query = new URLSearchParams(record).toString();
-  const endpoint = (action: string) => `/api/editorial/${action}?${query}`;
+  const recordQuery = (of: EditorialRecord) =>
+    new URLSearchParams(of).toString();
+  const query = recordQuery(record);
+  const endpoint = (action: string, target = query) =>
+    `/api/editorial/${action}?${target}`;
   const [
     { save: state, buffered: bodyDirty, replacement, comparison: compared },
     setDraftState,
   ] = useState(closedDraft);
   const [session] = useState(() => new DraftSession(setDraftState));
+  const [unsentCopy] = useState(() => new UnsentTextCopy(record));
   const parsedSource = useMemo(() => {
     if (!state) return null;
     try {
@@ -318,6 +344,13 @@ function HomeEditorImpl({
     (next: RecordWorkspaceState, write: "push" | "replace" | null) => void
   >(() => {});
   const editScroll = useRef(0);
+  const scrolledTo = () => {
+    const surface =
+      window.innerWidth <= COMPACT_MAX_WIDTH
+        ? null
+        : document.getElementById("astryx-app-shell-main");
+    return surface?.scrollTop ?? window.scrollY;
+  };
   const lastEditingFocus = useRef<HTMLElement | null>(null);
   const previousTab = useRef("edit");
   const fieldElements = useRef(new Map<string, HTMLElement>());
@@ -331,31 +364,29 @@ function HomeEditorImpl({
     },
     [],
   );
+  /** Goes to the field that was asked for. False when none was, or when it
+   * isn't on screen. */
+  const showRequestedField = () => {
+    const requested = requestedEditingField.current;
+    requestedEditingField.current = null;
+    if (!requested) return false;
+    const target =
+      fieldElements.current
+        .get(requested)
+        ?.querySelector<HTMLElement>(
+          'input, textarea, [contenteditable="true"]',
+        ) ??
+      document.querySelector<HTMLElement>(
+        '.record-workspace-main [aria-invalid="true"]',
+      );
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center", behavior: "instant" });
+    return Boolean(target);
+  };
   useEffect(() => {
     if (tab === "edit" && previousTab.current !== "edit") {
       const frame = requestAnimationFrame(() => {
-        const requested = requestedEditingField.current;
-        requestedEditingField.current = null;
-        const target = requested
-          ? fieldElements.current
-              .get(requested)
-              ?.querySelector<HTMLElement>(
-                'input, textarea, [contenteditable="true"]',
-              )
-          : null;
-        if (target) {
-          target.focus({ preventScroll: true });
-          target.scrollIntoView({ block: "center", behavior: "instant" });
-          return;
-        }
-        if (requested) {
-          const invalid = document.querySelector<HTMLElement>(
-            '.record-workspace-main [aria-invalid="true"]',
-          );
-          invalid?.focus({ preventScroll: true });
-          invalid?.scrollIntoView({ block: "center", behavior: "instant" });
-          if (invalid) return;
-        }
+        if (showRequestedField()) return;
         if (lastEditingFocus.current?.isConnected)
           lastEditingFocus.current.focus({ preventScroll: true });
         const surface =
@@ -373,6 +404,9 @@ function HomeEditorImpl({
   const mediaPending = useRef(false);
   const pendingMediaSlots = useRef(new Set<string>());
   const mediaAuthorized = useRef(true);
+  /** The request each copy was asked for with. One whose answer was lost is
+   * asked for again by the same id, so it is confirmed, not made twice. */
+  const copyRequests = useRef(new Map<string, string>());
   const [uploadPending, setUploadPending] = useState(false);
   const holdForMedia = () => {
     if (!mediaPending.current) return false;
@@ -380,6 +414,16 @@ function HomeEditorImpl({
     return true;
   };
   const leavePending = useRef(false);
+  /** Remembers how far down the text the author is. */
+  const leavePlace = () => {
+    if (session.current)
+      rememberPlace(
+        record,
+        workspaceState.current.view === "edit"
+          ? scrolledTo()
+          : editScroll.current,
+      );
+  };
   const [previewRevision, setPreviewRevision] = useState<number | null>(null);
   const leaveDocument = async (href: string) => {
     if (holdForMedia()) return;
@@ -403,9 +447,10 @@ function HomeEditorImpl({
         // The banner above the text says what to do about a failed save.
         if (!session.current?.saveFailed && !session.current?.conflict)
           warn("Still saving. Try again in a moment.");
-        else window.scrollTo({ top: 0 });
+        else pageTop();
         return;
       }
+      leavePlace();
       commitAdminNavigation(href);
     } catch {
       if (navigation === navigationGeneration.current)
@@ -453,10 +498,25 @@ function HomeEditorImpl({
       event.preventDefault();
       void leaveDocumentRef.current(anchor.href);
     };
+    // It saves by itself. The habit still works, without the browser offering
+    // to save the page as a file.
+    const saveKey = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() !== "s" ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      if (session.current) void session.save();
+    };
     window.addEventListener(adminNavigationEvent, requested);
+    window.addEventListener("keydown", saveKey);
     document.addEventListener("click", linked);
     return () => {
       window.removeEventListener(adminNavigationEvent, requested);
+      window.removeEventListener("keydown", saveKey);
       document.removeEventListener("click", linked);
     };
   }, []);
@@ -488,11 +548,7 @@ function HomeEditorImpl({
     navigationGeneration.current += 1;
     const previous = workspaceState.current;
     if (previous.view === "edit" && next.view !== "edit") {
-      const surface =
-        window.innerWidth <= COMPACT_MAX_WIDTH
-          ? null
-          : document.getElementById("astryx-app-shell-main");
-      editScroll.current = surface?.scrollTop ?? window.scrollY;
+      editScroll.current = scrolledTo();
     }
     session.handOver();
     workspaceState.current = next;
@@ -564,6 +620,27 @@ function HomeEditorImpl({
     });
     return () => cancelAnimationFrame(frame);
   }, [Boolean(state && snapshot)]);
+  // A piece opens where it was left. It is on screen once its text is, and
+  // leaving can be a click, a closed tab or a phone put away.
+  const isOpen = Boolean(state && snapshot);
+  useEffect(() => {
+    if (!isOpen) return;
+    const top = autoFocus ? 0 : rememberedPlace(record);
+    const stop =
+      top && workspaceState.current.view === "edit"
+        ? restoreViewScroll({ main: top, document: top })
+        : undefined;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") leavePlace();
+    };
+    window.addEventListener("pagehide", leavePlace);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      stop?.();
+      window.removeEventListener("pagehide", leavePlace);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, [isOpen]);
   useEffect(() => {
     if (state && snapshot)
       workspaceNavigate.current(
@@ -600,11 +677,12 @@ function HomeEditorImpl({
     action: string,
     body: unknown,
     guard?: () => boolean,
+    target?: string,
   ) {
     csrf.current ||= await readEditorialCsrf(AbortSignal.timeout(15000));
     if (sessionLocked.current) throw new Error("session locked");
     if (guard && !guard()) throw new Error("operation no longer current");
-    const response = await editorialAdminJson(endpoint(action), {
+    const response = await editorialAdminJson(endpoint(action, target), {
       method: "POST",
       signal: AbortSignal.timeout(15000),
       headers: {
@@ -658,10 +736,17 @@ function HomeEditorImpl({
             ? data.base.publicationId
             : data.draft.basePublicationId;
         const source = data.draft?.source ?? data.base.source;
+        const revision = data.draft?.revision ?? 0;
+        // Words this browser kept because the last save never landed. A
+        // deleted record keeps them until it is restored.
+        const left = data.draft?.discardedAt ? null : unsentCopy.find();
+        if (left?.source === source) unsentCopy.forget();
+        const isUnsent = left !== null && left.source !== source;
         session.open(
           {
             source,
-            revision: data.draft?.revision ?? 0,
+            // Saving over a draft that moved on since asks which one to keep.
+            revision: isUnsent ? left.revision : revision,
             discarded: Boolean(data.draft?.discardedAt),
           },
           async (input) => {
@@ -678,7 +763,16 @@ function HomeEditorImpl({
               );
             return result;
           },
+          unsentCopy,
         );
+        if (isUnsent) {
+          session.edit(left.source);
+          void toast({
+            body: "Your unsaved words are back",
+            uniqueID: "editor",
+            autoHideDuration: UNDO_MS,
+          });
+        }
         onReady?.();
       })
       .catch(() => {
@@ -888,8 +982,8 @@ function HomeEditorImpl({
         {state && (
           <>
             <p>
-              Your unsaved text is still in this tab. Download it before signing
-              in again.
+              Your unsaved words are kept in this browser. They come back when
+              you sign in and open this again.
             </p>
             <Button
               label="Download current draft"
@@ -1095,13 +1189,22 @@ function HomeEditorImpl({
       : record.kind === "writing"
         ? "article"
         : "page";
-  const livePath =
+  /** Where the piece is, or where publishing will put it. */
+  const sitePath = (address: string) =>
     record.kind === "page"
       ? record.id === "home"
         ? "/"
         : `/${record.id}`
-      : `/${record.kind}/${draft.destinationId}`;
-  const siteHref = isLive ? publicUrl?.(livePath) : undefined;
+      : `/${record.kind}/${address}`;
+  const siteHref = isLive
+    ? publicUrl?.(
+        sitePath(
+          canUnpublish(record) && !matchesSite
+            ? recordAddresses(record, snapshot.base.source).address
+            : draft.destinationId,
+        ),
+      )
+    : undefined;
   const done = (body: string, undo?: () => void) =>
     void toast({
       body,
@@ -1143,7 +1246,9 @@ function HomeEditorImpl({
       return;
     }
     requestedEditingField.current = key;
-    setTab("edit");
+    if (tab !== "edit") setTab("edit");
+    // Already there, so nothing changes view and the marks come first.
+    else fieldFocusFrame.current = requestAnimationFrame(showRequestedField);
   };
   const publishNow = async () => {
     if (publishPending.current || holdForMedia()) return;
@@ -1155,7 +1260,7 @@ function HomeEditorImpl({
     try {
       session.handOver();
       await publisher.publish();
-      const href = publicUrl?.(livePath);
+      const href = publicUrl?.(sitePath(draft.destinationId));
       void toast({
         body: isLive ? "The website is up to date" : "Published",
         uniqueID: "editor",
@@ -1217,6 +1322,63 @@ function HomeEditorImpl({
     announceRecordFreshness(record, result.draft, snapshot.base.source);
     rememberDeleted({ record, revision: result.draft.revision });
     commitAdminNavigation(back.href);
+  };
+  /** Another private piece with this one's text, opened to be changed. */
+  const duplicate = async (original: UnpublishableRecord) => {
+    if (holdForMedia()) return;
+    setWorking(true);
+    try {
+      // This one's own text has to be stored before leaving it.
+      const { source } = await publisher.saved();
+      const copy = await copyRecord(
+        original,
+        source,
+        async (record, source, title) => {
+          const key = JSON.stringify([record.id, source]);
+          const requestId =
+            copyRequests.current.get(key) ?? crypto.randomUUID();
+          copyRequests.current.set(key, requestId);
+          const response = await postRequest(
+            "create",
+            {
+              title,
+              source,
+              expectedRevision: 0,
+              requestId,
+            },
+            undefined,
+            recordQuery(record),
+          );
+          if (response.status === 409) {
+            discardBody(response);
+            return false;
+          }
+          const { draft } = (await response.json()) as { draft?: Draft };
+          if (!response.ok || !draft) throw new Error("copy refused");
+          dispatchEditorialRecordCreated({
+            record,
+            title,
+            summary:
+              editorialRecordSummary(
+                record,
+                parseEditorialSource(source).data as Record<string, unknown>,
+              ) ?? "",
+            revision: draft.revision,
+            updatedAt: new Date(draft.updatedAt).toISOString(),
+          });
+          return true;
+        },
+      );
+      commitAdminNavigation(`/content/${recordCollection(copy)}/${copy.id}`);
+    } catch (error) {
+      warn(
+        error instanceof PublishError
+          ? error.message
+          : "Couldn’t duplicate it. Try again.",
+      );
+    } finally {
+      setWorking(false);
+    }
   };
   const confirmations: Record<
     Confirmation,
@@ -1394,7 +1556,10 @@ function HomeEditorImpl({
             : "Section removed",
         () => putBack(before, after, "The old version is in History."),
       );
-    const added = addedProjectPart(before, edit);
+    focusAdded(addedProjectPart(before, edit));
+  };
+  /** Writing continues in the part that was just added. */
+  const focusAdded = (added: string | null) => {
     if (added)
       requestAnimationFrame(() =>
         (document.getElementById(added) ?? fieldElements.current.get(added))
@@ -1403,6 +1568,23 @@ function HomeEditorImpl({
           )
           ?.focus(),
       );
+  };
+  const onStepEdit = (edit: WorkflowStepEdit) => {
+    if (discarded) return;
+    session.handOver();
+    const before = session.current?.source;
+    if (before === undefined) return;
+    session.edit((source) => editWorkflowSteps(source, edit));
+    const after = session.current!.source;
+    if (after === before) return;
+    if (edit.type === "remove")
+      done("Step removed", () =>
+        putBack(before, after, "The old version is in History."),
+      );
+    if (edit.type === "add") {
+      const last = workflowSteps(parseEditorialSource(after).data).length - 1;
+      focusAdded(`workflow.steps.${last}.label`);
+    }
   };
   const menu: EditorMenuSection[] = [
     siteHref
@@ -1415,6 +1597,15 @@ function HomeEditorImpl({
         ]
       : [],
     [
+      ...(canUnpublish(record) && parseable && !discarded
+        ? [
+            {
+              label: "Duplicate",
+              isDisabled: working || uploadPending,
+              onClick: () => void duplicate(record),
+            },
+          ]
+        : []),
       ...(tab === "source"
         ? []
         : [{ label: "Edit as Markdown", onClick: () => setTab("source") }]),
@@ -1454,6 +1645,18 @@ function HomeEditorImpl({
       removals.push({ label: "Delete", onClick: () => ask("delete") });
     menu.push(removals);
   }
+  const addressField = canUnpublish(record) && (
+    <RecordAddress
+      record={record}
+      source={state.source}
+      address={draft.destinationId}
+      publishedSource={everPublished ? snapshot.base.source : undefined}
+      disabled={discarded}
+      error={fieldErrors.get("slug")}
+      publicUrl={siteHref}
+      onChange={(source) => session.edit(source)}
+    />
+  );
   const inView = tab === "preview" || tab === "source";
   const bar = (
     <EditorActionBar
@@ -1541,6 +1744,11 @@ function HomeEditorImpl({
         isActionLoading={working}
         onAction={() => void runConfirmed()}
       />
+      <datalist id={SITE_LINKS}>
+        {siteLinks.map(({ href, title }) => (
+          <option key={href} value={href} label={title} />
+        ))}
+      </datalist>
       <HStack
         className="record-workspace-layout"
         data-record-workspace
@@ -1676,6 +1884,7 @@ function HomeEditorImpl({
                 images={editorialImages}
                 fieldError={inlineFieldError}
                 homepageWritingOptions={homepageWritingOptions}
+                projectOptions={projectOptions}
                 onEdit={(change) => session.edit(change)}
                 onTyped={() => session.typed()}
                 onField={(key, element) => {
@@ -1690,6 +1899,7 @@ function HomeEditorImpl({
                 }}
                 onTitleEnter={focusAfterTitle}
                 onSectionEdit={onProjectSectionEdit}
+                onStepEdit={onStepEdit}
                 onMediaEdit={(edit) => {
                   if (!mediaAuthorized.current || discarded) return;
                   try {
@@ -1787,9 +1997,8 @@ function HomeEditorImpl({
                   disclosure={false}
                   errors={fieldErrors}
                   source={state.source}
-                  id={record.id}
+                  address={addressField}
                   disabled={discarded}
-                  publicUrl={siteHref}
                   onChange={(source) => {
                     session.edit(source);
                   }}
@@ -1801,6 +2010,7 @@ function HomeEditorImpl({
                 errors={fieldErrors}
                 disabled={discarded}
                 resetGeneration={replacement}
+                address={addressField}
                 onChange={(source) => {
                   session.edit(source);
                 }}
@@ -1817,7 +2027,16 @@ function HomeEditorImpl({
                 hasFailed={historyError}
                 isDisabled={discarded}
                 onRestore={(revision) =>
-                  replaceText(revision.source, "Earlier version restored")
+                  replaceText(
+                    everPublished
+                      ? forwardedSource(
+                          record,
+                          revision.source,
+                          snapshot.base.source,
+                        )
+                      : revision.source,
+                    "Earlier version restored",
+                  )
                 }
                 onOlder={() =>
                   void loadHistory(snapshot.nextBeforeRevision ?? undefined)
@@ -1837,7 +2056,7 @@ function HomeEditorImpl({
           >
             <PublishSheet
               title={barTitle}
-              address={`anipotts.com${livePath}`}
+              address={`anipotts.com${sitePath(draft.destinationId)}`}
               fixes={publishFixes()}
               changes={publishChanges}
               isCurrent={site === "current"}

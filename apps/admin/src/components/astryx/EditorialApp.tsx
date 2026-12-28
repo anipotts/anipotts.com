@@ -80,6 +80,9 @@ export type CatalogRecord = {
   collection?: string;
   id?: string;
   publishedSlug?: string;
+  /** Addresses an article had before; they forward to it. */
+  formerSlugs?: string[];
+  projectPlace?: import("@anipotts/content/public/project-order").ProjectPlace;
   projectIdentity?: import("../../lib/project-identity").ProjectRecordIdentity;
   changesPending?: boolean;
   changedFields?: string[];
@@ -113,7 +116,9 @@ export type EditorialAppProps = {
   localOwner?: boolean;
   siteUrl: string;
   initialMode?: ThemePreference;
-  homepageWritingOptions?: { slug: string; title: string; status: string }[];
+  homepageWritingOptions?: import("./RecordSelection").RecordOption[];
+  projectOptions?: import("./PageParts").ProjectOption[];
+  siteLinks?: import("../../lib/site-links").SiteLink[];
   groups?: CatalogGroup[];
   selectedGroup?: string;
   librarySearch?: string;
@@ -157,6 +162,8 @@ export function EditorialApp({
   inventoryError,
   inventoryStatus,
   homepageWritingOptions,
+  projectOptions,
+  siteLinks,
   editorRecord,
   hideHeader = false,
   children,
@@ -449,6 +456,8 @@ export function EditorialApp({
                       themedUrl(new URL(path, comparisonSiteUrl).href, mode)
                     }
                     homepageWritingOptions={homepageWritingOptions}
+                    projectOptions={projectOptions}
+                    siteLinks={siteLinks}
                     localPreview={localPreview}
                     key={openRecord?.id ?? "home"}
                     record={openRecord ?? { kind: "page", id: "home" }}

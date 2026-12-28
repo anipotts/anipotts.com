@@ -467,10 +467,18 @@ test("homepage essay attribution follows its published slug and withdrawal", asy
     assert.equal((await serve(`/writing/${renamedSlug}`, cms(db))).status, 200);
     assert.equal((await serve(`/writing/${id}`, cms(db))).status, 404);
 
-    db.publish({
-      id,
-      text: edit(essay, { slug: renamedSlug, status: "draft" }),
-    });
+    // An address it had before forwards, and lists that name it still show it.
+    const moved = { slug: renamedSlug, former_slugs: [id] };
+    db.publish({ id, text: edit(essay, moved) });
+    const old = await serve(`/writing/${id}?from=feed`, cms(db));
+    assert.equal(old.status, 301);
+    assert.equal(
+      old.headers.get("location"),
+      `/writing/${renamedSlug}?from=feed`,
+    );
+
+    db.publish({ id, text: edit(essay, { ...moved, status: "draft" }) });
+    assert.equal((await serve(`/writing/${id}`, cms(db))).status, 404);
     attribution = coverage(await (await serve("/", cms(db))).text());
     assert.doesNotMatch(attribution, /<a\b|read the story|\/writing\//);
     assert.equal((await serve(`/writing/${renamedSlug}`, cms(db))).status, 404);
@@ -505,6 +513,37 @@ test("visible and hidden project records overlay before public-state filtering",
       await (await serve("/work", cms(db))).text(),
       /href="\/work\/chainedchat"/,
     );
+  } finally {
+    db.close();
+  }
+});
+
+test("a work page renamed long ago follows its project and never loops", async () => {
+  const db = database();
+  try {
+    const project = source("projects", "agents");
+    const old = "/work/claude-code-tips";
+    db.publish({ kind: "work", id: "agents", text: project });
+    let response = await serve(`${old}?from=feed`, cms(db));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("location"), "/work/agents?from=feed");
+    // Kept by a browser, it would loop once the address moves back.
+    assert.equal(response.headers.get("cache-control"), "no-cache");
+
+    // Its old name is free to be its address again.
+    db.publish({
+      kind: "work",
+      id: "agents",
+      text: edit(project, {
+        slug: "claude-code-tips",
+        former_slugs: ["agents"],
+        detail_path: old,
+      }),
+    });
+    assert.equal((await serve(old, cms(db))).status, 200);
+    response = await serve("/work/agents", cms(db));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("location"), old);
   } finally {
     db.close();
   }

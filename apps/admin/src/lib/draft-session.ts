@@ -6,7 +6,9 @@ import {
   type SaveState,
 } from "./home-autosave";
 import { SaveScheduler } from "./save-scheduler";
+import type { UnsentTextCopy } from "./unsent-text";
 
+type Copy = Pick<UnsentTextCopy, "keep" | "forget">;
 type Send = ConstructorParameters<typeof HomeAutosave>[2];
 
 /** The saved draft beside edits whose last save could not be confirmed. */
@@ -46,6 +48,8 @@ type Buffer = { current: (() => void) | null };
 
 /** How long to wait before trying a save that got no answer again. */
 const RETRY_MS = [3_000, 10_000, 30_000];
+/** How often typing is copied in the browser, ahead of the save itself. */
+const COPY_MS = 400;
 
 /**
  * Owns one record's editable draft: the text, when it is saved, what a failed
@@ -72,6 +76,9 @@ export class DraftSession {
       void this.save();
   });
 
+  private copy: Copy | null = null;
+  private copying = false;
+  private copyTimer: ReturnType<typeof setTimeout> | undefined;
   private retries = 0;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -87,8 +94,11 @@ export class DraftSession {
     this.attached = true;
     // Phones drop a hidden page without warning, so its text goes out first.
     // Coming back, or back online, retries what could not be sent.
-    const visibility = () =>
-      document.hidden ? this.sendNow() : this.retryNow();
+    const visibility = () => {
+      if (!document.hidden) return this.retryNow();
+      this.copyNow();
+      this.sendNow();
+    };
     const online = () => this.retryNow();
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("online", online);
@@ -96,6 +106,7 @@ export class DraftSession {
       this.attached = false;
       this.scheduler.dispose();
       clearTimeout(this.retryTimer);
+      this.copyNow();
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("online", online);
     };
@@ -104,8 +115,10 @@ export class DraftSession {
   open(
     draft: { source: string; revision: number; discarded: boolean },
     send: Send,
+    copy: Copy | null = null,
   ) {
     this.discarded = draft.discarded;
+    this.copy = copy;
     this.autosave = new HomeAutosave(
       draft.source,
       draft.revision,
@@ -114,7 +127,11 @@ export class DraftSession {
         const typed = save.source !== this.state.save?.source;
         this.update({ save });
         this.planRetry(save);
-        if (typed && save.status === "unsaved") this.schedule();
+        if (typed) this.planCopy();
+        else if (save.status === "saved" && !this.state.buffered)
+          this.copy?.forget();
+        if (typed && save.status === "unsaved" && !this.copying)
+          this.schedule();
       },
     );
     this.update({ save: this.autosave.state });
@@ -126,11 +143,17 @@ export class DraftSession {
    */
   close({ keepText }: { keepText: boolean }) {
     if (this.autosave) {
-      if (keepText) this.handOver();
+      if (keepText) {
+        this.handOver();
+        this.copyNow();
+      }
       this.held = keepText && this.current?.status !== "saved";
     } else if (!keepText) this.held = false;
     this.scheduler.dispose();
     clearTimeout(this.retryTimer);
+    clearTimeout(this.copyTimer);
+    if (!keepText) this.copy?.forget();
+    this.copy = null;
     this.autosave?.dispose();
     this.autosave = null;
     for (const buffer of Object.values(this.buffers)) buffer.current = null;
@@ -155,6 +178,7 @@ export class DraftSession {
     this.typing += 1;
     this.update({ buffered: true });
     this.schedule();
+    this.planCopy();
   }
 
   /** Take whatever the fields are holding. */
@@ -221,6 +245,30 @@ export class DraftSession {
     }
     if (request !== this.comparisonRequest) return;
     this.update({ comparison: isCurrent() ? comparison : noComparison });
+  }
+
+  private planCopy() {
+    if (!this.copy || this.discarded) return;
+    this.copyTimer ??= setTimeout(() => this.copyNow(), COPY_MS);
+  }
+
+  /** Put everything the server may not have in the browser. */
+  private copyNow() {
+    clearTimeout(this.copyTimer);
+    this.copyTimer = undefined;
+    if (!this.copy || this.discarded) return;
+    // Looking at the text is not typing, so the save keeps its own time.
+    this.copying = true;
+    this.drain();
+    this.copying = false;
+    const { current } = this;
+    if (!current) return;
+    // Undone back to what is stored: an older copy would bring the edit back.
+    if (current.status === "saved") return this.copy.forget();
+    this.copy.keep({
+      source: current.source,
+      revision: current.revision,
+    });
   }
 
   private sendNow() {

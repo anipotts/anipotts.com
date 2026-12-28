@@ -103,7 +103,12 @@ export function AdminSkeleton({
 }: {
   kind?: LoadingKind;
   announce?: boolean;
-  fields?: ReadonlyArray<{ rich?: boolean; path?: readonly string[] }>;
+  fields?: ReadonlyArray<{
+    rich?: boolean;
+    path?: readonly string[];
+    /** Folded away until asked for, so it takes no room here. */
+    shared?: boolean;
+  }>;
 }) {
   const writing = fields.some((field) => field.path?.[0] === "summary");
   const label = loadingLabels[kind];
@@ -121,28 +126,30 @@ export function AdminSkeleton({
             {/* The editor bar is real while this loads, so the shape starts
                 at the title: one large line with no label, then fields. */}
             <VStack gap={4}>
-              {fields.map((field, index) => (
-                <VStack gap={1} key={field.path?.join(".") ?? index}>
-                  {index > 0 && (
+              {fields
+                .filter((field) => !field.shared)
+                .map((field, index) => (
+                  <VStack gap={1} key={field.path?.join(".") ?? index}>
+                    {index > 0 && (
+                      <Skeleton
+                        width="24%"
+                        height="var(--spacing-4)"
+                        index={index}
+                      />
+                    )}
                     <Skeleton
-                      width="24%"
-                      height="var(--spacing-4)"
-                      index={index}
+                      width={index === 0 ? "72%" : undefined}
+                      height={
+                        index === 0
+                          ? "var(--spacing-10)"
+                          : field.rich
+                            ? "calc(var(--spacing-10) + var(--spacing-1))"
+                            : "var(--spacing-9)"
+                      }
+                      index={index + 1}
                     />
-                  )}
-                  <Skeleton
-                    width={index === 0 ? "72%" : undefined}
-                    height={
-                      index === 0
-                        ? "var(--spacing-10)"
-                        : field.rich
-                          ? "calc(var(--spacing-10) + var(--spacing-1))"
-                          : "var(--spacing-9)"
-                    }
-                    index={index + 1}
-                  />
-                </VStack>
-              ))}
+                  </VStack>
+                ))}
               {writing && (
                 <VStack gap={3} data-loading-region="body">
                   <Skeleton width="20%" height="var(--spacing-4)" />
