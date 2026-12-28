@@ -835,9 +835,7 @@ describe("Health and Knowledge", () => {
     await act(async () => robin.click());
     await settle();
     expect(window.location.pathname).toBe("/wiki/ent-robin-example");
-    const panel = host.querySelector(
-      'article[aria-labelledby="wiki-article-title"]',
-    )!;
+    const panel = host.querySelector('article[aria-label="Robin Example"]')!;
     expect(panel.querySelector("h1")?.textContent).toBe("Robin Example");
     const citation =
       panel.querySelector<HTMLAnchorElement>(".knowledge-cite a")!;

@@ -199,7 +199,12 @@ describe("shared editor action bar", () => {
 
   it("goes back to editing in place from another view", () => {
     const edit = vi.fn();
-    render({ back: { label: "Back to editing", onClick: edit } });
+    render({
+      isTitleHidden: true,
+      view: { label: "Preview", backLabel: "Back to editing", onBack: edit },
+    });
+    // The title field is out of view there, so the header's title shows.
+    expect(host.querySelector("[data-quiet]")).toBeNull();
     act(() =>
       host
         .querySelector<HTMLButtonElement>(
@@ -208,6 +213,37 @@ describe("shared editor action bar", () => {
         .click(),
     );
     expect(edit).toHaveBeenCalledOnce();
+  });
+
+  it("keeps its title back until the page's own has scrolled away", () => {
+    let seen: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: typeof seen) {
+          seen = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const field = document.createElement("div");
+    field.className = "document-title";
+    host.className = "";
+    const page = document.createElement("div");
+    page.className = "editor-workspace";
+    document.body.append(page);
+    page.append(host, field);
+    render({ isTitleHidden: true });
+    const quiet = () => host.querySelector("[data-quiet]") !== null;
+    expect(quiet()).toBe(true);
+    expect(host.querySelector("h1")?.textContent).toContain("A deliberately");
+    act(() => seen([{ isIntersecting: false }]));
+    expect(quiet()).toBe(false);
+    act(() => seen([{ isIntersecting: true }]));
+    expect(quiet()).toBe(true);
+    document.body.append(host);
+    page.remove();
   });
 
   it("exposes Properties and History without opening overflow and keeps their state", () => {
@@ -245,17 +281,17 @@ describe("shared editor action bar", () => {
   });
 
   it("requires 300ms hover intent and cancels a tooltip when the pointer leaves early", () => {
-    render();
-    const back = host.querySelector<HTMLAnchorElement>(
-      'a[aria-label="Back to Writing"]',
+    render({ history: { onClick: vi.fn() } });
+    const button = host.querySelector<HTMLButtonElement>(
+      'button[aria-label="History"]',
     )!;
-    act(() => back.dispatchEvent(new MouseEvent("mouseenter")));
+    act(() => button.dispatchEvent(new MouseEvent("mouseenter")));
     act(() => vi.advanceTimersByTime(299));
     expect(shows).not.toHaveBeenCalled();
-    act(() => back.dispatchEvent(new MouseEvent("mouseleave")));
+    act(() => button.dispatchEvent(new MouseEvent("mouseleave")));
     act(() => vi.advanceTimersByTime(1));
     expect(shows).not.toHaveBeenCalled();
-    act(() => back.dispatchEvent(new MouseEvent("mouseenter")));
+    act(() => button.dispatchEvent(new MouseEvent("mouseenter")));
     act(() => vi.advanceTimersByTime(300));
     expect(shows).toHaveBeenCalledOnce();
   });

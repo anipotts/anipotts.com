@@ -44,13 +44,6 @@
   outline: none;
 }
 
-.knowledge-article-header {
-  display: grid;
-  gap: var(--spacing-1);
-  overflow-wrap: anywhere;
-}
-
-.knowledge-article-header p,
 .knowledge-prose p,
 .knowledge-contents p {
   margin: 0;
@@ -125,7 +118,7 @@
 
 .knowledge-part h2,
 .knowledge-sources li {
-  scroll-margin-block-start: var(--spacing-4);
+  scroll-margin-block-start: calc(var(--admin-header-stuck) + var(--spacing-4));
 }
 
 .knowledge-article-layout a {
@@ -148,7 +141,7 @@
 
   .knowledge-contents {
     position: sticky;
-    top: var(--spacing-4);
+    top: calc(var(--admin-header-stuck) + var(--spacing-4));
     flex: 0 0 calc(var(--spacing-8) * 6);
     align-self: start;
   }

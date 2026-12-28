@@ -122,7 +122,7 @@ describe("Status view from System's fixture", () => {
     expect(rows.at(-1)?.querySelector('[id="entry-imessage.agent"]')).not.toBe(
       null,
     );
-    expect(host.querySelector("h1")?.nextElementSibling?.textContent).toBe(
+    expect(host.querySelector(".workspace-count")?.textContent).toBe(
       `${sample.catalog.length} services`,
     );
   });
@@ -1420,7 +1420,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     const lines = rows(host);
     // One run System reported twice is one row.
     expect(lines).toHaveLength(events.items.length - plumbing - 1);
-    expect(host.querySelector("h1")?.nextElementSibling?.textContent).toBe(
+    expect(host.querySelector(".workspace-count")?.textContent).toBe(
       `${lines.length} events`,
     );
     // The one chip that shows plumbing names how much it holds.
@@ -1737,7 +1737,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     );
     press(host, "Everything");
     expect(bodyRows(host)).toHaveLength(100);
-    expect(host.querySelector("h1")?.nextElementSibling?.textContent).toBe(
+    expect(host.querySelector(".workspace-count")?.textContent).toBe(
       "150 events",
     );
     const more = [...host.querySelectorAll("button")].find(

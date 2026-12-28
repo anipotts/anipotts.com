@@ -33,6 +33,11 @@
 }
 
 /* Header */
+.wiki-article .wiki-article-about {
+  flex: 0 0 100%;
+  color: var(--color-text-primary);
+}
+
 .wiki-article-header {
   display: flex;
   flex-wrap: wrap;
@@ -218,7 +223,7 @@ a.wiki-article-kind:hover {
   align-items: center;
   gap: var(--spacing-2);
   outline: none;
-  scroll-margin-block-start: var(--spacing-6);
+  scroll-margin-block-start: calc(var(--admin-header-stuck) + var(--spacing-6));
 }
 
 .wiki-article-section > .wiki-article-heading {
@@ -639,11 +644,11 @@ h3.wiki-article-heading {
 
   .wiki-article > .wiki-article-contents {
     position: sticky;
-    inset-block-start: var(--spacing-5);
+    inset-block-start: calc(var(--admin-header-stuck) + var(--spacing-3));
     grid-row: 1 / span 3;
     grid-column: 1;
     align-self: start;
-    max-height: calc(100dvh - var(--spacing-12));
+    max-height: calc(100dvh - var(--admin-header-stuck) - var(--spacing-10));
     overflow-y: auto;
     overscroll-behavior: contain;
     margin-inline-start: calc(-1 * var(--spacing-2));
@@ -689,15 +694,6 @@ h3.wiki-article-heading {
   .wiki-article-uses a {
     min-width: var(--spacing-9);
     padding-block: var(--spacing-1);
-  }
-}
-
-/* The top bar sticks over the document on small screens. */
-@media (max-width: 1023px) {
-  .wiki-article-heading {
-    scroll-margin-block-start: calc(
-      var(--admin-appbar-height, 0px) + var(--spacing-4)
-    );
   }
 }
 

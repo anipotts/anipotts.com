@@ -131,12 +131,9 @@ describe("editorial catalog", () => {
     );
     expect(html).toContain('aria-label="agent notes"');
     expect(html).toContain('aria-label="Writing records"');
-    // Each navigation item carries its record count.
-    expect(html).toMatch(
-      new RegExp(
-        `>Writing</span><span[^>]*><span[^>]*aria-label="${records.length} records">${records.length}<`,
-      ),
-    );
+    // The header says how many there are; the sidebar is the same on every page.
+    expect(html.match(/workspace-count/g)).toHaveLength(1);
+    expect(html).toContain(`${records.length} articles`);
     expect(html.match(/aria-label="Light theme"/g)).toHaveLength(1);
     expect(html).not.toContain("Visit site");
     expect(html).not.toContain("Log out");
@@ -202,7 +199,7 @@ it("reports published inventory errors independently of healthy private drafts",
   );
   expect(html).toContain("Published content couldn’t be loaded");
   // An unread inventory is not an empty one.
-  expect(html).not.toContain("editorial-nav-count");
+  expect(html).not.toContain("workspace-count");
   expect(html).not.toContain("Draft status unavailable");
   expect(html).toContain("agent notes");
 });

@@ -48,6 +48,14 @@ documents and in the components, which win if they disagree with this page.
 - One page frame. Every page starts at the same gutter, and its header and lists
   run the full width. A column of prose or fields is capped at
   `--admin-measure` from that same edge. Nothing is centred.
+- One header (`PageHeader`, which `WorkspacePage` and the editor's bar draw): the
+  title at the start, actions and the clock at the end, all on one line. The title's
+  place, size and height never change between pages. A page opened from another one
+  puts that page's title first ("Projects / claudemon"); a phone shows a back arrow
+  instead. From 641px the header stays in view, and whatever sticks under it starts
+  at `--admin-header-stuck`. Never build a second one or stack a bar on it.
+- One accent, the theme's blue, on every page. The sidebar is the same on every page
+  too: it carries no counts, because the header has the page's own.
 - One motion system (`lib/motion.ts`, `styles/motion.css`). Wrap a change that
   moves or resizes the screen in `moveView`: a page drawn in place, a panel, the
   sidebar, the theme. The sidebar and the right panel stay still; only the sheet
@@ -89,7 +97,8 @@ documents and in the components, which win if they disagree with this page.
   the card on and offers Undo in a toast above the bottom bar.
 - Phones and tablets have one bar, at the bottom: Overview and "Search or go to".
   A page being edited has the editor's bar at the top instead, and no other.
-- The editor's bar is one row: back, one word for the state, Publish, and a menu.
+- The editor's bar is the page header with one word for the state, Publish and a
+  menu at its end. The title joins it once the page's own title scrolls away.
   Publish is always tappable. Its sheet says what and where, lists what is still
   missing as links to those fields, and has one button. Reading the edits is
   optional and in words, never Markdown or a diff.

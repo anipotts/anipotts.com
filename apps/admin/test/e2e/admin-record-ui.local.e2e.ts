@@ -68,6 +68,15 @@ async function openTool(
   else await fixtures.screen.getByRole("button", { name, exact: true }).click();
 }
 
+/** A phone's arrow, or the record's own title in the header elsewhere. */
+async function backToEditing({ browser, screen }: Fixtures) {
+  if (await isCompact(browser))
+    await screen
+      .getByRole("button", { name: "Back to editing", exact: true })
+      .click();
+  else await browser.locator(".workspace-page-name button").click();
+}
+
 async function chooseMore({ browser, screen }: Fixtures, name: string) {
   await screen
     .getByRole("button", { name: "More actions", exact: true })
@@ -201,9 +210,7 @@ test(
     await expect(source).toContainText("artifact_url: /work/synthetic-demo");
     await expect(source).toContainText("artifact_label: Open synthetic demo");
     await expect(source).toContainText("artifact_type: demo");
-    await screen
-      .getByRole("button", { name: "Back to editing", exact: true })
-      .click();
+    await backToEditing(fixtures);
 
     const editorWidth = () =>
       browser.evaluate(
@@ -350,9 +357,7 @@ test(
         { timeout: 20_000 },
       )
       .toContain("Synthetic record acceptance only.");
-    await screen
-      .getByRole("button", { name: "Back to editing", exact: true })
-      .click();
+    await backToEditing(fixtures);
     await observeLoading(browser);
     let releaseFailure!: () => void;
     let releaseReady!: () => void;
@@ -521,9 +526,7 @@ test(
       )
       .toBeGreaterThan(0);
     await app.screenshot("synthetic-source-keyboard-scroll");
-    await screen
-      .getByRole("button", { name: "Back to editing", exact: true })
-      .click();
+    await backToEditing(fixtures);
     const text = screen.getByRole("textbox", {
       name: "Article body",
       exact: true,
@@ -1239,9 +1242,7 @@ test(
         { timeout: 20_000 },
       )
       .toBe(true);
-    await screen
-      .getByRole("button", { name: "Back to editing", exact: true })
-      .click();
+    await backToEditing(fixtures);
     expect(await projectStoredImage(browser, preview.id)).toEqual({
       ...preview,
       type: "image/png",

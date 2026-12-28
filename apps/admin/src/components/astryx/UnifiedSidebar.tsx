@@ -8,7 +8,6 @@ import React, {
   type ReactNode,
 } from "react";
 import { SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
-import { Text } from "@astryxdesign/core/Text";
 import {
   BellSimpleIcon,
   BrainIcon,
@@ -275,7 +274,6 @@ export function UnifiedNavigation({
   activeGroup,
   selected,
   contentHref,
-  groupCounts,
   afterOverview,
   knowledgeEnabled = false,
 }: {
@@ -285,7 +283,6 @@ export function UnifiedNavigation({
   /** The selected item id within the active group. */
   selected?: string;
   contentHref?: (id: string) => string;
-  groupCounts?: Readonly<Record<string, number>>;
   /** Optional in-flow accessory; the navigation order remains the DOM order. */
   afterOverview?: ReactNode;
   knowledgeEnabled?: boolean;
@@ -411,7 +408,6 @@ export function UnifiedNavigation({
       </div>
       {sidebarGroups.map((group) => {
         const items = group.items.map(({ id, label, href, icon: ItemIcon }) => {
-          const count = group.id === "content" ? groupCounts?.[id] : undefined;
           return (
             <SideNavItem
               key={id}
@@ -424,18 +420,6 @@ export function UnifiedNavigation({
               data-sidebar-focus="item"
               data-sidebar-member={group.id}
               data-sidebar-id={`${group.id}:${id}`}
-              endContent={
-                count === undefined ? undefined : (
-                  <Text
-                    type="supporting"
-                    color="secondary"
-                    className="editorial-nav-count"
-                    aria-label={`${count} ${count === 1 ? "record" : "records"}`}
-                  >
-                    {count}
-                  </Text>
-                )
-              }
             />
           );
         });

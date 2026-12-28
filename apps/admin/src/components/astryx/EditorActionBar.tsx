@@ -13,18 +13,21 @@ import {
   ToggleButton,
 } from "./WritingControls";
 import { HStack } from "@astryxdesign/core/HStack";
-import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { useTooltip } from "@astryxdesign/core/Tooltip";
 import { VStack } from "@astryxdesign/core/VStack";
 import {
-  CaretLeftIcon,
   ClockCounterClockwiseIcon,
   DotsThreeIcon,
   EyeIcon,
   SlidersHorizontalIcon,
 } from "@phosphor-icons/react";
 import { below } from "../../lib/breakpoints";
+import {
+  PageHeader,
+  type PageParent,
+  type PageView,
+} from "../workspace/PageHeader";
 import { SaveStatus, type SaveStatusState } from "./SaveStatus";
 
 type EditorMenuItem = {
@@ -150,14 +153,15 @@ function EditorMoreMenu({ sections }: { sections: EditorMenuSection[] }) {
 }
 
 export type EditorActionBarProps = {
-  /** The way out: to the library, or back to editing from another view. */
-  back: { label: string } & (
-    | { href: string; onClick?: undefined }
-    | { href?: undefined; onClick: () => void }
-  );
+  /** The library the record belongs to, and the way back to it. `name` is the
+   * library's own title. */
+  back: { label: string; href: string; name?: string };
   title: string;
-  /** The page shows its own title, so the bar's is for assistive tools. */
+  /** The page's first line is its title, so the header's shows once that has
+   * scrolled away. */
   isTitleHidden?: boolean;
+  /** Another view of the record, opened over its fields. */
+  view?: PageView;
   status?: SaveStatusState;
   preview?: {
     isPressed: boolean;
@@ -174,15 +178,48 @@ export type EditorActionBarProps = {
   menu?: EditorMenuSection[];
 };
 
+/** Whether the document's own title has scrolled out of sight. */
+function useTitlePassed(bar: React.RefObject<HTMLElement | null>) {
+  const [passed, setPassed] = useState(false);
+  const watched = useRef<{ field: Element; stop: () => void }>(null);
+  // The field arrives after the bar does, so every render looks again.
+  useEffect(() => {
+    const field =
+      bar.current
+        ?.closest(".editor-workspace")
+        ?.querySelector(".document-title") ?? null;
+    if (field === (watched.current?.field ?? null)) return;
+    watched.current?.stop();
+    watched.current = null;
+    setPassed(false);
+    if (!field || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setPassed(!entry!.isIntersecting),
+      { rootMargin: `-${bar.current!.offsetHeight}px 0px 0px` },
+    );
+    observer.observe(field);
+    watched.current = { field, stop: () => observer.disconnect() };
+  });
+  useEffect(
+    () => () => {
+      watched.current?.stop();
+      watched.current = null;
+    },
+    [],
+  );
+  return passed;
+}
+
 /**
- * The record editor's one bar, sticky at the top of every width: the way back,
- * what state the record is in, Publish, and everything else behind one button.
- * It is the page header on record pages, and its title is the page's H1.
+ * The page header (PageHeader) of a page being edited, held at the top of
+ * every width: the library, the title, what state the record is in, its
+ * tools, Publish, and everything else behind one button.
  */
 export function EditorActionBar({
   back,
   title,
   isTitleHidden = false,
+  view,
   status,
   preview,
   publish,
@@ -228,29 +265,15 @@ export function EditorActionBar({
   }, []);
   const [sheet, setSheet] = useState(false);
   const sheetTrigger = useRef<HTMLElement | null>(null);
-  return (
-    <HStack
-      className="editor-bar"
-      data-editor-bar=""
-      ref={barRef}
-      gap={2}
-      vAlign="center"
-    >
-      <EditorIconButton
-        className="editor-bar-back"
-        label={back.label}
-        variant="ghost"
-        icon={<CaretLeftIcon weight="regular" aria-hidden="true" />}
-        {...(back.href === undefined
-          ? { onClick: back.onClick }
-          : { href: back.href })}
-      />
-      <VStack className="editor-bar-title" gap={0}>
-        <Heading level={1} className={isTitleHidden ? "sr-only" : undefined}>
-          {title}
-        </Heading>
-        {status && <SaveStatus state={status} />}
-      </VStack>
+  const passed = useTitlePassed(barRef);
+  const parent: PageParent = {
+    label: back.name,
+    href: back.href,
+    backLabel: back.label,
+  };
+  const actions = (
+    <>
+      {status && <SaveStatus state={status} />}
       <HStack className="editor-bar-actions" gap={1} vAlign="center">
         {tools.length > 0 && (
           <HStack className="editor-bar-tools" gap={1} vAlign="center">
@@ -344,6 +367,22 @@ export function EditorActionBar({
           </AdminPortalScope>
         </BottomSheet>
       )}
-    </HStack>
+    </>
+  );
+  return (
+    <PageHeader
+      ref={barRef}
+      className="editor-bar"
+      data-editor-bar=""
+      title={title}
+      isTitleQuiet={isTitleHidden && !view && !passed}
+      parent={parent}
+      view={view}
+      actions={
+        status || tools.length > 0 || publish || sections.length > 0
+          ? actions
+          : undefined
+      }
+    />
   );
 }
