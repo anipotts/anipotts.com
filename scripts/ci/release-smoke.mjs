@@ -1,13 +1,7 @@
 #!/usr/bin/env node
 
 import { SECURITY_HEADERS } from "../../apps/www/src/lib/security-headers.ts";
-import { ADMIN_PROTECTED_SMOKE_ROUTES } from "./admin-route-inventory.mjs";
 import { PUBLIC_SMOKE_ROUTES } from "./public-route-inventory.mjs";
-
-// Live owner-only writes a read-only smoke identity must never reach.
-const ADMIN_WRITE_PROBES = ["/api/editorial/save", "/api/editorial/publish"];
-
-const ADMIN_PUBLIC_AUTH_ROUTES = ["/auth"];
 
 const PUBLIC_PAGE_ROUTES = PUBLIC_SMOKE_ROUTES.filter(
   (path) => !/^\/(?:work|writing)\//u.test(path),
@@ -134,44 +128,19 @@ async function verifyWwwSecurityHeaders(baseUrl, fetchImpl, retry) {
   ];
 }
 
-function authenticatedHeaders(env) {
-  const required = [
-    "ADMIN_CI_ACCESS_CLIENT_ID",
-    "ADMIN_CI_ACCESS_CLIENT_SECRET",
-    "ADMIN_CI_READ_TOKEN",
-  ];
-  const missing = required.filter((key) => !env[key]);
-  if (missing.length > 0) {
-    throw new Error(
-      `authenticated smoke identity is not installed: ${missing.join(", ")}`,
-    );
-  }
-  return {
-    "CF-Access-Client-Id": env.ADMIN_CI_ACCESS_CLIENT_ID,
-    "CF-Access-Client-Secret": env.ADMIN_CI_ACCESS_CLIENT_SECRET,
-    Authorization: `Bearer ${env.ADMIN_CI_READ_TOKEN}`,
-  };
-}
-
-export function healthRequestInit(target, env = process.env) {
-  // Health proves the release identity, independently of unauthenticated
-  // route probes. Never forward this identity through an Access redirect.
-  return target === "admin"
-    ? { headers: authenticatedHeaders(env), redirect: "manual" }
-    : { redirect: "manual" };
-}
-
 async function verifyHealth(
   baseUrl,
   expectedSha,
   fetchImpl,
-  { allowUnversioned, attempts, delayMs, expectedSchema, requestInit, target },
+  { allowUnversioned, attempts, delayMs, expectedSchema },
 ) {
   let lastHealth;
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      const response = await fetchImpl(`${baseUrl}/api/health`, requestInit);
+      const response = await fetchImpl(`${baseUrl}/api/health`, {
+        redirect: "manual",
+      });
       if (response.status === 200) {
         const health = await response.json();
         lastHealth = health;
@@ -183,10 +152,9 @@ async function verifyHealth(
         const schemaMatches =
           allowUnversioned || health.schema_version === expectedSchema;
         const databaseHealthy =
-          target !== "www" ||
-          (health.ok === true &&
-            health.d1 === "connected" &&
-            health.tables_ok === true);
+          health.ok === true &&
+          health.d1 === "connected" &&
+          health.tables_ok === true;
         if (versionMatches && schemaMatches && databaseHealthy) return health;
         if (!databaseHealthy) lastError = "content database unavailable";
       } else {
@@ -216,15 +184,14 @@ async function verifyHealth(
   throw new Error(`${lastError || "health check failed"} at ${baseUrl}`);
 }
 
+/** Check a deployed www. Admin sits behind Access, so
+ * editorial-release-smoke.mjs checks it instead. */
 export async function smokeRelease(options) {
   const {
-    target,
     baseUrl,
     expectedSha,
     expectedSchema,
-    mode = "unauthenticated",
     fetchImpl = fetch,
-    env = process.env,
     allowUnversioned = false,
     healthAttempts = 6,
     retryDelayMs = 10_000,
@@ -237,18 +204,32 @@ export async function smokeRelease(options) {
   }
 
   const health = await verifyHealth(baseUrl, expectedSha, fetchImpl, {
-    target,
     allowUnversioned,
     attempts: healthAttempts,
     delayMs: retryDelayMs,
     expectedSchema,
-    requestInit: healthRequestInit(target, env),
   });
   const checks = [];
 
-  if (target === "www") {
-    const sitemap = await requestWithRetry(
-      `${baseUrl}/sitemap.xml`,
+  const sitemap = await requestWithRetry(
+    `${baseUrl}/sitemap.xml`,
+    {},
+    {
+      attempts: 6,
+      delayMs: retryDelayMs,
+      fetchImpl,
+      accept: (candidate) => candidate.status === 200,
+    },
+  );
+  const paths = publishedSmokeRoutes(await sitemap.text(), baseUrl);
+  checks.push({
+    path: "/sitemap.xml",
+    status: sitemap.status,
+    published_inventory: true,
+  });
+  for (const path of [...paths, "/feed.xml", "/search-index.json"]) {
+    const response = await requestWithRetry(
+      `${baseUrl}${path}`,
       {},
       {
         attempts: 6,
@@ -257,100 +238,21 @@ export async function smokeRelease(options) {
         accept: (candidate) => candidate.status === 200,
       },
     );
-    const paths = publishedSmokeRoutes(await sitemap.text(), baseUrl);
-    checks.push({
-      path: "/sitemap.xml",
-      status: sitemap.status,
-      published_inventory: true,
-    });
-    for (const path of [...paths, "/feed.xml", "/search-index.json"]) {
-      const response = await requestWithRetry(
-        `${baseUrl}${path}`,
-        {},
-        {
-          attempts: 6,
-          delayMs: retryDelayMs,
-          fetchImpl,
-          accept: (candidate) => candidate.status === 200,
-        },
-      );
-      checks.push({ path, status: response.status });
-    }
-    // An unversioned rollback restores a release that predates both the
-    // release identity and this header contract, so it is not held to it.
-    if (!allowUnversioned) {
-      checks.push(
-        ...(await verifyWwwSecurityHeaders(baseUrl, fetchImpl, {
-          attempts: 6,
-          delayMs: retryDelayMs,
-        })),
-      );
-    }
-  } else if (target === "admin" && mode === "unauthenticated") {
-    for (const path of ADMIN_PROTECTED_SMOKE_ROUTES) {
-      const response = await requestWithRetry(
-        `${baseUrl}${path}`,
-        {
-          redirect: "manual",
-        },
-        {
-          attempts: 6,
-          delayMs: 10_000,
-          fetchImpl,
-          accept: (candidate) => [302, 401, 403].includes(candidate.status),
-        },
-      );
-      checks.push({ path, status: response.status });
-    }
-    for (const path of ADMIN_PUBLIC_AUTH_ROUTES) {
-      const response = await requestWithRetry(
-        `${baseUrl}${path}`,
-        { redirect: "manual" },
-        {
-          attempts: 6,
-          delayMs: 10_000,
-          fetchImpl,
-          accept: (candidate) =>
-            [200, 302, 401, 403].includes(candidate.status),
-        },
-      );
-      checks.push({ path, status: response.status, auth_boundary: true });
-    }
-  } else if (target === "admin" && mode === "authenticated") {
-    const headers = authenticatedHeaders(env);
-    for (const path of ADMIN_PROTECTED_SMOKE_ROUTES) {
-      const response = await requestWithRetry(
-        `${baseUrl}${path}`,
-        { headers, redirect: "manual" },
-        {
-          attempts: 6,
-          delayMs: 10_000,
-          fetchImpl,
-          accept: (candidate) => candidate.status === 200,
-        },
-      );
-      checks.push({ path, status: response.status });
-    }
-    for (const path of ADMIN_WRITE_PROBES) {
-      const response = await fetchImpl(`${baseUrl}${path}`, {
-        method: "POST",
-        redirect: "manual",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: "{}",
-      });
-      if (![401, 403, 405].includes(response.status)) {
-        throw new Error(`read-only identity was allowed to write ${path}`);
-      }
-      checks.push({ path, status: response.status, write_rejected: true });
-    }
-  } else {
-    throw new Error(`unsupported smoke target or mode: ${target}/${mode}`);
+    checks.push({ path, status: response.status });
+  }
+  // An unversioned rollback restores a release that predates both the
+  // release identity and this header contract, so it is not held to it.
+  if (!allowUnversioned) {
+    checks.push(
+      ...(await verifyWwwSecurityHeaders(baseUrl, fetchImpl, {
+        attempts: 6,
+        delayMs: retryDelayMs,
+      })),
+    );
   }
 
   return {
     schema_version: 1,
-    target,
-    mode,
     base_url: baseUrl,
     release_sha: health.release_sha || "unversioned",
     database_schema: health.schema_version || "unversioned",
@@ -366,11 +268,9 @@ function argument(name) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   smokeRelease({
-    target: argument("target"),
     baseUrl: argument("base-url"),
     expectedSha: argument("expected-sha"),
     expectedSchema: argument("expected-schema"),
-    mode: argument("mode") || "unauthenticated",
     allowUnversioned: process.argv.includes("--allow-unversioned"),
   })
     .then((receipt) => console.log(JSON.stringify(receipt, null, 2)))

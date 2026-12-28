@@ -227,19 +227,17 @@ workflow does not run it.
   and stop the build. In dev the affected request returns 500 with the same
   message in the terminal.
 - Release scope. `config/astro/**` is a turbo global dependency, so a guard
-  change invalidates every cached build. `scripts/ci/release-policy.mjs` maps it
-  to the `www` and `admin` deploy targets, so merging a guard change deploys both
-  apps.
+  change invalidates every cached build. Every release ships both
+  apps, so merging a guard change deploys both.
 - Tests: `node --test config/astro/advisory-guard.test.mjs`, which
-  `pnpm test:workflows` and `pnpm test:ci-invariants` include.
+  `pnpm check:repo` includes.
 
 Not covered: files Vite never loads, sources outside `apps/*/src` and
 `packages/*/src`, and a slot name passed through a spread attribute.
 
 After the Astro 7 upgrade lands, delete `config/astro/advisory-guard.mjs` and its
-test, the import and `integrations` entry in both `astro.config.mjs` files, the
-`config/astro/**` entries in `turbo.json` and `scripts/ci/release-policy.mjs`
-with their test cases, the test in `test:workflows`, and this document.
+test, the import and `integrations` entry in both `astro.config.mjs` files,
+and this document.
 
 ## Recorded for Ani, not changed here
 

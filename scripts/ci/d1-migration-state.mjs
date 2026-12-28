@@ -5,9 +5,8 @@ import { pathToFileURL } from "node:url";
 import { parseD1SchemaResult } from "./d1-schema-fingerprint.mjs";
 import { loadManifest } from "./migration-policy.mjs";
 
-/** Migrations stay applied when a release rolls back, so the next release can
- * find them already in Wrangler's ledger. Say whether any are left to apply
- * and which schema production must have now. */
+/** Production's own ledger decides what a release applies. Say which files are
+ * left, which schema production must have now, and which it must have after. */
 export function migrationState(manifest, applied) {
   const records = [...manifest.migrations].sort((a, b) =>
     a.file.localeCompare(b.file),
@@ -24,7 +23,23 @@ export function migrationState(manifest, applied) {
   const held = records.slice(next).find((record) => record.risk === "approval");
   if (held)
     throw new Error(`${held.file} must be applied by hand before a release`);
-  return { pending: true, schema: records[next].schema_fingerprint_before };
+  if (manifest.bootstrap.automatic_remote_apply !== true)
+    throw new Error(
+      `${records[next].file} is held: automatic_remote_apply is off`,
+    );
+  return {
+    pending: true,
+    schema: records[next].schema_fingerprint_before,
+    schemaAfter: records.at(-1).schema_fingerprint_after,
+    files: records.slice(next).map((record) => record.file),
+  };
+}
+
+/** The files named in a saved `SELECT name FROM d1_migrations` result. */
+export function appliedFiles(path) {
+  return parseD1SchemaResult(JSON.parse(readFileSync(path, "utf8"))).map(
+    (row) => row.name,
+  );
 }
 
 if (
@@ -32,15 +47,10 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   try {
-    const rows = parseD1SchemaResult(
-      JSON.parse(readFileSync(process.argv[2], "utf8")),
-    );
-    const state = migrationState(
-      loadManifest(),
-      rows.map((row) => row.name),
-    );
+    const state = migrationState(loadManifest(), appliedFiles(process.argv[2]));
     console.log(`pending=${state.pending}`);
     console.log(`schema=${state.schema}`);
+    console.log(`schema_after=${state.schemaAfter ?? state.schema}`);
   } catch (error) {
     console.error(`::error::${error.message}`);
     process.exitCode = 1;

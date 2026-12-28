@@ -7,16 +7,21 @@ const record = (number) => ({
   schema_fingerprint_before: `before-${number}`,
   schema_fingerprint_after: `after-${number}`,
 });
-const manifest = { migrations: [record(2), record(1)] };
+const bootstrap = { automatic_remote_apply: true };
+const manifest = { bootstrap, migrations: [record(2), record(1)] };
 
 test("the first unapplied migration names the schema production must have", () => {
   assert.deepEqual(migrationState(manifest, []), {
     pending: true,
     schema: "before-1",
+    schemaAfter: "after-2",
+    files: ["0001_x.sql", "0002_x.sql"],
   });
   assert.deepEqual(migrationState(manifest, ["0001_x.sql"]), {
     pending: true,
     schema: "before-2",
+    schemaAfter: "after-2",
+    files: ["0002_x.sql"],
   });
 });
 
@@ -29,7 +34,7 @@ test("a release that rolled back leaves nothing to apply again", () => {
 
 test("a release never applies an approval migration itself", () => {
   const drop = { ...record(3), risk: "approval", applied: "2026-12-28" };
-  const held = { migrations: [...manifest.migrations, drop] };
+  const held = { bootstrap, migrations: [...manifest.migrations, drop] };
   const before = ["0001_x.sql", "0002_x.sql"];
   assert.throws(() => migrationState(held, before), /applied by hand/);
   assert.throws(() => migrationState(held, []), /applied by hand/);
@@ -41,4 +46,16 @@ test("a release never applies an approval migration itself", () => {
 
 test("a gap in the ledger stops the release", () => {
   assert.throws(() => migrationState(manifest, ["0002_x.sql"]), /skipped/);
+});
+
+test("the manifest can hold migrations, but only while one is pending", () => {
+  const off = { ...manifest, bootstrap: { automatic_remote_apply: false } };
+  assert.throws(
+    () => migrationState(off, ["0001_x.sql"]),
+    /0002_x.sql is held/,
+  );
+  assert.equal(
+    migrationState(off, ["0001_x.sql", "0002_x.sql"]).pending,
+    false,
+  );
 });

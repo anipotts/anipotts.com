@@ -13,45 +13,31 @@ This repo owns:
 - shared code in `packages/*`
 
 Agents should move this repo forward. Do the work, verify it, commit it, push
-it, open or update the PR, merge when the lane allows it, and deploy only the
-approved target.
+it, open or update the PR, and merge when its checks pass.
 
-## automation posture
+## automation
 
-Do not add or restore GitHub workflows that call Anthropic, Claude Code, or
-other external LLM review APIs for this repo. Ani disabled those on 2026-06-27
-to avoid unnecessary Claude API spend. `security-review.yml` is local static
-checking only: sensitive path detection, literal-secret scans, banned external
-LLM review hooks, and destructive migration guards. It must not call Claude,
-Anthropic, or any paid model API. Real safety comes from small scoped diffs,
-local checks, CodeRabbit/GitHub signals, focused human review when needed, and
-deploy proof.
+Three workflows run everything:
 
-Primary workflows are intentionally limited to:
+- `ci.yml`: every pull request, draft or ready, gets every check. It also merges
+  Dependabot's patch and minor updates. Majors and action updates wait for Ani.
+- `preview.yml`: a public link to each pull request's site, with test content,
+  its own Worker, database and token.
+- `deploy.yml`: one approval ships the site and admin together. See
+  [releases](docs/release-architecture.md).
 
-- `ci.yml`
-- `dependabot-automerge.yml`
-- `security-review.yml`
-- `deploy.yml`
-- `preview.yml`
-- `smoke.yml`
-
-`dependabot-automerge.yml` is the one approved merge automation: it arms
-native auto-merge only for routine (patch, minor or security) Dependabot updates
-after the same strict PR checks, and holds majors for Ani. Do not add external
-review, production promotion, or broad deploy workflows. `preview.yml` gives each
-pull request a public link to the site with test content. It uses its own Worker,
-test database and token, and cannot deploy production or show admin. Dependency updates pass
-through the same PR checks and scoped deploy logic as other changes.
-`apps/labs` is archived and is not a deploy target.
+Do not add a fourth without a reason these three cannot cover. Do not call
+Anthropic, Claude Code or any paid model API from a workflow; Ani turned those
+off on 2026-06-27 to stop the spend. Keep production secrets in the one
+Production job, workflow tokens read-only and actions pinned to a full commit.
+`workflow-policy.test.mjs` enforces these.
 
 ## current standing authority
 
 Follow the current global Working with Ani agreement and native session controls.
 Current explicit task authority supersedes older dated project guidance. Routine
 in-scope edits, checks, commits and agent-branch pushes are authorized. Keep
-incomplete work in draft PRs; ready checkpoints run the relevant required checks.
-Changed heads refresh affected checks and acceptance evidence.
+incomplete work in draft PRs, which run the same checks as ready ones.
 
 Before merging or enabling auto-merge, re-read live default-branch protection.
 Pull requests are required. Required checks must pass on the exact current head,
@@ -77,8 +63,7 @@ one PR at a time after its required checks pass. Confirm that the owner is activ
 if ownership changes, make the handoff explicit and preserve other agents' work.
 
 Ordinary production releases are authorized after the required checks pass on the
-exact release tree. Record the merge SHA, deploy run, affected and skipped targets
-and route proof. Authentication, secrets, account/access changes, destructive
+exact release tree. Record the merge SHA, deploy run and route proof. Authentication, secrets, account/access changes, destructive
 data or schema changes, and outbound sends retain their native approval boundary.
 Cloudflare Access and the exact-owner assertion remain the admin sign-in boundary.
 Additive migrations require inspection, the correct target and rollback, and the
@@ -87,37 +72,15 @@ existing release controls.
 The admin house style has no divider lines: no `hasDividers`, `<hr>`, or
 decorative block borders.
 
-### admin lane
+### releases
 
-For admin UI, feed, content review, auth staging, and operator-dashboard work:
-
-- use a same-repository pull request for deployable files
-- integrate the exact head under the standing authority and protection gates above
-- deploy only the affected admin target after release gates are enabled
-- record deploy run, skipped targets, route proof, and exact release SHA
+Every deployable change goes through a same-repository pull request, and the same
+gates apply to the site, admin and docs. A merge starts one release that ships
+both apps after Ani approves it. Docs, tests and agent setup do not start one.
 
 The legacy Solid admin is retired from this repository. Rollback uses the
-previous verified Astro admin deployment. Production legacy resources and
-data are not deleted as part of source cleanup.
-
-Reviewed additive D1 migrations remain subject to release controls. Cloudflare
-Access with the exact-owner check is the only sign-in. Authentication changes
-require their separate exact approval.
-
-### public-site lane
-
-For `apps/www` copy, layout, static content, accessibility, route, and
-presentation work:
-
-- use a same-repository pull request for deployable files
-- integrate the exact head under the standing authority and protection gates above
-- deploy `www=true` only after release gates are enabled
-- record deploy run, route proof, and exact release SHA
-
-### docs lane
-
-Docs-only changes use a PR and the same standing authority and protection gates.
-They should not run app deploy targets.
+previous verified Astro admin deployment. Production legacy resources and data
+are not deleted as part of source cleanup.
 
 ## retired passkey sequence
 
@@ -156,19 +119,12 @@ concerns. Instruction and tooling changes need representative non-mutating tasks
 and focused tests, not a browser matrix.
 
 ```bash
-pnpm check:changed
-pnpm turbo typecheck --filter=@anipotts/www...
-pnpm turbo build --filter=@anipotts/www...
-pnpm turbo typecheck --filter=@anipotts/admin...
-pnpm turbo build --filter=@anipotts/admin...
-pnpm validate
+pnpm turbo test --filter=@anipotts/admin   # one package, or build, lint, typecheck
+pnpm check:repo                            # workflows, scripts, content, migrations
+pnpm validate                              # everything CI runs except the browser
 ```
 
-`pnpm check:changed` includes committed, staged, unstaged and untracked changes by
-default; ignored files stay excluded. Use `pnpm check:changed --commits-only` only
-when intentionally verifying a committed tree. That mode omits uncommitted work
-and labels its result accordingly. The shared CI file collector retains its
-committed-tree default. `--working-tree` remains an explicit local alias.
+Run the narrow ones while you work and let CI run the rest.
 
 ### website visual review
 
@@ -222,17 +178,7 @@ The manager records only local process metadata and logs under ignored
 `.local/admin-preview/`. It refuses to stop an unrecognized process or replace
 an unrelated listener on port 4311.
 
-`pnpm check:changed` selects affected checks from the branch and local changes.
-`pnpm validate` remains the full-workspace path for shared or consequential changes.
-
-For deploys, record:
-
-- PR number and merge SHA
-- deploy workflow run URL
-- which deploy target ran
-- skipped target proof
-- route proof
-- live impact
+After a release, record the PR, merge SHA, deploy run and route proof.
 
 ## product direction
 

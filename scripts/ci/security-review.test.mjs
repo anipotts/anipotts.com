@@ -3,81 +3,17 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { classifyRelease } from "./release-policy.mjs";
-import {
-  isSensitivePath,
-  requiresSecurityReview,
-  reviewFiles,
-} from "./security-review.mjs";
+import { isScanned, reviewFiles } from "./security-review.mjs";
 
-function expectSensitive(file, expected) {
-  assert.equal(isSensitivePath(file), expected, file);
-}
-
-expectSensitive(".github/workflows/deploy.yml", true);
-expectSensitive("apps/admin/src/middleware.ts", true);
 for (const file of [
-  "apps/admin/src/lib/access-identity.ts",
-  "apps/admin/src/lib/editorial-security.ts",
-  "apps/admin/src/lib/editorial-owner.ts",
-  "apps/admin/src/lib/editorial-handoff-client.ts",
-  "apps/admin/src/lib/editorial-logout.ts",
-  "apps/admin/src/data/life-owner-reader.ts",
-  // The private Life reader the /life routes actually use. An earlier
-  // "apps/admin/src/data/life-" prefix matched no real file, so this
-  // transport was unscanned; keep a real path in this list.
-  "apps/admin/src/data/personal-context.ts",
-  "apps/admin/src/editorial/draft-store.ts",
-  "apps/admin/wrangler.toml",
-  "apps/www/wrangler.toml",
-  "patches/@astryxdesign__core@0.4.6.patch",
-  "patches/@astryxdesign__core@0.7.1.patch",
-]) {
-  expectSensitive(file, true);
-  assert.ok(
-    reviewFiles(
-      [file],
-      () => `const token = "${"ghp_" + "a".repeat(30)}";`,
-    ).some((finding) => finding.rule === "github-token"),
-    `literal credential must be detected in ${file}`,
-  );
-}
-expectSensitive(
-  "apps/admin/src/pages/api/admin/content/draft-operation.ts",
-  true,
-);
-expectSensitive("apps/admin/src/pages/api/admin/passkey/status.ts", true);
-expectSensitive("apps/admin/src/pages/auth/passkey.astro", true);
-expectSensitive("workers/state/src/index.ts", true);
-expectSensitive("packages/content/src/public/defaults.ts", true);
-expectSensitive("packages/lib/src/cms/homepage.ts", true);
-expectSensitive(
-  "apps/admin/migrations/content-publication/0001_published_snapshots.sql",
-  true,
-);
-expectSensitive("scripts/ci/security-review.mjs", true);
-expectSensitive("package.json", true);
-expectSensitive("docs/platform-architecture.md", false);
-expectSensitive("apps/www/src/pages/index.astro", false);
-expectSensitive("apps/admin/README.md", false);
-
-// Protected surfaces, CI policy and local development inputs, and tooling
-// roots are scanned too. Markdown inputs stay unscanned.
-for (const file of [
+  ".github/workflows/deploy.yml",
   ".worktreeinclude",
-  "config/release-train.json",
-  "apps/admin/test/wrangler.jsonc",
-  "packages/runtime-contract/src/index.ts",
-  ".npmrc",
-  "tsconfig.json",
-  "e2e.www.config.ts",
-  ".claude/settings.json",
-  ".codex/config.toml",
-  ".github/dependabot.yml",
-  ".husky/pre-commit",
-  "drizzle.config.ts",
+  "apps/admin/src/lib/access-identity.ts",
+  "apps/www/src/pages/index.astro",
+  "patches/@astryxdesign__core@0.7.1.patch",
+  "some/new/place.txt",
 ]) {
-  expectSensitive(file, true);
+  assert.ok(isScanned(file));
   assert.ok(
     reviewFiles(
       [file],
@@ -86,50 +22,17 @@ for (const file of [
     `literal credential must be detected in ${file}`,
   );
 }
-for (const file of [
-  "CLAUDE.md",
-  "docs/worker-inventory.md",
-  "docs/local-admin-preview-thread-prompt.md",
-])
-  expectSensitive(file, false);
+assert.equal(isScanned("docs/platform-architecture.md"), false);
 
-// Every tracked file a change to which needs approval by name, or runs the
-// CI policy or local development suites, is scanned unless it is Markdown.
-// Route approval depends on the git status, which Security Review does not
-// see, so a modified page stays unscanned (above).
-const base = { sourceSha: "a".repeat(40), eventName: "pull_request" };
-const unscanned = [];
-for (const file of execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
-  .split("\0")
-  .filter(Boolean)) {
-  if (file.endsWith(".md")) continue;
-  let release;
-  try {
-    release = classifyRelease([`M\t${file}`], base);
-  } catch {
-    // Historical migrations cannot be modified; they are scanned by prefix.
-    if (!isSensitivePath(file)) unscanned.push(file);
-    continue;
-  }
-  if (
-    (release.risk === "approval" ||
-      release.ci_policy_changed ||
-      release.local_dev_changed) &&
-    !isSensitivePath(file)
-  )
-    unscanned.push(file);
-}
-assert.deepEqual(unscanned, [], "approval and policy inputs must be scanned");
-
-assert.equal(
-  requiresSecurityReview([
-    "docs/platform-architecture.md",
-    "apps/admin/src/middleware.ts",
-  ]),
-  true,
+// A scan that cries wolf gets ignored, so the whole repository passes it.
+assert.deepEqual(
+  reviewFiles(
+    execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
+      .split("\0")
+      .filter(Boolean),
+  ),
+  [],
 );
-
-assert.equal(requiresSecurityReview(["docs/platform-architecture.md"]), false);
 
 const boundary = "apps/admin/src/lib/editorial-inventory-projection.test.ts";
 assert.ok(

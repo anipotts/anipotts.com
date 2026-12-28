@@ -6,10 +6,6 @@ import { readFileSync } from "node:fs";
 const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
 const previewSource = readFileSync("scripts/admin/admin-preview.mjs", "utf8");
 const agentGuide = readFileSync("AGENTS.md", "utf8");
-const previewGuide = readFileSync(
-  "docs/local-admin-preview-thread-prompt.md",
-  "utf8",
-);
 
 assert.equal(
   packageJson.scripts["admin:preview:ensure"],
@@ -83,7 +79,7 @@ for (const value of ["", "0", "yes"]) {
   );
 }
 
-for (const source of [agentGuide, previewGuide]) {
+for (const source of [agentGuide]) {
   assert.ok(
     source.includes("pnpm admin:preview:ensure"),
     "local preview guidance must use the durable ensure command",

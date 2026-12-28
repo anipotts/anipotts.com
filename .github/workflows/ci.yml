@@ -1,184 +1,141 @@
+# Every pull request, draft or ready, runs every check. "Build, lint,
+# typecheck, test" and "Security Review" are the two required checks on main.
 name: CI
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
   contents: read
-  issues: read
-  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  E2E_TELEMETRY_DISABLED: "1"
+
 jobs:
-  draft:
-    name: Draft diff validation
-    if: github.event.pull_request.draft == true
+  checks:
+    name: Checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
-      - name: Check draft diff
-        run: git diff --check "origin/${{ github.event.pull_request.base.ref }}"...HEAD
-      - name: Verify pinned System contracts offline
-        run: node scripts/ci/check-system-contracts.mjs && node --test scripts/ci/check-system-contracts.test.mjs
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm format:check
+      - run: pnpm turbo run build lint typecheck --output-logs=errors-only
+      - run: pnpm check:repo
+      - run: node scripts/ci/check-build-drift.mjs
 
-  classify:
-    name: Classify release
+  test:
+    name: Tests
     runs-on: ubuntu-latest
-    outputs:
-      www: ${{ steps.release.outputs.www }}
-      admin: ${{ steps.release.outputs.admin }}
-      docs_only: ${{ steps.release.outputs.docs_only }}
-      d1_changed: ${{ steps.release.outputs.d1_changed }}
-      migration_risk: ${{ steps.release.outputs.migration_risk }}
-      migration_preflight_required: ${{ steps.release.outputs.migration_preflight_required }}
-      ci_policy_changed: ${{ steps.release.outputs.ci_policy_changed }}
-      public_browser_changed: ${{ steps.release.outputs.public_browser_changed }}
-      local_dev_changed: ${{ steps.release.outputs.local_dev_changed }}
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm turbo run test --output-logs=errors-only
+      - name: Admin bundle excludes the local owner
+        run: node scripts/ci/admin-local-owner-leak.mjs --expect absent apps/admin/dist
+      - run: node scripts/ci/check-build-drift.mjs
 
-      - name: Classify exact pull request head
-        id: release
+  browser:
+    name: Browser journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm turbo run build --filter=@anipotts/www... --output-logs=errors-only
+      - run: pnpm --filter @anipotts/www test:runtime
+      - run: pnpm --filter @anipotts/www test:cms-routes
+      - run: pnpm exec e2e-web install --with-deps chromium webkit
+      - run: pnpm test:e2e:www:ci
+
+  security:
+    name: Security Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      # A local scan for secrets, destructive SQL and paid review APIs.
+      - name: Scan changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          set -euo pipefail
-          files="$RUNNER_TEMP/release-files.txt"
-          git fetch --no-tags --prune origin "${{ github.event.pull_request.base.ref }}"
-          git diff --name-status "origin/${{ github.event.pull_request.base.ref }}"...HEAD > "$files"
-          node scripts/ci/release-policy.mjs "$files" "${{ github.event.pull_request.head.sha }}" | tee "$GITHUB_OUTPUT"
+          git diff --name-only "$BASE_SHA"...HEAD > "$RUNNER_TEMP/files.txt"
+          node scripts/ci/security-review.mjs "$RUNNER_TEMP/files.txt"
 
+  # GitHub counts a skipped required check as passed, so this always runs.
   ci:
     name: Build, lint, typecheck, test
-    needs: [classify]
-    # Run even when classify fails, so the required check fails instead of
-    # being skipped. The guard below is the first step.
-    if: ${{ !cancelled() }}
+    needs: [checks, test, browser]
+    if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
-      - name: Require successful release classification
+      - name: Require every job to pass
         env:
-          CLASSIFY_RESULT: ${{ needs.classify.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          if [ "$CLASSIFY_RESULT" != "success" ]; then
-            echo "::error::Classify release ended with $CLASSIFY_RESULT. Fix the classification; this required check cannot pass until it succeeds."
-            exit 1
-          fi
+          echo "$RESULTS"
+          test "$RESULTS" = "success success success"
 
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Setup pnpm
-        if: github.event.pull_request.draft == false
-        uses: pnpm/action-setup@v6
-        with:
-          version: "10.5.2"
-
-      - name: Setup Node
-        if: github.event.pull_request.draft == false
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.19.0"
-          cache: "pnpm"
-
-      - name: Setup Bun
-        if: github.event.pull_request.draft == false
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.3.4"
-
-      - name: Install dependencies
-        if: github.event.pull_request.draft == false
-        run: pnpm install --frozen-lockfile
-
-      - name: Verify pinned System contracts offline
-        if: github.event.pull_request.draft == false
-        run: pnpm check:system-contracts
-
-      - name: Generate canonical content projections
-        if: github.event.pull_request.draft == false
-        run: pnpm content:generate
-
-      # Required context must not be green from a draft-only diff check. GitHub
-      # treats skipped jobs as successful, so explicitly fail this release gate.
-      - name: Full validation requires ready for review
-        if: github.event.pull_request.draft == true
+  # Merges Dependabot's patch and minor updates. Majors wait for Ani, and so
+  # does any change to the actions themselves or a `no-auto-merge` label. No pull request code runs here.
+  dependabot:
+    name: Merge dependency update
+    needs: [ci, security]
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]' &&
+      !startsWith(github.head_ref, 'dependabot/github_actions/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        id: update
+      # This merge is only as safe as the live rules on main, so read them first.
+      - name: Require live branch protection
         run: |
-          echo '::error::Draft diff validation is separate. Mark ready for full release checks.'
-          exit 1
-
-      - name: Validate formatting and path hygiene
-        if: github.event.pull_request.draft == false
-        run: pnpm format:check && pnpm test:path-hygiene
-
-      - name: Validate CI and release policy
-        if: github.event.pull_request.draft == false && needs.classify.outputs.ci_policy_changed == 'true'
-        run: pnpm test:workspace && pnpm test:deploy-targets && pnpm test:workflows && pnpm test:security-review && pnpm test:release-policy && pnpm test:release-smoke
-
-      - name: Validate local development
-        if: github.event.pull_request.draft == false && needs.classify.outputs.local_dev_changed == 'true'
-        run: pnpm test:admin-preview && pnpm test:dev-servers
-
-      - name: Validate owner editorial CLI contracts
-        if: github.event.pull_request.draft == false
-        run: pnpm test:editorial-cli
-
-      - name: Validate affected packages once
-        if: github.event.pull_request.draft == false && needs.classify.outputs.docs_only != 'true'
+          gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" | jq -e '
+            (map(.type) | contains(["pull_request", "deletion", "non_fast_forward"]))
+            and any(.[]; .type == "required_status_checks"
+              and .parameters.strict_required_status_checks_policy
+              and (.parameters.required_status_checks | map(select(.integration_id == 15368).context)
+                | contains(["Build, lint, typecheck, test", "Security Review"])))'
         env:
-          TURBO_SCM_BASE: origin/${{ github.event.pull_request.base.ref }}
-          TURBO_SCM_HEAD: HEAD
+          GH_TOKEN: ${{ github.token }}
+      - name: Merge unless it is a major
+        if: contains(fromJSON('["version-update:semver-patch","version-update:semver-minor"]'), steps.update.outputs.update-type)
+        # Both checks have passed by now, so this merges at once and leaves no
+        # armed auto-merge behind. The label is read live: it can be added late.
         run: |
-          pnpm turbo build --affected --output-logs=errors-only
-          pnpm turbo lint --affected --output-logs=errors-only
-          pnpm turbo typecheck --affected --output-logs=errors-only
-          pnpm turbo test --affected --output-logs=errors-only
-
-      # Admin compiles public site source, which Turbo's package graph cannot
-      # see. Whatever will deploy admin also builds, checks and tests it here.
-      - name: Validate Admin when it will deploy
-        if: github.event.pull_request.draft == false && needs.classify.outputs.admin == 'true'
-        run: pnpm turbo build typecheck test --filter=@anipotts/admin --output-logs=errors-only
-
-      - name: Validate public contracts
-        if: github.event.pull_request.draft == false && needs.classify.outputs.www == 'true'
-        run: pnpm test:public-boundary && pnpm test:public-routes && pnpm test:public-copy:policy && pnpm content:check
-
-      - name: Install public browser targets
-        if: github.event.pull_request.draft == false && (needs.classify.outputs.www == 'true' || needs.classify.outputs.public_browser_changed == 'true')
-        run: pnpm exec e2e-web install --with-deps chromium webkit
-
-      - name: Validate local CMS runtime and public journeys
-        if: github.event.pull_request.draft == false && (needs.classify.outputs.www == 'true' || needs.classify.outputs.public_browser_changed == 'true')
+          labels="$(gh pr view "$PR" --json labels --jq '.labels[].name')"
+          if grep -qx no-auto-merge <<< "$labels"; then exit 0; fi
+          gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"
         env:
-          E2E_TELEMETRY_DISABLED: "1"
-        run: |
-          pnpm turbo build --filter=@anipotts/www... --output-logs=errors-only
-          pnpm --filter @anipotts/www test:runtime
-          pnpm --filter @anipotts/www test:cms-routes
-          pnpm test:e2e:www:ci
-
-      - name: Validate Admin contracts
-        if: github.event.pull_request.draft == false && needs.classify.outputs.admin == 'true'
-        run: |
-          pnpm test:admin-routes && pnpm test:admin-fixture-boundary
-          node scripts/ci/admin-local-owner-leak.mjs --expect absent --allow-missing apps/admin/dist
-
-      - name: Validate migration inventory and replay
-        if: github.event.pull_request.draft == false && needs.classify.outputs.migration_preflight_required == 'true'
-        run: pnpm test:migration-local && pnpm test:content-publication-migration
-
-      - name: Verify validation preserved the reviewed source
-        if: github.event.pull_request.draft == false
-        run: node scripts/ci/check-build-drift.mjs
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}

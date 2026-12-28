@@ -1,64 +1,47 @@
-# Dependabot config: minimize PR noise and batch scheduled updates.
-#
-# Strategy:
-#   - Check daily so Dependabot can refresh eligible open branches on its
-#     own schedule. Security updates can still open immediately.
-#   - open-pull-requests-limit caps the queue so a quiet week doesn't pile up.
-#
-# Dependency PRs follow the normal protected CI and Security Review path.
-# Patch, minor and security updates auto-merge through
-# .github/workflows/dependabot-automerge.yml once the strict required checks
-# pass on the exact head. Major, runtime-sensitive, GitHub Actions and unknown
-# updates stay manual.
-
+# Patch and minor updates merge themselves once every check passes (the last
+# job in ci.yml). Majors and GitHub Actions updates wait for Ani. A release
+# picks up merged updates and still needs Ani's approval.
 version: 2
 updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "daily"
-      time: "06:00"
-      timezone: "America/New_York"
-    rebase-strategy: "auto"
+  - package-ecosystem: npm
+    directory: /
+    # Daily, so Dependabot refreshes a pull request that fell behind main.
+    schedule: { interval: daily, time: "06:00", timezone: America/New_York }
+    # Give a bad or hijacked release time to be caught. Security fixes skip it.
+    cooldown: { default-days: 3 }
     open-pull-requests-limit: 5
-    versioning-strategy: "increase"
-    # Node declarations follow the deployed/check runtime; major upgrades need
-    # the matching runtime change rather than an isolated types-only PR.
+    versioning-strategy: increase
     ignore:
+      # Follows the Node version in .nvmrc.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # The Astryx family ships an exact Core peer and a pnpm patch pinned to
-      # core@0.7.1, so it moves only as one qualified migration, not a routine
-      # bump. Without this, every weekly group fails the compatibility test.
+      # Moves by hand with patches/@astryxdesign__core.
       - dependency-name: "@astryxdesign/*"
     groups:
-      react-family:
-        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      # These break when they move apart.
       astro-cloudflare:
         patterns: ["astro", "@astrojs/*", "@cloudflare/*", "wrangler"]
-      astryx-family:
-        patterns: ["@astryxdesign/*"]
-      browser-tools:
-        patterns: ["e2e", "@e2e-dev/*", "playwright", "@playwright/*"]
-      dev-dependencies:
-        dependency-type: "development"
-        update-types:
-          - "minor"
-          - "patch"
-      production-patches:
-        dependency-type: "production"
-        update-types:
-          - "patch"
-    commit-message:
-      prefix: "deps"
-      prefix-development: "deps(dev)"
-      include: "scope"
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      routine:
+        patterns: ["*"]
+        exclude-patterns:
+          [
+            "astro",
+            "@astrojs/*",
+            "@cloudflare/*",
+            "wrangler",
+            "react",
+            "react-dom",
+            "@types/react",
+            "@types/react-dom",
+          ]
+        update-types: [minor, patch]
+    commit-message: { prefix: deps }
 
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "daily"
-    rebase-strategy: "auto"
-    open-pull-requests-limit: 3
-    commit-message:
-      prefix: "ci"
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+    commit-message: { prefix: ci }
