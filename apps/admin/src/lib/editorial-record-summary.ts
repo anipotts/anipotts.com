@@ -1,4 +1,5 @@
 import type { EditorialRecord } from "@anipotts/content/editorial/record";
+import { inlinePlainText } from "@anipotts/content/public/inline";
 
 /** Shared catalog and acknowledged-edit metadata; never includes the document body. */
 export function editorialRecordSummary(
@@ -7,8 +8,13 @@ export function editorialRecordSummary(
 ): string | undefined {
   if (!value || typeof value !== "object") return undefined;
   const data = value as Record<string, unknown>;
-  const firstString = (...values: unknown[]) =>
-    values.find((item): item is string => typeof item === "string");
+  // These fields can hold links, bold and inline images. A list shows words.
+  const firstString = (...values: unknown[]) => {
+    const found = values.find(
+      (item): item is string => typeof item === "string",
+    );
+    return found === undefined ? undefined : inlinePlainText(found);
+  };
   if (record.kind === "writing") return firstString(data.summary);
   if (record.kind === "work")
     return firstString(data.card_copy, data.subtitle, data.description);
