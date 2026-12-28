@@ -8,13 +8,13 @@ import React, {
   type ReactNode,
 } from "react";
 import { SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
-import { Text } from "@astryxdesign/core/Text";
 import {
   BellSimpleIcon,
   BrainIcon,
   BriefcaseIcon,
   BrowserIcon,
   ClockCounterClockwiseIcon,
+  FileTextIcon,
   HeartbeatIcon,
   IdentificationBadgeIcon,
   ArticleIcon,
@@ -149,6 +149,14 @@ export const sidebarGroups: ReadonlyArray<{
   },
 ];
 
+/** A page that search finds and no menu lists. */
+export const resumeDestination: Destination = {
+  id: "resume",
+  label: "Resume",
+  href: "/content/resume",
+  icon: FileTextIcon,
+};
+
 /** A page of a group by its id, for a place outside the sidebar that links to
  * it under the same name and icon. */
 export function sidebarDestination(id: string): Destination {
@@ -163,7 +171,7 @@ const DESTINATION_WORDS: Readonly<Record<string, readonly string[]>> = {
   career: ["jobs", "applications", "tracker", "interviews"],
   wiki: ["articles", "people", "places"],
   website: ["website"],
-  writing: ["posts", "articles", "blog", "drafts"],
+  writing: ["write", "posts", "articles", "blog", "drafts"],
   work: ["work"],
   records: ["messages", "texts", "mail", "email", "notes", "calls"],
   sources: ["apps", "devices", "connectors"],
@@ -171,7 +179,25 @@ const DESTINATION_WORDS: Readonly<Record<string, readonly string[]>> = {
   status: ["services", "jobs", "uptime", "machines", "backups"],
   activity: ["history", "events", "runs"],
   alerts: ["problems", "failures", "incidents"],
+  resume: ["cv", "resume link", "resume pdf", "curriculum vitae"],
 };
+
+const searchEntry = ({
+  id,
+  label,
+  href,
+  group,
+}: Destination & { group: string }): AdminSearchResult => ({
+  id: `nav:${href}`,
+  label,
+  href,
+  domain: "navigation",
+  kind: "destination",
+  currentFact: group,
+  source: "admin",
+  freshness: "current",
+  keywords: [label, group, ...(DESTINATION_WORDS[id] ?? [])],
+});
 
 /** Every sidebar destination, so search
  * reaches the whole app from any page. */
@@ -182,17 +208,13 @@ export const sidebarSearchEntries: AdminSearchResult[] = [
   ...sidebarGroups.flatMap((group) =>
     group.items.map((item) => ({ ...item, group: group.label })),
   ),
-].map(({ id, label, href, group }) => ({
-  id: `nav:${href}`,
-  label,
-  href,
-  domain: "navigation" as const,
-  kind: "destination",
-  currentFact: group,
-  source: "admin",
-  freshness: "current",
-  keywords: [label, group, ...(DESTINATION_WORDS[id] ?? [])],
-}));
+].map(searchEntry);
+
+/** Search answers with it once it is asked for, and never lists it before. */
+export const resumeSearchEntry = searchEntry({
+  ...resumeDestination,
+  group: "Content",
+});
 
 /** Which overview, Data or Observability item a route selects. A Data record
  * detail selects Records. Content selection comes from the editorial page's
@@ -275,7 +297,6 @@ export function UnifiedNavigation({
   activeGroup,
   selected,
   contentHref,
-  groupCounts,
   afterOverview,
   knowledgeEnabled = false,
 }: {
@@ -285,7 +306,6 @@ export function UnifiedNavigation({
   /** The selected item id within the active group. */
   selected?: string;
   contentHref?: (id: string) => string;
-  groupCounts?: Readonly<Record<string, number>>;
   /** Optional in-flow accessory; the navigation order remains the DOM order. */
   afterOverview?: ReactNode;
   knowledgeEnabled?: boolean;
@@ -411,7 +431,6 @@ export function UnifiedNavigation({
       </div>
       {sidebarGroups.map((group) => {
         const items = group.items.map(({ id, label, href, icon: ItemIcon }) => {
-          const count = group.id === "content" ? groupCounts?.[id] : undefined;
           return (
             <SideNavItem
               key={id}
@@ -424,18 +443,6 @@ export function UnifiedNavigation({
               data-sidebar-focus="item"
               data-sidebar-member={group.id}
               data-sidebar-id={`${group.id}:${id}`}
-              endContent={
-                count === undefined ? undefined : (
-                  <Text
-                    type="supporting"
-                    color="secondary"
-                    className="editorial-nav-count"
-                    aria-label={`${count} ${count === 1 ? "record" : "records"}`}
-                  >
-                    {count}
-                  </Text>
-                )
-              }
             />
           );
         });

@@ -112,26 +112,19 @@ const remainingLabel = remainingWords.join(" ");
           {icon && <Icon name={icon} />}
           {mark && <span class="mark">{mark}</span>}
         </span>
-        <span class="text">
-          {firstWord}
-          {remainingLabel ? "" : suffix}
-        </span>
+        <span class="text"
+          >{`${firstWord}${remainingLabel ? "" : (suffix ?? "")}`}</span
+        >
       </span>
       {remainingLabel && (
         <>
           {" "}
-          <span class="text">
-            {remainingLabel}
-            {suffix}
-          </span>
+          <span class="text">{`${remainingLabel}${suffix ?? ""}`}</span>
         </>
       )}
     </>
   ) : (
-    <span class="text">
-      {label}
-      {suffix}
-    </span>
+    <span class="text">{`${label}${suffix ?? ""}`}</span>
   )}{badgeSrc && <span class="brand-mark badge" aria-hidden="true">
     <img
       src={badgeSrc}

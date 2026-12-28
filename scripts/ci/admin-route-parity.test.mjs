@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  ADMIN_PROTECTED_SMOKE_ROUTES,
   ADMIN_REDIRECTS,
   ADMIN_ROUTES,
   RETIRED_ADMIN_AUTH_FILES,
@@ -34,18 +33,6 @@ const layoutSource = readFileSync(
 const astroConfigSource = readFileSync("apps/admin/astro.config.mjs", "utf8");
 const middlewareSource = readFileSync("apps/admin/src/middleware.ts", "utf8");
 const authSource = readFileSync("apps/admin/src/pages/auth.astro", "utf8");
-const deployWorkflow = readFileSync(".github/workflows/deploy.yml", "utf8");
-const smokeWorkflow = readFileSync(".github/workflows/smoke.yml", "utf8");
-assert.ok(
-  deployWorkflow.includes("scripts/ci/release-smoke.mjs --target admin"),
-  "deploy workflow must use the shared admin smoke implementation",
-);
-assert.ok(
-  smokeWorkflow.includes("scripts/ci/release-smoke.mjs --target admin"),
-  "manual smoke must use the shared admin smoke implementation",
-);
-const deploySmokeRoutes = new Set(ADMIN_PROTECTED_SMOKE_ROUTES);
-const manualSmokeRoutes = new Set(ADMIN_PROTECTED_SMOKE_ROUTES);
 const sorted = (values) => [...values].sort();
 const publicPaths = sorted(PUBLIC_PATHS);
 const publicPrefixes = sorted(PUBLIC_PREFIXES);
@@ -161,21 +148,6 @@ for (const route of ADMIN_ROUTES) {
     assert.ok(
       sidebarSource.includes(`href: "${route.route}"`),
       `${route.route} missing from the sidebar`,
-    );
-  }
-
-  if (route.smoke !== false) {
-    assert.ok(
-      deploySmokeRoutes.has(route.route),
-      `${route.route} missing from deploy admin smoke`,
-    );
-    assert.ok(
-      manualSmokeRoutes.has(route.route),
-      `${route.route} missing from smoke.yml admin route proof`,
-    );
-    assert.ok(
-      ADMIN_PROTECTED_SMOKE_ROUTES.includes(route.route),
-      `${route.route} missing from the shared protected smoke route set`,
     );
   }
 }
@@ -341,16 +313,6 @@ assert.equal(
   ADMIN_ROUTES.some((route) => route.route === "/needs-ani"),
   false,
   "retired action queue route must not be classified",
-);
-assert.equal(
-  deploySmokeRoutes.has("/needs-ani"),
-  false,
-  "retired action queue route must not stay in deploy smoke",
-);
-assert.equal(
-  manualSmokeRoutes.has("/needs-ani"),
-  false,
-  "retired action queue route must not stay in manual smoke",
 );
 
 for (const marker of [

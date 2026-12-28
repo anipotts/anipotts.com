@@ -84,8 +84,9 @@ export const OPS_WIDTHS = {
   /** A 20px tile as the last column, whose end inset is 16px. */
   lastTile: 48,
   figure: 72,
-  /** A daily strip (HealthStrip) of 14 blocks and its healthy share. */
-  strip: 176,
+  /** A daily strip (HealthStrip) of 14 blocks (110px) and its healthy share,
+   * "99.9%" (38px), with both insets. */
+  strip: 188,
   age: 88,
   /** "Last success" as the last column beside an open panel: "Not
    * recorded" (85px) with a 12px start and 16px end inset. */
@@ -251,6 +252,8 @@ export function LastSuccess({
 }) {
   const over = useLiveText(
     (live) => {
+      // Off on purpose, so no success is expected.
+      if (opsPaused(service)) return "";
       const freshness = opsFreshness(service, live);
       return freshness.kind === "budget" && freshness.overBudget
         ? secondsText(freshness.budgetSeconds)
@@ -380,14 +383,17 @@ export function PausedBadge() {
 export function EntryState({
   service,
   cell = false,
+  labelled = false,
 }: {
   service: OpsServiceView;
   cell?: boolean;
+  /** Write OK beside its dot, in a cell with no column to name it. */
+  labelled?: boolean;
 }) {
   if (opsUnverified(service)) return <UnverifiedBadge />;
   if (opsPaused(service)) return <PausedBadge />;
   return cell ? (
-    <StateCell domain="ops" state={service.status.state} />
+    <StateCell domain="ops" state={service.status.state} labelled={labelled} />
   ) : (
     <StateBadge domain="ops" state={service.status.state} />
   );

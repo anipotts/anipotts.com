@@ -2,7 +2,7 @@ import { D1DraftRepository } from "./d1-drafts";
 import { RecoveryCoordinator } from "./recovery-coordinator";
 import { DurableObject } from "cloudflare:workers";
 import { EditorialMediaStore } from "./media-store";
-import { moveDrafts, moveImages } from "./draft-move";
+import { deleteOldObjectCopy } from "./old-object-copy";
 import { DirectPublisher } from "./direct-publisher";
 import type { PublicationDatabase } from "@anipotts/content/editorial/direct-publication";
 import type {
@@ -62,30 +62,26 @@ export type HistoryPageOptions = { beforeRevision?: number; limit?: number };
 
 type DraftBindings = {
   CONTENT_DB?: D1Database;
-  CONTENT_MEDIA?: R2Bucket;
   DRAFTS_DB?: D1Database;
   DRAFTS_MEDIA?: R2Bucket;
 };
 
 /** One object per site and environment serializes its editor's draft calls and
  * owns the durable publishing queue. Drafts live in DRAFTS_DB and private
- * images in DRAFTS_MEDIA, which only admin binds. The production object also
- * holds the drafts and images it stored before November 2026. No code reads
- * them, and deleting them needs its own approval. */
+ * images in DRAFTS_MEDIA, which only admin binds. */
 export class EditorialDraftStore extends DurableObject<unknown> {
   #recovery: RecoveryCoordinator;
   #repository: D1DraftRepository | null = null;
-  #images: Promise<EditorialMediaStore> | null = null;
   #draftQueue: Promise<unknown> = Promise.resolve();
   #drafts<T>(work: (store: D1DraftRepository) => Promise<T>): Promise<T> {
     const operation = this.#draftQueue.then(async () => {
       if (!this.#repository) {
-        const { CONTENT_DB, DRAFTS_DB } = this.env as DraftBindings;
-        if (!CONTENT_DB || !DRAFTS_DB)
-          throw new Error("content_database_unavailable");
-        const store = this.ctx.id.toString();
-        await moveDrafts(CONTENT_DB, DRAFTS_DB, store);
-        this.#repository = new D1DraftRepository(DRAFTS_DB, store);
+        const { DRAFTS_DB } = this.env as DraftBindings;
+        if (!DRAFTS_DB) throw new Error("content_database_unavailable");
+        this.#repository = new D1DraftRepository(
+          DRAFTS_DB,
+          this.ctx.id.toString(),
+        );
       }
       return work(this.#repository);
     });
@@ -98,33 +94,18 @@ export class EditorialDraftStore extends DurableObject<unknown> {
       migration: await store.status(),
     }));
   }
-  /** Every image call shares one move. A failed move runs again on the next. */
-  #mediaStore(): Promise<EditorialMediaStore> {
-    this.#images ??= (async () => {
-      const { CONTENT_MEDIA, DRAFTS_DB, DRAFTS_MEDIA } = this
-        .env as DraftBindings;
-      if (!CONTENT_MEDIA || !DRAFTS_DB || !DRAFTS_MEDIA)
-        throw new Error("media_store_unavailable");
-      await moveImages(
-        CONTENT_MEDIA,
-        DRAFTS_MEDIA,
-        DRAFTS_DB,
-        this.ctx.id.toString(),
-      );
-      return new EditorialMediaStore(DRAFTS_MEDIA);
-    })().catch((error: unknown) => {
-      this.#images = null;
-      throw error;
-    });
-    return this.#images;
+  #mediaStore(): EditorialMediaStore {
+    const { DRAFTS_MEDIA } = this.env as DraftBindings;
+    if (!DRAFTS_MEDIA) throw new Error("media_store_unavailable");
+    return new EditorialMediaStore(DRAFTS_MEDIA);
   }
   async saveMedia(bytes: Uint8Array) {
     return this.#recovery.writer("private-media", async () =>
-      (await this.#mediaStore()).save(bytes),
+      this.#mediaStore().save(bytes),
     );
   }
   async readMedia(id: string) {
-    return (await this.#mediaStore()).read(id);
+    return this.#mediaStore().read(id);
   }
   #directPublisher() {
     const bindings = this.env as {
@@ -257,6 +238,20 @@ export class EditorialDraftStore extends DurableObject<unknown> {
     this.#recovery = new RecoveryCoordinator(ctx.storage);
     // Alarms and RPC construct the object without the Worker fetch wrapper.
     reportRuntimeContract(env, "durable_object");
+    const { DRAFTS_MEDIA } = env as DraftBindings;
+    if (DRAFTS_MEDIA && !this.#recovery.isFenced())
+      ctx.waitUntil(
+        deleteOldObjectCopy(ctx.storage, DRAFTS_MEDIA).then(
+          (result) => {
+            if (result !== "absent")
+              console.log(JSON.stringify({ event: "old_object_copy", result }));
+          },
+          () =>
+            console.error(
+              JSON.stringify({ event: "old_object_copy", result: "failed" }),
+            ),
+        ),
+      );
   }
 
   async get(record: EditorialRecord): Promise<Draft | null> {

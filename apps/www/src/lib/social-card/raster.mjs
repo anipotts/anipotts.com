@@ -1,4 +1,4 @@
-/** A small scanline rasteriser and PNG writer for the build-time card.
+/** A small scanline rasteriser and PNG writer for the social cards.
  *
  * The card is flat colour, a few wave bands and display type as outlines, so
  * a dependency-free painter keeps the build deterministic on every machine
@@ -103,6 +103,60 @@ export function fillPolygons(canvas, polygons, color, alpha = 1) {
         const current = pixels[at + channel];
         pixels[at + channel] = Math.round(
           current + (color[channel] - current) * blend,
+        );
+      }
+    }
+  }
+}
+
+/** How much of a pixel lies inside a rectangle with rounded corners. */
+function cornerCover(column, row, width, height, radius) {
+  const x = Math.min(column + 0.5, width - column - 0.5);
+  const y = Math.min(row + 0.5, height - row - 0.5);
+  if (x >= radius || y >= radius) return 1;
+  const past = Math.hypot(radius - x, radius - y) - radius;
+  return Math.min(1, Math.max(0, 0.5 - past));
+}
+
+/** Draws an RGBA image inside a square box, contained and centred. Each
+ * target pixel averages the source area it covers, weighted by alpha. */
+export function drawImage(canvas, image, left, top, box, radius = 0) {
+  const scale = box / Math.max(image.width, image.height);
+  const width = Math.max(1, Math.round(image.width * scale));
+  const height = Math.max(1, Math.round(image.height * scale));
+  const originX = left + Math.floor((box - width) / 2);
+  const originY = top + Math.floor((box - height) / 2);
+  for (let row = 0; row < height; row++) {
+    const fromY = Math.floor((row * image.height) / height);
+    const toY = Math.max(
+      fromY + 1,
+      Math.ceil(((row + 1) * image.height) / height),
+    );
+    for (let column = 0; column < width; column++) {
+      const fromX = Math.floor((column * image.width) / width);
+      const toX = Math.max(
+        fromX + 1,
+        Math.ceil(((column + 1) * image.width) / width),
+      );
+      const sum = [0, 0, 0];
+      let alpha = 0;
+      for (let y = fromY; y < toY; y++)
+        for (let x = fromX; x < toX; x++) {
+          const at = (y * image.width + x) * 4;
+          const weight = image.pixels[at + 3];
+          alpha += weight;
+          for (let channel = 0; channel < 3; channel++)
+            sum[channel] += image.pixels[at + channel] * weight;
+        }
+      if (!alpha) continue;
+      const cover =
+        (alpha / ((toY - fromY) * (toX - fromX) * 255)) *
+        cornerCover(column, row, width, height, radius);
+      const at = ((originY + row) * canvas.width + originX + column) * 3;
+      for (let channel = 0; channel < 3; channel++) {
+        const current = canvas.pixels[at + channel];
+        canvas.pixels[at + channel] = Math.round(
+          current + (sum[channel] / alpha - current) * cover,
         );
       }
     }

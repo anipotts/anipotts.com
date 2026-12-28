@@ -501,7 +501,6 @@ export function OpsPage({
   retained,
   loading = false,
   actions,
-  status,
   children,
 }: {
   data: OpsData;
@@ -511,8 +510,6 @@ export function OpsPage({
   loading?: boolean;
   retained: boolean;
   actions?: React.ReactNode;
-  /** The view's live state chips, beside the clock on the title line. */
-  status?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
@@ -543,7 +540,6 @@ export function OpsPage({
           </>
         }
         actions={actions}
-        status={status}
       >
         <OpsNotice data={data} view={view} retained={retained} />
         {children}

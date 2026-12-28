@@ -48,6 +48,8 @@ import {
   careerDestination,
   overviewDestination,
   sidebarGroups,
+  resumeDestination,
+  resumeSearchEntry,
   sidebarSearchEntries,
   wikiDestination,
 } from "./UnifiedSidebar";
@@ -75,6 +77,7 @@ const DESTINATION_GLYPHS = new Map<string, Icon>([
   [overviewDestination.href, overviewDestination.icon],
   [careerDestination.href, careerDestination.icon],
   [wikiDestination.href, wikiDestination.icon],
+  [resumeDestination.href, resumeDestination.icon],
   ...sidebarGroups.flatMap((group) =>
     group.items.map((item) => [item.href, item.icon] as const),
   ),
@@ -355,6 +358,7 @@ function SearchPanel({
   const index = useMemo(
     () => [
       ...pages,
+      toRow(resumeSearchEntry),
       ...providedSearchEntries(hidePrivate).map(toRow),
       ...commands,
     ],

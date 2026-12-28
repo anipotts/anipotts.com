@@ -73,13 +73,13 @@ export const footerProfileDefaults = {
   linkedin: siteLinks.linkedin,
   instagram: {
     label: "instagram",
-    title: "Instagram · @anipottsbuilds",
+    title: "Instagram (@anipottsbuilds)",
     href: "https://www.instagram.com/anipottsbuilds/",
     icon: "ph:instagram-logo",
   },
   tiktok: {
     label: "tiktok",
-    title: "TikTok · @anipottsbuilds",
+    title: "TikTok (@anipottsbuilds)",
     href: "https://www.tiktok.com/@anipottsbuilds",
     icon: "ph:tiktok-logo",
   },

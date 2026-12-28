@@ -295,7 +295,6 @@ export function EditorialWorkspaceShell({
   localOwner = false,
   searchEntries,
   knowledgeEnabled = false,
-  groupCounts,
   workspace = "content",
   currentRoute,
   recordPage = false,
@@ -303,8 +302,6 @@ export function EditorialWorkspaceShell({
 }: {
   children: ReactNode;
   selectedGroup?: string;
-  /** Record count per navigation id, shown at the end of the nav item. */
-  groupCounts?: Readonly<Record<string, number>>;
   recordKind?: string;
   mode: ThemePreference;
   changeTheme: (mode: ThemePreference) => void;
@@ -408,13 +405,6 @@ export function EditorialWorkspaceShell({
       localStorage.setItem("admin:sidebar-collapsed", String(collapsed));
     } catch {}
   };
-  // The root names the workspace for its accent (themes/workspace-accents.css).
-  // The server wrote it for this path; a client route moves it.
-  useEffect(() => {
-    const root = document.documentElement;
-    if (workspace) root.dataset.adminWorkspace = workspace;
-    else delete root.dataset.adminWorkspace;
-  }, [workspace]);
   useEffect(
     () =>
       searchEntries
@@ -522,7 +512,6 @@ export function EditorialWorkspaceShell({
                 knowledgeEnabled={knowledgeEnabled}
                 selected={selected}
                 contentHref={destination}
-                groupCounts={groupCounts}
                 afterOverview={
                   rail && showLocalOwner ? <LocalOwnerTile /> : undefined
                 }

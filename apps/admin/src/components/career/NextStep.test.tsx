@@ -188,29 +188,37 @@ it("tells an empty tracker from one it could not read", async () => {
   expect(title()).toBe("Back again");
 });
 
-it("takes missed steps, then the ones ahead, when the reader sends both", async () => {
+it("leads with what is ahead and keeps what was missed for after", async () => {
   upNext = {
     overdue: [step("Missed")],
     upcoming: [step("Ahead", "2999-01-02")],
   };
   await show();
-  expect(title()).toBe("Missed");
-  await act(async () => button("Later").click());
   expect(title()).toBe("Ahead");
+  await act(async () => button("Later").click());
+  expect(title()).toBe("Missed");
+});
+
+it("does so with the three earliest steps too", async () => {
+  attention = [step("Missed"), step("Today", dayKey(Date.now()))];
+  await show();
+  expect(title()).toBe("Today");
+  expect(card().textContent).toContain("Then: Missed");
 });
 
 it("tells repeats of one step apart by their date, and skips a true copy", async () => {
   const again = (due: string) => step("Follow up", due);
   upNext = {
-    overdue: [again("2026-12-01"), again("2026-12-01")],
-    upcoming: [again("2026-12-09"), step("Last", "2026-12-10")],
+    overdue: [again("2026-01-01"), again("2026-01-01")],
+    upcoming: [again("2999-12-09"), step("Last", "2999-12-10")],
   };
   await show();
   expect(card().textContent).toContain("1 of 3");
   await act(async () => button("Later").click());
-  expect(card().textContent).toContain("2 of 3");
-  await act(async () => button("Later").click());
   expect(title()).toBe("Last");
+  await act(async () => button("Later").click());
+  expect(card().textContent).toContain("3 of 3");
+  expect(title()).toBe("Follow up");
 });
 
 it.each([

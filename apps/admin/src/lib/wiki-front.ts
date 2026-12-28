@@ -176,6 +176,21 @@ export function eventSpans(
   return spans;
 }
 
+/** The last thing that happened in each article, up to `today`. This says how
+ * recent an article's subject is; when its text was edited does not. */
+export function latestEvents(
+  events: readonly WikiEvent[],
+  today: string,
+): Map<string, WikiEvent> {
+  const latest = new Map<string, WikiEvent>();
+  for (const event of events) {
+    if (event.at > today) continue;
+    const found = latest.get(event.slug);
+    if (!found || event.at >= found.at) latest.set(event.slug, event);
+  }
+  return latest;
+}
+
 /** "2025-07-02" as a point on a line of years, 2025.5. */
 export function yearPoint(at: string): number {
   const [year, month = "1", day = "1"] = at.split("-");

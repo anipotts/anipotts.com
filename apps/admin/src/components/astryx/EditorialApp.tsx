@@ -33,6 +33,11 @@ import React, { useEffect, useRef, useState, type ReactNode } from "react";
 const HomeEditor = React.lazy(() =>
   import("./HomeEditor").then((module) => ({ default: module.HomeEditor })),
 );
+const ResumeWorkspace = React.lazy(() =>
+  import("./ResumeWorkspace").then((module) => ({
+    default: module.ResumeWorkspace,
+  })),
+);
 import {
   savedTheme,
   saveTheme,
@@ -80,6 +85,9 @@ export type CatalogRecord = {
   collection?: string;
   id?: string;
   publishedSlug?: string;
+  /** Addresses an article had before; they forward to it. */
+  formerSlugs?: string[];
+  projectPlace?: import("@anipotts/content/public/project-order").ProjectPlace;
   projectIdentity?: import("../../lib/project-identity").ProjectRecordIdentity;
   changesPending?: boolean;
   changedFields?: string[];
@@ -113,7 +121,9 @@ export type EditorialAppProps = {
   localOwner?: boolean;
   siteUrl: string;
   initialMode?: ThemePreference;
-  homepageWritingOptions?: { slug: string; title: string; status: string }[];
+  homepageWritingOptions?: import("./RecordSelection").RecordOption[];
+  projectOptions?: import("./PageParts").ProjectOption[];
+  siteLinks?: import("../../lib/site-links").SiteLink[];
   groups?: CatalogGroup[];
   selectedGroup?: string;
   librarySearch?: string;
@@ -122,44 +132,13 @@ export type EditorialAppProps = {
   newWriting?: boolean;
   newProject?: boolean;
   editHome?: boolean;
+  /** The unlisted resume's own page. */
+  resume?: boolean;
   editorRecord?: import("@anipotts/content/editorial/record").EditorialRecord;
   /** The slotted page content supplies its own primary heading. */
   hideHeader?: boolean;
   children?: ReactNode;
 };
-
-/** Record counts for the Content items in the sidebar, on every Content
- * route: from the libraries when the page has them, otherwise from the
- * inventory's search entries, which every Content page carries. */
-function navigationCounts(
-  groups?: CatalogGroup[],
-  entries?: AdminSearchResult[],
-): Record<string, number> | undefined {
-  if (groups)
-    return Object.fromEntries(
-      groups.map((group) => [
-        group.name,
-        group.records.filter((record) => record.status !== "deleted").length,
-      ]),
-    );
-  if (!entries) return undefined;
-  const counts: Record<string, number> = {
-    website: 0,
-    writing: 0,
-    work: 0,
-  };
-  for (const entry of entries) {
-    if (entry.domain !== "content") continue;
-    const id =
-      entry.kind === "projects"
-        ? "work"
-        : entry.kind === "writing"
-          ? "writing"
-          : "website";
-    counts[id] = (counts[id] ?? 0) + 1;
-  }
-  return counts;
-}
 
 /** The library a URL shows in place: its group and name. */
 function libraryShown(url: URL) {
@@ -187,9 +166,12 @@ export function EditorialApp({
   editHome,
   newWriting,
   newProject,
+  resume,
   inventoryError,
   inventoryStatus,
   homepageWritingOptions,
+  projectOptions,
+  siteLinks,
   editorRecord,
   hideHeader = false,
   children,
@@ -350,6 +332,7 @@ export function EditorialApp({
       libraryBack?.split("?")[0] === "/content/recent"
         ? "Back to recent content"
         : `Back to ${LIBRARY_NAMES[library]}`,
+    name: LIBRARY_NAMES[library],
   };
   const comparisonSiteUrl = localPreview ? "https://anipotts.com/" : siteUrl;
   useEffect(() => setMode(savedTheme()), []);
@@ -382,15 +365,6 @@ export function EditorialApp({
         localOwner={localOwner}
         searchEntries={inventoryView.searchEntries}
         knowledgeEnabled={knowledgeEnabled}
-        groupCounts={
-          // Without the published records a count would read as zero.
-          publicationUnavailable
-            ? undefined
-            : navigationCounts(
-                inventoryView.groups,
-                inventoryView.searchEntries,
-              )
-        }
         recordPage={recordPage}
       >
         <AdminUIProvider
@@ -400,7 +374,7 @@ export function EditorialApp({
             // "website" is also the fallback for a surface that is no library.
             (library === "website" &&
               (selectedGroup === "website" ||
-                Boolean(groups || editHome || editorRecord)))
+                Boolean(groups || editHome || editorRecord || resume)))
           }
           mode={mode}
         >
@@ -458,6 +432,13 @@ export function EditorialApp({
                 draftInventoryError={draftsUnavailable}
               />
             )}
+            {resume && (
+              <EditorLoadingBoundary>
+                <React.Suspense fallback={<WorkspacePage title={title} />}>
+                  <ResumeWorkspace siteUrl={comparisonSiteUrl} />
+                </React.Suspense>
+              </EditorLoadingBoundary>
+            )}
             {(editHome || openRecord) && (
               <EditorLoadingBoundary
                 key={`${openRecord?.kind ?? "page"}:${openRecord?.id ?? "home"}`}
@@ -490,6 +471,8 @@ export function EditorialApp({
                       themedUrl(new URL(path, comparisonSiteUrl).href, mode)
                     }
                     homepageWritingOptions={homepageWritingOptions}
+                    projectOptions={projectOptions}
+                    siteLinks={siteLinks}
                     localPreview={localPreview}
                     key={openRecord?.id ?? "home"}
                     record={openRecord ?? { kind: "page", id: "home" }}
@@ -503,6 +486,7 @@ export function EditorialApp({
               !newProject &&
               !editorRecord &&
               !editHome &&
+              !resume &&
               (children || (
                 <EmptyState
                   title={title}

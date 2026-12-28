@@ -545,10 +545,15 @@ test("redirects, text 404s and API responses keep their contract", async () => {
   assert.equal(renamed.headers.get("location"), "/writing/example?ref=qa");
   assertSecured(renamed, "/thoughts/example");
 
+  const retiredHost = await serve("https://news.anipotts.com/");
+  assert.equal(retiredHost.status, 404);
+  assert.equal(retiredHost.headers.get("x-robots-tag"), "noindex");
+  assert.equal(await retiredHost.text(), "not found");
+  assertSecured(retiredHost, "news host");
+
   const unpublished = await serve("https://anipotts.com/newsletter");
   assert.equal(unpublished.status, 404);
-  assert.equal(unpublished.headers.get("x-robots-tag"), "noindex");
-  assert.equal(await unpublished.text(), "not found");
+  assert.match(await unpublished.text(), /nothing here\./);
   assertSecured(unpublished, "/newsletter");
 
   const missing = await serve("https://anipotts.com/definitely-missing");

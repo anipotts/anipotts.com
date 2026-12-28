@@ -71,10 +71,6 @@
 .sources-state[data-tone="positive"] {
   color: var(--color-text-primary);
 }
-/* In the facts the state lines up with the values under it. */
-.sources-panel-state > .sources-state {
-  padding-inline: 0;
-}
 /* A phone's line 2: the time stays whole and the words after it give way. */
 .sources-view .workspace-row-detail {
   flex: none;

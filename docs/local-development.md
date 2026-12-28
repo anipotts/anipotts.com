@@ -289,7 +289,7 @@ that never read the policy.
   through `scripts/dev/heavy-slot.mjs`, one at a time across all worktrees. The
   lock lives in the shared git directory, is reclaimed when its holder exits,
   and is skipped in CI and by nested runs. Focused checks such as
-  `pnpm check:changed` stay unlocked.
+  `pnpm check:repo` stay unlocked.
 - **MCP diet.** `.codex/config.toml` turns off the imessage, applescript,
   playwright, macOS build and Messages servers for this repo. Every Codex thread
   starts its own copy of each enabled server. `.claude/settings.json` turns off

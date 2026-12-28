@@ -198,7 +198,7 @@ const current = Astro.url.pathname;
     display: flex;
     min-width: 0;
     flex-wrap: wrap;
-    column-gap: 1.75rem;
+    column-gap: var(--s-4);
   }
 
   .nav-link {
@@ -272,7 +272,7 @@ const current = Astro.url.pathname;
 
   /* The last icon's ink ends on the column's edge. */
   .theme-toggle {
-    margin-right: -12px;
+    margin-right: var(--icon-overhang);
     background: none;
     border: 0;
     color: var(--ink-muted);
@@ -314,6 +314,7 @@ const current = Astro.url.pathname;
     align-items: center;
     justify-content: center;
     flex-direction: column;
+    /* off-scale: the two lines of the drawn menu icon */
     gap: 0.36rem;
     border: 0;
     border-radius: var(--squircle);
@@ -353,8 +354,8 @@ const current = Astro.url.pathname;
       grid-template-columns: 1fr 44px 44px;
       column-gap: var(--s-2);
       row-gap: 0;
-      padding-block: 0.5rem;
-      padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+      padding-block: var(--s-1);
+      padding-top: calc(var(--s-1) + env(safe-area-inset-top, 0px));
       margin-bottom: var(--s-5);
       background: transparent;
     }
@@ -371,7 +372,7 @@ const current = Astro.url.pathname;
 
     .nav-toggle {
       display: inline-flex;
-      margin-right: -12px;
+      margin-right: var(--icon-overhang);
     }
 
     .primary-nav {
@@ -442,7 +443,7 @@ const current = Astro.url.pathname;
       content: "";
       width: 0.5rem;
       height: 0.5rem;
-      margin-left: 0.75rem;
+      margin-left: var(--s-2);
       border-radius: 50%;
       background: currentColor;
     }

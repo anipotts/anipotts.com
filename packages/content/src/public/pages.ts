@@ -26,6 +26,7 @@ const section = z.object({
   limit: z.number().int().positive().optional(),
   view_all: contentLink.optional(),
   writing_slugs: z.array(publicSlugSchema).optional(),
+  project_slugs: z.array(publicSlugSchema).optional(),
 });
 
 export const homepageMentionSchema = z.object({
@@ -43,9 +44,34 @@ export const homepageMentionSchema = z.object({
   presentation: z.enum(["brand", "facet"]).optional(),
 });
 
+/** Every field falls back to `featuredCardDefaults`. */
+const featuredCardSchema = z.object({
+  visible: z.boolean().optional(),
+  logo_src: z
+    .string()
+    .refine(
+      (src) => src === "" || safeHomepageAssetUrl(src),
+      "Use a local asset path under /images/",
+    )
+    .optional(),
+  logo_alt: text.optional(),
+  logo_tone: z.enum(["default", "adaptive"]).optional(),
+  title: text.optional(),
+  copy: z.string().optional(),
+  link_label: text.optional(),
+  link_href: z
+    .string()
+    .refine((href) => href === "" || safeContentLinkUrl(href), {
+      message:
+        "Use an internal path, #anchor, or HTTPS URL without credentials",
+    })
+    .optional(),
+});
+
 export const homepageSchema = z
   .object({
     site_settings: siteSettingsSchema.optional(),
+    featured: featuredCardSchema.optional(),
     sections: z.object({
       intro: section.extend({ subheading: text }),
       past_work: section,
@@ -80,6 +106,7 @@ export const workPageSchema = listingPageSchema.extend({
         id: z.enum(["experience", "selected", "archive"]),
         label: text,
         note: text,
+        project_slugs: z.array(publicSlugSchema).optional(),
       }),
     )
     .length(3),
@@ -103,7 +130,9 @@ export const systemsPageSchema = listingPageSchema.extend({
           marks: z.array(providerId),
         }),
       )
-      .length(4),
+      // The drawing on the page has room for these.
+      .min(2)
+      .max(5),
     feedback: text,
   }),
 });

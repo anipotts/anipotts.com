@@ -1,7 +1,5 @@
 ---
-import ResponsiveCopy from "./ResponsiveCopy.astro";
-import CardArrow from "./CardArrow.astro";
-import CardMark from "./CardMark.astro";
+import CardLine from "./CardLine.astro";
 import AmbientFlow from "./AmbientFlow.astro";
 import type { Project } from "../lib/content";
 import { phoneMedia, responsiveScreenshot } from "../lib/responsive-image";
@@ -16,11 +14,9 @@ interface Props {
 const { project, priority = false, eager = priority } = Astro.props;
 const d = project.data;
 const preview = d.preview_media;
-const identity = d.identity;
 const slug = project.data.slug ?? project.id;
 const isPgi = slug === "pgi-research-platform";
 const treatment = slug === "structured-ai" ? "current" : "community";
-const displayTitle = d.card_title?.trim() || d.title;
 const shot =
   preview?.kind === "video"
     ? undefined
@@ -76,33 +72,18 @@ const shotSizes = "(max-width: 52rem) 100vw, 27rem";
     </span>}
   </span>
 
-  <CardMark
-    logoSrc={identity.logo_src}
-    icon={identity.icon}
-    adaptive={identity.logo_tone === "adaptive" || isPgi}
-  />
-  <span class="experience-feature__body">
-    <span class="experience-feature__name">{displayTitle}</span>
-    <span class="experience-feature__copy"
-      ><ResponsiveCopy
-        text={d.card_copy}
-        compact={d.card_copy_compact}
-        links={false}
-    /></span>
-  </span>
-  <CardArrow />
+  <CardLine project={project} />
 </a>
 
 <style>
-  /* A window on the work, then the logo, the name and the arrow in one row. */
+  /* A window on the work, then the line every project card shares. */
   .experience-feature {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto 1fr;
-    column-gap: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--card-inset);
     min-width: 0;
     overflow: hidden;
-    padding: 0 var(--card-inset) var(--card-inset);
+    padding-bottom: var(--card-inset);
     border-radius: var(--paper-radius);
     background: var(--paper-surface);
     color: var(--paper-ink);
@@ -110,56 +91,7 @@ const shotSizes = "(max-width: 52rem) 100vw, 27rem";
     box-shadow: var(--paper-shadow);
   }
 
-  .experience-feature > :global(:is(.card-mark, .card-arrow)),
-  .experience-feature__body {
-    margin-top: var(--card-inset);
-  }
-
-  .card-stage {
-    grid-column: 1 / -1;
-    margin-inline: calc(-1 * var(--card-inset));
-  }
-
-  .experience-feature__body {
-    display: grid;
-    align-content: start;
-    gap: 0.4rem;
-    min-width: 0;
-  }
-
-  .experience-feature__name {
-    font-family: var(--display);
-    font-size: var(--card-title-size);
-    font-weight: var(--card-title-weight);
-    line-height: 1.1;
-    letter-spacing: -0.015em;
-    font-synthesis: none;
-    overflow-wrap: anywhere;
-  }
-
-  .experience-feature__copy {
-    color: var(--paper-muted);
-    font-size: var(--card-copy-size);
-    font-weight: var(--card-copy-weight);
-    line-height: var(--card-copy-leading);
-  }
-
-  /* The words run under the arrow to the card's own edge. */
-  @media (min-width: 641px) {
-    .experience-feature__copy {
-      margin-right: -2.75rem;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .experience-feature {
-      grid-template-columns: 1fr auto;
-      grid-template-rows: none;
-    }
-    .experience-feature__body {
-      grid-column: 1 / -1;
-      grid-row: 3;
-      margin-top: 1rem;
-    }
+  .experience-feature > :global(.card-line) {
+    margin-inline: var(--card-inset);
   }
 </style>

@@ -26,7 +26,8 @@ import {
   StateCell,
   StateNotice,
   StateTransition,
-  TechnicalSection,
+  InfoList,
+  copyItem,
   TierMark,
   TitleText,
   ValueChips,
@@ -88,69 +89,57 @@ describe("the page title line", () => {
     );
   });
 
-  it("puts the clock and the actions on the title line, the meta below", () => {
-    const at = Date.parse("2026-09-22T19:55:12Z");
-    const markup = renderToStaticMarkup(
+  const drawn = (page: React.ReactElement) =>
+    html(page).querySelector(".workspace-page-header")!;
+
+  it("holds everything on one line and ends with the clock", () => {
+    const header = drawn(
       <WorkspacePage
         title="Records"
         count={3}
         meta="Live"
-        clock={at}
+        clock={Date.parse("2026-09-22T19:55:12Z")}
         actions={<button type="button">Lock</button>}
       />,
     );
-    const host = document.createElement("div");
-    host.innerHTML = markup;
-    const line = host.querySelector(".workspace-page-line")!;
-    expect(line.querySelector("h1")?.textContent).toBe("Records");
-    expect(line.querySelector(".workspace-count")?.textContent).toBe(
+    const start = header.querySelector(".workspace-page-title")!;
+    expect(start.querySelector("h1")?.textContent).toBe("Records");
+    expect(start.querySelector(".workspace-count")?.textContent).toBe(
       "3 records",
     );
-    expect(line.querySelector(".workspace-clock")?.textContent).toBe(
-      "3:55:12 PM ET",
-    );
-    expect(line.querySelector(".workspace-clock")?.getAttribute("title")).toBe(
-      "Tuesday, September 22, 2026, UTC-04:00",
-    );
-    expect(line.querySelector("button")?.textContent).toBe("Lock");
-    // The clock ends the line on every page, after any actions, so its
-    // right edge never moves between pages.
-    const end = line.querySelector(".workspace-page-end")!;
-    expect(end.lastElementChild?.className).toBe("workspace-clock");
-    expect(line.querySelector(".workspace-page-meta")).toBeNull();
-    expect(host.querySelector(".workspace-page-meta")?.textContent).toBe(
+    expect(start.querySelector(".workspace-page-meta")?.textContent).toBe(
       "Live",
+    );
+    const end = header.querySelector(".workspace-page-end")!;
+    expect(end.querySelector("button")?.textContent).toBe("Lock");
+    expect(end.lastElementChild?.className).toBe("workspace-clock");
+    expect(end.lastElementChild?.textContent).toBe("3:55:12 PM ET");
+    expect(end.lastElementChild?.getAttribute("title")).toBe(
+      "Tuesday, September 22, 2026, UTC-04:00",
     );
   });
 
-  it("puts the status chips on the title line, right before the clock", () => {
-    const markup = renderToStaticMarkup(
+  it("starts with the page it was opened from", () => {
+    const header = drawn(
       <WorkspacePage
-        title="Status"
-        meta="Generated just now"
-        clock={Date.parse("2026-09-22T19:55:12Z")}
-        actions={<button type="button">Lock</button>}
-        status={<span>1 Failing</span>}
+        title="Next step"
+        parent={{ label: "Career", href: "/career" }}
       />,
     );
-    const host = document.createElement("div");
-    host.innerHTML = markup;
-    const end = host.querySelector(".workspace-page-line .workspace-page-end")!;
-    expect([...end.children].map((child) => child.className)).toEqual([
-      expect.stringContaining("workspace-page-actions"),
-      "workspace-page-status",
-      "workspace-clock",
-    ]);
-    expect(end.querySelector(".workspace-page-status")?.textContent).toBe(
-      "1 Failing",
-    );
+    expect(header.querySelector("h1")?.textContent).toBe("Next step");
+    // The words on a wide screen, the arrow on a phone.
     expect(
-      host.querySelector(".workspace-page-meta .workspace-page-status"),
-    ).toBeNull();
-    // No status, no slot.
-    const bare = document.createElement("div");
-    bare.innerHTML = renderToStaticMarkup(<WorkspacePage title="Records" />);
-    expect(bare.querySelector(".workspace-page-status")).toBeNull();
+      [...header.querySelectorAll("a")].map((link) => [
+        link.getAttribute("href"),
+        link.getAttribute("aria-label") ?? link.textContent,
+      ]),
+    ).toEqual([
+      ["/career", "Back to Career"],
+      ["/career", "Career"],
+    ]);
+    expect(drawn(<WorkspacePage title="Career" />).querySelector("a")).toBe(
+      null,
+    );
   });
 });
 
@@ -918,19 +907,26 @@ describe("detail lists", () => {
     act(() => root.unmount());
   });
 
-  it("keeps the technical fields collapsed until asked", () => {
+  it("groups an open item's facts and leaves out what is empty", () => {
     const host = html(
-      <TechnicalSection
-        items={[
-          { label: "Record ID", value: "rec_browsing_0922" },
-          { label: "Source version", value: "b".repeat(64) },
-          { label: "Coverage", value: null },
+      <InfoList
+        groups={[
+          [["Schedule", null]],
+          [
+            ["Date", "Sep 22, 2026"],
+            ["Device", ""],
+          ],
+          [
+            copyItem("Record ID", "rec_browsing_0922"),
+            copyItem("Source version", undefined),
+          ],
         ]}
       />,
     );
-    const trigger = host.querySelector("[aria-expanded]")!;
-    expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger.textContent).toContain("Technical");
-    expect(html(<TechnicalSection items={[]} />).innerHTML).toBe("");
+    expect(host.querySelectorAll("dl")).toHaveLength(2);
+    expect(
+      [...host.querySelectorAll("dt")].map((dt) => dt.textContent),
+    ).toEqual(["Date", "Record ID"]);
+    expect(host.querySelector('[aria-label="Copy record ID"]')).not.toBeNull();
   });
 });

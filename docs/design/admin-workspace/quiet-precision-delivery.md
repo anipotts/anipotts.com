@@ -31,7 +31,7 @@ This ledger records targets separately from demonstrated behavior.
 
 Quiet Precision retains the approved sidebar geometry, bracketed wordmark,
 Instrument Sans, Phosphor regular icons, Astryx components, neutral surfaces,
-restrained workspace accents, compact controls and useful focus visibility.
+one restrained accent, compact controls and useful focus visibility.
 Actual components take precedence over fidelity errors in generated studies.
 The original local visual packet and annotation ledger remain preserved in
 `vision-2026-09-13/`; they are not deployed capability evidence.

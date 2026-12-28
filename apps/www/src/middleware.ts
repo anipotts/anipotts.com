@@ -80,6 +80,10 @@ async function publishedResponse(
   if (!cacheable || response.status !== 200) {
     for (const [name, value] of Object.entries(publicVersionHeaders(version)))
       result.headers.set(name, value);
+    // An address can move again or be taken by another piece, so a browser
+    // asks each time instead of keeping the redirect.
+    if (response.status === 301)
+      result.headers.set("Cache-Control", "no-cache");
     return result;
   }
   const etag = await publicEntityTag(version, pathname);
@@ -122,12 +126,6 @@ const RENAMES: Record<string, string> = {
   "/orchestrating": "/systems",
 };
 
-/** renamed work pages, exact path. applied after segment renames so an old
- *  /projects/<slug> link reaches the new page in one hop. */
-const WORK_SLUG_RENAMES: Record<string, string> = {
-  "/work/claude-code-tips": "/work/agents",
-};
-
 export const onRequest = defineMiddleware(async (context, next) => {
   // Log the runtime configuration contract once per isolate. It never blocks.
   // Static asset paths never get here: the adapter handler that src/worker.ts
@@ -157,12 +155,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
   const host = context.url.hostname.toLowerCase();
-  // The newsletter is retired and its old pages stay unpublished.
-  if (
-    pathname === "/newsletter" ||
-    pathname === "/newsletter/archive" ||
-    (host === NEWS_HOST && ["/", "/archive"].includes(pathname))
-  ) {
+  // The newsletter is retired. Its host has no site to show a 404 page from;
+  // the old /newsletter paths get the site's own page from the catch-all.
+  if (host === NEWS_HOST && ["/", "/archive"].includes(pathname)) {
     return new Response("not found", {
       status: 404,
       headers: { "Content-Type": "text/plain", "X-Robots-Tag": "noindex" },
@@ -177,7 +172,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
       break;
     }
   }
-  target = WORK_SLUG_RENAMES[target.replace(/(.)\/$/, "$1")] ?? target;
   if (target !== pathname) {
     return context.redirect(`${target}${search}`, 301);
   }

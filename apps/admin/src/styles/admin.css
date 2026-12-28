@@ -5,12 +5,12 @@
 /* The shell sets the frame's gutters and width. */
 .admin-page-frame {
   display: grid;
-  gap: 20px;
+  gap: var(--spacing-5);
 }
 
 .admin-page-content {
   display: grid;
-  gap: 20px;
+  gap: var(--spacing-5);
   min-width: 0;
 }
 

@@ -1,6 +1,6 @@
 /** Which step the next step card shows. It is one choice for the whole app,
  * so Overview, the step's own page and Career always show the same one. Kept
- * in memory only: a reload starts from the earliest step again. */
+ * in memory only: a reload starts from the first step again. */
 import { useSyncExternalStore } from "react";
 import { watchProtectedSession } from "../../lib/protected-admin-json";
 import { dayKey, dayLabel } from "../workspace/format";

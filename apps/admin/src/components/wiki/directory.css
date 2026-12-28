@@ -1,6 +1,7 @@
 /* The indexes: tables from the kit, a bar of letters, and years as bars. */
 .wiki-dir {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-5);
   min-width: 0;
 }
@@ -180,6 +181,7 @@
 
 @container wiki (min-width: 700px) {
   .wiki-dir-ticks {
+    /* off-scale: the label column under it is this wide */
     margin-inline-start: 14rem;
   }
 
@@ -194,7 +196,7 @@
 
 @container wiki (max-width: 699px) {
   .wiki-dir-bars {
-    gap: 2px;
+    gap: var(--spacing-0-5);
   }
 
   .wiki-dir-bar-year:not([data-step]) {

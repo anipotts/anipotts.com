@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  needsMarkdownEditor,
-  articleMarkdownRoundTrip,
+  articleDocument,
+  articleMarkdown,
+  lockedKind,
 } from "./article-markdown";
+
+const locked = (source: string) =>
+  articleDocument(source)
+    ?.content?.filter((block) => block.type === "lockedBlock")
+    .map((block) => block.attrs?.raw);
 
 describe("article visual editing fidelity", () => {
   it.each([
@@ -12,8 +18,8 @@ describe("article visual editing fidelity", () => {
     "```js\nconst value = '<tag>';\n```",
     "text\n\n---\n\nmore text",
   ])("keeps supported text and structure: %s", (source) => {
-    expect(needsMarkdownEditor(source)).toBe(false);
-    expect(articleMarkdownRoundTrip(source)).not.toBe("");
+    expect(locked(source)).toEqual([]);
+    expect(articleMarkdown(articleDocument(source)!)).not.toBe("");
   });
   it.each([
     "name | value\n--- | ---\none | two",
@@ -21,8 +27,22 @@ describe("article visual editing fidelity", () => {
     "[label][reference]\n\n[reference]: https://example.com",
     "<figure><img src='/image.jpg'><figcaption>Caption</figcaption></figure>",
     "text[^1]\n\n[^1]: note",
-  ])("preserves unsupported content in the source editor: %s", (source) => {
-    expect(needsMarkdownEditor(source)).toBe(true);
+  ])("locks what it cannot draw, exactly as written: %s", (source) => {
+    expect(locked(source)!.join("\n\n")).toBe(source);
+  });
+  it("keeps the text around a locked block for writing", () => {
+    const source = "before\n\na | b\n--- | ---\none | two\n\nafter";
+    expect(articleDocument(source)?.content?.map(({ type }) => type)).toEqual([
+      "paragraph",
+      "lockedBlock",
+      "paragraph",
+    ]);
+  });
+  it("names a locked block by what it is", () => {
+    expect(lockedKind("a | b\n--- | ---\none | two")).toBe("Table");
+    expect(lockedKind("- [ ] pending")).toBe("Checklist");
+    expect(lockedKind("<b>x</b>")).toBe("HTML");
+    expect(lockedKind("[^1]: note")).toBe("Footnote");
   });
 
   it.each(["\n", "\r\n"])(
@@ -31,21 +51,21 @@ describe("article visual editing fidelity", () => {
       const image =
         "![weekly usage fills](/images/editorial/" + "a".repeat(64) + ".gif)";
       const source = image + newline.repeat(4);
-      expect(needsMarkdownEditor(source)).toBe(false);
+      expect(locked(source)).toEqual([]);
     },
   );
 
   it("keeps meaningful hard breaks when probing trailing blank lines", () => {
     const source = "first line  \nsecond line\n\n\n\n";
-    expect(needsMarkdownEditor(source)).toBe(false);
-    expect(articleMarkdownRoundTrip(source)).toContain("first line  \n");
+    expect(locked(source)).toEqual([]);
+    expect(articleMarkdown(articleDocument(source)!)).toContain(
+      "first line  \n",
+    );
   });
 
   it("does not trim trailing blank lines inside an unclosed code fence", () => {
-    expect(needsMarkdownEditor("```js\nconst value = 1;\n\n\n\n")).toBe(true);
-    expect(needsMarkdownEditor("```js\nconst value = 1;\n```\n\n\n\n")).toBe(
-      false,
-    );
+    expect(articleDocument("```js\nconst value = 1;\n\n\n\n")).toBeNull();
+    expect(locked("```js\nconst value = 1;\n```\n\n\n\n")).toEqual([]);
   });
 
   it.each([
@@ -53,6 +73,6 @@ describe("article visual editing fidelity", () => {
     "name | value\n--- | ---\none | two\n\n\n\n",
     "[label][reference]\n\n[reference]: https://example.com\n\n\n\n",
   ])("still protects unsupported syntax with trailing blanks: %s", (source) => {
-    expect(needsMarkdownEditor(source)).toBe(true);
+    expect(locked(source)!.length).toBeGreaterThan(0);
   });
 });

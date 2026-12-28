@@ -20,25 +20,6 @@
   max-width: 100%;
   vertical-align: middle;
 }
-/* A value of glyphs and text in a definition list is a line of the label's
-   height, so its text sits on the label's baseline, never below it. */
-.workspace-definition > dd > .ops-inline {
-  display: flex;
-  min-height: var(--spacing-6);
-}
-/* The success age keeps its first line beside the label. A budget explanation
-   wraps below it when the value column cannot fit both, using its full width. */
-.workspace-definition > dd > .ops-success-fact {
-  align-items: baseline;
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-.ops-success-fact > .ops-last {
-  flex: none;
-}
-.ops-success-fact > .ops-warning {
-  flex: 1 1 calc(9 * var(--spacing-4));
-}
 .ops-inline-glyph {
   flex: none;
   width: var(--spacing-4);
@@ -64,12 +45,12 @@
    chip rather than ending in an ellipsis, and its exit code keeps with it. */
 .observability-workspace .workspace-row-meta .workspace-row-detail {
   flex-wrap: wrap;
-  row-gap: 2px;
+  row-gap: var(--spacing-0-5);
   overflow: visible;
 }
 .observability-workspace .workspace-row-meta .ops-reason {
   flex-wrap: wrap;
-  row-gap: 2px;
+  row-gap: var(--spacing-0-5);
 }
 /* A reason that wraps on line 2 keeps its state chip and exit code on its
    first line, wherever the row is (Status, Alerts, the overview), never
@@ -231,7 +212,8 @@
 }
 .ops-card {
   min-width: 0;
-  scroll-margin-block: var(--spacing-12);
+  scroll-margin-block: calc(var(--admin-header-stuck) + var(--spacing-12))
+    var(--spacing-12);
 }
 .ops-card-link {
   display: flex;
@@ -306,6 +288,10 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   display: inline-flex;
   flex: none;
   margin-inline-start: auto;
+}
+/* At the end of a line a dot meets the edge the words under it end on. */
+.ops-card-state > .workspace-state-quiet {
+  padding-inline-end: 0;
 }
 .ops-card-meta {
   font-size: var(--text-supporting-size);
@@ -618,7 +604,7 @@ html[data-astryx-theme] .ops-day:focus-visible {
   width: calc(var(--spacing-12) * 2);
   height: var(--spacing-1-5);
   margin-inline-start: var(--spacing-1);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-neutral);
   overflow: hidden;
 }
@@ -729,7 +715,7 @@ html[data-astryx-theme] .ops-day:focus-visible {
       vertical-align: top;
     }
     .ops-alerts tbody .astryx-table-cell:first-child {
-      padding-block: 6px var(--spacing-1);
+      padding-block: var(--spacing-1-5) var(--spacing-1);
     }
     .ops-alerts tbody .astryx-table-cell:not(:first-child) {
       padding-block: 0;
@@ -751,6 +737,8 @@ html[data-astryx-theme] .ops-day:focus-visible {
 /* The entry panel (SplitPanel): the bar, the tile with the name and its
    state, then facts, actions and history. */
 .ops-panel {
+  /* "Sep 21, 12:55 PM" on one line, at a phone's text size too. */
+  --workspace-fact-label: 8.5rem;
   scroll-margin-block-start: calc(
     var(--admin-appbar-height) + var(--spacing-3)
   );
@@ -767,12 +755,17 @@ html[data-astryx-theme] .ops-day:focus-visible {
   margin: 0;
   overflow: hidden;
   white-space: normal;
-  font-size: var(--font-size-heading-3, 18px);
+  font-size: var(--text-heading-3-size);
   line-height: var(--spacing-7);
 }
 .ops-panel-badge {
   display: inline-flex;
   flex: none;
+}
+/* What is wrong, or what an alert says, first in the panel. */
+.ops-panel-detail {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 /* A name's host suffix never breaks across lines. */
 .ops-panel-keep {

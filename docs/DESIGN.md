@@ -14,6 +14,37 @@ documents and in the components, which win if they disagree with this page.
 5. **Everyone can use it.** Keyboard access, visible focus, readable contrast
    and labelled controls are part of done.
 
+## Space and edges
+
+Distance says what belongs together, the way the knobs beside a burner say which
+burner they light. The gap inside a thing is always smaller than the gap around it,
+so nobody has to work out what goes with what.
+
+| job                                                | site                        | admin               |
+| -------------------------------------------------- | --------------------------- | ------------------- |
+| a label and the line right under it                | `--s-0`, 4px                | `--spacing-1`, 4px  |
+| parts of one thing: an icon and its word           | `--s-1`, 8px                | `--spacing-2`, 8px  |
+| a control's side padding, small groups of controls | `--s-2`, 12px               | `--spacing-3`, 12px |
+| neighbours: cards, tiles                           | `--grid-gap`, 16 to 24px    | `--spacing-3`, 12px |
+| a heading and what it names                        | `--s-4`, 24px               | `--spacing-2`, 8px  |
+| blocks of one page                                 | `--block-gap`, 32 to 48px   | `--spacing-5`, 20px |
+| named sections                                     | `--section-gap`, 64 to 96px | `--spacing-6`, 24px |
+| the edge of the page                               | `--page-gutter`, 20 to 40px | `--admin-gutter`    |
+
+- Only the named gaps above grow with the window. Everything else is a fixed step.
+- Corners go from small to large with the thing they are on. Site: `--radius-mark`
+  (a logo in a tile), `--radius-control` (controls, blocks in a paragraph),
+  `--radius-window` (a picture in a card), `--paper-radius` (the card). Admin:
+  `--radius-inner`, `--radius-element`, `--radius-container`.
+- A border marks something to type in or press, or the edge of a picture. It never
+  separates two things; space does that.
+- What sits at the end of a line meets the edge of the lines above and below it.
+  An icon in a larger touch target is pulled out until the icon meets the edge
+  (`--icon-overhang`).
+- `pnpm test:brand` refuses a margin, padding, gap or corner that is off the scale.
+  When a length comes from the thing it holds, say so on the line above:
+  `/* off-scale: room for the 44px pause button */`.
+
 ## Public site
 
 - Light pages run on ocean blue and dark pages on deep navy, both deepening from
@@ -25,9 +56,15 @@ documents and in the components, which win if they disagree with this page.
   `pnpm test:public-copy` checks the evergreen pages.
 - The ribbon lives inside cards and lists only. The page behind keeps its own
   quiet tide, so a card never looks see-through.
-- One card: a logo tile and an arrow on the ribbon, then the name and one line on
-  calm paper. A card with a screenshot puts it in a window above them. The arrow
-  fills on hover; the card, its words and its ribbon hold still.
+- One project card (`CardLine`): the logo with no tile behind it, the name and a
+  solid button share one row as tall as the logo, then the description runs the
+  full width. A cover sits in a window above them. A name stops at two lines and
+  a description at three, so any text keeps the same shape. The button turns
+  blue on hover; the card, its words and its ribbon hold still.
+- An icon has one meaning. `→` opens a page here, `↗` leaves the site, `←` goes
+  back, and the four-corner expand icon enlarges a picture or video. `linkIcon`
+  picks the arrow from the address, so never choose one by hand for a link whose
+  address can change.
 - One type scale, listed at the top of `global.css`. A page has one title, one
   line under it, then paragraphs, and all of it runs the full width of the page
   column. Add no sizes between the steps.
@@ -48,6 +85,14 @@ documents and in the components, which win if they disagree with this page.
 - One page frame. Every page starts at the same gutter, and its header and lists
   run the full width. A column of prose or fields is capped at
   `--admin-measure` from that same edge. Nothing is centred.
+- One header (`PageHeader`, which `WorkspacePage` and the editor's bar draw): the
+  title at the start, actions and the clock at the end, all on one line. The title's
+  place, size and height never change between pages. A page opened from another one
+  puts that page's title first ("Projects / claudemon"); a phone shows a back arrow
+  instead. From 641px the header stays in view, and whatever sticks under it starts
+  at `--admin-header-stuck`. Never build a second one or stack a bar on it.
+- One accent, the theme's blue, on every page. The sidebar is the same on every page
+  too: it carries no counts, because the header has the page's own.
 - One motion system (`lib/motion.ts`, `styles/motion.css`). Wrap a change that
   moves or resizes the screen in `moveView`: a page drawn in place, a panel, the
   sidebar, the theme. The sidebar and the right panel stay still; only the sheet
@@ -66,8 +111,8 @@ documents and in the components, which win if they disagree with this page.
   where it lives ("Project in Wiki").
 - The page is one inset sheet beside the sidebar. Whatever a row opens sits in
   one right panel that mirrors the sidebar: full height, 24rem, on the sidebar's
-  ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list and
-  close share its first line. Below 1160px the open item is the page; the
+  ground (`SplitView`, `SplitPanel`). Previous, next, the place in the list,
+  Details and close share its first line. Below 1160px the open item is the page; the
   editor's panel is a drawer there, and a bottom sheet on phones.
 - A page that is one embedded surface fills the window (`WorkspacePage fill`): the
   surface scrolls and the page does not. Lists keep the page as the scroller.
@@ -89,7 +134,8 @@ documents and in the components, which win if they disagree with this page.
   the card on and offers Undo in a toast above the bottom bar.
 - Phones and tablets have one bar, at the bottom: Overview and "Search or go to".
   A page being edited has the editor's bar at the top instead, and no other.
-- The editor's bar is one row: back, one word for the state, Publish, and a menu.
+- The editor's bar is the page header with one word for the state, Publish and a
+  menu at its end. The title joins it once the page's own title scrolls away.
   Publish is always tappable. Its sheet says what and where, lists what is still
   missing as links to those fields, and has one button. Reading the edits is
   optional and in words, never Markdown or a diff.
@@ -109,7 +155,14 @@ documents and in the components, which win if they disagree with this page.
   not.
 - Show a system's reason in plain words (`opsPlainDetail`). The exit code and
   other raw facts stay in the entry's panel.
-- Facts are a label column and a value column at body size (`DefinitionList`).
+- An open item's panel is its content. The two or three facts read first sit in
+  one quiet line under its name (`RecordHeader`'s `subline`). Every other fact, id
+  and earlier version is in one list behind the bar's Details button
+  (`SplitPanel`'s `details`, `InfoList`): under the name beside the list, a bottom
+  sheet below that. What is wrong, or what limits how far an item can be trusted,
+  stays in the panel.
+- Facts on a page are a label column and a value column at body size
+  (`DefinitionList`).
   History rows share those columns and have no header (`HistoryList`). Section
   titles in a panel are body size and semibold (`FactSection`).
 - Saved, reviewed, published and live are separate states with separate labels.

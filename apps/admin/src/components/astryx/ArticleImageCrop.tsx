@@ -4,7 +4,44 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Slider } from "@astryxdesign/core/Slider";
 import { Text } from "@astryxdesign/core/Text";
-import { cropOutputSize, imageCrop } from "../../lib/image-crop";
+import {
+  cropOutputSize,
+  imageCrop,
+  MAX_ZOOM,
+  movedCrop,
+} from "../../lib/image-crop";
+
+const shapes = [
+  { value: "original", label: "Original" },
+  { value: "panorama", label: "Panorama (2.4:1)" },
+  { value: "wide", label: "Wide (16:9)" },
+  { value: "landscape", label: "Landscape (3:2)" },
+  { value: "square", label: "Square (1:1)" },
+  { value: "portrait", label: "Portrait (4:5)" },
+];
+const ratios: Record<string, number> = {
+  panorama: 2.4,
+  wide: 16 / 9,
+  landscape: 1.5,
+  square: 1,
+  portrait: 0.8,
+};
+const steps: Record<string, { right?: number; down?: number }> = {
+  ArrowLeft: { right: 0.05 },
+  ArrowRight: { right: -0.05 },
+  ArrowUp: { down: 0.05 },
+  ArrowDown: { down: -0.05 },
+};
+
+/** The size the photo is drawn at inside its frame, in CSS pixels. */
+function shownSize(canvas: HTMLCanvasElement) {
+  const box = canvas.getBoundingClientRect();
+  const scale = Math.min(box.width / canvas.width, box.height / canvas.height);
+  return {
+    width: canvas.width * scale || 1,
+    height: canvas.height * scale || 1,
+  };
+}
 
 export function ArticleImageCrop({
   file,
@@ -20,10 +57,17 @@ export function ArticleImageCrop({
   const canvas = useRef<HTMLCanvasElement>(null);
   const bitmap = useRef<ImageBitmap | null>(null);
   const [ready, setReady] = useState(false);
-  const [ratio, setRatio] = useState("wide");
-  const [zoom, setZoom] = useState(1);
-  const [x, setX] = useState(50);
-  const [y, setY] = useState(50);
+  const [shape, setShape] = useState("wide");
+  const [view, setView] = useState({ zoom: 1, x: 50, y: 50 });
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const ratioOf = (image: ImageBitmap) =>
+    ratios[shape] ?? image.width / image.height;
+  /** Drags and zooms add up between frames, so each starts from the last. */
+  const move = (by: { right?: number; down?: number; scale?: number }) => {
+    const image = bitmap.current;
+    if (!image || locked) return;
+    setView((current) => movedCrop(image, ratioOf(image), current, by));
+  };
   const [error, setError] = useState("");
   const applying = useRef(false);
   const [encoding, setEncoding] = useState(false);
@@ -61,16 +105,10 @@ export function ArticleImageCrop({
     const crop = imageCrop(
       image.width,
       image.height,
-      ratio === "panorama"
-        ? 2.4
-        : ratio === "wide"
-          ? 16 / 9
-          : ratio === "landscape"
-            ? 1.5
-            : 1,
-      zoom,
-      x,
-      y,
+      ratioOf(image),
+      view.zoom,
+      view.x,
+      view.y,
     );
     const output = cropOutputSize(crop.width, crop.height);
     target.width = output.width;
@@ -94,7 +132,41 @@ export function ArticleImageCrop({
       setReady(false);
       setError("Couldn’t render this crop. Cancel and try again.");
     }
-  }, [ready, ratio, zoom, x, y]);
+  }, [ready, shape, view]);
+  // A page must not scroll or zoom under a wheel over the photo, which React's
+  // passive listener cannot stop.
+  const moveRef = useRef(move);
+  moveRef.current = move;
+  useEffect(() => {
+    const target = canvas.current;
+    if (!target) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      moveRef.current({ scale: Math.exp(-event.deltaY / 400) });
+    };
+    target.addEventListener("wheel", onWheel, { passive: false });
+    return () => target.removeEventListener("wheel", onWheel);
+  }, []);
+  const onPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const held = pointers.current;
+    const from = held.get(event.pointerId);
+    if (!from) return;
+    const to = { x: event.clientX, y: event.clientY };
+    const other = [...held].find(([id]) => id !== event.pointerId)?.[1];
+    held.set(event.pointerId, to);
+    const { width, height } = shownSize(event.currentTarget);
+    // Two fingers each carry half of the move.
+    const share = other ? 2 : 1;
+    const apart = (point: { x: number; y: number }) =>
+      Math.max(1, Math.hypot(point.x - other!.x, point.y - other!.y));
+    move({
+      right: (to.x - from.x) / width / share,
+      down: (to.y - from.y) / height / share,
+      ...(other ? { scale: apart(to) / apart(from) } : {}),
+    });
+  };
+  const release = (event: React.PointerEvent) =>
+    pointers.current.delete(event.pointerId);
   async function apply() {
     if (!ready || busy || applying.current || !canvas.current) return;
     applying.current = true;
@@ -128,48 +200,52 @@ export function ArticleImageCrop({
   }
   return (
     <VStack gap={3}>
-      <canvas
-        ref={canvas}
-        className="article-image-preview"
-        role="img"
-        aria-label="Selected image crop preview"
-      />
-      <Text color="secondary">
-        Crops are saved up to 2 megapixels. Your original image is kept.
-      </Text>
-      <Selector
-        label="Crop shape"
-        value={ratio}
-        isDisabled={locked}
-        onChange={setRatio}
-        options={[
-          { value: "panorama", label: "Panorama (2.4:1)" },
-          { value: "wide", label: "Wide (16:9)" },
-          { value: "landscape", label: "Landscape (3:2)" },
-          { value: "square", label: "Square (1:1)" },
-        ]}
-      />
+      <VStack gap={2}>
+        {/* The frame keeps its size, so nothing under it moves with a shape. */}
+        <canvas
+          ref={canvas}
+          className="article-image-preview image-crop-frame"
+          role="img"
+          tabIndex={0}
+          aria-label="Photo in its frame. Drag to move it, or use the arrow keys."
+          onPointerDown={(event) => {
+            if (locked) return;
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+            pointers.current.set(event.pointerId, {
+              x: event.clientX,
+              y: event.clientY,
+            });
+          }}
+          onPointerMove={onPointerMove}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onKeyDown={(event) => {
+            const step = steps[event.key];
+            if (!step) return;
+            event.preventDefault();
+            move(step);
+          }}
+        />
+        <Text color="secondary" type="supporting">
+          Drag to move. Pinch or scroll to zoom.
+        </Text>
+      </VStack>
       <Slider
         label="Zoom"
-        value={zoom}
+        value={view.zoom}
         min={1}
-        max={3}
+        max={MAX_ZOOM}
         step={0.05}
         isDisabled={locked}
-        onChange={setZoom}
+        onChange={(zoom: number) => move({ scale: zoom / view.zoom })}
         formatValue={(value) => `${value.toFixed(2)}×`}
       />
-      <Slider
-        label="Horizontal position"
-        value={x}
+      <Selector
+        label="Crop shape"
+        value={shape}
         isDisabled={locked}
-        onChange={setX}
-      />
-      <Slider
-        label="Vertical position"
-        value={y}
-        isDisabled={locked}
-        onChange={setY}
+        onChange={setShape}
+        options={shapes}
       />
       {error && (
         <Banner

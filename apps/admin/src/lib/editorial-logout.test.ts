@@ -131,7 +131,7 @@ it("waits for a tab from an older release to finish writing, then removes its co
     async () => {
       entered.resolve();
       await release.promise;
-      local.setItem("editorial-recovery:v3:synthetic", "late encrypted copy");
+      local.setItem("editorial-recovery:v4:synthetic", "late copy");
     },
   );
   await entered.promise;

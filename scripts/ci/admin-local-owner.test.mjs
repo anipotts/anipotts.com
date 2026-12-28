@@ -92,7 +92,6 @@ test("every release job refuses the flag and admin scans its exact bundle", () =
   const deploy = parse(readFileSync(".github/workflows/deploy.yml", "utf8"));
   const guard = "Refuse the local owner build flag";
   for (const [name, job] of Object.entries(deploy.jobs)) {
-    if (name === "release-summary") continue;
     assert.equal(job.steps[0].name, guard, `${name} must refuse first`);
     assert.equal(job.steps[0].if, undefined, `${name} guard is unconditional`);
     assert.match(job.steps[0].run, /ADMIN_LOCAL_OWNER\+x/);
@@ -126,13 +125,13 @@ test("every release job refuses the flag and admin scans its exact bundle", () =
   const ci = readFileSync(".github/workflows/ci.yml", "utf8");
   assert.ok(
     ci.includes(
-      "node scripts/ci/admin-local-owner-leak.mjs --expect absent --allow-missing apps/admin/dist",
+      "node scripts/ci/admin-local-owner-leak.mjs --expect absent apps/admin/dist",
     ),
     "pull request validation must scan any Admin build it produced",
   );
   assert.ok(
     ci.indexOf("admin-local-owner-leak.mjs") >
-      ci.indexOf("pnpm turbo build --affected"),
+      ci.indexOf("pnpm turbo run test"),
   );
 });
 

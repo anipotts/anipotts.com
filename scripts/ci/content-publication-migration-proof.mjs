@@ -31,6 +31,13 @@ const draftBaseMigration = readFileSync(
   ),
   "utf8",
 );
+const dropDraftCopiesMigration = readFileSync(
+  new URL(
+    "../../apps/admin/migrations/content-publication/0006_drop_draft_copies.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
 const draftsDatabaseMigration = readFileSync(
   new URL(
     "../../apps/admin/migrations/drafts/0001_private_drafts.sql",
@@ -73,8 +80,8 @@ assert.equal(
   ),
   "additive migration must match repository contract schema",
 );
-// The private database starts with the tables CONTENT_DB ended with, so the one
-// move between them (apps/admin/src/editorial/draft-move.ts) loses no column.
+// The private database started with the tables CONTENT_DB ended with, so the one
+// move between them, on 2026-12-27, lost no column.
 {
   const draftTables = (...migrations) => {
     const database = new DatabaseSync(":memory:");
@@ -134,6 +141,26 @@ try {
   assert.equal(
     empty.prepare("SELECT count(*) n FROM editorial_draft_history").get().n,
     0,
+  );
+  // History refuses deletes, and dropping the copies still works. Only the
+  // published tables and their triggers are left.
+  empty.exec("INSERT INTO editorial_draft_history VALUES ('store','key',1,'')");
+  assert.throws(() => empty.exec("DELETE FROM editorial_draft_history"));
+  empty.exec(dropDraftCopiesMigration);
+  assert.deepEqual(
+    empty
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type IN ('table','trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      )
+      .all()
+      .map(({ name }) => name),
+    [
+      "editorial_published_active",
+      "editorial_published_inventory",
+      "editorial_published_revisions",
+      "editorial_published_revisions_no_delete",
+      "editorial_published_revisions_no_update",
+    ],
   );
   assert.equal(
     empty.prepare("SELECT version FROM editorial_published_inventory").get()

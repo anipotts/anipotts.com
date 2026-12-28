@@ -1,4 +1,5 @@
 import { safeContentLinkUrl, safeHomepageAssetUrl } from "./urls.js";
+import { normalizeHomepageSectionOrder } from "./home-order.js";
 import { inlinePlainText } from "./inline.js";
 import { siteSettingsSchema, type SiteSettings } from "./site.js";
 import type {
@@ -9,11 +10,7 @@ import type {
   HomepageRichSummarySimpleSegment,
   HomepageSection,
 } from "@anipotts/types";
-import {
-  DEFAULT_HOMEPAGE_CONTENT,
-  HOMEPAGE_FIELD_LIMITS,
-  HOME_SECTION_ORDER,
-} from "./defaults.js";
+import { DEFAULT_HOMEPAGE_CONTENT, HOMEPAGE_FIELD_LIMITS } from "./defaults.js";
 
 export type HomepageInlineSummarySegment =
   | { kind: "text"; text: string }
@@ -728,16 +725,6 @@ export function validateHomepageContent(content: HomepageContent): {
 
 // These are the existing homepage sections, not arbitrary layout blocks. Keep
 // legacy partial orders usable while ensuring each supported section renders once.
-export function normalizeHomepageSectionOrder(
-  value: unknown,
-): HomepageContent["section_order"] {
-  const requested = Array.isArray(value) ? value : [];
-  return [...new Set([...requested, ...HOME_SECTION_ORDER])].filter(
-    (key): key is HomepageContent["section_order"][number] =>
-      HOME_SECTION_ORDER.includes(key),
-  );
-}
-
 export function normalizeHomepageContent(
   content: unknown,
 ): HomepageContent & { site_settings?: SiteSettings } {
@@ -792,3 +779,5 @@ export function homepageSummaryText(content: HomepageContent): string {
     DEFAULT_HOMEPAGE_CONTENT.sections.intro.heading
   );
 }
+
+export { normalizeHomepageSectionOrder };

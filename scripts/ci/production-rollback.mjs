@@ -59,33 +59,27 @@ const provider = {
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
 
-/** Admin health sits behind Access. The editorial release has no identity that
- * can read it, so its restore is checked at the owner boundary instead. */
-const readsHealth = (worker, editorial) =>
-  worker.baseUrl && !(worker.target === "admin" && editorial);
-
-/** Record every selected Worker before the first production effect. */
-export async function captureProduction(targets, { editorial, io = provider }) {
+/** Record every Worker before the first production effect. Admin health sits
+ * behind Access and no release identity can read it, so a restored admin is
+ * checked at the owner boundary instead. */
+export async function captureProduction(io = provider) {
   const captured = [];
   for (const worker of PRODUCTION_WORKERS) {
-    if (!targets.includes(worker.target)) continue;
     captured.push({
       target: worker.target,
       version: await io.active(worker.config),
-      ...(readsHealth(worker, editorial)
-        ? { release: await io.release(worker.baseUrl, worker.target) }
+      ...(worker.target === "www"
+        ? { release: await io.release(worker.baseUrl) }
         : {}),
     });
   }
   return captured;
 }
 
-async function verifyRestored(worker, saved, { editorial, io }) {
-  if (worker.target === "admin" && editorial) return io.boundary();
-  if (!readsHealth(worker, editorial)) return undefined;
+async function verifyRestored(worker, saved, io) {
+  if (worker.target === "admin") return io.boundary();
   const { sha, schema } = saved.release;
   return io.smoke({
-    target: worker.target,
     baseUrl: worker.baseUrl,
     ...(sha === "unknown"
       ? { allowUnversioned: true }
@@ -104,11 +98,7 @@ async function wentLive(worker, saved, io) {
 
 /** Restore every Worker this release changed. One failed restore never stops
  * the others. `outcomes` holds each deploy step's GitHub outcome. */
-export async function restoreProduction(
-  captured,
-  outcomes,
-  { editorial, io = provider },
-) {
+export async function restoreProduction(captured, outcomes, io = provider) {
   const results = [];
   for (const worker of [...PRODUCTION_WORKERS].reverse()) {
     const saved = captured.find((entry) => entry.target === worker.target);
@@ -125,7 +115,7 @@ export async function restoreProduction(
     }
     try {
       await io.rollback(worker.config, saved.version);
-      await verifyRestored(worker, saved, { editorial, io });
+      await verifyRestored(worker, saved, io);
       results.push({ ...result, state: "restored" });
     } catch (error) {
       results.push({ ...result, state: "failed", reason: error.message });
@@ -135,23 +125,14 @@ export async function restoreProduction(
 }
 
 async function main([command, file], env) {
-  const editorial = env.EDITORIAL_ADMIN === "true";
-  const byTarget = {
-    www: env.WWW,
-    admin: env.ADMIN,
-  };
   if (command === "capture" && file) {
-    const captured = await captureProduction(
-      Object.keys(byTarget).filter((target) => byTarget[target] === "true"),
-      { editorial },
-    );
+    const captured = await captureProduction();
     writeFileSync(file, JSON.stringify(captured));
     console.log(JSON.stringify(captured));
   } else if (command === "restore" && file) {
     const results = await restoreProduction(
       JSON.parse(readFileSync(file, "utf8")),
-      byTarget,
-      { editorial },
+      { www: env.WWW, admin: env.ADMIN },
     );
     const lines = results.map(
       ({ target, version, state, reason }) =>

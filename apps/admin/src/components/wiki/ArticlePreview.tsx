@@ -8,14 +8,14 @@ import React, {
 import { LockSimpleIcon } from "@phosphor-icons/react";
 import { WIKI_KINDS, type WikiSummary } from "../../lib/private-reader-wiki";
 import { wikiDate } from "../../lib/wiki-text";
-import { counted, readingTime, wikiDay } from "./article-format";
+import { counted, readingTime } from "./article-format";
 import { useArticlePopover } from "./ArticlePopover";
 import { useWiki } from "./context";
 import { WIKI_KIND_ICONS } from "./kinds";
 import "./article.css";
 
 function Preview({ article }: { article: WikiSummary }) {
-  const { articles, events, shows } = useWiki();
+  const { articles, events, latest, shows } = useWiki();
   if (!shows(article.tier))
     return (
       <p className="wiki-article-card-private">
@@ -31,6 +31,7 @@ function Preview({ article }: { article: WikiSummary }) {
     .filter(({ slug }) => slug === article.slug)
     .map(({ at }) => at)
     .sort();
+  const last = latest.get(article.slug)?.at;
   return (
     <>
       <p className="wiki-article-card-kind">
@@ -46,6 +47,12 @@ function Preview({ article }: { article: WikiSummary }) {
             <dd>{wikiDate(dates[0])}</dd>
           </div>
         )}
+        {last && last !== dates[0] && (
+          <div>
+            <dt>Last event</dt>
+            <dd>{wikiDate(last)}</dd>
+          </div>
+        )}
         <div>
           <dt>Length</dt>
           <dd>{readingTime(article.words)}</dd>
@@ -56,10 +63,6 @@ function Preview({ article }: { article: WikiSummary }) {
             <dd>{counted(links, "article")}</dd>
           </div>
         )}
-        <div>
-          <dt>Updated</dt>
-          <dd>{wikiDay(article.updatedAt)}</dd>
-        </div>
       </dl>
     </>
   );

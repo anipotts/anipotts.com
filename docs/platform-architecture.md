@@ -17,6 +17,7 @@ The legacy Solid app's source and deploy target are removed from this repo. Hist
 
 - `anipotts-content` (D1) and `anipotts-content-media` (R2): every published page, project, article and image
 - `anipotts-drafts` (D1) and `anipotts-drafts-media` (R2): private drafts, their history and draft images. Only admin binds them, and CI checks that
+- the unlisted resume: `resume/draft.json` in the drafts bucket and the live copy in `resume/live.json` in the content bucket, which holds no words once the page is down. Its words are never in this repository or a pull request preview, no menu, feed, sitemap or search lists it. Admin's `/content/resume`, found by search, is where it is written
 - `content/public`: sample records for tests, pull request previews and new local databases
 - `packages/content/src/public/site.ts`: site identity, origin, contact, navigation and social links
 - `packages/content/src/public/schema.ts`: canonical project/writing frontmatter validation shared by Admin, www and generation
@@ -148,22 +149,16 @@ auth tables, migrations and audits remain intact; lean Access principal helpers
 and browser draft recovery remain active.
 
 The protected inventory in `scripts/ci/admin-route-inventory.mjs` drives route
-parity and smoke. Content, Data, Observability and existing safe redirects remain
+parity. Content, Data, Observability and existing safe redirects remain
 supported. Admin no longer binds the command relay or serves MCP, projection,
 knowledge, control-plane or compatibility write APIs. Public code must not import admin-only contracts or operational
 write tables; `pnpm test:public-boundary` enforces this separation.
 
 ## Verification and releases
 
-The workflows are `ci.yml`, `dependabot-automerge.yml`, `security-review.yml`, `deploy.yml`, `preview.yml` and `smoke.yml`. No external paid model review workflow is allowed.
-
-- `check:changed` includes committed, staged, unstaged and untracked changes by default; ignored files stay excluded.
-- `check:changed --commits-only` checks the committed branch diff and omits uncommitted work. The shared CI file collector retains its committed-tree default.
-- `--working-tree` remains a compatible alias for the default local scope.
-- `validate` checks the whole workspace.
-- `content:check` checks generated content drift.
-- `test:admin-solid-retirement` prevents the retired app or deploy target returning.
-
-Deployable changes use same-repository PRs and exact-current-head provider checks. The release classifier selects affected targets; deleting the old deployment job must not select unrelated workers. Existing production migration and authenticated-smoke gates remain enforced.
+`ci.yml` checks every pull request, `preview.yml` gives it a public link and
+`deploy.yml` ships `main`. No external paid model review workflow is allowed.
+`pnpm check:repo` runs the repository tests and drift checks, and `pnpm validate`
+adds every package's build, lint, typecheck and tests.
 
 See [release architecture](release-architecture.md), [local development](local-development.md), and [worker inventory](worker-inventory.md). Older dated architecture proposals are historical context, not alternate executable contracts.

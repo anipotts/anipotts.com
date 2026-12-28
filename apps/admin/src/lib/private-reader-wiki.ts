@@ -176,10 +176,16 @@ function envelopeData(value: unknown): unknown {
   return envelope.data;
 }
 
+/** A change is saved as a commit, and its "docs(wiki):" is no news here. */
+const changeWords = (summary: string): string => {
+  const words = summary.replace(/^[a-z]+(?:\([^)]*\))?!?:\s+(?=\S)/, "");
+  return words === summary ? summary : words[0]!.toUpperCase() + words.slice(1);
+};
+
 const REVISION = ["at", "summary", "added", "removed"];
 const revision = (item: Record<string, unknown>): WikiRevision => ({
   at: time(item.at, ISO_INSTANT),
-  summary: text(item.summary, 200),
+  summary: changeWords(text(item.summary, 200)),
   added: count(item.added),
   removed: count(item.removed),
 });

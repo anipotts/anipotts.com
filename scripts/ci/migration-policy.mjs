@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 
 // The published-content database is the only D1 a release migrates.
 export const MIGRATION_DIR = "apps/admin/migrations/content-publication";
@@ -75,10 +75,17 @@ export function verifyManifest(options = {}) {
       throw new Error(`recorded migration was edited: ${file}`);
     }
   }
+  for (const record of manifest.migrations)
+    validateRecord(
+      record,
+      readFile(join(MIGRATION_DIR, record.file), "utf8"),
+      record.file,
+      manifest.bootstrap,
+    );
   return manifest;
 }
 
-function validateNewRecord(record, sql, file, bootstrap) {
+function validateRecord(record, sql, file, bootstrap) {
   for (const field of [
     "checksum",
     "risk",
@@ -125,6 +132,12 @@ function validateNewRecord(record, sql, file, bootstrap) {
   if (!["automatic", "approval"].includes(record.risk)) {
     throw new Error(`${file} has an unknown migration risk`);
   }
+  if (
+    record.applied !== undefined &&
+    (record.risk !== "approval" || !/^\d{4}-\d{2}-\d{2}$/.test(record.applied))
+  ) {
+    throw new Error(`${file} has an invalid applied date`);
+  }
   for (const phase of ["preconditions", "postconditions"]) {
     for (const condition of record[phase]) {
       if (
@@ -141,134 +154,32 @@ function validateNewRecord(record, sql, file, bootstrap) {
   return record;
 }
 
-// With no migration in the diff, production is at the highest migration it has
-// applied. The bootstrap baseline and historical files are applied. A later
-// record counts only if a release applies it on its own: an automatic record
-// under a verified ledger with automatic apply, which applies in the release
-// that adds it or stops that release. An approval record never auto-applies,
-// and it holds every record after it, so the version stays below it until a
-// reviewed manifest change moves it into historical. The
-// fingerprint is known only where one was captured: a record's pinned
-// after-fingerprint when that record is the highest applied file, and the
-// bootstrap's when its baseline is. A historical file past the baseline (an
-// approval record recorded as history after it is applied) carries none, so
-// the schema then reads "unknown", never the baseline's fingerprint beside a
-// later version.
-export const UNKNOWN_FINGERPRINT = "unknown";
+/** An approval record is applied by hand first, then dated in the manifest.
+ * The release still checks production's ledger before it trusts the date. */
+const releasable = (record) =>
+  record.risk === "automatic" || Boolean(record.applied);
 
-function appliedSchema(manifest) {
+/** The schema version a release's builds report: the newest migration that is
+ * applied, or that this release applies. A held record stops the count, and
+ * holds every record after it. */
+export function releaseSchemaVersion(manifest) {
   const autoApplies =
     manifest.bootstrap.status === "verified" &&
     manifest.bootstrap.automatic_remote_apply === true;
   const records = [...manifest.migrations].sort((a, b) =>
     a.file.localeCompare(b.file),
   );
-  const firstHeld = records.findIndex(
-    (record) => !autoApplies || record.risk !== "automatic",
+  const held = records.findIndex(
+    (record) => !autoApplies || !releasable(record),
   );
-  const applied = firstHeld === -1 ? records : records.slice(0, firstHeld);
-  const latest = applied.at(-1);
-  const file = [
+  return [
     manifest.bootstrap.baseline_through,
-    ...manifest.historical.map(([name]) => name),
-    latest?.file,
+    ...manifest.historical.map(([file]) => file),
+    ...(held === -1 ? records : records.slice(0, held)).map(({ file }) => file),
   ]
-    .filter(Boolean)
     .sort()
-    .at(-1);
-  const pinned =
-    latest?.file === file &&
-    /^sha256:[0-9a-f]{64}$/.test(latest.schema_fingerprint_after ?? "")
-      ? latest.schema_fingerprint_after
-      : null;
-  const fingerprint =
-    pinned ??
-    (file === manifest.bootstrap.baseline_through
-      ? manifest.bootstrap.schema_fingerprint
-      : UNKNOWN_FINGERPRINT);
-  return { version: file.slice(0, 4), fingerprint };
-}
-
-export function inspectMigrationChanges(paths, options = {}) {
-  const manifest = verifyManifest(options);
-  const migrationFiles = paths
-    .filter(
-      (path) =>
-        path.startsWith(`${MIGRATION_DIR}/`) &&
-        /^\d{4}_.+\.sql$/.test(basename(path)),
-    )
-    .map((path) => basename(path));
-  if (migrationFiles.length === 0) {
-    const schema = appliedSchema(manifest);
-    return {
-      changed: false,
-      risk: "none",
-      consumers: [],
-      remoteAllowed: false,
-      schemaVersion: schema.version,
-      schemaFingerprintBefore: schema.fingerprint,
-      schemaFingerprintAfter: schema.fingerprint,
-      reasons: [],
-    };
-  }
-
-  const historical = new Set(manifest.historical.map(([file]) => file));
-  const records = new Map(
-    manifest.migrations.map((record) => [record.file, record]),
-  );
-  const readFile = options.readFile || readFileSync;
-  let risk = "automatic";
-  const consumers = new Set();
-  const changedRecords = new Set();
-
-  for (const file of migrationFiles) {
-    if (historical.has(file)) {
-      verifyManifest({ ...options, manifest, readFile });
-      throw new Error(`historical migration cannot be changed: ${file}`);
-    }
-    const sql = readFile(join(MIGRATION_DIR, file), "utf8");
-    const record = validateNewRecord(
-      records.get(file),
-      sql,
-      file,
-      manifest.bootstrap,
-    );
-    changedRecords.add(record.file);
-  }
-
-  const pending = manifest.migrations
-    .map((record) => {
-      const sql = readFile(join(MIGRATION_DIR, record.file), "utf8");
-      return validateNewRecord(record, sql, record.file, manifest.bootstrap);
-    })
-    .sort((a, b) => a.file.localeCompare(b.file));
-
-  for (const record of pending) {
-    if (record.risk === "approval") risk = "approval";
-    record.consumers.forEach((consumer) => consumers.add(consumer));
-  }
-
-  const remoteAllowed =
-    manifest.bootstrap.status === "verified" &&
-    manifest.bootstrap.automatic_remote_apply === true &&
-    risk === "automatic" &&
-    pending.length > 0 &&
-    pending.every((record) => record.risk === "automatic");
-  const firstPending = pending[0];
-  const lastPending = pending.at(-1);
-  return {
-    changed: true,
-    risk,
-    consumers: [...consumers].sort(),
-    remoteAllowed,
-    schemaVersion: lastPending.file.slice(0, 4),
-    schemaFingerprintBefore: firstPending.schema_fingerprint_before,
-    schemaFingerprintAfter: lastPending.schema_fingerprint_after,
-    reasons: pending.map(
-      (record) =>
-        `${record.file}: ${record.risk}${changedRecords.has(record.file) ? " (changed)" : " (pending)"}`,
-    ),
-  };
+    .at(-1)
+    .slice(0, 4);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -278,7 +189,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(
       `automatic_remote_apply=${String(manifest.bootstrap.automatic_remote_apply)}`,
     );
-    console.log(`historical_migrations=${manifest.historical.length}`);
+    console.log(`schema_version=${releaseSchemaVersion(manifest)}`);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);

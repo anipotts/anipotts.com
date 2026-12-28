@@ -25,6 +25,7 @@
     "./lib/published-runtime": "./src/lib/published-runtime.ts",
     "./lib/runtime-env": "./src/lib/runtime-env.ts",
     "./lib/site-settings": "./src/lib/site-settings.ts",
+    "./lib/social-card/routes": "./src/lib/social-card/routes.ts",
     "./lib/social-card/truetype": "./src/lib/social-card/truetype.mjs",
     "./lib/vite-dev-request": "./src/lib/vite-dev-request.ts",
     "./lib/wave-geometry": "./src/lib/wave-geometry.ts",

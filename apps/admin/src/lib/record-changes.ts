@@ -12,26 +12,39 @@ const names: Record<string, string> = {
   card_title: "Short title for cards",
   catalog_group: "Project group",
   content_type: "Type",
+  featured: "Featured card",
   homepage_order: "Order on the homepage",
   homepage_placement: "On the homepage",
   latest_thoughts: "Writing",
   limit: "How many to show",
   link_live: "Website link",
   link_repo: "Repository link",
+  logo_alt: "Logo description",
+  logo_src: "Logo",
+  logo_tone: "Logo colors",
   past_work: "Work",
   preview_media: "Cover image",
+  marks: "Apps",
+  project_slugs: "Projects",
   public_state: "On the Work page",
   published_at: "Publication date",
   slug: "Address",
+  sources: "Everyday apps",
   sort_order: "Order on the Work page",
   story: "Story",
   technical: "Technical section",
+  visible: "Shown",
   writing_slugs: "Articles",
 };
 
 /** Set by the editor itself, never written by the author. */
 const internal = (path: string[]) =>
-  path.some((part) => part === "mention_keys" || part.endsWith("_format"));
+  path.some(
+    (part) =>
+      part === "mention_keys" ||
+      part === "former_slugs" ||
+      part.endsWith("_format"),
+  );
 
 function name(path: string[]): string {
   const words = path
@@ -95,8 +108,8 @@ export function recordChanges(
     seen.add(key);
     add(
       field.label,
-      previous.document.getIn(field.path),
-      next.document.getIn(field.path),
+      previous.document.getIn(field.path) ?? field.defaultValue,
+      next.document.getIn(field.path) ?? field.defaultValue,
     );
   }
   const visit = (old: unknown, current: unknown, path: string[]) => {
@@ -112,6 +125,10 @@ export function recordChanges(
     add(name(path), old, current);
   };
   visit(previous.data ?? {}, next.data ?? {}, []);
-  add("Text", previous.body.trim(), next.body.trim());
+  add(
+    record.kind === "work" ? "Main text" : "Text",
+    previous.body.trim(),
+    next.body.trim(),
+  );
   return changes;
 }

@@ -20,8 +20,8 @@ import { workspaceForPath } from "../../lib/admin-sidebar";
 import type { AdminSearchResult } from "../../data/admin-search";
 import { adminThemeIcons } from "./adminThemeIcons";
 
-// Built once, so the theme provider sees a stable object. Every workspace
-// renders this one theme; its accent comes from themes/workspace-accents.css.
+// Built once, so the theme provider sees a stable object. Every page renders
+// this one theme, with its one accent.
 const shellTheme = { ...editorialTheme, icons: adminThemeIcons };
 
 type AdminShellProps = {

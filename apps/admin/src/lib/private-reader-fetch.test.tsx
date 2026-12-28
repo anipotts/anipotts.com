@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
+import { openDetails } from "../components/astryx/test-panel-info";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createRoot, type Root } from "react-dom/client";
@@ -820,35 +821,33 @@ describe("revision history cap", () => {
       observed_at: observed,
       source_modified_at: null,
     }));
-  const render = async (record: Record<string, unknown>) => {
-    await act(async () =>
-      root.render(
-        <RecordPanel
-          record={parseRecord(record)}
-          busy={false}
-          failure={null}
-          onMore={() => {}}
-        />,
-      ),
+  const render = (record: Record<string, unknown>) =>
+    openDetails(
+      <RecordPanel
+        record={parseRecord(record)}
+        busy={false}
+        failure={null}
+        onMore={() => {}}
+        onClose={() => {}}
+      />,
     );
-    return container.textContent ?? "";
-  };
 
   it("counts the capped history as 100+, with the reason as its tooltip", async () => {
-    const text = await render({
+    const details = await render({
       ...fixtureRecord,
       history_limit: 100,
       revisions: revisions(100),
     });
+    const text = details.textContent;
     expect(text).toContain("100+");
     expect(text).not.toMatch(/Showing the latest/);
     expect(
-      container.querySelector(
+      details.querySelector(
         '[title="Latest 100 revisions; older ones are kept"]',
       ),
     ).not.toBeNull();
     // The history is a compact timeline in view, never paged.
-    const history = container.querySelector('[aria-label="Revision history"]')!;
+    const history = details.querySelector('[aria-label="Revision history"]')!;
     expect(history.querySelectorAll("li")).toHaveLength(100);
     // Its only buttons copy each source version.
     const buttons = [...history.querySelectorAll("button")];
@@ -860,9 +859,9 @@ describe("revision history cap", () => {
   });
 
   it("counts a history under the cap exactly", async () => {
-    const text = await render({ ...fixtureRecord, history_limit: 100 });
-    expect(text).not.toContain("100+");
-    const history = container.querySelector('[aria-label="Revision history"]')!;
+    const details = await render({ ...fixtureRecord, history_limit: 100 });
+    expect(details.textContent).not.toContain("100+");
+    const history = details.querySelector('[aria-label="Revision history"]')!;
     // Newest first, numbered, each with its source version.
     const items = [...history.querySelectorAll("li")];
     expect(items.map((item) => item.textContent)).toEqual([
@@ -872,9 +871,8 @@ describe("revision history cap", () => {
   });
 
   it("shows times as people read them, never raw ISO text", async () => {
-    await render({ ...fixtureRecord, history_limit: 100 });
-    await click("Technical");
-    const text = container.textContent ?? "";
+    const details = await render({ ...fixtureRecord, history_limit: 100 });
+    const text = details.textContent ?? "";
     expect(text).not.toContain(observed);
     expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
   });

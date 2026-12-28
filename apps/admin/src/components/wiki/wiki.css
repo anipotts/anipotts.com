@@ -11,15 +11,6 @@
   line-height: var(--spacing-6);
 }
 
-.wiki .workspace-page-title h1 {
-  overflow-wrap: anywhere;
-  outline: none;
-}
-
-.wiki .workspace-page-title:not(#\#) {
-  flex-shrink: 1;
-}
-
 .wiki-subheading {
   display: flex;
   flex-wrap: wrap;
@@ -218,7 +209,7 @@
 }
 
 .wiki .workspace-history-item > * {
-  padding-block: 2px;
+  padding-block: var(--spacing-0-5);
 }
 
 @media (max-width: 640px) {

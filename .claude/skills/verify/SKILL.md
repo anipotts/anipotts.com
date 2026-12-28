@@ -15,12 +15,12 @@ run `node -v` first and switch if it differs.
 
 ```bash
 pnpm install --frozen-lockfile   # fresh checkout or cloud session only
-pnpm check:changed
+pnpm check:repo                      # workflows, scripts, content, migrations
+pnpm turbo test --filter=<package>   # and build, lint, typecheck
 ```
 
-`check:changed` picks the checks from the diff and runs `pnpm validate` itself
-when the change is broad. Do not pick a smaller set by hand to get a pass. If it
-reports an unclassified path, follow its message; CI fails on the same path.
+`pnpm validate` runs all of it. Every pull request, draft or ready, runs the full
+set in CI, so push early and let it work while you look at the result.
 
 ## 2. Look at what changed
 
@@ -66,11 +66,9 @@ gh run list --workflow deploy.yml --limit 3
 curl -s https://anipotts.com/api/health
 ```
 
-That endpoint covers the public site only. Its `release_sha` should be the merge
-commit when the change deployed the public site. Only affected targets deploy, so
-after an admin-only merge an older SHA there is correct; use the deploy run to
-see which targets ran. Then open the changed route. Admin sits behind sign-in,
-so say its live check is still open unless you have an owner session.
+Every release ships both apps, so `release_sha` should be the newest merge once
+its run is approved and finished. Then open the changed route. Admin sits behind
+sign-in, so say its live check is still open unless you have an owner session.
 
 ## 4. Report
 

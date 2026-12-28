@@ -1,4 +1,5 @@
 import { ToggleButton } from "./WritingControls";
+import { SITE_LINKS } from "../../lib/site-links";
 import { EditorSelectionBookmark } from "../../lib/editor-selection-bookmark";
 import { SelectionOverlay } from "./SelectionOverlay";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
@@ -528,6 +529,7 @@ export function RichTextField({
                       setUrl(next);
                       setUrlError("");
                     }}
+                    list={panel === "link" ? SITE_LINKS : undefined}
                     placeholder={
                       panel === "link"
                         ? "example.com"

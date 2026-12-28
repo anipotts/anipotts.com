@@ -1,26 +1,32 @@
 ---
 import WorkDetail from "@anipotts/site/components/WorkDetail.astro";
+import { recordAtAddress } from "@anipotts/content/public/addresses";
+import NotFoundPage from "../../components/NotFoundPage.astro";
 import {
   visibleProjects,
-  projectSlug,
+  address,
   publicContentContext,
   renderPublishedEntry,
 } from "@anipotts/site/lib/content";
 export const prerender = false;
 const context = publicContentContext(Astro.locals);
 const entries = await visibleProjects(context);
-const found = entries.find((entry) => projectSlug(entry) === Astro.params.slug);
-if (!found)
-  return new Response("Not found", {
-    status: 404,
-    headers: { "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },
-  });
-const project = await renderPublishedEntry(found, context);
-if (project.publication)
+const at = recordAtAddress(entries.map(address), Astro.params.slug ?? "");
+// An address this used to have forwards to the one it has now.
+if (at && at.slug !== Astro.params.slug)
+  return Astro.redirect(`/work/${at.slug}${Astro.url.search}`, 301);
+const found = at?.entry;
+if (!found) {
+  Astro.response.status = 404;
+  Astro.response.headers.set("X-Robots-Tag", "noindex");
+  Astro.response.headers.set("Cache-Control", "no-store");
+}
+const project = found && (await renderPublishedEntry(found, context));
+if (project?.publication)
   Astro.response.headers.set(
     "X-Content-SHA256",
     project.publication.sourceSha256,
   );
 ---
 
-<WorkDetail project={project} />
+{project ? <WorkDetail project={project} /> : <NotFoundPage />}

@@ -47,11 +47,15 @@ const Rows = ({
 const Articles = ({
   rows = LOADING_PAGE_ROWS,
   grouped = false,
+  happened = false,
 }: {
   rows?: number;
   grouped?: boolean;
+  happened?: boolean;
 }) => {
-  const table = <ArticleTableShape rows={rows} grouped={grouped} />;
+  const table = (
+    <ArticleTableShape rows={rows} grouped={grouped} happened={happened} />
+  );
   return useCovered() ? <Still>{table}</Still> : table;
 };
 
@@ -89,6 +93,11 @@ export function ArticleShape({
     <VStack className="wiki-article">
       {header ?? (
         <HStack className="wiki-article-header">
+          {tabs && (
+            <p className="wiki-article-about">
+              <Withheld size="line" />
+            </p>
+          )}
           <Withheld size="line" label="Details hidden" />
         </HStack>
       )}
@@ -145,8 +154,11 @@ function Main() {
     <VStack className="wiki-dir wiki-main">
       <Kinds />
       <VStack className="wiki-shape-years" />
-      <WorkspaceSection title="Changed lately" href={wikiSpecialHref("recent")}>
-        <Articles rows={5} />
+      <WorkspaceSection
+        title="Happened lately"
+        href={wikiSpecialHref("timeline")}
+      >
+        <Articles happened rows={5} />
       </WorkspaceSection>
       <WorkspaceSection title="All articles">
         <Articles grouped />
@@ -208,6 +220,12 @@ export function wikiPlaceTitle(place: WikiPlace): string {
     ? WIKI_KINDS[place.kind].label
     : (TITLES[place.page] ?? "Wiki");
 }
+
+/** Every page but the first was opened from it. */
+export const wikiParent = ({ page }: WikiPlace) =>
+  page === "main" || page === "all"
+    ? undefined
+    : { label: "Wiki", href: "/wiki" };
 
 /** One page's layout under the title and the bar. */
 export function WikiShape({ place }: { place: WikiPlace }) {

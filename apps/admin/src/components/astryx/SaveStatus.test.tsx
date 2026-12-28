@@ -15,7 +15,7 @@ it.each<[SaveStatusState, string]>([
   ["publish-failed", "Didn’t publish"],
   ["draft", "Draft"],
   ["hidden", "Off the site"],
-  ["edited", "Unpublished edits"],
+  ["edited", "Edited"],
   ["live", "Live"],
 ])("says %s in words, and announces it", (state, label) => {
   const html = renderToStaticMarkup(<SaveStatus state={state} />);

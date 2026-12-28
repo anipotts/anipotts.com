@@ -6,9 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   UnifiedNavigation,
   selectedSidebarItem,
+  sidebarGroups,
+  resumeSearchEntry,
   sidebarSearchEntries,
 } from "./UnifiedSidebar";
 import type { SidebarGroupId } from "../../lib/admin-sidebar";
+import { searchAdminResults } from "../../data/admin-search";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let host: HTMLDivElement;
@@ -211,5 +214,34 @@ describe("sidebar selection and search", () => {
       "/observability/activity",
       "/observability/alerts",
     ]);
+  });
+
+  it("finds the resume by its names, and lists it nowhere", () => {
+    for (const typed of ["resume", "cv"])
+      expect(
+        searchAdminResults(
+          [...sidebarSearchEntries, resumeSearchEntry],
+          typed,
+        )[0]?.href,
+      ).toBe("/content/resume");
+    expect(sidebarSearchEntries).not.toContain(resumeSearchEntry);
+    expect(
+      sidebarGroups.flatMap(({ items }) => items.map(({ id }) => id)),
+    ).not.toContain("resume");
+  });
+
+  it("offers Writing first for write, before a piece that mentions it", () => {
+    const piece = {
+      ...sidebarSearchEntries[0]!,
+      id: "piece",
+      label: "sums",
+      kind: "projects",
+      keywords: ["write down each answer"],
+    };
+    expect(
+      searchAdminResults([piece, ...sidebarSearchEntries], "write").map(
+        ({ label }) => label,
+      ),
+    ).toEqual(["Writing", "sums"]);
   });
 });

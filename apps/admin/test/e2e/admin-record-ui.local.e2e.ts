@@ -68,6 +68,15 @@ async function openTool(
   else await fixtures.screen.getByRole("button", { name, exact: true }).click();
 }
 
+/** A phone's arrow, or the record's own title in the header elsewhere. */
+async function backToEditing({ browser, screen }: Fixtures) {
+  if (await isCompact(browser))
+    await screen
+      .getByRole("button", { name: "Back to editing", exact: true })
+      .click();
+  else await browser.locator(".workspace-page-name button").click();
+}
+
 async function chooseMore({ browser, screen }: Fixtures, name: string) {
   await screen
     .getByRole("button", { name: "More actions", exact: true })
@@ -136,6 +145,18 @@ async function viewSource(fixtures: Fixtures) {
     exact: true,
   });
   await expect(source).toBeVisible();
+  // Safari takes no typing while the change of view is still being drawn.
+  await expect
+    .poll(() =>
+      fixtures.browser.evaluate(
+        () =>
+          document.querySelector<HTMLElement>('[aria-label="record source"]')
+            ?.isContentEditable === true &&
+          !(document as { activeViewTransition?: unknown })
+            .activeViewTransition,
+      ),
+    )
+    .toBe(true);
   return source;
 }
 
@@ -178,7 +199,7 @@ test(
     const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
     await openTool(fixtures, "Properties");
-    const destination = screen.getByRole("textbox", {
+    const destination = screen.getByRole("combobox", {
       name: "Source or demo link",
       exact: true,
     });
@@ -201,9 +222,7 @@ test(
     await expect(source).toContainText("artifact_url: /work/synthetic-demo");
     await expect(source).toContainText("artifact_label: Open synthetic demo");
     await expect(source).toContainText("artifact_type: demo");
-    await screen
-      .getByRole("button", { name: "Back to editing", exact: true })
-      .click();
+    await backToEditing(fixtures);
 
     const editorWidth = () =>
       browser.evaluate(
@@ -350,9 +369,7 @@ test(
         { timeout: 20_000 },
       )
       .toContain("Synthetic record acceptance only.");
-    await screen
-      .getByRole("button", { name: "Back to editing", exact: true })
-      .click();
+    await backToEditing(fixtures);
     await observeLoading(browser);
     let releaseFailure!: () => void;
     let releaseReady!: () => void;
@@ -459,15 +476,14 @@ test(
     const fixtures = { app, browser, screen };
     const article = await syntheticArticle(fixtures);
     const source = await viewSource(fixtures);
-    // Reference definitions intentionally use the existing Markdown-preserving
-    // textarea rather than asking the visual editor to round-trip that syntax.
+    // A block that never closes is the one thing that still opens in the
+    // Markdown textarea rather than the visual editor.
     const body =
-      "[synthetic-reference]: https://example.test/reference\n\n" +
       Array.from(
         { length: 180 },
         (_, index) =>
           `Synthetic paragraph ${index + 1}. Keyboard scrolling must preserve this text.\n`,
-      ).join("\n");
+      ).join("\n") + "\n<!-- Never closed\n";
     const document = `---\ntitle: ${JSON.stringify(article.title)}\nsummary: Synthetic scroll acceptance only.\nstatus: draft\ncontent_type: article\ntags: []\n---\n${body}`;
     await source.fill(document);
     await expect
@@ -521,9 +537,7 @@ test(
       )
       .toBeGreaterThan(0);
     await app.screenshot("synthetic-source-keyboard-scroll");
-    await screen
-      .getByRole("button", { name: "Back to editing", exact: true })
-      .click();
+    await backToEditing(fixtures);
     const text = screen.getByRole("textbox", {
       name: "Article body",
       exact: true,
@@ -777,7 +791,10 @@ test(
     }
     await openTool(fixtures, "Properties");
     await expect(
-      screen.getByRole("textbox", { name: "Source or demo link", exact: true }),
+      screen.getByRole("combobox", {
+        name: "Source or demo link",
+        exact: true,
+      }),
     ).toBeVisible();
     await assertMigrationTypography(
       browser,
@@ -798,7 +815,10 @@ test(
     await browser.keyboard.press("Escape");
     await expect(selector).toBeFocused();
     await expect(
-      screen.getByRole("textbox", { name: "Source or demo link", exact: true }),
+      screen.getByRole("combobox", {
+        name: "Source or demo link",
+        exact: true,
+      }),
     ).toBeVisible();
     expect(await panelRelationships(browser)).toEqual([]);
     await chooseType(fixtures, "Demo");
@@ -1084,8 +1104,11 @@ test(
     await projectAppearance(fixtures, "light");
     await assertMigrationTypography(browser, ["Title"], true);
     await screen
-      .getByRole("textbox", { name: "Description", exact: true })
+      .getByRole("textbox", { name: "Search description", exact: true })
       .fill("Synthetic project authoring acceptance only.");
+    await screen
+      .getByRole("textbox", { name: "Main text", exact: true })
+      .fill("Synthetic main text.");
     await openTool(fixtures, "Properties");
     await screen
       .getByRole("textbox", { name: "Year", exact: true })
@@ -1100,16 +1123,7 @@ test(
       .fill("One synthetic month");
     await projectChoice(fixtures, "Category", "Product");
     await projectChoice(fixtures, "On the Work page", "Listed");
-    await projectChoice(fixtures, "On the homepage", "Under Work");
     await projectChoice(fixtures, "Project group", "Past");
-    for (const [name, value] of [
-      ["Order on the homepage", "7"],
-      ["Order on the Work page", "11"],
-    ] as const) {
-      const order = screen.getByRole("spinbutton", { name, exact: true });
-      await order.fill(value);
-      await order.press("Enter");
-    }
     await assertMigrationTypography(
       browser,
       ["Year", "Role", "Duration"],
@@ -1159,11 +1173,11 @@ test(
     await expect(
       screen.getByRole("textbox", { name: "Story 2 heading", exact: true }),
     ).toHaveValue("Second synthetic section");
-    // Cover image, logo and one picture for each story. All bytes are
+    // Main text, cover image, logo and one picture for each story. All bytes are
     // generated inside this disposable browser.
     await expect(
       browser.locator('input[type="file"][aria-label^="Choose "]'),
-    ).toHaveCount(4);
+    ).toHaveCount(5);
     const preview = await projectImage(browser, "cover image");
     const previewAlt = screen.getByRole("textbox", {
       name: "What the cover image shows",
@@ -1219,13 +1233,11 @@ test(
             [
               "category: product",
               "public_state: listed",
-              "homepage_placement: work",
               "catalog_group: past",
-              "homepage_order: 7",
-              "sort_order: 11",
               preview.id,
               storyImage.id,
               "Review this synthetic project",
+              "Synthetic main text.",
               "status: done",
             ].every((text) => saved.source.includes(text)) &&
             saved.source.indexOf("Second synthetic section") <
@@ -1235,9 +1247,7 @@ test(
         { timeout: 20_000 },
       )
       .toBe(true);
-    await screen
-      .getByRole("button", { name: "Back to editing", exact: true })
-      .click();
+    await backToEditing(fixtures);
     expect(await projectStoredImage(browser, preview.id)).toEqual({
       ...preview,
       type: "image/png",
@@ -1260,19 +1270,10 @@ test(
       }),
     ).toHaveValue("Synthetic first-story image");
     await openTool(fixtures, "Properties");
-    await expect(
-      screen.getByRole("button", { name: "On the homepage", exact: true }),
-    ).toContainText("Work");
     await more.click();
     await expect(
       screen.getByRole("button", { name: "Project group", exact: true }),
     ).toContainText("Past");
-    await expect(
-      screen.getByRole("spinbutton", {
-        name: "Order on the homepage",
-        exact: true,
-      }),
-    ).toHaveValue("7");
     await screen
       .getByRole("button", { name: "Close properties", exact: true })
       .click();

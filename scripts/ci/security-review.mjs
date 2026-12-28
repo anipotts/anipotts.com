@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { firstRule } from "./path-manifest.mjs";
 
 const SECRET_PATTERNS = [
   {
@@ -69,14 +69,20 @@ const DESTRUCTIVE_SQL_PATTERNS = [
   },
 ];
 
-export function requiresSecurityReview(files) {
-  return files.some(isSensitivePath);
-}
+// Table drops Ani approved, each pinned to one file and its exact bytes. Any
+// edit to the file, or any other destructive statement in it, is still blocked.
+const APPROVED_TABLE_DROPS = new Map([
+  // Approved 2026-12-28: the draft copies left behind in anipotts-content.
+  [
+    "apps/admin/migrations/content-publication/0006_drop_draft_copies.sql",
+    "faeb79700a155c2af967ad5c9c2f7eb3946c302fd3049a76b02530ef3363d50a",
+  ],
+]);
 
 export function reviewFiles(files, readFile = readFileSync) {
   const findings = [];
 
-  for (const file of files.filter(isSensitivePath)) {
+  for (const file of files.filter(isScanned)) {
     let content = "";
     try {
       content = readFile(file, "utf8");
@@ -94,10 +100,9 @@ export function reviewFiles(files, readFile = readFileSync) {
   return findings;
 }
 
-// Which files are scanned is a row kind in scripts/ci/path-manifest.mjs.
-export function isSensitivePath(file) {
-  if (!file) return false;
-  return firstRule("sensitive", file)?.sensitive === true;
+// Everything a pull request changes is scanned. Prose is not.
+export function isScanned(file) {
+  return Boolean(file) && !file.endsWith(".md");
 }
 
 function scanForSecrets(file, content) {
@@ -120,7 +125,7 @@ function scanForSecrets(file, content) {
           file,
           line: lineIndex + 1,
           rule: id,
-          summary: "possible literal secret in sensitive file",
+          summary: "possible literal secret",
         });
       }
     }
@@ -129,11 +134,11 @@ function scanForSecrets(file, content) {
 }
 
 function withoutKnownPublicReferences(file, line) {
-  // A record key is a public source path, not an API key. Replace only that
+  // A quoted repository path or link is not an API key. Replace only that
   // value; another credential on the same line must still be scanned.
   const candidate = line.replace(
-    /\bkey:\s*(["'])content\/public\/(?:pages|projects|writing)\/[a-zA-Z0-9_./-]+\.md\1/g,
-    'key: "public-record"',
+    /(["'])(?:content\/public\/|(?:\.\.\/)+|\/content\/)[a-zA-Z0-9_./?=-]*\1/g,
+    '"path"',
   );
   if (!file.endsWith("/wrangler.toml")) return candidate;
   // Access audience identifiers and uppercase secret reference names are public
@@ -185,8 +190,12 @@ function scanForDestructiveSql(file, content) {
     .filter((line) => !line.trimStart().startsWith("--"))
     .join("\n");
 
+  const dropApproved =
+    APPROVED_TABLE_DROPS.get(file) ===
+    createHash("sha256").update(content).digest("hex");
+
   return DESTRUCTIVE_SQL_PATTERNS.flatMap(({ id, pattern }) =>
-    pattern.test(stripped)
+    pattern.test(stripped) && !(id === "drop-table" && dropApproved)
       ? [
           {
             file,
@@ -215,24 +224,13 @@ function printFindings(findings) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const requiredOnly = process.argv.includes("--required");
-  const fileListPath = process.argv
-    .slice(2)
-    .find((arg) => !arg.startsWith("--"));
-
+  const fileListPath = process.argv[2];
   if (!fileListPath) {
-    console.error("usage: security-review.mjs [--required] <file-list>");
+    console.error("usage: security-review.mjs <file-list>");
     process.exit(2);
   }
 
   const files = readFiles(fileListPath);
-
-  if (requiredOnly) {
-    console.log(
-      `security_review=${requiresSecurityReview(files) ? "true" : "false"}`,
-    );
-    process.exit(0);
-  }
 
   const findings = reviewFiles(files);
   if (findings.length > 0) {
@@ -240,6 +238,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
 
-  const sensitiveCount = files.filter(isSensitivePath).length;
-  console.log(`security review passed for ${sensitiveCount} sensitive files`);
+  console.log(
+    `security review passed for ${files.filter(isScanned).length} files`,
+  );
 }

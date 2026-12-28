@@ -372,8 +372,11 @@ test("one coherent read per request drives pages and discovery immediately", asy
         assert.match(result, /CMS body marker/);
         assert.match(result, /<strong>still bold<\/strong>/);
         assert.doesNotMatch(result, /<script>alert/);
-        // A CMS record keeps its bundled card by slug.
-        assert.match(result, /\/social\/site\.png\?v=corner-1/);
+        // The share image is the record's own.
+        assert.match(
+          result,
+          /\/social\/writing\/awareness-is-alpha\.png\?v=[a-z0-9]+"/,
+        );
         assert.doesNotMatch(result, /"dateModified"/);
         assert.equal(response.headers.get("x-content-sha256"), receipt.digest);
       }
@@ -464,13 +467,66 @@ test("homepage essay attribution follows its published slug and withdrawal", asy
     assert.equal((await serve(`/writing/${renamedSlug}`, cms(db))).status, 200);
     assert.equal((await serve(`/writing/${id}`, cms(db))).status, 404);
 
-    db.publish({
-      id,
-      text: edit(essay, { slug: renamedSlug, status: "draft" }),
-    });
+    // An address it had before forwards, and lists that name it still show it.
+    const moved = { slug: renamedSlug, former_slugs: [id] };
+    db.publish({ id, text: edit(essay, moved) });
+    const old = await serve(`/writing/${id}?from=feed`, cms(db));
+    assert.equal(old.status, 301);
+    assert.equal(
+      old.headers.get("location"),
+      `/writing/${renamedSlug}?from=feed`,
+    );
+
+    db.publish({ id, text: edit(essay, { ...moved, status: "draft" }) });
+    assert.equal((await serve(`/writing/${id}`, cms(db))).status, 404);
     attribution = coverage(await (await serve("/", cms(db))).text());
     assert.doesNotMatch(attribution, /<a\b|read the story|\/writing\//);
     assert.equal((await serve(`/writing/${renamedSlug}`, cms(db))).status, 404);
+  } finally {
+    db.close();
+  }
+});
+
+test("the homepage draws its featured card from the published record", async () => {
+  const db = database();
+  const home = source("pages", "home");
+  const publish = (featured) =>
+    db.publish({ kind: "page", id: "home", text: edit(home, { featured }) });
+  const card = async () => {
+    const html = await (await serve("/", cms(db))).text();
+    return html.match(/<aside class="press-mention.*?<\/aside>/s)?.[0];
+  };
+  try {
+    assert.match(await card(), /business-insider-wordmark\.svg/);
+
+    const logo = `/images/editorial/${"a".repeat(64)}.png`;
+    publish({
+      logo_src: logo,
+      logo_alt: "the paper",
+      logo_tone: "default",
+      title: "a new title",
+      copy: "a new line",
+      link_label: "open it",
+      link_href: "/work/chainedchat",
+    });
+    let html = await card();
+    for (const text of [logo, "the paper", "a new title", "a new line"])
+      assert.ok(html.includes(text), text);
+    assert.match(html, /href="\/work\/chainedchat"[^>]*>.*open it/s);
+    assert.doesNotMatch(html, /business insider|claude code/);
+
+    publish({ link_href: "https://example.com/story" });
+    assert.match(await card(), /href="https:\/\/example\.com\/story"/);
+
+    // Each part can go without leaving a gap or a dead link behind.
+    publish({ logo_src: "", copy: "", link_href: "" });
+    html = await card();
+    assert.doesNotMatch(html, /<img|<a\b|press-mention__copy/);
+    publish({ link_href: "/work/not-a-project" });
+    assert.doesNotMatch(await card(), /<a\b/);
+
+    publish({ visible: false });
+    assert.equal(await card(), undefined);
   } finally {
     db.close();
   }
@@ -502,6 +558,37 @@ test("visible and hidden project records overlay before public-state filtering",
       await (await serve("/work", cms(db))).text(),
       /href="\/work\/chainedchat"/,
     );
+  } finally {
+    db.close();
+  }
+});
+
+test("a work page renamed long ago follows its project and never loops", async () => {
+  const db = database();
+  try {
+    const project = source("projects", "agents");
+    const old = "/work/claude-code-tips";
+    db.publish({ kind: "work", id: "agents", text: project });
+    let response = await serve(`${old}?from=feed`, cms(db));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("location"), "/work/agents?from=feed");
+    // Kept by a browser, it would loop once the address moves back.
+    assert.equal(response.headers.get("cache-control"), "no-cache");
+
+    // Its old name is free to be its address again.
+    db.publish({
+      kind: "work",
+      id: "agents",
+      text: edit(project, {
+        slug: "claude-code-tips",
+        former_slugs: ["agents"],
+        detail_path: old,
+      }),
+    });
+    assert.equal((await serve(old, cms(db))).status, 200);
+    response = await serve("/work/agents", cms(db));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("location"), old);
   } finally {
     db.close();
   }
@@ -590,6 +677,8 @@ test("published routes revalidate to a 304 from the version counter alone", asyn
       });
       assert.equal(missing.status, 404, path);
       version(missing, 1);
+      assert.equal(missing.headers.get("x-robots-tag"), "noindex", path);
+      assert.match(await missing.text(), /nothing here\./, path);
     }
     // Verification stays uncached whatever the client sends.
     const proof = await serve("/api/content-version", cms(db), {

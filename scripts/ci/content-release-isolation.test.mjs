@@ -14,7 +14,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { validateContentReleaseIsolation } from "./content-release-isolation.mjs";
-import { classifyRelease } from "./release-policy.mjs";
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const clock = new Date("2026-09-13T12:00:00.000Z");
@@ -555,29 +554,6 @@ test("CLI errors are short fixed codes and never echo supplied values", (t) => {
     code: "path_outside_bundle",
   });
   assert.ok(!result.stderr.includes(f.bundleRoot));
-});
-
-test("existing release-policy gate runs the preflight tests without app deploy targets", () => {
-  const root = fileURLToPath(new URL("../../", import.meta.url));
-  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.match(
-    pkg.scripts["test:release-policy"],
-    /node --test scripts\/ci\/content-release-isolation\.test\.mjs/,
-  );
-  const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
-  assert.match(ci, /pnpm test:release-policy/);
-  const release = classifyRelease(
-    [
-      "A\tscripts/ci/content-release-isolation.mjs",
-      "A\tscripts/ci/content-release-isolation.test.mjs",
-      "M\tpackage.json",
-    ],
-    { sourceSha: "a".repeat(40), eventName: "pull_request" },
-  );
-  assert.equal(release.ci_policy_changed, true);
-  assert.ok(
-    Object.values(release.deploy_targets).every((enabled) => enabled === false),
-  );
 });
 
 test("CMS isolation binds publication storage separately from the shared application DB", (t) => {

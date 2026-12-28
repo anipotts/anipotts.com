@@ -127,8 +127,7 @@ for (const path of privateRoutes) {
   );
 }
 
-// Every route unfurls with a card that was actually built, at the size the
-// meta claims, and each essay carries its own card, not the shared site one.
+// Every route unfurls with a card at the size the meta claims.
 const cards = new Map();
 for (const path of pages) {
   const html = readFileSync(
@@ -157,28 +156,41 @@ for (const path of pages) {
     image,
     `${path} twitter:image must match og:image`,
   );
-  const file = join(dist, new URL(image).pathname.slice(1));
-  assert.ok(existsSync(file), `${path} og:image is not in dist: ${image}`);
-  const png = readFileSync(file);
-  assert.equal(png.readUInt32BE(16), 1200, `${image} width`);
-  assert.equal(png.readUInt32BE(20), 630, `${image} height`);
-  assert.ok(
-    png.length < 150 * 1024,
-    `${image} is ${png.length} bytes, over the unfurl budget`,
-  );
   cards.set(path, image);
 }
+// Posts and projects point at the card the Worker paints for them, which
+// test/cms-seed-routes.mjs fetches. Every other page uses the built one.
 for (const [path, card] of cards) {
-  assert.equal(
-    card,
-    "https://anipotts.com/social/site.png?v=corner-1",
-    `${path} must use the canonical card`,
+  const entry = /^\/(?:work|writing)\/([^/]+)$/u.exec(path);
+  if (entry)
+    assert.match(
+      card,
+      new RegExp(
+        `^https://anipotts\\.com/social${path}\\.png\\?v=[a-z0-9]+$`,
+        "u",
+      ),
+      `${path} must use its own card`,
+    );
+  else
+    assert.equal(
+      card,
+      "https://anipotts.com/social/site.png?v=corner-1",
+      `${path} must use the site card`,
+    );
+}
+{
+  const png = readFileSync(join(dist, "social/site.png"));
+  assert.equal(png.readUInt32BE(16), 1200, "site card width");
+  assert.equal(png.readUInt32BE(20), 630, "site card height");
+  assert.ok(
+    png.length < 150 * 1024,
+    `the site card is ${png.length} bytes, over the unfurl budget`,
   );
 }
 assert.deepEqual(
   readdirSync(join(dist, "social")),
   ["site.png"],
-  "the canonical card is the only social card built",
+  "the site card is the only social card built",
 );
 
 // House style bans dividers. Spacing carries section breaks, so built pages
@@ -673,8 +685,8 @@ if (origin) {
     ["/running", "/work"],
     ["/projects/quantercise", "/work/quantercise"],
     ["/work/claude-code-tips", "/work/agents"],
-    ["/projects/claude-code-tips", "/work/agents"],
-    ["/making/claude-code-tips", "/work/agents"],
+    ["/projects/claude-code-tips", "/work/claude-code-tips"],
+    ["/making/claude-code-tips", "/work/claude-code-tips"],
   ]) {
     const response = await fetch(
       new URL(`${from}?source=qa&next=%2Fwork`, origin),

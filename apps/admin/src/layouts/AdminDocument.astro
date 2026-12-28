@@ -13,7 +13,6 @@ import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "../styles/admin-interactions.css";
 import "../themes/editorial.generated.css";
-import "../themes/workspace-accents.css";
 import "../styles/fonts.css";
 import "../styles/shell.css";
 import "../styles/motion.css";
@@ -58,7 +57,6 @@ const scriptNonce = Astro.locals.cspNonce;
 <html
   lang="en"
   data-astryx-theme="editorial"
-  data-admin-workspace={workspace ?? undefined}
   data-theme={mode === "system" ? undefined : mode}
   style={{ colorScheme: mode === "system" ? "light dark" : mode }}
 >

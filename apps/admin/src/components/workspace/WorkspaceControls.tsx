@@ -241,7 +241,12 @@ export function ToggleButton(props: ComponentProps<typeof LegacyToggle>) {
  * clamping and spinbutton semantics rather than rebuilding a partial parser. */
 export { NumberInput } from "@astryxdesign/core/NumberInput";
 
-export function TextInput(props: ComponentProps<typeof LegacyInput>) {
+export function TextInput(
+  props: ComponentProps<typeof LegacyInput> & {
+    /** The id of a datalist to suggest from. */
+    list?: string;
+  },
+) {
   const enabled = useOpenAIUI();
   const id = useId();
   if (!enabled) return <LegacyInput {...props} />;
@@ -280,6 +285,7 @@ export function TextInput(props: ComponentProps<typeof LegacyInput>) {
         id={id}
         ref={ref}
         type={props.type}
+        list={props.list}
         required={props.isRequired}
         onFocus={props.onFocus}
         value={value}

@@ -451,14 +451,18 @@ export function parseItems<T>(
 
 /** The day a record's row sits under: its own calendar day, a coarser date
  * in words, or none. */
-export function recordDay(record: DataRecord): string {
+export function recordDay(record: DataRecord, now = Date.now()): string {
   if (!record.occurredAt || record.datePrecision === "unknown")
     return "undated";
   if (record.datePrecision === "year" || record.datePrecision === "month")
     return `partial:${effectiveDate(record.occurredAt, record.datePrecision)}`;
-  return record.datePrecision === "day"
-    ? record.occurredAt.slice(0, 10)
-    : dayKey(record.occurredAt) || "undated";
+  if (record.datePrecision !== "day")
+    return dayKey(record.occurredAt) || "undated";
+  // Some sources date a day in UTC, which is tomorrow during an Eastern
+  // evening. Nothing has happened tomorrow, so it sits under today.
+  const day = record.occurredAt.slice(0, 10);
+  const today = dayKey(now);
+  return day > today ? today : day;
 }
 
 /** One listed row: a record, or a conversation (a day of it, or all of it)

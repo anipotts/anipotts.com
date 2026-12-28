@@ -13,9 +13,29 @@
   min-width: 0;
   width: 100%;
 }
-.workspace-record-heading {
+.workspace-record-heading:not(#\#) {
   flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
   min-width: 0;
+}
+/* The two or three facts read first, quiet, under the name. The line keeps its
+   height while they are read, so the content under it never moves. */
+.workspace-record-subline:not(#\#) {
+  row-gap: 0;
+  min-height: var(--spacing-5);
+  color: var(--color-text-secondary);
+  font-size: var(--text-supporting-size);
+  line-height: var(--spacing-5);
+}
+/* The state leads the line at the name's own edge. */
+.workspace-record-subline :is(.workspace-state-quiet, .sources-state) {
+  padding-inline: 0;
+}
+.workspace-record-subline .workspace-time:not(#\#) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 .workspace-record-heading > :is(h1, h2) {
   min-width: 0;
@@ -76,86 +96,6 @@
     display: none;
   }
 }
-/* The title line is as tall as its largest action (36px, 44px on touch and
-   phones), whether the page has one or not, and the actions and the clock
-   sit on it, so the title never moves between sibling pages and the meta
-   line hangs below. Every part of the line keeps that height, so a badge
-   that wraps, or actions that drop under a long title on a narrow phone,
-   never move the title itself. */
-.workspace-page-header {
-  --workspace-page-line: var(--spacing-9);
-  min-width: 0;
-}
-@media (pointer: coarse), (max-width: 640px) {
-  .workspace-page-header {
-    --workspace-page-line: var(--spacing-11);
-  }
-}
-/* The title and the end (actions, then the clock) share one line. When they
-   do not fit, the end gives way, never the title: it wraps in reverse, so the
-   clock keeps the title's line at the right edge and the actions drop to a
-   line of their own under it, right-aligned, never under the title. */
-.workspace-page-line {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  column-gap: var(--spacing-3);
-  min-width: 0;
-}
-.workspace-page-title:not(#\#) {
-  flex: 1 0 auto;
-  max-width: 100%;
-  row-gap: 0;
-}
-.workspace-page-title > h1,
-.workspace-page-end {
-  display: flex;
-  align-items: center;
-  min-height: var(--workspace-page-line);
-}
-.workspace-page-title > h1 {
-  margin-block: 0;
-}
-.workspace-page-end {
-  flex: 0 1 auto;
-  flex-wrap: wrap-reverse;
-  justify-content: flex-end;
-  column-gap: var(--spacing-3);
-  row-gap: var(--spacing-1);
-  min-width: 0;
-  margin-inline-start: auto;
-}
-.workspace-page-actions {
-  flex: 0 0 auto;
-}
-/* The page's live status chips, just before the clock and centred on the
-   same line height. Where they do not fit beside it they take the line
-   under it, still right-aligned, and wrap there rather than under the
-   title. */
-.workspace-page-status {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: center;
-  justify-content: flex-end;
-  min-width: 0;
-  min-height: var(--workspace-page-line);
-}
-.workspace-page-status:empty {
-  display: none;
-}
-/* The live Eastern clock: quiet, tabular, one line, centred on the title
-   line's height whichever line of the end it sits on. */
-.workspace-clock {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--workspace-page-line);
-  color: var(--color-text-secondary);
-  font-size: var(--text-supporting-size);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 /* Times, counts and codes line up in columns and stay on one line. */
 .workspace-time,
 .workspace-figure,
@@ -181,7 +121,7 @@
 @media (min-width: 641px) {
   .workspace-sticky-bar {
     position: sticky;
-    inset-block-start: var(--admin-appbar-height, 0px);
+    inset-block-start: var(--admin-header-stuck);
     z-index: 5;
     margin-block: calc(-1 * var(--spacing-2));
     padding-block: var(--spacing-2);
@@ -189,7 +129,7 @@
   }
   .workspace-page {
     --workspace-list-top: calc(
-      var(--admin-appbar-height, 0px) + var(--workspace-bar-height, 0px)
+      var(--admin-header-stuck) + var(--workspace-bar-height, 0px)
     );
   }
 }
@@ -281,7 +221,8 @@
   min-width: 0;
 }
 .workspace-row[id] {
-  scroll-margin-block: var(--spacing-12);
+  scroll-margin-block: calc(var(--admin-header-stuck) + var(--spacing-12))
+    var(--spacing-12);
 }
 .workspace-row-mark {
   position: relative;
@@ -457,6 +398,10 @@
   padding-inline: var(--spacing-2);
   vertical-align: middle;
 }
+.workspace-state-quiet[data-labelled="true"] {
+  gap: var(--spacing-1-5);
+  color: var(--color-text-primary);
+}
 /* A change of state: the state left as a word, a muted glyph, then the state
    entered, which is a chip only when it is a problem. */
 .workspace-transition {
@@ -559,7 +504,7 @@
   max-width: 40rem;
 }
 .workspace-notice-title:not(#\#) {
-  font-size: var(--font-size-body, 15px);
+  font-size: var(--text-body-size);
   line-height: var(--spacing-6);
 }
 .workspace-notice-action {
@@ -707,40 +652,6 @@
   .workspace-filters {
     margin-inline-end: 0;
   }
-  /* Header targets stay inside the shared gutter. Linked icon controls have
-     the same square allocation as buttons, without a negative edge inset. */
-  .workspace-page-actions {
-    margin-inline-end: 0;
-  }
-  /* On phones the end is too narrow beside the title for a row of chips, so
-     a line with status chips becomes a grid: the title and the clock keep the
-     first row, and the actions and then the chips take full-width rows under
-     it, right-aligned, wrapping only when the whole width is not enough. */
-  .workspace-page-line:has(> .workspace-page-end > .workspace-page-status) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: var(--spacing-1);
-  }
-  .workspace-page-line:has(> .workspace-page-end > .workspace-page-status)
-    > .workspace-page-end {
-    display: contents;
-  }
-  .workspace-page-line:has(> .workspace-page-end > .workspace-page-status)
-    > .workspace-page-title {
-    grid-area: 1 / 1;
-  }
-  .workspace-page-end > .workspace-clock {
-    grid-area: 1 / 2;
-  }
-  .workspace-page-end > .workspace-page-actions {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
-  .workspace-page-end > .workspace-page-status {
-    grid-column: 1 / -1;
-    justify-self: end;
-    min-height: 0;
-  }
   /* Sample data is its flask alone beside a phone's title; the words stay
      for assistive technology. */
   .workspace-sample > span:not(#\#) {
@@ -828,12 +739,12 @@
 @container workspace-definitions (max-width: 15rem) {
   .workspace-definition {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 2px;
+    row-gap: var(--spacing-0-5);
   }
 }
 
-/* The titles in an open item: its sections and its collapsed fields share the
-   facts' size, so only weight sets a title apart. */
+/* The titles in an open item share the facts' size, so only weight sets a
+   title apart. */
 .workspace-fact-section {
   display: flex;
   flex-direction: column;
@@ -846,9 +757,7 @@
   gap: var(--spacing-2);
   margin: 0;
 }
-.workspace-fact-heading:not(#\#),
-:is(.workspace-record-details, .workspace-technical)
-  .astryx-collapsible-trigger:not(#\#) {
+.workspace-fact-heading:not(#\#) {
   font-size: var(--text-body-size);
   font-weight: var(--font-weight-semibold);
   line-height: var(--spacing-6);
@@ -964,14 +873,63 @@
 .workspace-definition > dd > .workspace-copy-value > .workspace-copy-text {
   flex: 1 1 auto;
 }
-/* The collapsed technical fields sit under the readable ones. Each value is
-   one line beside its copy button, so the label centres on the button. */
-.workspace-technical .workspace-definitions {
-  padding-block-start: var(--spacing-3);
-  gap: 0;
+/* An open item's details (InfoList): one row for each fact, the label at the
+   start and the value at the end, in groups set apart by space alone. */
+.workspace-info {
+  --workspace-fact-label: 5rem;
+  min-width: 0;
+  font-size: var(--text-body-size);
 }
-.workspace-technical .workspace-definition {
-  align-items: center;
+.workspace-info-group {
+  margin: 0;
+  min-width: 0;
+}
+.workspace-info-row:not(#\#) {
+  min-width: 0;
+  padding-block: var(--spacing-0-5);
+  line-height: var(--spacing-6);
+}
+.workspace-info-row > dt {
+  max-width: 9rem;
+  color: var(--color-text-secondary);
+}
+.workspace-info-row > dd {
+  flex: 1 1 0;
+  margin: 0;
+  min-width: 0;
+  color: var(--color-text-primary);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.workspace-info-row > dd .workspace-time:not(#\#) {
+  font-size: inherit;
+  line-height: inherit;
+}
+/* A value of glyphs and text is one line of the row, at its end. */
+.workspace-info-row
+  > dd
+  > :is(
+    .workspace-chips,
+    .workspace-tier,
+    .workspace-copy-value,
+    span[class*="inline"]
+  ):not(#\#) {
+  display: flex;
+  justify-content: flex-end;
+  min-height: var(--spacing-6);
+}
+/* A copy value is one line: its button's target is taller than the row and
+   reaches into the rows beside it, so the rows keep one height. */
+.workspace-info-row > dd > .workspace-copy-value > .astryx-button:not(#\#) {
+  margin-block: calc((var(--spacing-6) - var(--spacing-9)) / 2);
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .workspace-info-row:not(#\#) {
+    padding-block: var(--spacing-2);
+  }
+  .workspace-info-row > dd > .workspace-copy-value > .astryx-button:not(#\#) {
+    margin-block: calc((var(--spacing-6) - var(--spacing-11)) / 2);
+  }
 }
 
 /* Key and value chips: 20px, the badge's corner, an app key as its tile flush
@@ -1029,46 +987,6 @@
   }
 }
 
-/* Small-screen headers reserve the identity/count/actions row for commands.
-   Supporting live evidence wraps beneath it; ambient time stays desktop-only. */
-@media (max-width: 1023px) {
-  .workspace-clock {
-    display: none;
-  }
-  .workspace-page-line {
-    flex-wrap: wrap;
-  }
-  .workspace-page-title:not(#\#) {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .workspace-page-end {
-    flex-wrap: wrap;
-  }
-  .workspace-page-line:has(> .workspace-page-end > .workspace-page-status) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: var(--spacing-1);
-  }
-  .workspace-page-line:has(> .workspace-page-end > .workspace-page-status)
-    > .workspace-page-end {
-    display: contents;
-  }
-  .workspace-page-title {
-    grid-area: 1 / 1;
-  }
-  .workspace-page-end > .workspace-page-actions {
-    grid-area: 1 / 2;
-    justify-self: end;
-  }
-  .workspace-page-end > .workspace-page-status {
-    grid-area: 2 / 1 / auto / -1;
-    justify-self: start;
-    justify-content: flex-start;
-    min-height: 0;
-  }
-}
-
 /* Pending evidence stays beside the title, with a stable non-wrapping slot. */
 .workspace-pending-slot {
   display: inline-flex;
@@ -1083,42 +1001,6 @@
   width: var(--spacing-2);
   height: var(--spacing-2);
   border-radius: 50%;
-}
-
-/* Shared page heading: identity at the start, commands at the end, supporting
-   evidence beneath. Long headings wrap inside the same grid at every width. */
-.workspace-page-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  row-gap: var(--spacing-2);
-}
-/* On a phone an action too wide for the title's line takes its own, so it
-   never squeezes the title. */
-@media (max-width: 640px) {
-  .workspace-page-line {
-    display: flex;
-    flex-wrap: wrap;
-    row-gap: var(--spacing-1);
-  }
-}
-/* Status chips wrap beside an open panel; the title never does. */
-@media (min-width: 1024px) {
-  .workspace-page-line:has(> .workspace-page-end > .workspace-page-status) {
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto);
-  }
-}
-.workspace-page-title:not(#\#) {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.workspace-page-title > h1 {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-tight);
-}
-.workspace-page-end {
-  max-width: 100%;
 }
 
 .workspace-bracket-query-launcher {

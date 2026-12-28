@@ -552,7 +552,7 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
     );
     expect(await getPublished(env.CONTENT_DB, collision.record)).toBeNull();
   });
-  it("rejects existing route renames until redirects are supported", async () => {
+  it("changes a published address only when the old one forwards", async () => {
     const f = await fixture();
     await f.store.startDirectPublication(f.input);
     await f.advance();
@@ -585,6 +585,57 @@ describe("direct publication with real local D1, R2 and SQLite Durable Objects",
       base.publicationId,
     );
     expect((await f.store.get(f.record))?.source).toBe(next);
+    const forwarding = setEditorialField(
+      next,
+      ["former_slugs"],
+      [
+        (parseEditorialSource(source).data as { slug?: string }).slug ??
+          f.record.id,
+      ],
+    );
+    await f.store.save(save(f.record, forwarding, 2));
+    expect(
+      await f.store.startDirectPublication({
+        ...f.input,
+        operationId: crypto.randomUUID(),
+        expectedRevision: 3,
+        reviewedSourceSha256: hash(forwarding),
+        expectedPublicationId: base.publicationId,
+        expectedBaselineSha256: base.sourceSha256,
+      }),
+    ).toMatchObject({ ok: true });
+  });
+  it("keeps every earlier address forwarding, not only the last", async () => {
+    const moved = setEditorialField(source, ["former_slugs"], ["first-route"]);
+    const f = await fixture(moved);
+    await f.store.startDirectPublication(f.input);
+    await f.advance();
+    await f.advance();
+    await f.advance();
+    const base = await readPublishedBase(env.CONTENT_DB, f.record);
+    const last =
+      (parseEditorialSource(source).data as { slug?: string }).slug ??
+      f.record.id;
+    const publish = async (former: string[], revision: number) => {
+      const next = setEditorialField(
+        setEditorialField(source, ["slug"], "third-route"),
+        ["former_slugs"],
+        former,
+      );
+      await f.store.save(save(f.record, next, revision));
+      return f.store.startDirectPublication({
+        ...f.input,
+        operationId: crypto.randomUUID(),
+        expectedRevision: revision + 1,
+        reviewedSourceSha256: hash(next),
+        expectedPublicationId: base.publicationId,
+        expectedBaselineSha256: base.sourceSha256,
+      });
+    };
+    expect(await publish([last], 1)).toMatchObject({
+      code: "unsupported_slug_change",
+    });
+    expect(await publish(["first-route", last], 2)).toMatchObject({ ok: true });
   });
   it("retains an incomplete private draft while refusing publication with exact fields", async () => {
     const text = setEditorialField(source, ["summary"], "");

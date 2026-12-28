@@ -28,6 +28,7 @@ import {
   wikiSpecialHref,
   type WikiPlace,
 } from "../../lib/wiki-routes";
+import { easternDay, latestEvents } from "../../lib/wiki-front";
 import type { DataNavigate } from "../data/DataNotices";
 import {
   Loading,
@@ -59,6 +60,7 @@ import { WikiMap } from "./WikiMap";
 import { WikiSearch, WikiSearchBox } from "./WikiSearch";
 import {
   isWikiArticle,
+  wikiParent,
   wikiPlaceTitle,
   WikiSearchShape,
   WikiShape,
@@ -176,7 +178,10 @@ export function WikiWaiting({
       <WorkspacePage
         title={isArticle ? "Article" : wikiPlaceTitle(place)}
         titleContent={isArticle ? <LoadingTitle label="Article" /> : undefined}
-        meta={FINDING.has(place.page) ? undefined : <LoadingMeta />}
+        parent={wikiParent(place)}
+        meta={
+          FINDING.has(place.page) || isArticle ? undefined : <LoadingMeta />
+        }
         badge={badge}
       >
         <div className="wiki-bar">
@@ -237,6 +242,9 @@ export function WikiView({
     if (!index) return null;
     const bySlug = new Map(index.articles.map((item) => [item.slug, item]));
     const open = (slug: string) => shows(bySlug.get(slug)!.tier);
+    const events = index.events.filter(
+      ({ tier, slug }) => shows(tier) && open(slug),
+    );
     return {
       index,
       bySlug,
@@ -245,9 +253,8 @@ export function WikiView({
       revealed,
       shows,
       articles: index.articles.filter(({ tier }) => shows(tier)),
-      events: index.events.filter(
-        ({ tier, slug }) => shows(tier) && open(slug),
-      ),
+      events,
+      latest: latestEvents(events, easternDay(new Date())),
       pendingAnchor,
       list,
     };
@@ -286,6 +293,7 @@ export function WikiView({
     <div className="wiki" data-page={place.page}>
       <WorkspacePage
         title={head.title}
+        parent={wikiParent(place)}
         count={head.count}
         countNoun={head.noun}
         meta={head.meta}
@@ -295,7 +303,7 @@ export function WikiView({
           <WikiHeadContext.Provider value={setHead}>
             <StickyBar isSticky={FINDING.has(place.page)}>
               <div className="wiki-bar">
-                <WikiSearchBox wide={FINDING.has(place.page)} />
+                <WikiSearchBox />
                 <WikiNav page={place.page} />
               </div>
             </StickyBar>

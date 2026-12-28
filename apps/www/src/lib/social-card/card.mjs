@@ -1,24 +1,20 @@
-/** Paints the site social card at build time.
+/** Paints the social cards.
  *
- * One composition: the site blue canvas, a restrained pass of the same wave
- * geometry the writing pages use, a top-left monogram and a single-line name
- * at bottom right. Every page shares this card.
+ * One family: the site blue canvas, a restrained pass of the wave geometry the
+ * detail pages use, and a top-left monogram. The site card sets the name at
+ * bottom right. A post or project card sets its own title at bottom left over
+ * its own page's waves, and a project adds its logo tile at top right.
+ *
+ * The site card is painted at build time and the others in the Worker, so the
+ * face and the monogram are passed in and nothing here reads a file.
  */
 
-import { readFileSync } from "node:fs";
-import { join, dirname } from "node:path";
 import { readFont } from "@anipotts/site/lib/social-card/truetype";
-import { createCanvas, fillPolygons, encodePng } from "./raster.mjs";
+import { createCanvas, drawImage, encodePng, fillPolygons } from "./raster.mjs";
+import { fitTitle } from "./title.mjs";
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
-/** The square a chat client crops to; nothing that must be read leaves it. */
-export const SAFE_LEFT = (CARD_WIDTH - CARD_HEIGHT) / 2;
-export const SAFE_RIGHT = SAFE_LEFT + CARD_HEIGHT;
-
-const BRAND_PACKET = "packages/brand/ap-structural-v0.2.0-candidate.1";
-const FONT_FILE = `${BRAND_PACKET}/fonts/APStructuralDisplayBlack-v0.2.0-candidate.1.ttf`;
-const MARK_FILE = `${BRAND_PACKET}/marks/ap-mark-on-dark.svg`;
 
 const BLUE = [0x61, 0xab, 0xea];
 const WHITE = [0xff, 0xff, 0xff];
@@ -28,30 +24,6 @@ const WAVE_LAYERS = [
   { color: [0x3d, 0x80, 0xd4], alpha: 0.16 },
   { color: [0x22, 0x59, 0xbf], alpha: 0.13 },
 ];
-
-/** Finds a workspace file from wherever the build was started. */
-function workspaceFile(relative) {
-  let directory = process.cwd();
-  for (let step = 0; step < 8; step++) {
-    const candidate = join(directory, relative);
-    try {
-      return readFileSync(candidate);
-    } catch {
-      const parent = dirname(directory);
-      if (parent === directory) break;
-      directory = parent;
-    }
-  }
-  throw new Error(
-    `social card asset not found from ${process.cwd()}: ${relative}`,
-  );
-}
-
-let cachedFont;
-function font() {
-  if (!cachedFont) cachedFont = readFont(workspaceFile(FONT_FILE));
-  return cachedFont;
-}
 
 const NUMBER = /[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)/g;
 
@@ -127,11 +99,8 @@ function flattenMarkPath(data) {
   return contours;
 }
 
-let cachedMark;
-/** Reads the brand monogram and normalises it to a unit box. */
-function markGeometry() {
-  if (cachedMark) return cachedMark;
-  const svg = workspaceFile(MARK_FILE).toString("utf8");
+/** Reads the brand monogram and measures it. */
+function markGeometry(svg) {
   const group = svg.match(
     /<g transform="translate\(([-\d.]+),([-\d.]+)\) scale\(([-\d.]+),([-\d.]+)\)"/,
   );
@@ -161,18 +130,16 @@ function markGeometry() {
       maxX = Math.max(maxX, point.x);
       maxY = Math.max(maxY, point.y);
     }
-  cachedMark = {
+  return {
     polygons,
     minX,
     minY,
     width: maxX - minX,
     height: maxY - minY,
   };
-  return cachedMark;
 }
 
-function markPolygons(height, left, top) {
-  const mark = markGeometry();
+function markPolygons(mark, height, left, top) {
   const scale = height / mark.height;
   return mark.polygons.map((contour) =>
     contour.map((point) => ({
@@ -236,47 +203,23 @@ function wavePolygons(seed) {
   });
 }
 
-/** One canonical composition with equal optical corner padding. */
 export const CARD_PADDING = 48;
 export const NAME_SIZE = 110;
-function composeInk({ name }) {
-  const ink = markPolygons(82, CARD_PADDING, CARD_PADDING);
-  const text = font().outline(name, NAME_SIZE, 0, 0);
-  const points = text.flat();
-  const right = Math.max(...points.map((point) => point.x));
-  const bottom = Math.max(...points.map((point) => point.y));
-  const dx = CARD_WIDTH - CARD_PADDING - right;
-  const dy = CARD_HEIGHT - CARD_PADDING - bottom;
-  for (const contour of text)
-    for (const point of contour) {
-      point.x += dx;
-      point.y += dy;
-    }
-  return [...ink, ...text];
-}
+const MARK_HEIGHT = 82;
+/** How far the face drops below its baseline, as a share of its size. */
+const DESCENT = 0.25;
+/** The logo tile keeps the page tile's proportions: inset and corners. */
+const TILE_SIZE = 128;
+const TILE_INSET = 24;
+const TILE_RADIUS = 33;
+const LOGO_RADIUS = 12;
 
-/** Renders the card as a PNG. */
-export function renderCard({ name }) {
-  const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT, BLUE);
-  for (const [index, polygon] of wavePolygons("site").entries())
-    fillPolygons(
-      canvas,
-      [polygon],
-      WAVE_LAYERS[index].color,
-      WAVE_LAYERS[index].alpha,
-    );
-  fillPolygons(canvas, composeInk({ name }), WHITE);
-  return encodePng(canvas);
-}
-
-/** The box the painted monogram and type occupy, so a test can prove the
- * card still reads after a square thumbnail crop. */
-export function cardInkBounds({ name }) {
+function boundsOf(polygons) {
   let left = Infinity;
   let top = Infinity;
   let right = -Infinity;
   let bottom = -Infinity;
-  for (const contour of composeInk({ name }))
+  for (const contour of polygons)
     for (const point of contour) {
       left = Math.min(left, point.x);
       top = Math.min(top, point.y);
@@ -284,4 +227,111 @@ export function cardInkBounds({ name }) {
       bottom = Math.max(bottom, point.y);
     }
   return { left, top, right, bottom };
+}
+
+const moved = (polygons, dx, dy) =>
+  polygons.map((contour) =>
+    contour.map((point) => ({ x: point.x + dx, y: point.y + dy })),
+  );
+
+function roundedSquare(left, top, size, radius) {
+  const points = [];
+  for (const [centerX, centerY, from] of [
+    [left + size - radius, top + radius, -90],
+    [left + size - radius, top + size - radius, 0],
+    [left + radius, top + size - radius, 90],
+    [left + radius, top + radius, 180],
+  ])
+    for (let step = 0; step <= 12; step++) {
+      const angle = ((from + step * 7.5) * Math.PI) / 180;
+      points.push({
+        x: centerX + Math.cos(angle) * radius,
+        y: centerY + Math.sin(angle) * radius,
+      });
+    }
+  return points;
+}
+
+/** Reads the brand face and monogram once and returns the card painter. */
+export function createCardPainter({ fontBytes, markSvg }) {
+  const font = readFont(fontBytes);
+  const mark = markPolygons(
+    markGeometry(markSvg),
+    MARK_HEIGHT,
+    CARD_PADDING,
+    CARD_PADDING,
+  );
+
+  function siteInk(name) {
+    const text = font.outline(name, NAME_SIZE, 0, 0);
+    const { right, bottom } = boundsOf(text);
+    return moved(
+      text,
+      CARD_WIDTH - CARD_PADDING - right,
+      CARD_HEIGHT - CARD_PADDING - bottom,
+    );
+  }
+
+  function titleInk({ size, lineHeight, lines }) {
+    // Every line starts on the padding by its ink, so a round first letter
+    // and a straight one share the monogram's left edge. The last baseline
+    // is fixed, so a title with a descender sits where the others do.
+    return lines.flatMap((line, index) => {
+      const text = font.outline(
+        line,
+        size,
+        0,
+        CARD_HEIGHT -
+          CARD_PADDING -
+          size * DESCENT -
+          (lines.length - 1 - index) * lineHeight,
+      );
+      return moved(text, CARD_PADDING - boundsOf(text).left, 0);
+    });
+  }
+
+  function paint(seed, ink, logo) {
+    const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT, BLUE);
+    for (const [index, polygon] of wavePolygons(seed).entries())
+      fillPolygons(
+        canvas,
+        [polygon],
+        WAVE_LAYERS[index].color,
+        WAVE_LAYERS[index].alpha,
+      );
+    fillPolygons(canvas, [...mark, ...ink], WHITE);
+    if (logo) {
+      const left = CARD_WIDTH - CARD_PADDING - TILE_SIZE;
+      fillPolygons(
+        canvas,
+        [roundedSquare(left, CARD_PADDING, TILE_SIZE, TILE_RADIUS)],
+        WHITE,
+      );
+      drawImage(
+        canvas,
+        logo,
+        left + TILE_INSET,
+        CARD_PADDING + TILE_INSET,
+        TILE_SIZE - TILE_INSET * 2,
+        LOGO_RADIUS,
+      );
+    }
+    return encodePng(canvas);
+  }
+
+  return {
+    /** The card every page without its own shares. */
+    site: ({ name }) => paint("site", siteInk(name)),
+    /** A post or project card, or null when the face cannot set the title. */
+    entry({ title, seed, logo }) {
+      const fitted = fitTitle(font, title);
+      return fitted && paint(seed, titleInk(fitted), logo);
+    },
+    /** The boxes the ink occupies, so tests can prove the padding. */
+    siteBounds: ({ name }) => boundsOf([...mark, ...siteInk(name)]),
+    titleBounds(title) {
+      const fitted = fitTitle(font, title);
+      return fitted && boundsOf(titleInk(fitted));
+    },
+  };
 }

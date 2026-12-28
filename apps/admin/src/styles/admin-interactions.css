@@ -18,8 +18,14 @@
   .astryx-text-input,
   .astryx-time-input,
   .astryx-selector,
+  .astryx-multi-selector,
   .astryx-collapsible-trigger {
     min-height: var(--spacing-11);
+  }
+  /* The box around it is the target, so they are as tall as text fields. */
+  .astryx-selector > button:not(#\#),
+  .astryx-multi-selector > button:not(#\#) {
+    min-height: 0;
   }
   .astryx-icon-button,
   .astryx-toggle-button,

@@ -14,6 +14,7 @@ import {
   opsAlertParam,
   opsEntryParam,
 } from "./ObservabilityWorkspace";
+import { infoFacts, openDetails } from "./test-panel-info";
 import { badgeFor, DataTable, easternClockText } from "../workspace/Workspace";
 import {
   AlertsTable,
@@ -121,7 +122,7 @@ describe("Status view from System's fixture", () => {
     expect(rows.at(-1)?.querySelector('[id="entry-imessage.agent"]')).not.toBe(
       null,
     );
-    expect(host.querySelector("h1")?.nextElementSibling?.textContent).toBe(
+    expect(host.querySelector(".workspace-count")?.textContent).toBe(
       `${sample.catalog.length} services`,
     );
   });
@@ -609,6 +610,8 @@ describe("Status view edge cases", () => {
     });
     const host = render(value);
     expect(cell(host, "pc.inference", "State").textContent).toBe("Paused");
+    // Nothing is late when nothing is meant to run.
+    expect(rowFor(host, "pc.inference")!.querySelector(".ops-over")).toBeNull();
     expect(groupTitles(host).at(-1)).toBe("Paused on purpose");
     expect(bodyRows(host).at(-1)).toBe(rowFor(host, "pc.inference"));
     expect(
@@ -680,27 +683,23 @@ describe("Status view edge cases", () => {
 });
 
 describe("an entry's panel", () => {
-  const open = (id: string, now = NOW, fixture: unknown = sample) => {
+  const page = (id: string, now = NOW, fixture: unknown = sample) => (
+    <ObservabilityWorkspace
+      view="status"
+      entry={id}
+      enabled={false}
+      fixture={fixture}
+      eventsFixture={events}
+      now={now}
+    />
+  );
+  const open = (...args: Parameters<typeof page>) => {
     const host = document.createElement("div");
-    host.innerHTML = renderToStaticMarkup(
-      <ObservabilityWorkspace
-        view="status"
-        entry={id}
-        enabled={false}
-        fixture={fixture}
-        eventsFixture={events}
-        now={now}
-      />,
-    );
+    host.innerHTML = renderToStaticMarkup(page(...args));
     return host;
   };
-  const facts = (panel: Element) =>
-    Object.fromEntries(
-      [...panel.querySelectorAll(".workspace-definition")].map((row) => [
-        row.querySelector("dt")?.textContent,
-        row.querySelector("dd")?.textContent,
-      ]),
-    );
+  const facts = async (...args: Parameters<typeof page>) =>
+    infoFacts(await openDetails(page(...args)));
 
   it("server-renders the short list beside an open entry, the layout the browser keeps", () => {
     const host = open("pc.inference");
@@ -726,7 +725,7 @@ describe("an entry's panel", () => {
     ).toBe("Back to status");
   });
 
-  it("A-12: says a success was not recorded beside a clean exit, never Never", () => {
+  it("A-12: says a success was not recorded beside a clean exit, never Never", async () => {
     const value = fresh();
     const row = value.status.find((item: Json) => item.id === "pc.writer");
     row.last_success_at = null;
@@ -734,14 +733,14 @@ describe("an entry's panel", () => {
     const panel = open("pc.writer", NOW, value).querySelector(
       "#ops-entry-detail",
     )!;
-    expect(facts(panel)).toMatchObject({
+    expect(await facts("pc.writer", NOW, value)).toMatchObject({
       "Last success": "Not recorded",
       Exit: "Exit 0",
     });
     expect(panel.textContent).not.toContain("Never");
   });
 
-  it("hides a passed check time on a nightly job and keeps a late run quiet within its budget", () => {
+  it("hides a passed check time on a nightly job and keeps a late run quiet within its budget", async () => {
     const value = fresh();
     const inference = value.status.find(
       (item: Json) => item.id === "pc.inference",
@@ -767,14 +766,12 @@ describe("an entry's panel", () => {
     const late = cell(host, "pc.writer", "Next run");
     expect(late.textContent).toBe("~about due now");
     expect(late.querySelector("[data-overdue]")).toBeNull();
-    expect(
-      facts(
-        open("pc.inference", NOW, value).querySelector("#ops-entry-detail")!,
-      ),
-    ).not.toHaveProperty("Next run");
+    expect(await facts("pc.inference", NOW, value)).not.toHaveProperty(
+      "Next run",
+    );
   });
 
-  it("A-6: opens beside the list with the catalog facts, the runbook as an action and the next run", () => {
+  it("A-6: opens beside the list with the catalog facts, the runbook as an action and the next run", async () => {
     const host = open("pc.writer");
     const panel = host.querySelector("#ops-entry-detail")!;
     expect(panel.querySelector(":is(h1, h2)")?.textContent).toBe(
@@ -783,19 +780,26 @@ describe("an entry's panel", () => {
     expect(
       host.querySelector(".admin-split-grid")?.getAttribute("data-panel-open"),
     ).toBe("true");
-    expect(facts(panel)).toMatchObject({
+    const known = await facts("pc.writer");
+    expect(known).toMatchObject({
       Detail: "Last run worked",
       "Last success": "15m ago",
       Took: "5.2s",
       "Next run": "~about in 55m",
       Schedule: "hourly",
       Trigger: "Interval, checks every 1h",
-      Runs: "115 runs",
-      "Freshness budget": "1h 15m",
-      Host: "ap-mini",
+      "Total runs": "115",
+      "Late after": "1h 15m",
+      "Runs on": "ap-mini",
+      "Catalog ID": "pc.writer",
     });
+    // The panel itself says only its state, its last run and the next one.
+    expect(panel.querySelector(".workspace-record-subline")?.textContent).toBe(
+      "OKRan 15m agoNext ~about in 55m",
+    );
+    expect(panel.querySelector(".workspace-info")).toBeNull();
     // System's retired owner taxonomy never shows, even when it sends one.
-    expect(Object.keys(facts(panel))).not.toContain("Owner");
+    expect(Object.keys(known)).not.toContain("Owner");
     expect(panel.textContent).not.toContain("memory");
     const runbook = [...panel.querySelectorAll("a")].find(
       (link) => link.textContent === "Runbook on GitHub",
@@ -871,31 +875,32 @@ describe("an entry's panel", () => {
     ).toBe(false);
   });
 
-  it("shows a host's disk and sampling, with no runs", () => {
+  it("shows a host's disk and sampling, with no runs", async () => {
     const panel = open("host.ap-mini").querySelector("#ops-entry-detail")!;
-    expect(facts(panel)).toMatchObject({
+    const known = await facts("host.ap-mini");
+    expect(known).toMatchObject({
       Disk: "70% used",
       Sampled: "just now",
     });
     // The detail only repeats the disk figure, so it is left out.
-    expect(facts(panel).Detail).toBeUndefined();
+    expect(known.Detail).toBeUndefined();
     expect(panel.textContent).not.toContain("Runs every");
     expect(panel.querySelector('ol[aria-label$="runs"]')).toBeNull();
   });
 
-  it("words a pushed job's trigger from its schedule, never always running", () => {
+  it("words a pushed job's trigger from its schedule, never always running", async () => {
     // health.ingest: a job launchd keeps alive that runs when the phone
     // pushes. The schedule says when; the trigger names only the mechanism.
     const panel = open("health.ingest").querySelector("#ops-entry-detail")!;
-    expect(facts(panel)).toMatchObject({
+    expect(await facts("health.ingest")).toMatchObject({
       Schedule: "when the phone pushes",
       Trigger: "Keepalive",
     });
     expect(panel.textContent).not.toContain("always running");
     // A service kept alive does run always.
-    expect(
-      facts(open("pc.reader").querySelector("#ops-entry-detail")!).Trigger,
-    ).toBe("Keepalive, always running");
+    expect((await facts("pc.reader")).Trigger).toBe(
+      "Keepalive, always running",
+    );
   });
 
   it("says events were unreadable instead of an empty run history", () => {
@@ -1283,6 +1288,16 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
         .click(),
     );
   /** Activity opens on Highlights; "activity" here is Everything. */
+  const alertPage = (alert: string, eventsFixture: unknown = events) => (
+    <ObservabilityWorkspace
+      view="alerts"
+      alert={alert}
+      enabled={false}
+      fixture={sample}
+      eventsFixture={eventsFixture}
+      now={NOW}
+    />
+  );
   const view = (
     name: "activity" | "alerts" | "highlights",
     alert: string | null = null,
@@ -1405,7 +1420,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     const lines = rows(host);
     // One run System reported twice is one row.
     expect(lines).toHaveLength(events.items.length - plumbing - 1);
-    expect(host.querySelector("h1")?.nextElementSibling?.textContent).toBe(
+    expect(host.querySelector(".workspace-count")?.textContent).toBe(
       `${lines.length} events`,
     );
     // The one chip that shows plumbing names how much it holds.
@@ -1722,7 +1737,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     );
     press(host, "Everything");
     expect(bodyRows(host)).toHaveLength(100);
-    expect(host.querySelector("h1")?.nextElementSibling?.textContent).toBe(
+    expect(host.querySelector(".workspace-count")?.textContent).toBe(
       "150 events",
     );
     const more = [...host.querySelectorAll("button")].find(
@@ -1922,7 +1937,7 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(lone.textContent).not.toMatch(/\d+[smhd]\+/);
   });
 
-  it("A-31: bounds a first-sight episode, never dating it from the sighting", () => {
+  it("A-31: bounds a first-sight episode, never dating it from the sighting", async () => {
     // The live cred.expiry shape: System first samples an entry already in a
     // problem state (from_state null). The sighting is when System began
     // watching, not when the problem began.
@@ -1964,17 +1979,16 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     const panel = view("alerts", "pc.inference", firstSight).querySelector(
       "#ops-entry-detail",
     )!;
-    const facts = Object.fromEntries(
-      [...panel.querySelectorAll(".workspace-definition")].map((fact) => [
-        fact.querySelector("dt")?.textContent,
-        fact.querySelector("dd")?.textContent,
-      ]),
+    const facts = infoFacts(
+      await openDetails(alertPage("pc.inference", firstSight)),
     );
     expect(facts).toMatchObject({
       Started: "Before Sep 20, 5:00 AMfirst seen",
       For: "At least 1d 9h+",
-      Detail: "Inference failed",
     });
+    expect(panel.querySelector(".ops-panel-detail")?.textContent).toBe(
+      "Inference failed",
+    );
     // The sighting's own detail stays in the entry's Changes.
     expect(
       panel.querySelector('[aria-label$="changes"]')?.textContent,
@@ -2124,20 +2138,18 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
     expect(firing.textContent).not.toContain("token refresh failed once");
   });
 
-  it("opens an alert's incident in admin, with its runbook as an action", () => {
+  it("opens an alert's incident in admin, with its runbook as an action", async () => {
     const host = view("alerts", "pc.inference");
     const detail = host.querySelector("#ops-entry-detail")!;
     expect(detail.querySelector(":is(h1, h2)")?.textContent).toBe(
       "Nightly inference",
     );
     expect(detail.textContent).toContain("Failing");
-    const facts = Object.fromEntries(
-      [...detail.querySelectorAll(".workspace-definition")].map((row) => [
-        row.querySelector("dt")?.textContent,
-        row.querySelector("dd")?.textContent,
-      ]),
+    const facts = infoFacts(await openDetails(alertPage("pc.inference")));
+    expect(facts).toMatchObject({ For: "48m" });
+    expect(detail.querySelector(".ops-panel-detail")?.textContent).toBe(
+      "Inference failed",
     );
-    expect(facts).toMatchObject({ For: "48m", Detail: "Inference failed" });
     expect(facts.Started).toMatch(/^Sep 21, \d{1,2}:12 [AP]M$/);
     const runbook = [...detail.querySelectorAll("a")].find(
       (link) => link.textContent === "Runbook on GitHub",

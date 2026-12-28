@@ -37,7 +37,9 @@ import {
   RowTitle,
   StateCell,
   StateTransition,
-  TechnicalSection,
+  TierMark,
+  InfoList,
+  copyItem,
   ValueChips,
   WorkspacePage,
   WorkspaceSection,
@@ -460,22 +462,19 @@ export function DevKitCatalog({
               ],
             ]}
           />
-          <TechnicalSection
-            items={[
-              {
-                label: "Record ID",
-                value: "rec-00000000000000000000000000000042",
-              },
-              {
-                label: "Source version",
-                value:
+          <InfoList
+            groups={[
+              [
+                ["Date", "Sep 22, 2026"],
+                ["Access", <TierMark key="tier" named tier="intimate" />],
+              ],
+              [
+                copyItem("Record ID", "rec-00000000000000000000000000000042"),
+                copyItem(
+                  "Source version",
                   "3f2a9c1b7d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccdd",
-              },
-              {
-                label: "Source reference",
-                value: "personal-context://browsing-day/2026-09-22",
-              },
-              { label: "Aggregation", value: "browser-day-rollup-v1" },
+                ),
+              ],
             ]}
           />
         </VStack>

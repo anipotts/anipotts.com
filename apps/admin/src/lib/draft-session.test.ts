@@ -303,3 +303,18 @@ it("never repeats a save the server refused or cannot confirm", async () => {
     detach();
   }
 });
+
+it("drops the browser's copy when an edit is undone before it is saved", async () => {
+  const { session, sends } = open();
+  const copy = { keep: vi.fn(), forget: vi.fn() };
+  session.open({ source: "saved", revision: 1, discarded: false }, sends, copy);
+  // The store's own save would settle it, so only the copy's time passes.
+  session.edit("typed");
+  await vi.advanceTimersByTimeAsync(450);
+  expect(copy.keep).toHaveBeenCalledWith({ source: "typed", revision: 1 });
+  expect(copy.forget).not.toHaveBeenCalled();
+  session.edit("saved");
+  await vi.advanceTimersByTimeAsync(450);
+  expect(copy.forget).toHaveBeenCalled();
+  expect(sends).not.toHaveBeenCalled();
+});

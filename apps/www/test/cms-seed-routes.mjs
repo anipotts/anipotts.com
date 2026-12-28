@@ -15,6 +15,9 @@ import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { decodePng } from "../src/lib/social-card/png.mjs";
+import { RESUME_LIVE_KEY } from "../../../packages/content/src/resume/link.ts";
+import { SAMPLE_RESUME } from "../../../packages/content/src/resume/sample.ts";
 import { collectGitSeed } from "../../../scripts/content/content-d1-seed.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -53,6 +56,9 @@ writeFileSync(
         database_name: "anipotts-content",
         database_id: "2679fc97-e251-46b7-ad01-db8b9fe04e8d",
       },
+    ],
+    r2_buckets: [
+      { binding: "CONTENT_MEDIA", bucket_name: "anipotts-content-media" },
     ],
   }),
 );
@@ -120,6 +126,7 @@ function get(origin, host, path) {
           resolve({
             status: res.statusCode,
             headers: res.headers,
+            bytes: Buffer.concat(chunks),
             body: Buffer.concat(chunks).toString("utf8"),
           }),
         );
@@ -227,6 +234,45 @@ try {
         404,
       ]),
   ]);
+  // Each page's share image is there exactly when the page is.
+  for (const [path, status] of [...expected])
+    if (/^\/(?:work|writing)\/./u.test(path))
+      expected.set(`/social${path}.png`, status);
+  // The Workers runtime has to decode every logo, not only Node.
+  const withLogo = new Set(
+    seed.records
+      .filter(
+        (r) => r.record.kind === "work" && /^\s+logo_src:/mu.test(r.source),
+      )
+      .map((r) => `/social/work/${slugOf(r)}.png`),
+  );
+  if (!withLogo.size) throw new Error("no seeded project has a logo");
+  // An unlisted resume about a made-up person, stored the way Admin stores one.
+  const resumeCode = "sampkecxde23";
+  const resumeFile = join(temporary, "resume.json");
+  writeFileSync(
+    resumeFile,
+    JSON.stringify({
+      version: 1,
+      code: resumeCode,
+      text: SAMPLE_RESUME,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    }),
+  );
+  run([
+    cli,
+    "r2",
+    "object",
+    "put",
+    `anipotts-content-media/${RESUME_LIVE_KEY}`,
+    "--file",
+    resumeFile,
+    "--local",
+    "--config",
+    config,
+    "--persist-to",
+    state,
+  ]);
   worker = await serve();
   const version = await get(
     worker.origin,
@@ -256,8 +302,53 @@ try {
         response.headers["x-content-sha256"] !== detail.get(path)
       )
         issues.push("not answered from the seeded record");
+      if (
+        want === 200 &&
+        path.startsWith("/social/") &&
+        response.headers["content-type"] !== "image/png"
+      )
+        issues.push(`served ${response.headers["content-type"]}`);
+      if (want === 200 && withLogo.has(path)) {
+        // Near the top of the logo tile, above the logo, the card is white.
+        const card = decodePng(response.bytes);
+        const at = card && (54 * card.width + 1088) * 4;
+        if (!card || card.pixels[at] !== 255) issues.push("no logo tile");
+      }
       report.routes.push({ host, path, status: response.status, issues });
     }
+  for (const [path, status, type] of [
+    [`/resume/${resumeCode}`, 200, "text/html"],
+    [`/resume/${resumeCode}.pdf`, 200, "application/pdf"],
+    ["/resume/abcdefghjkmn", 404, "text/html"],
+    ["/resume/abcdefghjkmn.pdf", 404, "text/plain"],
+    [`/images/editorial/${encodeURIComponent(RESUME_LIVE_KEY)}`, 400, null],
+  ]) {
+    const response = await get(worker.origin, "anipotts.com", path);
+    const issues = [];
+    if (response.status !== status)
+      issues.push(`status ${response.status}, expected ${status}`);
+    if (type) {
+      if (!response.headers["content-type"]?.startsWith(type))
+        issues.push(`served ${response.headers["content-type"]}`);
+      if (response.headers["cache-control"] !== "private, no-store")
+        issues.push(`cache-control ${response.headers["cache-control"]}`);
+      if (!response.headers["x-robots-tag"]?.startsWith("noindex, nofollow"))
+        issues.push("search engines may list it");
+    }
+    if (response.body.includes("Sam Rivera") !== (status === 200))
+      if (type !== "application/pdf") issues.push("wrong words");
+    report.routes.push({
+      host: "anipotts.com",
+      path,
+      status: response.status,
+      issues,
+    });
+  }
+  // Nothing the site publishes says the page exists.
+  for (const [path] of expected) {
+    const { body } = await get(worker.origin, "anipotts.com", path);
+    if (/\/resume\b/u.test(body)) problems.push(`${path} mentions the resume`);
+  }
   report.problems = problems;
 } finally {
   await stop(worker?.child);

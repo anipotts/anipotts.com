@@ -1,4 +1,5 @@
 ---
+import { linkIcon } from "../lib/link-destination";
 import FittedDisplayHeading from "./FittedDisplayHeading.astro";
 import Shell from "../layouts/Shell.astro";
 import WorkCard from "../components/WorkCard.astro";
@@ -8,15 +9,18 @@ import PressMention from "../components/PressMention.astro";
 import { Icon } from "astro-icon/components";
 import type { Homepage } from "@anipotts/content/public/pages";
 import {
-  projectSlug,
+  address,
+  siteLinkToday,
   writingSlug,
   type Project,
   type Writing,
 } from "../lib/content";
-import { byRankThenSlug } from "../lib/listing-order";
 import { personIdentity, websiteId } from "../lib/identity";
 import { siteConfig, resolveSiteSettings } from "@anipotts/content/public/site";
 import { normalizeHomepageSectionOrder } from "@anipotts/content/public/homepage";
+import { currentAddresses } from "@anipotts/content/public/addresses";
+import { resolveFeaturedCard } from "@anipotts/content/public/featured-card";
+import { homepageProjects } from "@anipotts/content/public/project-order";
 
 type Props = {
   cmsHome: Homepage;
@@ -32,21 +36,26 @@ const work = cmsHome.sections.past_work;
 const writing = cmsHome.sections.latest_thoughts;
 const heading = intro.heading;
 const mentionMap = cmsHome.mentions;
-const selectedWritingSlugs = writing.writing_slugs ?? [];
+const selectedWritingSlugs = currentAddresses(
+  allWriting.map(address),
+  writing.writing_slugs ?? [],
+);
 const homeWritingOrder = new Map<string, number>(
   selectedWritingSlugs.map((slug, index) => [slug, index]),
 );
-const codingAgentEssay = allWriting.find(
-  (entry) => entry.id === "saturdays-are-for-claude-code",
-);
-const experiences = allWork
-  .filter((project) => project.data.homepage_placement === "experience")
-  .sort(byRankThenSlug((project) => project.data.homepage_order, projectSlug));
+const featured = resolveFeaturedCard(cmsHome.featured);
+const places = allWork.map((project) => ({
+  ...project.data,
+  ...address(project),
+  project,
+}));
+const shown = (
+  place: "experience" | "work",
+  section: Homepage["sections"]["past_work"],
+) => homepageProjects(places, place, section).map(({ project }) => project);
+const experiences = shown("experience", intro);
 const firstFeature = experiences.find((project) => project.data.preview_media);
-const projects = allWork
-  .filter((project) => project.data.homepage_placement === "work")
-  .sort(byRankThenSlug((project) => project.data.homepage_order, projectSlug))
-  .slice(0, work.limit ?? 4);
+const projects = shown("work", work);
 const writingEntries = allWriting
   .filter((item) => homeWritingOrder.has(writingSlug(item)))
   .sort(
@@ -114,13 +123,12 @@ const profileLd = {
             mentions={mentionMap}
           />
         </p>}
-        <PressMention
-          essayHref={
-            codingAgentEssay
-              ? `/writing/${writingSlug(codingAgentEssay)}`
-              : undefined
-          }
-        />
+        {featured.visible && (
+          <PressMention
+            card={featured}
+            href={siteLinkToday(featured.link_href, allWork, allWriting)}
+          />
+        )}
         <div class="experience-grid" role="group" aria-label="experience">
           {experiences.map((experience) => (
             <WorkCard
@@ -138,7 +146,7 @@ const profileLd = {
           <h2 class="section-label">{workLabel}</h2>
           <a href={workHref} class="quiet-link mono view-all">
             {work.links?.[0]?.label ?? "view all"}
-            <Icon name="ph:arrow-bend-right-up" />
+            <Icon name={linkIcon(workHref)} />
           </a>
         </span>
         <div class="grid">
@@ -158,7 +166,7 @@ const profileLd = {
             class="quiet-link mono view-all"
           >
             {writing.links?.[0]?.label ?? "view all"}
-            <Icon name="ph:arrow-bend-right-up" />
+            <Icon name={linkIcon(writing.view_all)} />
           </a>
         </span>
         <WritingList items={writingEntries} />

@@ -1,8 +1,20 @@
 ---
 import { Icon } from "astro-icon/components";
+import { isExternalDestination, linkIcon } from "../lib/link-destination";
+
+interface Props {
+  href?: string | null;
+}
+const { href } = Astro.props;
+const icon = `${linkIcon(href)}-bold`;
 ---
 
-<span class="card-arrow" data-admin-motion-action aria-hidden="true">
-  <Icon name="ph:arrow-bend-right-up" />
-  <Icon name="ph:arrow-bend-right-up" />
+<span
+  class="card-arrow"
+  data-leaves={isExternalDestination(href) ? "" : undefined}
+  data-admin-motion-action
+  aria-hidden="true"
+>
+  <Icon name={icon} />
+  <Icon name={icon} />
 </span>

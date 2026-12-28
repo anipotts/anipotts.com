@@ -5,11 +5,11 @@ export const logoutGenerationKey = "editorial-recovery:logout";
 export const logoutIntentKey = "editorial-recovery:logout-intent";
 const lifecycleLockName = "editorial-recovery:lifecycle";
 
-/** Browser copies of drafts written by releases before 2026-12-26. Nothing
- * reads or writes them now; sign-out still removes any that remain. */
-const oldCopyPrefix = /^editorial-recovery:v[123]:/u;
-const oldCopies = (storage: Storage) =>
-  Object.keys(storage).filter((key) => oldCopyPrefix.test(key));
+/** Browser copies of drafts: text not saved yet (`lib/unsent-text.ts`), and
+ * what releases before 2026-12-26 left behind. Sign-out removes them all. */
+const copyPrefix = /^editorial-recovery:v[1-4]:/u;
+const browserCopies = (storage: Storage) =>
+  Object.keys(storage).filter((key) => copyPrefix.test(key));
 
 /** A tab from an older release may hold this lock while it writes a copy, so
  * sign-out waits for it. Fails when the browser has no Web Locks. */
@@ -69,7 +69,7 @@ export async function finishEditorialLogout(
   }
 }
 
-/** Locks every open document, then removes old browser copies. Anything that
+/** Locks every open document, then removes browser copies. Anything that
  * could not be removed reports an incomplete sign-out. Server drafts are
  * untouched. */
 export async function clearEditorialBrowserState(
@@ -81,10 +81,10 @@ export async function clearEditorialBrowserState(
     if (storage.getItem(logoutGenerationKey) !== generation) return false;
     window.dispatchEvent(new Event(logoutGenerationKey));
     return await exclusively(() => {
-      for (const key of oldCopies(storage)) storage.removeItem(key);
+      for (const key of browserCopies(storage)) storage.removeItem(key);
       return (
         storage.getItem(logoutGenerationKey) === generation &&
-        oldCopies(storage).length === 0
+        browserCopies(storage).length === 0
       );
     });
   } catch {

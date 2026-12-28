@@ -8,8 +8,14 @@ import DetailWaves from "./DetailWaves.astro";
 import "./editorial/editorial-media.css";
 import ProjectMeta from "./ProjectMeta.astro";
 import Shell from "../layouts/Shell.astro";
-import { projectSlug, type Project } from "../lib/content";
-import { isExternalDestination } from "../lib/link-destination";
+import {
+  projectCard,
+  projectLogoIsAdaptive,
+  projectSlug,
+  projectTitle,
+  type Project,
+} from "../lib/content";
+import { isExternalDestination, linkIcon } from "../lib/link-destination";
 
 interface Props {
   preview?: boolean;
@@ -21,10 +27,7 @@ const slug = projectSlug(project);
 
 const hasBody = Boolean(project.body?.trim());
 const d = project.data;
-const displayTitle =
-  (project.data.slug ?? project.id) === "agents"
-    ? "coding agent tips"
-    : d.title;
+const displayTitle = projectTitle(project);
 ---
 
 <Shell
@@ -32,6 +35,7 @@ const displayTitle =
   title={displayTitle}
   description={d.description}
   path={`/work/${slug}`}
+  card={projectCard(project)}
   detail
   robots={Astro.props.preview ? "noindex, nofollow, noarchive" : undefined}
 >
@@ -47,7 +51,7 @@ const displayTitle =
     <header data-rise class="project-head">
       <div class="project-topline">
         <a href="/work" class="quiet-link back">
-          <Icon name="ph:arrow-bend-up-left" /> work
+          <Icon name="ph:arrow-left" /> work
         </a>
       </div>
 
@@ -61,9 +65,7 @@ const displayTitle =
                 class:list={[
                   "project-mark",
                   d.identity.logo_tone === "light" && "project-mark--light",
-                  (d.identity.logo_tone === "adaptive" ||
-                    slug === "pgi-research-platform") &&
-                    "project-mark--adaptive",
+                  projectLogoIsAdaptive(project) && "project-mark--adaptive",
                 ]}
             /></span>
           ) : d.identity.icon ? (
@@ -95,7 +97,7 @@ const displayTitle =
                 : undefined
             }
           >
-            visit project <Icon name="ph:arrow-bend-right-up" />
+            visit project <Icon name={linkIcon(d.link_live)} />
           </a>}
           {d.link_repo && <a
             href={d.link_repo}
@@ -220,21 +222,21 @@ const displayTitle =
     position: relative;
     isolation: isolate;
     display: grid;
-    gap: clamp(2rem, 4vw, 3rem);
+    gap: var(--block-gap);
     color: var(--paper-ink);
   }
 
   .project-body {
     display: grid;
-    gap: clamp(3.5rem, 8vw, 6.5rem);
+    gap: var(--section-gap);
     min-width: 0;
   }
 
   .project-head {
     display: grid;
-    gap: clamp(1.5rem, 4vw, 2.5rem);
+    gap: var(--block-gap);
     width: 100%;
-    padding-block: 0 clamp(0.5rem, 2vw, 2rem);
+    padding-block: 0 var(--s-3);
   }
 
   .project-topline {
@@ -242,7 +244,7 @@ const displayTitle =
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    gap: var(--s-1) var(--s-4);
     margin-bottom: 0;
   }
 
@@ -261,13 +263,13 @@ const displayTitle =
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1rem 1.5rem;
+    gap: var(--s-3) var(--s-4);
   }
 
   .project-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    gap: var(--s-1);
   }
 
   /* The card's logo tile, one size up. */
@@ -276,7 +278,7 @@ const displayTitle =
     place-items: center;
     width: 4.25rem;
     height: 4.25rem;
-    padding: 0.8rem;
+    padding: var(--s-2);
     border-radius: calc(var(--squircle) * 1.55);
     background: var(--card-tile);
     color: #0a1c33;
@@ -289,13 +291,13 @@ const displayTitle =
 
   .project-heading {
     display: grid;
-    gap: clamp(1.25rem, 3vw, 2rem);
+    gap: var(--s-4);
     max-width: none;
   }
 
   .project-identity {
     display: grid;
-    gap: 1.5rem;
+    gap: var(--s-4);
     min-width: 0;
   }
 
@@ -304,7 +306,7 @@ const displayTitle =
     width: 100%;
     height: 100%;
     object-fit: contain;
-    border-radius: 0.4rem;
+    border-radius: var(--radius-mark);
   }
 
   .project-mark--light,
@@ -377,20 +379,19 @@ const displayTitle =
 
   .project-story {
     display: grid;
-    /* Gap plus the padding the old rule sat on, so stories keep their rhythm. */
-    gap: calc(clamp(4rem, 9vw, 7rem) + clamp(1.75rem, 4vw, 3rem));
+    gap: var(--section-gap);
   }
 
   .story-section {
     display: grid;
-    gap: clamp(1.75rem, 4vw, 3rem);
+    gap: var(--block-gap);
   }
 
   .story-copy {
     width: 100%;
     margin-inline: 0;
     display: grid;
-    gap: 1.15rem;
+    gap: var(--s-3);
   }
 
   .story-index {
@@ -416,7 +417,7 @@ const displayTitle =
 
   .project-detail-block {
     display: grid;
-    gap: 1.5rem;
+    gap: var(--s-4);
   }
 
   .project-detail-grid {
@@ -428,7 +429,7 @@ const displayTitle =
   .project-detail-card {
     display: grid;
     align-content: start;
-    gap: 0.75rem;
+    gap: var(--s-2);
     padding: var(--card-inset);
     border-radius: var(--paper-radius);
     background: var(--surface);
@@ -452,13 +453,13 @@ const displayTitle =
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 0.75rem;
+    gap: var(--s-2);
   }
 
   .project-roadmap li {
     display: flex;
     align-items: baseline;
-    gap: 0.75rem;
+    gap: var(--s-2);
   }
 
   .project-roadmap li.done {
@@ -471,10 +472,6 @@ const displayTitle =
   }
 
   @media (max-width: 40rem) {
-    .project-body {
-      gap: 3rem;
-    }
-
     .project-topline {
       align-items: flex-start;
     }

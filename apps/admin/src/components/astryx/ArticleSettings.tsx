@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type ReactNode } from "react";
 import { AutoSizeTextArea } from "./AutoSizeTextArea";
 import { LinkInput } from "./LinkInput";
 import { ArticleDate } from "./ArticleDate";
@@ -7,10 +7,6 @@ import { Selector, TextInput } from "./WritingControls";
 import { setArticleArtifactField } from "../../lib/article-artifact";
 import { setOptionalField } from "../../lib/optional-field";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
-import { VStack } from "@astryxdesign/core/VStack";
-import { HStack } from "@astryxdesign/core/HStack";
-import { IconButton } from "./WritingControls";
-import { CopySimpleIcon, GlobeSimpleIcon } from "@phosphor-icons/react";
 import { Collapsible, CollapsibleGroup } from "@astryxdesign/core/Collapsible";
 import {
   parseEditorialSource,
@@ -19,19 +15,17 @@ import {
 
 export function ArticleSettings({
   source,
-  id,
+  address,
   disabled,
   onChange,
   errors,
   disclosure = true,
-  publicUrl,
 }: {
-  /** The live page, when the article is on the site. */
-  publicUrl?: string;
   disclosure?: boolean;
   errors: Map<string, string>;
   source: string;
-  id: string;
+  /** Where the article lives, as its own field. */
+  address?: ReactNode;
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
@@ -158,10 +152,7 @@ export function ArticleSettings({
           onChange(setArticleArtifactField(source, "artifact_type", value))
         }
       />
-      <Address
-        path={`/writing/${typeof data.slug === "string" && data.slug ? data.slug : id}`}
-        publicUrl={publicUrl}
-      />
+      {address}
     </FormLayout>
   );
   return disclosure ? (
@@ -172,41 +163,5 @@ export function ArticleSettings({
     </CollapsibleGroup>
   ) : (
     fields
-  );
-}
-
-/** The article's address in the code face, clipped with an ellipsis, with
- * copy and, once it is live, open. */
-function Address({ path, publicUrl }: { path: string; publicUrl?: string }) {
-  const address = publicUrl ?? `https://anipotts.com${path}`;
-  return (
-    <VStack gap={1}>
-      <span className="writing-control-label">Address</span>
-      <HStack gap={1} vAlign="center" className="editor-address">
-        <code className="editor-address-path" title={path}>
-          {path}
-        </code>
-        <IconButton
-          label="Copy address"
-          tooltip="Copy address"
-          variant="ghost"
-          size="sm"
-          icon={<CopySimpleIcon weight="regular" aria-hidden="true" />}
-          onClick={() => void navigator.clipboard?.writeText(address)}
-        />
-        {publicUrl && (
-          <IconButton
-            label="Open on site"
-            tooltip="Open on site"
-            variant="ghost"
-            size="sm"
-            icon={<GlobeSimpleIcon weight="regular" aria-hidden="true" />}
-            href={publicUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          />
-        )}
-      </HStack>
-    </VStack>
   );
 }

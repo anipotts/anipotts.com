@@ -68,6 +68,8 @@ const createBody = z.object({
     .string()
     .max(300)
     .refine((title) => title.trim() !== ""),
+  /** The text of a copied record; a new one starts from its template. */
+  source: z.string().optional(),
   requestId: z.string(),
 });
 const writeBody = z.object({ source: z.string(), requestId: z.string() });
@@ -238,7 +240,7 @@ export async function homeEditorApi(
       return json({ error: "record_deleted" }, 409);
     const result = await storage.save({
       record,
-      source: newRecordSource(record, input.title),
+      source: input.source ?? newRecordSource(record, input.title),
       expectedRevision: 0,
       requestId: input.requestId,
       ...draftBase(base),

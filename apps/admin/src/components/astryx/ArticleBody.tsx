@@ -1,6 +1,7 @@
 import React, {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type RefObject,
@@ -22,6 +23,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
+  CodeIcon,
   ImageIcon,
   LinkIcon,
   ListBulletsIcon,
@@ -33,10 +35,8 @@ import {
   TextItalicIcon,
 } from "@phosphor-icons/react";
 import { safeInlineUrl } from "@anipotts/content/public/inline";
-import {
-  articleExtensions,
-  needsMarkdownEditor,
-} from "../../lib/article-markdown";
+import { SITE_LINKS } from "../../lib/site-links";
+import { articleDocument, articleExtensions } from "../../lib/article-markdown";
 import { EditorSelectionBookmark } from "../../lib/editor-selection-bookmark";
 import {
   ImageInputError,
@@ -62,6 +62,9 @@ const RETRY_VISIBLE_MS = 15_000;
 
 const imageSelection = (selection: Selection): selection is NodeSelection =>
   selection instanceof NodeSelection && selection.node.type.name === "image";
+const lockedSelection = (selection: Selection): selection is NodeSelection =>
+  selection instanceof NodeSelection &&
+  selection.node.type.name === "lockedBlock";
 const countWords = (text: string) =>
   text.trim() ? text.trim().split(/\s+/u).length : 0;
 
@@ -72,9 +75,17 @@ const insertionSource = createStaticSource([
   { id: "bulletList", label: "Bullet list" },
   { id: "orderedList", label: "Numbered list" },
   { id: "blockquote", label: "Quote" },
+  { id: "codeBlock", label: "Code" },
+  { id: "divider", label: "Line" },
   { id: "image", label: "Photo" },
   { id: "link", label: "Link" },
 ]);
+
+const panelNames = {
+  link: "Edit link",
+  alt: "Describe this photo",
+  raw: "Edit this block",
+};
 
 const firstImage = (files?: FileList | null) =>
   Array.from(files ?? []).find((file) => file.type.startsWith("image/"));
@@ -90,16 +101,23 @@ export function ArticleBody({
   resetGeneration = 0,
   flushRef,
   onDirty,
+  label,
 }: {
   value: string;
   images: EditorialImages;
+  /** Shown above the text where it is one field of a form. An article's text
+   * is the page itself and goes without. */
+  label?: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   resetGeneration?: number;
   flushRef?: RefObject<(() => void) | null>;
   onDirty?: () => void;
 }) {
-  const advancedFormatting = needsMarkdownEditor(value);
+  const advancedFormatting = useMemo(
+    () => articleDocument(value) === null,
+    [value],
+  );
   const [sourceMode, setSourceMode] = useState(advancedFormatting);
   const [focusVisual, setFocusVisual] = useState(false);
   const modeReset = useRef(resetGeneration);
@@ -118,8 +136,8 @@ export function ArticleBody({
         status="info"
         title={
           advancedFormatting
-            ? "This article includes advanced formatting"
-            : "Editing article source"
+            ? "This text includes advanced formatting"
+            : "Editing the Markdown"
         }
       />
       {!advancedFormatting && (
@@ -134,7 +152,7 @@ export function ArticleBody({
         />
       )}
       <TextArea
-        label="Article body"
+        label={label ?? "Article body"}
         value={value}
         onChange={onChange}
         rows={20}
@@ -150,6 +168,7 @@ export function ArticleBody({
       resetGeneration={resetGeneration}
       flushRef={flushRef}
       onDirty={onDirty}
+      label={label}
       focusOnMount={focusVisual}
     />
   );
@@ -163,6 +182,7 @@ function VisualArticleBody({
   resetGeneration = 0,
   flushRef,
   onDirty,
+  label,
   focusOnMount = false,
 }: {
   value: string;
@@ -172,6 +192,7 @@ function VisualArticleBody({
   resetGeneration?: number;
   flushRef?: RefObject<(() => void) | null>;
   onDirty?: () => void;
+  label?: string;
   focusOnMount?: boolean;
 }) {
   const id = useId();
@@ -187,13 +208,14 @@ function VisualArticleBody({
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   /** What the small panel at the text edits, and the place it opened on. */
-  const [panel, setPanel] = useState<"link" | "alt" | null>(null);
+  const [panel, setPanel] = useState<"link" | "alt" | "raw" | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const panelTarget = useRef(new EditorSelectionBookmark());
   const panelInput = useRef<HTMLInputElement>(null);
+  const rawInput = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (panel) panelInput.current?.focus();
+    if (panel) (panelInput.current ?? rawInput.current)?.focus();
   }, [panel]);
   const [cropping, setCropping] = useState<string | null>(null);
   const cropTarget = useRef(new EditorSelectionBookmark());
@@ -209,8 +231,7 @@ function VisualArticleBody({
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
     extensions: [...articleExtensions(), Markdown],
-    content: value,
-    contentType: "markdown",
+    content: articleDocument(value) ?? undefined,
     editable: !disabled,
     editorProps: {
       handleKeyDown: (view, event) => {
@@ -251,7 +272,12 @@ function VisualArticleBody({
         )
           return false;
         event.preventDefault();
-        editor?.commands.insertContent(pasted, { contentType: "markdown" });
+        const { content } = articleDocument(pasted) ?? {};
+        // A table or HTML would come apart as text, so it arrives locked.
+        if (content?.some((part) => part.type === "lockedBlock"))
+          editor?.commands.insertContent(content);
+        else
+          editor?.commands.insertContent(pasted, { contentType: "markdown" });
         return true;
       },
       handleDrop: (view, event) => {
@@ -275,7 +301,7 @@ function VisualArticleBody({
       attributes: {
         id,
         role: "textbox",
-        "aria-label": "Article body",
+        "aria-label": label ?? "Article body",
         "aria-multiline": "true",
         "data-placeholder": "Write",
         spellcheck: "true",
@@ -303,6 +329,7 @@ function VisualArticleBody({
       editor
         ? {
             image: imageSelection(editor.state.selection),
+            locked: lockedSelection(editor.state.selection),
             imageSrc: String(editor.getAttributes("image").src ?? ""),
             wordCount: countWords(editor.getText({ blockSeparator: " " })),
             bold: editor.isActive("bold"),
@@ -313,6 +340,7 @@ function VisualArticleBody({
             bulletList: editor.isActive("bulletList"),
             orderedList: editor.isActive("orderedList"),
             blockquote: editor.isActive("blockquote"),
+            codeBlock: editor.isActive("codeBlock"),
             undo: editor.can().undo(),
             redo: editor.can().redo(),
           }
@@ -347,10 +375,8 @@ function VisualArticleBody({
       lastReset.current = resetGeneration;
       dirty.current = false;
       lastValue.current = value;
-      editor.commands.setContent(value, {
-        contentType: "markdown",
-        emitUpdate: false,
-      });
+      const document = articleDocument(value);
+      if (document) editor.commands.setContent(document, { emitUpdate: false });
     }
   }, [value, editor, resetGeneration]);
   useEffect(() => {
@@ -402,17 +428,25 @@ function VisualArticleBody({
       icon: <QuotesIcon />,
       run: () => command()?.toggleBlockquote().run(),
     },
+    {
+      name: "codeBlock",
+      label: "Code",
+      icon: <CodeIcon />,
+      run: () => command()?.toggleCodeBlock().run(),
+    },
   ] as const;
   const isOff = disabled || !editor;
 
-  function openPanel(next: "link" | "alt") {
+  function openPanel(next: "link" | "alt" | "raw") {
     if (!editor) return;
     panelTarget.current.capture(editor.state.selection);
     setText(
       String(
         (next === "link"
           ? editor.getAttributes("link").href
-          : editor.getAttributes("image").alt) ?? "",
+          : next === "alt"
+            ? editor.getAttributes("image").alt
+            : editor.getAttributes("lockedBlock").raw) ?? "",
       ),
     );
     setError("");
@@ -446,6 +480,25 @@ function VisualArticleBody({
       editor.commands.updateAttributes("image", { alt: text.trim() });
       setPanel(null);
       continueBelow(selection.from);
+      return;
+    }
+    if (panel === "raw") {
+      if (!lockedSelection(selection)) return;
+      const next = articleDocument(text);
+      if (!next) {
+        setError("This Markdown isn’t finished. Close any open code block.");
+        return;
+      }
+      // What it says now decides whether it is still locked.
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(
+          { from: selection.from, to: selection.to },
+          text.trim() ? (next.content ?? []) : [],
+        )
+        .run();
+      setPanel(null);
       return;
     }
     const href = completeUrl(text);
@@ -557,14 +610,15 @@ function VisualArticleBody({
     }
   }
   const editsImage = Boolean(state?.image && focused);
+  const editsLocked = Boolean(state?.locked && focused);
   const canCrop =
     state?.imageSrc.startsWith(editorialMediaPrefix) &&
     !/\.gif(?:[?#]|$)/iu.test(state.imageSrc);
   return (
-    <Field label="Article body" isLabelHidden inputID={id}>
+    <Field label={label ?? "Article body"} isLabelHidden={!label} inputID={id}>
       <VStack
         gap={0}
-        className="article-composer"
+        className={`article-composer${label ? " article-composer-field" : ""}`}
         onFocusCapture={() => setFocused(true)}
         onBlurCapture={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null))
@@ -572,7 +626,7 @@ function VisualArticleBody({
         }}
       >
         <Toolbar
-          label="Article formatting"
+          label={label ? `${label} formatting` : "Article formatting"}
           size="sm"
           className="document-editor-toolbar"
           // The text keeps its cursor, and a phone its keyboard.
@@ -612,6 +666,28 @@ function VisualArticleBody({
                     }}
                   />
                 )}
+                <Button
+                  label="Remove"
+                  size="sm"
+                  variant="ghost"
+                  isDisabled={isOff}
+                  onClick={() => command()?.deleteSelection().run()}
+                />
+              </HStack>
+            ) : editsLocked ? (
+              <HStack
+                gap={1}
+                className="editor-toolbar-controls"
+                role="group"
+                aria-label="Selected block"
+              >
+                <Button
+                  label="Edit"
+                  size="sm"
+                  variant="ghost"
+                  isDisabled={isOff}
+                  onClick={() => openPanel("raw")}
+                />
                 <Button
                   label="Remove"
                   size="sm"
@@ -701,7 +777,7 @@ function VisualArticleBody({
               editor?.commands.focus();
             }
           }}
-          label="Insert into article"
+          label="Insert into the text"
           searchSource={insertionSource}
           input={
             <CommandPaletteInput
@@ -718,29 +794,48 @@ function VisualArticleBody({
             if (id === "image") picker.current?.click();
             else if (id === "link") openPanel("link");
             else if (id === "paragraph") command()?.setParagraph().run();
+            else if (id === "divider") command()?.setHorizontalRule().run();
             else blocks.find((item) => item.name === id)?.run();
           }}
         />
         {panel && (
           <SelectionOverlay
             editor={editor}
-            label={panel === "link" ? "Edit link" : "Describe this photo"}
+            label={panelNames[panel]}
             onClose={closePanel}
             onApply={applyPanel}
           >
             <VStack gap={3} padding={4}>
-              <TextInput
-                ref={panelInput}
-                label={panel === "link" ? "Link" : "What does this photo show?"}
-                placeholder={panel === "link" ? "example.com" : undefined}
-                value={text}
-                isDisabled={disabled}
-                onChange={(next) => {
-                  setText(next);
-                  setError("");
-                }}
-                status={error ? { type: "error", message: error } : undefined}
-              />
+              {panel === "raw" ? (
+                <TextArea
+                  ref={rawInput}
+                  label="Markdown"
+                  rows={8}
+                  value={text}
+                  isDisabled={disabled}
+                  onChange={(next) => {
+                    setText(next);
+                    setError("");
+                  }}
+                  status={error ? { type: "error", message: error } : undefined}
+                />
+              ) : (
+                <TextInput
+                  ref={panelInput}
+                  label={
+                    panel === "link" ? "Link" : "What does this photo show?"
+                  }
+                  placeholder={panel === "link" ? "example.com" : undefined}
+                  list={panel === "link" ? SITE_LINKS : undefined}
+                  value={text}
+                  isDisabled={disabled}
+                  onChange={(next) => {
+                    setText(next);
+                    setError("");
+                  }}
+                  status={error ? { type: "error", message: error } : undefined}
+                />
+              )}
               <HStack gap={2} wrap="wrap">
                 <Button
                   label="Done"
@@ -758,7 +853,7 @@ function VisualArticleBody({
                   />
                 ) : (
                   <Button
-                    label={panel === "link" ? "Cancel" : "Skip"}
+                    label={panel === "alt" ? "Skip" : "Cancel"}
                     size="sm"
                     variant="ghost"
                     onClick={closePanel}
@@ -788,9 +883,15 @@ function VisualArticleBody({
         )}
         <EditorContent editor={editor} />
       </VStack>
-      <Text className="article-word-count" color="secondary" type="supporting">
-        {wordCount} {wordCount === 1 ? "word" : "words"}
-      </Text>
+      {!label && (
+        <Text
+          className="article-word-count"
+          color="secondary"
+          type="supporting"
+        >
+          {wordCount} {wordCount === 1 ? "word" : "words"}
+        </Text>
+      )}
     </Field>
   );
 }

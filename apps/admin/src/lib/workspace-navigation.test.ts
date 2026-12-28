@@ -57,7 +57,11 @@ describe("workspace return destinations", () => {
       expect(workspaceReturnPath("content", path)).toBe("/content/pages");
   });
   it("keeps creation routes without retaining private form values", () => {
-    for (const path of ["/content/new", "/content/new-project"]) {
+    for (const path of [
+      "/content/new",
+      "/content/new-project",
+      "/content/resume",
+    ]) {
       expect(
         workspaceReturnPath("content", `${path}?title=private#draft`),
       ).toBe(path);

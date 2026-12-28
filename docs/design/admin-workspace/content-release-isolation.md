@@ -6,9 +6,7 @@ deploy Workers, execute source or SQL, contact providers, or clean up resources.
 It does not authorize those actions.
 
 The implementation is `scripts/ci/content-release-isolation.mjs`. Its Node tests
-run through the existing `test:release-policy` command and CI policy checkpoint.
-Changes to this gate classify as CI policy changes with no application deployment
-targets.
+run through `pnpm check:repo`.
 
 ## Run the local check
 

@@ -17,6 +17,7 @@ import {
   eventYears,
   linkCounts,
   linkedLine,
+  latestEvents,
   relatedCategories,
 } from "../../lib/wiki-front";
 import type { KnowledgeRoute } from "../../lib/data-routes";
@@ -123,6 +124,23 @@ describe("the indexes", () => {
     ).toEqual(["school", "2021", "someday"]);
   });
 
+  it("dates an article by the last thing that happened, not one still ahead", () => {
+    const latest = latestEvents(
+      [
+        event("2023-08-15", "friend"),
+        event("2022-11-29", "friend"),
+        event("2026-12", "job"),
+        event("2027-01-04", "job"),
+        event("2027", "trip"),
+      ],
+      "2026-12-28",
+    );
+    expect([...latest].map(([slug, { at }]) => [slug, at])).toEqual([
+      ["friend", "2023-08-15"],
+      ["job", "2026-12"],
+    ]);
+  });
+
   it("links an article's name inside a line, or says it is missing", () => {
     expect(linkedLine("Glass broke", "glass", "Glass")).toEqual({
       text: "[[glass|Glass]] broke",
@@ -192,13 +210,43 @@ describe("the pages", () => {
       (link) => link.textContent,
     );
 
-  it("opens on every article, with what changed lately above them", async () => {
+  it("opens on every article, with what happened lately above them", async () => {
     await draw(null);
     expect(host.querySelectorAll("h1")).toHaveLength(1);
     expect(
       [...host.querySelectorAll("h2")].map((title) => title.textContent),
-    ).toEqual(["Changed lately", "All articles"]);
+    ).toEqual(["Happened lately", "All articles"]);
     expect(rows()).toHaveLength(fixture.index.articles.length);
+  });
+
+  it("ignores when an article was edited", async () => {
+    const lately = () =>
+      [...host.querySelector("section")!.querySelectorAll("tbody tr")].map(
+        (row) => row.textContent,
+      );
+    await draw(null);
+    const before = lately();
+    expect(before[0]).toContain("The September revision added a watering rota");
+    const wiki = structuredClone(fixture);
+    for (const article of wiki.index.articles)
+      article.updated_at = "2026-12-28T00:00:00Z";
+    for (const change of wiki.index.recent) change.at = "2026-12-28T00:00:00Z";
+    wiki.index.recent.reverse();
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await draw(null, wiki);
+    expect(lately()).toEqual(before);
+    expect(host.textContent).not.toContain("Dec 28, 2026");
+  });
+
+  it("says what happened in words, without the marks of a link", async () => {
+    const wiki = structuredClone(fixture);
+    for (const event of wiki.index.events)
+      event.text = `Met [[harbor-college|Harbor **College**]]: ${event.text}`;
+    await draw(null, wiki);
+    const lately = host.querySelector("section")!.textContent;
+    expect(lately).toContain("Met Harbor");
+    expect(lately).not.toMatch(/\[\[|\]\]/);
   });
 
   it("narrows the list to a year, and keeps it on the way back", async () => {
@@ -210,7 +258,7 @@ describe("the pages", () => {
     expect(rows()).toContain("Harbor College");
     expect(rows()).not.toContain("Garden planner");
     expect(host.textContent).toContain("Articles from 2019");
-    expect(host.textContent).not.toContain("Changed lately");
+    expect(host.textContent).not.toContain("Happened lately");
     await draw("harbor-college");
     await draw(null);
     expect(year().getAttribute("aria-pressed")).toBe("true");

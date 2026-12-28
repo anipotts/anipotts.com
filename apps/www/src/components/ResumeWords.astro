@@ -1,0 +1,35 @@
+---
+import type { ResumeSpan } from "@anipotts/content/resume/text";
+import { isExternalDestination } from "@anipotts/site/lib/link-destination";
+interface Props {
+  spans: ResumeSpan[];
+}
+const { spans } = Astro.props;
+---
+
+<span class="resume-words"
+  >{spans.map(({ text, href }) =>
+    href ? (
+      <a
+        href={href}
+        target={isExternalDestination(href) ? "_blank" : undefined}
+        rel={isExternalDestination(href) ? "noopener noreferrer" : undefined}
+        >{text}</a
+      >
+    ) : (
+      text
+    ),
+  )}</span
+>
+
+<style>
+  .resume-words {
+    overflow-wrap: anywhere;
+  }
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 0.06em;
+    text-underline-offset: 0.2em;
+  }
+</style>

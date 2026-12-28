@@ -78,8 +78,8 @@ it("stores new immutable uploads in private R2", async () => {
 it("rejects legacy conflict request IDs reused across records", async () => {
   const instance = env.EDITORIAL.getByName(crypto.randomUUID());
   const request = input("same text", 0);
-  // Left by a release before the move, so it arrives with the first call.
-  await env.CONTENT_DB.prepare(
+  // Left by a release that recorded no identity for a conflict.
+  await env.DRAFTS_DB.prepare(
     "INSERT INTO editorial_draft_conflicts VALUES (?,?,?,?,?,?)",
   )
     .bind(

@@ -292,7 +292,7 @@ export function recordColumns({
       : {
           key: "occurred",
           priority: 1,
-          header: "Occurred",
+          header: "Time",
           width: CELL_WIDTHS.time,
           align: "end",
           render: (record) => <OccurredTime record={record} />,
@@ -564,6 +564,10 @@ export function RecordsToolbar({
 /** A page of the list. A day of one chat folds to a row, so a page holds more
  * records than it shows. */
 const RECORDS_PAGE = 60;
+/** When most of a page folds into a few chats, the next pages are read right
+ * away until the list has this many rows, or this many pages were read. */
+const FILL_ROWS = 12;
+const FILL_PAGES = 4;
 /** By person a whole chat is one row, so a page reads the reader's most. */
 const PEOPLE_PAGE = 200;
 /** A page of whole conversations, from a reader that lists them. */
@@ -947,6 +951,21 @@ export function RecordsExplorer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, listShown, reader]);
 
+  // A busy day of texts folds to one row, so a page can come back nearly
+  // empty. Each page waits for the one before, as mini answers one at a time.
+  const folded = rows && list ? list.items.length - rows.length : 0;
+  const short =
+    byDay &&
+    folded > 0 &&
+    rows!.length < FILL_ROWS &&
+    list!.next !== null &&
+    list!.next < RECORDS_PAGE * FILL_PAGES &&
+    !list!.failure;
+  useEffect(() => {
+    if (listShown && short && !busy) void load(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listShown, short, busy, list]);
+
   // The record, whenever the route names one.
   useEffect(() => {
     if (id) void open(id);
@@ -1061,7 +1080,7 @@ export function RecordsExplorer({
                   rows={items!}
                   rowKey="id"
                   columns={columns}
-                  groupBy={byDay ? recordDay : undefined}
+                  groupBy={byDay ? (row) => recordDay(row) : undefined}
                   collapsibleGroups={false}
                   groupLabel={(key) =>
                     key === "undated" ? (
