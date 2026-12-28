@@ -17,16 +17,18 @@ it, open or update the PR, and merge when its checks pass.
 
 ## automation
 
-Three workflows run everything:
+Four workflows run everything:
 
 - `ci.yml`: every pull request, draft or ready, gets every check. It also merges
   Dependabot's patch and minor updates. Majors and action updates wait for Ani.
+- `update.yml`: brings `main` into every pull request that has auto-merge on, so
+  each one merges as soon as it passes against current `main`.
 - `preview.yml`: a public link to each pull request's site, with test content,
   its own Worker, database and token.
 - `deploy.yml`: one approval ships the site and admin together. See
   [releases](docs/release-architecture.md).
 
-Do not add a fourth without a reason these three cannot cover. Do not call
+Do not add a fifth without a reason these four cannot cover. Do not call
 Anthropic, Claude Code or any paid model API from a workflow; Ani turned those
 off on 2026-06-27 to stop the spend. Keep production secrets in the one
 Production job, workflow tokens read-only and actions pinned to a full commit.
@@ -58,9 +60,9 @@ Only the active integration owner runs `pnpm review` in the canonical checkout.
 
 Codex and Claude Code are co-equal agents. Assign one active integration owner for
 each shared lane and record the owner and current head in the task or handoff.
-The owner reviews the exact head, resolves required review threads and integrates
-one PR at a time after its required checks pass. Confirm that the owner is active;
-if ownership changes, make the handoff explicit and preserve other agents' work.
+The owner reviews the exact head, resolves required review threads and turns on
+auto-merge when the PR is ready. PRs do not wait for each other. Confirm that the
+owner is active; if ownership changes, make the handoff explicit and preserve other agents' work.
 
 Ordinary production releases are authorized after the required checks pass on the
 exact release tree. Record the merge SHA, deploy run and route proof. Authentication, secrets, account/access changes, destructive

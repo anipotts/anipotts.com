@@ -83,6 +83,7 @@ test("every action is pinned to a full commit", () => {
 test("the required checks report on every pull request", () => {
   const { on, jobs: ci } = workflows["ci.yml"];
   assert.equal(on.pull_request, null, "no path or type filter");
+  assert.equal(on.workflow_dispatch, null, "update.yml starts these checks");
   assert.equal(ci.security.name, "Security Review");
   assert.equal(ci.security.if, undefined);
   assert.equal(ci.ci.name, "Build, lint, typecheck, test");

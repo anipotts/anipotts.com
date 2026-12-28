@@ -1,7 +1,8 @@
 # releases
 
-Three workflows: `ci.yml` checks a pull request, `preview.yml` gives it a public
-link, and `deploy.yml` ships `main`.
+Four workflows: `ci.yml` checks a pull request, `update.yml` keeps ready ones
+current with `main`, `preview.yml` gives each a public link, and `deploy.yml`
+ships `main`.
 
 ## checks
 
@@ -16,11 +17,26 @@ and passes two checks:
 Draft pull requests run the same checks. Nothing is skipped by path, so there is
 no list of paths to keep current.
 
-Dependabot's patch and minor updates merge on their own once both checks pass.
-Major updates, updates to the actions and anything labelled `no-auto-merge` wait
-for Ani. The job reads the live rules on `main` first and stops if they are
-weaker than the ones above. A pull request GitHub
-merges this way does not start a release; the next one ships it.
+## merging
+
+Turn on squash auto-merge when a pull request is ready. GitHub merges it once its
+checks pass, in whatever order pull requests finish. Every merge leaves the
+others behind `main`, so `update.yml` brings `main` into each one that has
+auto-merge on and starts its checks again. It cannot do that when the merge
+conflicts or `main` changed a workflow; the run then warns, and the owner of the
+branch merges `main` in.
+
+Dependabot's patch and minor updates turn on auto-merge themselves once both
+checks pass. Major updates come in their own pull requests and wait for Ani, as
+do updates to the actions. Adding the `no-auto-merge` label turns auto-merge off
+and keeps it off for Dependabot.
+The job reads the live rules on `main` first and stops if they are weaker than
+the ones above. A merge GitHub makes for Dependabot does not start a release; the
+next one ships it.
+
+Each merge is one squashed commit tested on the exact `main` it lands on, and a
+release lists every merge it ships. To find the one that broke a release, revert
+them newest first.
 
 ## one release
 
