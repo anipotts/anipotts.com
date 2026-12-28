@@ -527,6 +527,8 @@ test("a work page renamed long ago follows its project and never loops", async (
     let response = await serve(`${old}?from=feed`, cms(db));
     assert.equal(response.status, 301);
     assert.equal(response.headers.get("location"), "/work/agents?from=feed");
+    // Kept by a browser, it would loop once the address moves back.
+    assert.equal(response.headers.get("cache-control"), "no-cache");
 
     // Its old name is free to be its address again.
     db.publish({

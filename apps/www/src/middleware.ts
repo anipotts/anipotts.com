@@ -80,6 +80,10 @@ async function publishedResponse(
   if (!cacheable || response.status !== 200) {
     for (const [name, value] of Object.entries(publicVersionHeaders(version)))
       result.headers.set(name, value);
+    // An address can move again or be taken by another piece, so a browser
+    // asks each time instead of keeping the redirect.
+    if (response.status === 301)
+      result.headers.set("Cache-Control", "no-cache");
     return result;
   }
   const etag = await publicEntityTag(version, pathname);

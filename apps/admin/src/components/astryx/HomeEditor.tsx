@@ -404,6 +404,9 @@ function HomeEditorImpl({
   const mediaPending = useRef(false);
   const pendingMediaSlots = useRef(new Set<string>());
   const mediaAuthorized = useRef(true);
+  /** The request each copy was asked for with. One whose answer was lost is
+   * asked for again by the same id, so it is confirmed, not made twice. */
+  const copyRequests = useRef(new Map<string, string>());
   const [uploadPending, setUploadPending] = useState(false);
   const holdForMedia = () => {
     if (!mediaPending.current) return false;
@@ -1331,13 +1334,17 @@ function HomeEditorImpl({
         original,
         source,
         async (record, source, title) => {
+          const key = JSON.stringify([record.id, source]);
+          const requestId =
+            copyRequests.current.get(key) ?? crypto.randomUUID();
+          copyRequests.current.set(key, requestId);
           const response = await postRequest(
             "create",
             {
               title,
               source,
               expectedRevision: 0,
-              requestId: crypto.randomUUID(),
+              requestId,
             },
             undefined,
             recordQuery(record),

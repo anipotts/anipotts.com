@@ -26,6 +26,30 @@ import { Banner, Button } from "./WritingControls";
 export type ProjectOption = ProjectPlace & { title: string };
 type OnEdit = (change: (source: string) => string) => void;
 
+/** A saved draft can hold any YAML where a page's list belongs. */
+const isList = (value: unknown): value is string[] | undefined =>
+  value === undefined ||
+  (Array.isArray(value) && value.every((slug) => typeof slug === "string"));
+
+function SelectionRepair({
+  title,
+  onEditSource,
+}: {
+  title: string;
+  onEditSource: () => void;
+}) {
+  return (
+    <Banner
+      role="alert"
+      status="warning"
+      title={title}
+      endContent={
+        <Button label="Edit source" size="sm" onClick={onEditSource} />
+      }
+    />
+  );
+}
+
 /** A homepage section's title, with whether and where the page shows it. The
  * introduction is always there, and first. */
 export function HomeSectionHeading({
@@ -104,13 +128,9 @@ export function PageRecords({
   if (field.section === "latest_thoughts") {
     if (draft.homepageWritingSlugs === null)
       return (
-        <Banner
-          role="alert"
-          status="warning"
+        <SelectionRepair
           title="Homepage article selection needs repair"
-          endContent={
-            <Button label="Edit source" size="sm" onClick={onEditSource} />
-          }
+          onEditSource={onEditSource}
         />
       );
     const section = ["sections", "latest_thoughts"];
@@ -142,6 +162,13 @@ export function PageRecords({
     const section =
       (data as { sections?: Record<string, { project_slugs?: string[] }> })
         .sections?.[id] ?? {};
+    if (!isList(section.project_slugs))
+      return (
+        <SelectionRepair
+          title="Homepage project selection needs repair"
+          onEditSource={onEditSource}
+        />
+      );
     return (
       <RecordSelection
         label={id === "intro" ? "Experience" : "Projects"}
@@ -165,6 +192,13 @@ export function PageRecords({
     data as { buckets?: { id: WorkBucketId; project_slugs?: string[] }[] }
   ).buckets?.[Number(field.path[1])];
   if (!bucket) return null;
+  if (!isList(bucket.project_slugs))
+    return (
+      <SelectionRepair
+        title="Project order needs repair"
+        onEditSource={onEditSource}
+      />
+    );
   const projects = workBucketProjects(
     projectOptions,
     bucket.id,

@@ -280,27 +280,35 @@ it("orders projects, hides a section and trades Work and Writing from the homepa
   });
 });
 
-it("retains malformed homepage selections instead of exposing destructive replacement controls", async () => {
-  const source = homeSource.replace(
-    "writing_slugs: [first, second]",
-    "writing_slugs: null",
-  );
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => jsonResponse(JSON.stringify(snapshot(source)))),
-  );
-  await act(async () =>
-    root.render(<HomeEditor record={{ kind: "page", id: "home" }} />),
-  );
-  await act(async () => {
-    await vi.waitFor(() =>
-      expect(host.textContent).toContain(
-        "Homepage article selection needs repair",
-      ),
+it.each([
+  ["article", "writing_slugs: [first, second]", "writing_slugs: null"],
+  ["project", "past_work: {", "past_work: { project_slugs: one,"],
+])(
+  "asks to repair a malformed homepage %s selection instead of replacing it",
+  async (noun, valid, malformed) => {
+    const source = homeSource.replace(valid, malformed);
+    expect(parseEditorialSource(source).data).not.toEqual(
+      parseEditorialSource(homeSource).data,
     );
-  });
-  expect(host.querySelector('[aria-label="Add an article"]')).toBeNull();
-});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(JSON.stringify(snapshot(source)))),
+    );
+    await act(async () =>
+      root.render(<HomeEditor record={{ kind: "page", id: "home" }} />),
+    );
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(host.textContent).toContain(
+          `Homepage ${noun} selection needs repair`,
+        ),
+      );
+    });
+    expect(
+      host.querySelector(`[aria-label^="Add a"][aria-label$="${noun}"]`),
+    ).toBeNull();
+  },
+);
 
 it("opens project properties from what Publish still needs", async () => {
   HTMLDialogElement.prototype.showModal = function () {
