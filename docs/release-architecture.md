@@ -92,6 +92,12 @@ The run stays red and its summary lists each result. A Worker that could not be
 restored is named there and needs a restore by hand. Cloudflare refuses a
 rollback across a Durable Object class change.
 
+To rehearse it, start `deploy.yml` by hand with the live `main` commit and
+`rehearse_rollback` on. After Ani approves, the job ships that same commit again,
+fails on purpose and restores both Workers. Visitors get the same code
+throughout. The run ends red, and its summary has to say `restored` for each
+Worker.
+
 Migrations stay applied after a rollback. Only additive ones apply on their own,
 so the previous Workers run on the new schema. The workflow never restores the
 database; the run log holds a Time Travel bookmark from before each migration.

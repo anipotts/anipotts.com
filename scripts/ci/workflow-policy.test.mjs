@@ -148,6 +148,7 @@ test("a release verifies, records, migrates, deploys, checks, then restores", ()
     "Verify the exact www build",
     "Verify the exact admin build",
     "Capture the live versions",
+    "Refuse to rehearse with anything but the live commit",
     "Reject production schema drift",
     "Capture D1 Time Travel bookmark",
     "Verify migration preconditions",
@@ -158,6 +159,7 @@ test("a release verifies, records, migrates, deploys, checks, then restores", ()
     "Smoke exact www release",
     "Deploy admin",
     "Verify editorial release and owner boundary",
+    "Fail on purpose to rehearse the rollback",
     "Restore every Worker this release changed",
   ].map((name) => {
     const index = steps.findIndex((step) => step.name === name);
@@ -167,6 +169,11 @@ test("a release verifies, records, migrates, deploys, checks, then restores", ()
   assert.deepEqual(
     order,
     [...order].sort((a, b) => a - b),
+  );
+  const rehearsal = steps.filter(({ name }) => /rehearse/.test(name ?? ""));
+  assert.deepEqual(
+    rehearsal.map((step) => step.if),
+    ["inputs.rehearse_rollback", "inputs.rehearse_rollback"],
   );
   const restore = steps[order.at(-1)];
   assert.match(restore.if, /^\(failure\(\) \|\| cancelled\(\)\) && /);
