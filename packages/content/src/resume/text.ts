@@ -106,9 +106,12 @@ export function resumeProblems(text: string): string[] {
   if (!sections.some(({ entries }) => entries.length))
     problems.push("Add a section, like “## Experience”, with a line under it");
   // A link's address can hold a long number, such as a post's id.
-  const words = text.replace(LINK, (raw, label: string, href: string) =>
-    /^(?:tel|sms):/iu.test(href) ? raw : label,
-  );
+  const words = text
+    .replace(LINK, (raw, label: string, href: string) =>
+      /^(?:tel|sms):/iu.test(href) ? raw : label,
+    )
+    // The page shows a run of spaces as one, so they are read that way here.
+    .replace(/[^\S\n]+/gu, " ");
   if (PHONE.test(words) || /\((?:tel|sms):/iu.test(words))
     problems.push("Take out the phone number");
   if (STREET.test(words)) problems.push("Take out the street address");

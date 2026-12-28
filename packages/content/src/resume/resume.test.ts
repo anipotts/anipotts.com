@@ -41,6 +41,8 @@ describe("resume text", () => {
       "(555) 010-0199",
       "555-010-0199",
       "+1 555 010 0199",
+      "(555)  010-0199",
+      "555 \t 010   0199",
       "5550100199",
     ])
       expect(withLine(phone)).toEqual(["Take out the phone number"]);

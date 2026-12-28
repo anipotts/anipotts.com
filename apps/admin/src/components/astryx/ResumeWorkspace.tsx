@@ -108,7 +108,12 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
           throw new ResumeError(
             body.problems?.[0] ?? FAILURES[body.error ?? ""],
           );
-        accept(body);
+        if (action === "take-down") {
+          // It works from an old copy too, and answers with the newest words.
+          // Taking those as this window's would let it save over them.
+          setState((was) => was && { ...was, live: body.live });
+          setFailure(null);
+        } else accept(body);
       } catch (error) {
         setFailure(
           (error instanceof ResumeError && error.message) ||
