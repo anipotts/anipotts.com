@@ -1,4 +1,6 @@
 import React from "react";
+import { HStack } from "@astryxdesign/core/HStack";
+import { VStack } from "@astryxdesign/core/VStack";
 import {
   resumeBlocks,
   type Resume,
@@ -30,14 +32,19 @@ export function ResumePreview({ resume }: { resume: Resume }) {
         <section key={at}>
           <h3>{title}</h3>
           {entries.map((entry, index) => (
-            <div key={index} className="resume-sheet-entry">
+            <VStack key={index} className="resume-sheet-entry">
               {entry.title && (
-                <div className="resume-sheet-head">
+                <HStack
+                  hAlign="between"
+                  wrap="wrap"
+                  gap={4}
+                  className="resume-sheet-head"
+                >
                   <h4>
                     <Words spans={entry.title} />
                   </h4>
                   {entry.when && <p data-quiet="true">{entry.when}</p>}
-                </div>
+                </HStack>
               )}
               {resumeBlocks(entry.lines).map(({ kind, lines }, block) =>
                 kind === "point" ? (
@@ -56,7 +63,7 @@ export function ResumePreview({ resume }: { resume: Resume }) {
                   ))
                 ),
               )}
-            </div>
+            </VStack>
           ))}
         </section>
       ))}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Grid } from "@astryxdesign/core/Grid";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -226,12 +227,7 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
       )}
       {state && (
         <>
-          <HStack
-            gap={2}
-            vAlign="center"
-            wrap="wrap"
-            className="resume-link-row"
-          >
+          <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
             <Text color="secondary" className="resume-link-text">
               {link
                 ? `${link.replace(/^https?:\/\//u, "")} opens for anyone who has it`
@@ -304,8 +300,13 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
               )}
             </HStack>
           </HStack>
-          <div className="resume-columns">
-            <VStack gap={2} className="resume-words">
+          <Grid
+            columns={{ minWidth: 400, max: 2 }}
+            gap={6}
+            align="start"
+            maxWidth="calc(2 * var(--admin-measure) + var(--spacing-6))"
+          >
+            <VStack gap={2}>
               <AutoSizeTextArea
                 label="Your resume"
                 placeholder={PLACEHOLDER}
@@ -324,7 +325,7 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
               />
             </VStack>
             {text.trim() && <ResumePreview resume={resume} />}
-          </div>
+          </Grid>
         </>
       )}
     </WorkspacePage>

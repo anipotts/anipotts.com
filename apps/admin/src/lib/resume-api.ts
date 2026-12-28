@@ -26,16 +26,15 @@ export type ResumeBucket = {
   get(
     key: string,
   ): Promise<{ etag: string; json<T = unknown>(): Promise<T> } | null>;
-  /** Answers null when `onlyIf` names a copy that is no longer there. */
+  /** Answers null when the copy there is not the one `onlyIf` allows. */
   put(
     key: string,
     value: string,
     options: {
       httpMetadata: { contentType: string };
-      onlyIf?: { etagMatches: string };
+      onlyIf?: { etagMatches: string } | Headers;
     },
   ): Promise<{ etag: string } | null>;
-  delete(key: string): Promise<void>;
 };
 export type ResumeStores = {
   /** Private: only Admin can read it. */
@@ -63,12 +62,23 @@ async function readDraft(drafts: ResumeBucket): Promise<SavedDraft | null> {
   return { draft, etag: object.etag };
 }
 
-async function readLive(published: ResumeBucket): Promise<LiveResume | null> {
+type SavedLive = { live: LiveResume | null; etag: string | null };
+
+async function readLive(published: ResumeBucket): Promise<SavedLive> {
   const object = await published.get(RESUME_LIVE_KEY);
-  return object && readLiveResume(await object.json());
+  return {
+    live: object && readLiveResume(await object.json()),
+    etag: object?.etag ?? null,
+  };
 }
 
 const json = { httpMetadata: { contentType: "application/json" } };
+
+/** Writes over exactly the copy `etag` names, or only where there is none. */
+const over = (etag: string | null) => ({
+  ...json,
+  onlyIf: etag ? { etagMatches: etag } : new Headers({ "If-None-Match": "*" }),
+});
 
 /** Saves over exactly the copy `from` names, or answers null when another
  * window saved first. */
@@ -77,28 +87,44 @@ async function writeDraft(
   from: string | null,
   draft: Draft,
 ): Promise<SavedDraft | null> {
-  const object = await drafts.put(RESUME_DRAFT_KEY, JSON.stringify(draft), {
-    ...json,
-    ...(from ? { onlyIf: { etagMatches: from } } : {}),
-  });
+  const object = await drafts.put(
+    RESUME_DRAFT_KEY,
+    JSON.stringify(draft),
+    over(from),
+  );
   return object ? { draft, etag: object.etag } : null;
 }
 
-const writeLive = (published: ResumeBucket, code: string, text: string) => {
+/** Answers null when the page changed or was taken down since `from`. */
+const writeLive = (
+  published: ResumeBucket,
+  from: string | null,
+  code: string,
+  text: string,
+) => {
   const live: LiveResume = {
     version: 1,
     code,
     text,
     updatedAt: new Date().toISOString(),
   };
-  return published.put(RESUME_LIVE_KEY, JSON.stringify(live), json);
+  return published.put(RESUME_LIVE_KEY, JSON.stringify(live), over(from));
 };
+
+/** Erases the words, and leaves a mark no other copy shares. A publish that
+ * began before it then finds a copy it did not start from, and stops. */
+const takeDown = (published: ResumeBucket) =>
+  published.put(
+    RESUME_LIVE_KEY,
+    JSON.stringify({ version: 1, down: crypto.randomUUID() }),
+    json,
+  );
 
 async function resumeState(
   stores: ResumeStores,
   saved: SavedDraft | null,
 ): Promise<ResumeState> {
-  const live = await readLive(stores.published);
+  const { live } = await readLive(stores.published);
   return {
     text: saved?.draft.text ?? "",
     etag: saved?.etag ?? null,
@@ -156,8 +182,8 @@ export async function resumeApi(
   if (!body) return privateJson({ error: "invalid_resume" }, 400);
 
   // Taking the page down never waits on the words, a conflict or the switch.
-  if (body.action === "take-down")
-    await stores.published.delete(RESUME_LIVE_KEY);
+  if (body.action === "take-down") await takeDown(stores.published);
+  const shown = await readLive(stores.published);
   const saved = await readDraft(stores.drafts);
   if (body.action === "take-down")
     return privateJson(await resumeState(stores, saved));
@@ -182,12 +208,17 @@ export async function resumeApi(
     });
     if (!next) return privateJson({ error: "changed_elsewhere" }, 409);
   }
-  if (body.action === "publish")
-    await writeLive(stores.published, code, body.text);
-  if (body.action === "new-link") {
-    // The page keeps the words people see now; only its address moves.
-    const live = await readLive(stores.published);
-    if (live) await writeLive(stores.published, code, live.text);
-  }
+  // With a new link the page keeps the words people see now.
+  const words =
+    body.action === "publish"
+      ? body.text
+      : body.action === "new-link"
+        ? shown.live?.text
+        : undefined;
+  if (
+    words !== undefined &&
+    !(await writeLive(stores.published, shown.etag, code, words))
+  )
+    return privateJson({ error: "changed_elsewhere" }, 409);
   return privateJson(await resumeState(stores, next));
 }

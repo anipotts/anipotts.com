@@ -108,6 +108,15 @@ function wordsOf(spans: ResumeSpan[], face: Face, size: number): Word[] {
   return words;
 }
 
+/** Words with nothing between them, which stay on one line together. */
+function touching(words: Word[]): Word[][] {
+  const groups: Word[][] = [];
+  for (const word of words)
+    if (word.glued && groups.length) groups.at(-1)!.push(word);
+    else groups.push([word]);
+  return groups;
+}
+
 class Sheet {
   pages: string[][] = [[]];
   links: Link[] = [];
@@ -157,18 +166,35 @@ class Sheet {
     const space = measure([32], face, size);
     const lines: Word[][] = [[]];
     let used = 0;
-    for (const word of wordsOf(spans, face, size)) {
-      const gap = lines.at(-1)!.length && !word.glued ? space : 0;
-      if (
-        lines.at(-1)!.length &&
-        !word.glued &&
-        used + gap + word.width > width
-      ) {
-        lines.push([word]);
-        used = word.width;
-      } else {
-        lines.at(-1)!.push(word);
-        used += gap + word.width;
+    const add = (word: Word, gap: number) => {
+      lines.at(-1)!.push(word);
+      used += gap + word.width;
+    };
+    const next = () => {
+      if (lines.at(-1)!.length) lines.push([]);
+      used = 0;
+    };
+    for (const group of touching(wordsOf(spans, face, size))) {
+      const whole = group.reduce((sum, word) => sum + word.width, 0);
+      if (used + (used && space) + whole > width) next();
+      if (whole <= width) {
+        group.forEach((word, at) => add(word, at || !used ? 0 : space));
+        continue;
+      }
+      // Longer than a whole line, such as a long address: it breaks anywhere.
+      for (const word of group) {
+        let piece: Word = { ...word, bytes: [], width: 0 };
+        for (const byte of word.bytes) {
+          const wide = measure([byte], face, size);
+          if (used + piece.width + wide > width) {
+            if (piece.bytes.length) add(piece, 0);
+            next();
+            piece = { ...word, bytes: [], width: 0, glued: true };
+          }
+          piece.bytes.push(byte);
+          piece.width += wide;
+        }
+        add(piece, 0);
       }
     }
     for (const line of lines) {

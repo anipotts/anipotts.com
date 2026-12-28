@@ -17,7 +17,7 @@ The legacy Solid app's source and deploy target are removed from this repo. Hist
 
 - `anipotts-content` (D1) and `anipotts-content-media` (R2): every published page, project, article and image
 - `anipotts-drafts` (D1) and `anipotts-drafts-media` (R2): private drafts, their history and draft images. Only admin binds them, and CI checks that
-- the unlisted resume: `resume/draft.json` in the drafts bucket and, only while it is live, `resume/live.json` in the content bucket. Its words are never in this repository or a pull request preview, no menu, feed, sitemap or search lists it, and taking it down erases the live copy. Admin's `/content/resume`, found by search, is where it is written
+- the unlisted resume: `resume/draft.json` in the drafts bucket and the live copy in `resume/live.json` in the content bucket, which holds no words once the page is down. Its words are never in this repository or a pull request preview, no menu, feed, sitemap or search lists it. Admin's `/content/resume`, found by search, is where it is written
 - `content/public`: sample records for tests, pull request previews and new local databases
 - `packages/content/src/public/site.ts`: site identity, origin, contact, navigation and social links
 - `packages/content/src/public/schema.ts`: canonical project/writing frontmatter validation shared by Admin, www and generation

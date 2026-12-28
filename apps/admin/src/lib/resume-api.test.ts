@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RESUME_LIVE_KEY } from "@anipotts/content/resume/link";
+import { RESUME_LIVE_KEY, readLiveResume } from "@anipotts/content/resume/link";
 import { SAMPLE_RESUME } from "@anipotts/content/resume/sample";
 import { RESUME_DRAFT_KEY, resumeApi, type ResumeBucket } from "./resume-api";
 import type { ResumeAction, ResumeState } from "./resume-state";
@@ -18,12 +18,15 @@ function bucket() {
         : null;
     },
     put: async (key, value, { onlyIf }) => {
-      if (onlyIf && objects.get(key)?.etag !== onlyIf.etagMatches) return null;
+      const there = objects.get(key)?.etag;
+      if (onlyIf && "etagMatches" in onlyIf && there !== onlyIf.etagMatches)
+        return null;
+      if (onlyIf instanceof Headers && onlyIf.get("If-None-Match") && there)
+        return null;
       const etag = `etag-${++made}`;
       objects.set(key, { value, etag });
       return { etag };
     },
-    delete: async (key) => void objects.delete(key),
   };
   return { ...fake, objects };
 }
@@ -62,7 +65,7 @@ function setup(publishing = true) {
   };
   const live = () => {
     const object = published.objects.get(RESUME_LIVE_KEY);
-    return object ? JSON.parse(object.value) : null;
+    return object ? readLiveResume(JSON.parse(object.value)) : null;
   };
   return { drafts, published, stores, post, live };
 }
@@ -80,13 +83,14 @@ describe("the resume endpoint", () => {
 
     const edited = await post("save", `${SAMPLE_RESUME}More`, shown.body.etag);
     expect(edited.body.live).toMatchObject({ isCurrent: false });
-    expect(live().text).toBe(SAMPLE_RESUME);
+    expect(live()?.text).toBe(SAMPLE_RESUME);
   });
   it("keeps the link through updates and a break, until a new one is made", async () => {
-    const { post, live } = setup();
+    const { post, live, published } = setup();
     const first = await post("publish", SAMPLE_RESUME, null);
     const { code } = first.body.live!;
     const down = await post("take-down", "", "anything");
+    expect(published.objects.get(RESUME_LIVE_KEY)!.value).not.toContain("Sam");
     expect(down.body).toMatchObject({ text: SAMPLE_RESUME, live: null });
     expect(live()).toBeNull();
     const back = await post("publish", SAMPLE_RESUME, down.body.etag);
@@ -132,6 +136,41 @@ describe("the resume endpoint", () => {
     await expect(post("save", "four", null)).rejects.toThrow("unreadable");
     expect(drafts.objects.get(RESUME_DRAFT_KEY)!.value).toBe('{"version":9}');
   });
+  it("keeps one of two first saves, and tells the other window", async () => {
+    const { post, drafts } = setup();
+    const both = await Promise.all([
+      post("save", "one", null),
+      post("save", "two", null),
+    ]);
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const kept = both.find(({ status }) => status === 200)!.body.text;
+    expect(JSON.parse(drafts.objects.get(RESUME_DRAFT_KEY)!.value).text).toBe(
+      kept,
+    );
+  });
+  it.each([true, false])(
+    "stays down when a publish began before the take-down (live before: %s)",
+    async (wasLive) => {
+      const { post, live, stores } = setup();
+      const { body } = await post(
+        wasLive ? "publish" : "save",
+        SAMPLE_RESUME,
+        null,
+      );
+      const { put } = stores.published;
+      stores.published.put = async (...write) => {
+        stores.published.put = put;
+        await post("take-down", "", null);
+        return put(...write);
+      };
+      const late = await post("publish", `${SAMPLE_RESUME}More`, body.etag);
+      expect(late).toMatchObject({
+        status: 409,
+        body: { error: "changed_elsewhere" },
+      });
+      expect(live()).toBeNull();
+    },
+  );
   it("needs the owner page's own token, and a request it knows", async () => {
     const { post, drafts } = setup();
     for (const [name, value] of [

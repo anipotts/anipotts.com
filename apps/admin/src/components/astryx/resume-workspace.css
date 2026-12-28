@@ -1,20 +1,7 @@
-.resume-link-row {
-  justify-content: space-between;
-}
 .resume-link-text {
   overflow-wrap: anywhere;
 }
-/* The words and the sheet they make, side by side once both have room. */
-.resume-columns {
-  display: grid;
-  gap: var(--spacing-6);
-  align-items: start;
-}
-@media (min-width: 1160px) {
-  .resume-columns {
-    grid-template-columns: repeat(2, minmax(0, var(--admin-measure)));
-  }
-}
+/* The preview is a sheet of paper, set like the PDF. No component is one. */
 .resume-sheet {
   min-width: 0;
   padding: var(--spacing-6);
@@ -23,7 +10,7 @@
   color: var(--color-text-primary);
   box-shadow: var(--shadow-low);
   font-size: var(--text-supporting-size);
-  line-height: 1.5;
+  line-height: var(--text-body-leading);
   overflow-wrap: anywhere;
 }
 /* The theme gives headings, paragraphs and lists each a size of their own. */
@@ -33,18 +20,18 @@
   line-height: inherit;
 }
 .resume-sheet :is(h2, h3, h4) {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .resume-sheet h2 {
-  font-size: 1.5rem;
-  line-height: 1.25;
+  font-size: var(--text-heading-2-size);
+  line-height: var(--text-heading-2-leading);
 }
 .resume-sheet h3 {
   margin-block: var(--spacing-5) var(--spacing-1);
-  font-size: 1rem;
+  font-size: var(--font-size-lg);
 }
 .resume-sheet ul {
-  padding-inline-start: 1.1rem;
+  padding-inline-start: var(--spacing-4);
   list-style: disc;
 }
 .resume-sheet a {
@@ -57,8 +44,5 @@
   margin-block-start: var(--spacing-3);
 }
 .resume-sheet-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: var(--spacing-4);
+  row-gap: 0;
 }

@@ -102,6 +102,17 @@ describe("resume pdf", () => {
     expect(file).toContain("/Count 2 ");
     expect(file).toContain("(point 89)");
   });
+  it("breaks an address longer than a line instead of running off the page", () => {
+    const address = `example.com/${"a-long-part/".repeat(14)}end`;
+    const file = read(`# A\n## B\n- See ${address} [now](/work), then go`);
+    const shown = [
+      ...file.matchAll(/ ([\d.]+) Tf ([\d.]+) [\d.]+ Td \((.*?)\) Tj/gu),
+    ];
+    expect(shown.map(([, , , text]) => text).join("")).toContain(address);
+    // Helvetica averages about half its size a letter.
+    for (const [, size, x, text] of shown)
+      expect(Number(x) + text!.length * Number(size) * 0.4).toBeLessThan(612);
+  });
   it("names the download after the person", () => {
     expect(resumeFileName(parseResume("# Zoë O’Neil"))).toBe(
       "zoe-oneil-resume.pdf",
