@@ -51,7 +51,7 @@
     "editorial": "node scripts/editorial/editorial.mjs",
     "test:editorial-cli": "node --test scripts/editorial/client.test.mjs",
     "check:changed": "pnpm validate",
-    "check:repo": "node --test \"scripts/**/*.test.mjs\" \"config/**/*.test.mjs\" && pnpm check:system-contracts && node scripts/brand/build-marks.mjs --check && pnpm content:check && node scripts/ci/public-copy-lint.mjs && node scripts/ci/migration-policy.mjs && pnpm test:migration-local && pnpm test:content-publication-migration",
+    "check:repo": "turbo run build --filter=@anipotts/www... --output-logs=errors-only && node --test \"scripts/**/*.test.mjs\" \"config/**/*.test.mjs\" && pnpm check:system-contracts && node scripts/brand/build-marks.mjs --check && pnpm content:check && node scripts/ci/public-copy-lint.mjs && node scripts/ci/migration-policy.mjs && pnpm test:migration-local && pnpm test:content-publication-migration",
     "test:unit": "turbo test",
     "test:e2e:www": "node scripts/dev/heavy-slot.mjs 'pnpm content:generate && pnpm turbo build --filter=@anipotts/www... && pnpm test:e2e:www:ci'",
     "test:e2e:www:ci": "node scripts/dev/heavy-slot.mjs 'e2e run --config e2e.www.config.ts apps/www/test/e2e/public-journeys.e2e.ts'",

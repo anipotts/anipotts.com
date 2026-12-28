@@ -100,6 +100,10 @@ test("the required checks report on every pull request", () => {
     true,
   );
   assert.deepEqual(ci.dependabot.needs, ["ci", "security"]);
+  const [, protection, merge] = ci.dependabot.steps;
+  assert.match(protection.run, /rules\/branches\/main/);
+  assert.equal(protection.if, undefined);
+  assert.match(merge.run, /--match-head-commit/);
   assert.match(ci.dependabot.if, /user\.login == 'dependabot\[bot\]'/);
   assert.match(
     ci.dependabot.if,

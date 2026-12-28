@@ -100,14 +100,15 @@ jobs:
           test "$RESULTS" = "success success success"
 
   # Merges Dependabot's patch and minor updates. Majors wait for Ani, and so
-  # does any change to the actions themselves. No pull request code runs here.
+  # does any change to the actions themselves or a `no-auto-merge` label. No pull request code runs here.
   dependabot:
     name: Merge dependency update
     needs: [ci, security]
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.actor == 'dependabot[bot]' &&
-      !startsWith(github.head_ref, 'dependabot/github_actions/')
+      !startsWith(github.head_ref, 'dependabot/github_actions/') &&
+      !contains(github.event.pull_request.labels.*.name, 'no-auto-merge')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -116,6 +117,17 @@ jobs:
     steps:
       - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         id: update
+      # Auto-merge is only as safe as the live rules on main, so read them first.
+      - name: Require live branch protection
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" | jq -e '
+            (map(.type) | contains(["pull_request", "deletion", "non_fast_forward"]))
+            and any(.[]; .type == "required_status_checks"
+              and .parameters.strict_required_status_checks_policy
+              and (.parameters.required_status_checks | map(select(.integration_id == 15368).context)
+                | contains(["Build, lint, typecheck, test", "Security Review"])))'
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Merge unless it is a major
         if: contains(fromJSON('["version-update:semver-patch","version-update:semver-minor"]'), steps.update.outputs.update-type)
         run: gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD_SHA"

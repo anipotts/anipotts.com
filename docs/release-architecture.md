@@ -17,7 +17,9 @@ Draft pull requests run the same checks. Nothing is skipped by path, so there is
 no list of paths to keep current.
 
 Dependabot's patch and minor updates merge on their own once both checks pass.
-Major updates and updates to the actions wait for Ani. A pull request GitHub
+Major updates, updates to the actions and anything labelled `no-auto-merge` wait
+for Ani. The job reads the live rules on `main` first and stops if they are
+weaker than the ones above. A pull request GitHub
 merges this way does not start a release; the next one ships it.
 
 ## one release
