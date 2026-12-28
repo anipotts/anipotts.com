@@ -46,7 +46,13 @@ const appProps = {
     pageProps.editHome || pageProps.editorRecord?.kind === "page"
       ? inventory.records.flatMap((record) =>
           record.projectPlace
-            ? [{ ...record.projectPlace, title: record.title }]
+            ? [
+                {
+                  ...record.projectPlace,
+                  title: record.title,
+                  href: record.href,
+                },
+              ]
             : [],
         )
       : undefined,
@@ -66,6 +72,7 @@ const appProps = {
             slug: record.publishedSlug!,
             former_slugs: record.formerSlugs,
             title: record.title,
+            href: record.href,
             status: record.status,
           }))
       : undefined,

@@ -1,39 +1,51 @@
 ---
 import AmbientFlow from "./AmbientFlow.astro";
 import CardArrow from "./CardArrow.astro";
+import {
+  featuredCardDefaults,
+  type FeaturedCard,
+} from "@anipotts/content/public/featured-card";
 
 interface Props {
-  essayHref?: string;
+  card: FeaturedCard;
+  /** Where it opens today; without it the card is not a link. */
+  href?: string;
 }
-const { essayHref } = Astro.props;
+const { card, href } = Astro.props;
+// The built-in wordmark's own size holds its place while it loads.
+const isWordmark = card.logo_src === featuredCardDefaults.logo_src;
 ---
 
-<aside class="press-mention" aria-label="press coverage">
+<aside
+  class="press-mention"
+  aria-label="featured"
+  data-logo={card.logo_src ? "" : undefined}
+>
   <AmbientFlow kind="work" seed="business-insider" localCrop ribbons={1} />
-  <img
-    class="press-mention__logo"
-    src="/images/brand/business-insider-wordmark.svg"
-    alt="business insider"
-    width="930"
-    height="320"
-    decoding="async"
-  />
+  {card.logo_src && (
+    <img
+      class:list={[
+        "press-mention__logo",
+        { "press-mention__logo--uploaded": !isWordmark },
+      ]}
+      data-tone={card.logo_tone}
+      src={card.logo_src}
+      alt={card.logo_alt}
+      width={isWordmark ? 930 : undefined}
+      height={isWordmark ? 320 : undefined}
+      decoding="async"
+    />
+  )}
   <div class="press-mention__content">
-    <span class="press-mention__title">saturdays are for claude code</span>
-    <p class="press-mention__copy">
-      my feature in a story about coding agent usage limits
-    </p>
+    <span class="press-mention__title">{card.title}</span>
+    {card.copy.trim() && <p class="press-mention__copy">{card.copy}</p>}
   </div>
-  <div class="press-mention__links">
-    {essayHref && <a
-      class="press-mention__link"
-      href={essayHref}
-      data-admin-motion-action
-    >
-      <span>read the story</span>
+  {href && <div class="press-mention__links">
+    <a class="press-mention__link" href={href} data-admin-motion-action>
+      <span>{card.link_label}</span>
       <CardArrow />
-    </a>}
-  </div>
+    </a>
+  </div>}
 </aside>
 
 <style>
@@ -58,12 +70,22 @@ const { essayHref } = Astro.props;
     height: auto;
     object-fit: contain;
   }
+  /* An uploaded logo can be any shape, so it fits in the same space. */
+  .press-mention__logo--uploaded {
+    width: auto;
+    max-width: 7rem;
+    height: 3.5rem;
+  }
+  .press-mention:not([data-logo]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
   .press-mention__content {
     display: grid;
     gap: 0.35rem;
     min-width: 0;
   }
   .press-mention__title {
+    overflow-wrap: anywhere;
     font-family: var(--display);
     font-size: var(--card-title-size);
     font-weight: var(--card-title-weight);
@@ -97,7 +119,7 @@ const { essayHref } = Astro.props;
     inset: 0;
     z-index: 2;
   }
-  :global(html[data-theme="dark"]) .press-mention__logo {
+  :global(html[data-theme="dark"]) .press-mention__logo[data-tone="adaptive"] {
     filter: brightness(0) invert(1);
   }
   @media (max-width: 720px) {
@@ -108,10 +130,15 @@ const { essayHref } = Astro.props;
     .press-mention__logo {
       width: 5.5rem;
     }
+    .press-mention__logo--uploaded {
+      width: auto;
+      max-width: 5.5rem;
+      height: 2.75rem;
+    }
     .press-mention__links {
       grid-area: 1 / 2;
     }
-    .press-mention__content {
+    .press-mention[data-logo] .press-mention__content {
       grid-column: 1 / -1;
       margin-top: 0.75rem;
     }

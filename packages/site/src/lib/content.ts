@@ -1,3 +1,4 @@
+import { recordAtAddress } from "@anipotts/content/public/addresses";
 import { isPublicProject, isPublishedWriting } from "@anipotts/content/public";
 import { projectSchema, writingSchema } from "@anipotts/content/public/schema";
 import {
@@ -43,6 +44,22 @@ export const address = <T extends Writing | Project>(entry: T) => ({
   ],
   entry,
 });
+/** A link as the site answers it today. One to an article or project follows it
+ * to its current address, and is gone while that is not published. */
+export function siteLinkToday(
+  href: string,
+  allWork: Project[],
+  allWriting: Writing[],
+): string | undefined {
+  const link = /^\/(work|writing)\/([^/?#]+)\/?([?#].*)?$/u.exec(href);
+  if (!link) return href || undefined;
+  const [, section, slug = "", rest = ""] = link;
+  const records = (section === "work" ? allWork : allWriting).map(address);
+  const record =
+    recordAtAddress(records, slug) ??
+    records.find(({ entry }) => entry.id === slug);
+  return record && `/${section}/${record.slug}${rest}`;
+}
 /** Treatment written for a project here follows it to a new address. */
 const isProject = (p: Project, slug: string): boolean =>
   projectSlug(p) === slug || Boolean(p.data.former_slugs?.includes(slug));

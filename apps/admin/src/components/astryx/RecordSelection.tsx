@@ -1,6 +1,7 @@
 import { currentAddresses } from "@anipotts/content/public/addresses";
 import { Field } from "@astryxdesign/core/Field";
 import { HStack } from "@astryxdesign/core/HStack";
+import { Link } from "@astryxdesign/core/Link";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
@@ -14,6 +15,8 @@ export type RecordOption = {
   slug: string;
   former_slugs?: readonly string[];
   title: string;
+  /** Where it is edited. */
+  href?: string;
   /** Only a published record can be added; without it the record is. */
   status?: string;
 };
@@ -70,7 +73,7 @@ export function RecordSelection({
               className="editor-selection-row"
             >
               <Text>
-                {title}
+                {record?.href ? <Link href={record.href}>{title}</Link> : title}
                 {exception && (
                   <Token
                     size="sm"

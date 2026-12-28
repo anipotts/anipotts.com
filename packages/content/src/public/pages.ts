@@ -44,9 +44,34 @@ export const homepageMentionSchema = z.object({
   presentation: z.enum(["brand", "facet"]).optional(),
 });
 
+/** Every field falls back to `featuredCardDefaults`. */
+const featuredCardSchema = z.object({
+  visible: z.boolean().optional(),
+  logo_src: z
+    .string()
+    .refine(
+      (src) => src === "" || safeHomepageAssetUrl(src),
+      "Use a local asset path under /images/",
+    )
+    .optional(),
+  logo_alt: text.optional(),
+  logo_tone: z.enum(["default", "adaptive"]).optional(),
+  title: text.optional(),
+  copy: z.string().optional(),
+  link_label: text.optional(),
+  link_href: z
+    .string()
+    .refine((href) => href === "" || safeContentLinkUrl(href), {
+      message:
+        "Use an internal path, #anchor, or HTTPS URL without credentials",
+    })
+    .optional(),
+});
+
 export const homepageSchema = z
   .object({
     site_settings: siteSettingsSchema.optional(),
+    featured: featuredCardSchema.optional(),
     sections: z.object({
       intro: section.extend({ subheading: text }),
       past_work: section,
