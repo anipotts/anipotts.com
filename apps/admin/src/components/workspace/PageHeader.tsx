@@ -78,7 +78,7 @@ export function PageHeader({
       ref={ref}
       className={`workspace-page-header ${className}`}
     >
-      <div className="workspace-page-title">
+      <HStack gap={3} vAlign="center" className="workspace-page-title">
         {view ? (
           <button
             type="button"
@@ -139,7 +139,11 @@ export function PageHeader({
             {countText(count, countNoun)}
           </Text>
         )}
-        {badge && <div className="workspace-page-badges">{badge}</div>}
+        {badge && (
+          <HStack gap={2} vAlign="center" className="workspace-page-badges">
+            {badge}
+          </HStack>
+        )}
         {meta && (
           <Text
             type="supporting"
@@ -149,15 +153,15 @@ export function PageHeader({
             {meta}
           </Text>
         )}
-      </div>
-      <div className="workspace-page-end">
+      </HStack>
+      <HStack gap={4} vAlign="center" className="workspace-page-end">
         {actions && (
           <HStack gap={2} vAlign="center" className="workspace-page-actions">
             {actions}
           </HStack>
         )}
         <EasternClock now={clock} />
-      </div>
+      </HStack>
     </header>
   );
 }

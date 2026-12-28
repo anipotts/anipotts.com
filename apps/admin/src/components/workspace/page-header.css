@@ -44,10 +44,7 @@
 
 /* Where you are. */
 .workspace-page-title {
-  display: flex;
   flex: 1 1 0;
-  align-items: center;
-  column-gap: var(--spacing-3);
   min-width: 0;
   min-height: var(--admin-header-line);
 }
@@ -136,10 +133,7 @@
   flex: none;
 }
 .workspace-page-badges {
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: var(--spacing-2);
 }
 .workspace-page-badges:empty {
   display: none;
@@ -155,10 +149,7 @@
 
 /* What you can do, then the live Eastern clock, whose end is every line's. */
 .workspace-page-end {
-  display: flex;
   flex: none;
-  align-items: center;
-  column-gap: var(--spacing-4);
   max-width: 100%;
   min-height: var(--admin-header-line);
 }
@@ -206,6 +197,7 @@
   .workspace-page-title {
     flex: 1 1 auto;
     flex-wrap: wrap;
+    row-gap: 0;
     max-width: 100%;
   }
   .workspace-page-title > .workspace-page-name {
