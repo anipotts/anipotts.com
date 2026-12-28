@@ -10,7 +10,7 @@
 .wiki-time-density {
   position: sticky;
   z-index: 10;
-  inset-block-start: 0;
+  inset-block-start: var(--admin-header-stuck);
   display: grid;
   grid-template-columns:
     calc(var(--wiki-time-gutter) - var(--spacing-8))
@@ -164,7 +164,9 @@
     minmax(0, 1fr);
   gap: var(--spacing-8);
   min-width: 0;
-  scroll-margin-block-start: calc(var(--wiki-time-strip) + var(--spacing-4));
+  scroll-margin-block-start: calc(
+    var(--admin-header-stuck) + var(--wiki-time-strip) + var(--spacing-4)
+  );
   content-visibility: auto;
   contain-intrinsic-size: auto none auto var(--wiki-time-tall);
 }
@@ -194,7 +196,9 @@
 }
 
 .wiki-time-months > section {
-  scroll-margin-block-start: calc(var(--wiki-time-strip) + var(--spacing-4));
+  scroll-margin-block-start: calc(
+    var(--admin-header-stuck) + var(--wiki-time-strip) + var(--spacing-4)
+  );
 }
 
 .wiki-time-months h3 {
@@ -292,7 +296,7 @@
 @container wiki (max-width: 700px) {
   .wiki-time-year,
   .wiki-time-months > section {
-    scroll-margin-block-start: 13rem;
+    scroll-margin-block-start: calc(var(--admin-header-stuck) + 13rem);
   }
 }
 

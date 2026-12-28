@@ -6,11 +6,7 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { KindFilters } from "../workspace/KindFilters";
 import { VStack } from "@astryxdesign/core/VStack";
-import {
-  ArrowBendUpLeftIcon,
-  ArrowClockwiseIcon,
-  BrainIcon,
-} from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, BrainIcon } from "@phosphor-icons/react";
 import {
   dataRecordHref,
   knowledgeEntityHref,
@@ -48,9 +44,9 @@ import {
   RowTitle,
   SampleBadge,
   StateNotice,
-  EasternClock,
   WorkspacePage,
 } from "../workspace/Workspace";
+import { PageHeader } from "../workspace/PageHeader";
 import { ADMIN_TIME_ZONE } from "../workspace/format";
 import { kindGlyph } from "./data-model";
 import { SessionNotice, type DataNavigate } from "./DataNotices";
@@ -512,11 +508,13 @@ function EntityBody({ entity }: { entity: Entity }) {
 function EntityArticle({
   reader,
   id,
+  kind,
   onClose,
   badge,
 }: {
   reader: KnowledgeReader;
   id: string;
+  kind: KnowledgeRoute["kind"];
   onClose: () => void;
   badge?: React.ReactNode;
 }) {
@@ -548,7 +546,7 @@ function EntityArticle({
       as="article"
       gap={5}
       className="knowledge-article"
-      aria-labelledby="wiki-article-title"
+      aria-label={entity?.name ?? "Wiki page"}
       tabIndex={-1}
       ref={article}
       onKeyDown={(event) => {
@@ -558,29 +556,12 @@ function EntityArticle({
         }
       }}
     >
-      <HStack gap={3} vAlign="center" hAlign="between">
-        <Button
-          label="Wiki"
-          size="sm"
-          variant="ghost"
-          icon={<ArrowBendUpLeftIcon weight="regular" aria-hidden="true" />}
-          onClick={onClose}
-        />
-        <HStack gap={3} vAlign="center">
-          {badge}
-          <EasternClock />
-        </HStack>
-      </HStack>
-      <header className="knowledge-article-header">
-        {entity && (
-          <Text as="p" type="supporting" color="secondary">
-            {kindName(entity.kind)}
-          </Text>
-        )}
-        <Heading level={1} id="wiki-article-title">
-          {entity?.name ?? "Wiki page"}
-        </Heading>
-      </header>
+      <PageHeader
+        title={entity?.name ?? "Wiki page"}
+        parent={{ label: "Wiki", href: knowledgeHref(kind) }}
+        meta={entity ? kindName(entity.kind) : undefined}
+        badge={badge}
+      />
       {failure ? (
         <StateNotice
           kind="error"
@@ -659,6 +640,7 @@ function KnowledgeWorkspace({
           key={route.id}
           reader={reader}
           id={route.id}
+          kind={route.kind}
           badge={badge}
           onClose={() => navigate(knowledgeHref(route.kind), { replace: true })}
         />

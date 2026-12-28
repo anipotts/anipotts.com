@@ -403,18 +403,19 @@ const read = (path: string) =>
   readFileSync(new URL(path, import.meta.url), "utf8");
 const document = read("../layouts/AdminDocument.astro");
 const shell = read("./shell.css");
-const accents = read("../themes/workspace-accents.css");
 const flat = (text: string) => text.replace(/\s+/g, " ");
 
 describe("the one admin document", () => {
   it("holds the record toolbar at the top of the screen", () => {
-    const editor = blocks(read("./editor.css"));
-    const bar = editor.find((block) => block.preludes.at(-1) === ".editor-bar");
-    expect(bar?.declarations).toContainEqual(["position", "sticky"]);
+    const bars = blocks(read("./editor.css")).filter(
+      (block) => block.preludes.at(-1) === "header.editor-bar",
+    );
+    const declared = bars.flatMap((bar) => bar.declarations);
+    expect(declared).toContainEqual(["position", "sticky"]);
     // Nothing shared sits above it, so it clears the notch by itself.
-    expect(bar?.declarations).toContainEqual(["top", "0"]);
+    expect(declared).toContainEqual(["top", "0"]);
     expect(
-      bar?.declarations.find(([name]) => name === "padding-block")?.[1],
+      declared.find(([name]) => name === "padding-block-start")?.[1],
     ).toContain("env(safe-area-inset-top)");
   });
   it("covers the screen, stays out of indexes and titles every page alike", () => {
@@ -577,42 +578,22 @@ function contrast(a: string, b: string): number {
   return (high! + 0.05) / (low! + 0.05);
 }
 
-describe("workspace accents", () => {
-  const sets = blocks(accents).map((block) => ({
-    selectors: ownSelectors(block),
-    tokens: Object.fromEntries(block.declarations),
-  }));
-
-  it("declares one token set per workspace, and no theme file of its own", () => {
-    expect(sets.map(({ selectors }) => selectors)).toEqual([
-      [
-        ':root[data-admin-workspace="data"]',
-        ':root[data-admin-workspace="data"] [data-astryx-theme]',
-      ],
-      [
-        ':root[data-admin-workspace="observability"]',
-        ':root[data-admin-workspace="observability"] [data-astryx-theme]',
-      ],
-    ]);
-    for (const { tokens } of sets)
-      expect(Object.keys(tokens).sort()).toEqual([
-        "--color-accent",
-        "--color-accent-muted",
-        "--color-on-accent",
-      ]);
+describe("the accent", () => {
+  it("is the theme's own on every page, with no set per workspace", () => {
+    const themes = readdirSync(new URL("../themes/", import.meta.url));
     expect(
-      readdirSync(new URL("../themes/", import.meta.url)).filter(
-        (name) => name.endsWith(".ts") && !name.endsWith(".d.ts"),
-      ),
+      themes.filter((name) => name.endsWith(".ts") && !name.endsWith(".d.ts")),
     ).toEqual(["editorial.ts"]);
-    expect(unswitchedRootColors(accents)).toEqual([]);
-    expect(document).toContain('import "../themes/workspace-accents.css";');
-    expect(document).toContain("data-admin-workspace={workspace ?? undefined}");
+    for (const name of themes.filter(
+      (name) => name.endsWith(".css") && name !== "editorial.generated.css",
+    ))
+      expect(read(`../themes/${name}`)).not.toMatch(/--color-(on-)?accent/);
+    expect(document).not.toContain("data-admin-workspace");
   });
 
-  it("keeps each accent readable on the sidebar, its tint and the document", () => {
+  it("keeps it readable on the sidebar, its tint and the document", () => {
     const base = editorialTheme.tokens;
-    const content = {
+    const tokens = {
       "--color-accent": base["--color-accent"],
       "--color-accent-muted": base["--color-accent-muted"],
       "--color-on-accent": base["--color-on-accent"],
@@ -622,23 +603,21 @@ describe("workspace accents", () => {
         "--color-workspace-sidebar"
       ],
     );
-    for (const tokens of [content, ...sets.map((set) => set.tokens)]) {
-      const accent = pair(tokens["--color-accent"]);
-      const onAccent = pair(tokens["--color-on-accent"]);
-      for (const surface of [
-        sidebar,
-        pair(tokens["--color-accent-muted"]),
-        pair(base["--color-background-surface"]),
-        pair(base["--color-background-body"]),
-      ])
-        for (const mode of [0, 1])
-          expect(
-            contrast(accent[mode]!, surface[mode]!),
-          ).toBeGreaterThanOrEqual(4.5);
+    const accent = pair(tokens["--color-accent"]);
+    const onAccent = pair(tokens["--color-on-accent"]);
+    for (const surface of [
+      sidebar,
+      pair(tokens["--color-accent-muted"]),
+      pair(base["--color-background-surface"]),
+      pair(base["--color-background-body"]),
+    ])
       for (const mode of [0, 1])
-        expect(contrast(accent[mode]!, onAccent[mode]!)).toBeGreaterThanOrEqual(
+        expect(contrast(accent[mode]!, surface[mode]!)).toBeGreaterThanOrEqual(
           4.5,
         );
-    }
+    for (const mode of [0, 1])
+      expect(contrast(accent[mode]!, onAccent[mode]!)).toBeGreaterThanOrEqual(
+        4.5,
+      );
   });
 });

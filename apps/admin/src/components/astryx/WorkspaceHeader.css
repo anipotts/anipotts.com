@@ -384,7 +384,7 @@
    pages, and the pages sit on the heading's own inset instead of Astryx's
    nested indent, so one icon column runs down the whole sidebar. The
    headings, their chevrons, the wordmark's brackets and the current page's
-   icon take the current workspace's accent (themes/workspace-accents.css). */
+   icon take the theme's one accent. */
 .admin-unified-nav {
   display: flex;
   flex-direction: column;

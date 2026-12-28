@@ -68,7 +68,7 @@ const TYPES =
   'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"]';
 
 /** The search field in the bar of every page. */
-export function WikiSearchBox({ wide = false }: { wide?: boolean }) {
+export function WikiSearchBox() {
   const { articles, navigate } = useWiki();
   const { text, onPage } = useSearch();
   const index = useMemo(() => wikiTitleIndex(articles), [articles]);
@@ -99,11 +99,7 @@ export function WikiSearchBox({ wide = false }: { wide?: boolean }) {
     <div className="wiki-search-slot" role="search" aria-label="Wiki">
       <WikiCombobox
         label="Search the wiki"
-        placeholder={
-          wide
-            ? "Search people, places, projects or anything that happened"
-            : "Search the wiki"
-        }
+        placeholder="Search people, places, projects or anything that happened"
         shortcut="/"
         index={index}
         value={text}

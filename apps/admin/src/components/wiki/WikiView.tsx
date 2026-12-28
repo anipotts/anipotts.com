@@ -59,6 +59,7 @@ import { WikiMap } from "./WikiMap";
 import { WikiSearch, WikiSearchBox } from "./WikiSearch";
 import {
   isWikiArticle,
+  wikiParent,
   wikiPlaceTitle,
   WikiSearchShape,
   WikiShape,
@@ -176,7 +177,10 @@ export function WikiWaiting({
       <WorkspacePage
         title={isArticle ? "Article" : wikiPlaceTitle(place)}
         titleContent={isArticle ? <LoadingTitle label="Article" /> : undefined}
-        meta={FINDING.has(place.page) ? undefined : <LoadingMeta />}
+        parent={wikiParent(place)}
+        meta={
+          FINDING.has(place.page) || isArticle ? undefined : <LoadingMeta />
+        }
         badge={badge}
       >
         <div className="wiki-bar">
@@ -286,6 +290,7 @@ export function WikiView({
     <div className="wiki" data-page={place.page}>
       <WorkspacePage
         title={head.title}
+        parent={wikiParent(place)}
         count={head.count}
         countNoun={head.noun}
         meta={head.meta}
@@ -295,7 +300,7 @@ export function WikiView({
           <WikiHeadContext.Provider value={setHead}>
             <StickyBar isSticky={FINDING.has(place.page)}>
               <div className="wiki-bar">
-                <WikiSearchBox wide={FINDING.has(place.page)} />
+                <WikiSearchBox />
                 <WikiNav page={place.page} />
               </div>
             </StickyBar>

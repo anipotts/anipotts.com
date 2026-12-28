@@ -231,7 +231,8 @@
 }
 .ops-card {
   min-width: 0;
-  scroll-margin-block: var(--spacing-12);
+  scroll-margin-block: calc(var(--admin-header-stuck) + var(--spacing-12))
+    var(--spacing-12);
 }
 .ops-card-link {
   display: flex;

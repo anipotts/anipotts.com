@@ -228,7 +228,7 @@ function HomeEditorImpl({
   onReady,
   pageTitle,
   homepageWritingOptions = [],
-  back = { href: "/content/pages", label: "Back to Pages" },
+  back = { href: "/content/pages", label: "Back to Pages", name: "Pages" },
   publicUrl,
   autoFocus = false,
 }: {
@@ -241,7 +241,7 @@ function HomeEditorImpl({
   onTitleChange?: (title: string) => void;
   onReady?: () => void;
   /** The editor bar's way back, usually the library the record came from. */
-  back?: { href: string; label: string };
+  back?: { href: string; label: string; name?: string };
   /** The public URL of a site path, themed to match the admin. */
   publicUrl?: (path: string) => string;
 }) {
@@ -1457,10 +1457,15 @@ function HomeEditorImpl({
   const inView = tab === "preview" || tab === "source";
   const bar = (
     <EditorActionBar
-      back={
+      back={back}
+      view={
         inView
-          ? { label: "Back to editing", onClick: () => setTab("edit") }
-          : back
+          ? {
+              label: tab === "preview" ? "Preview" : "Markdown",
+              backLabel: "Back to editing",
+              onBack: () => setTab("edit"),
+            }
+          : undefined
       }
       title={barTitle}
       isTitleHidden={titled}

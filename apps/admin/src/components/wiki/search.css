@@ -1,14 +1,6 @@
 .wiki-search-slot {
   flex: 1 1 calc(var(--spacing-12) * 3);
   min-width: 0;
-  max-width: calc(var(--spacing-12) * 7);
-}
-
-/* Where searching is the point, the field has the row to itself. */
-.wiki:is([data-page="main"], [data-page="all"], [data-page="search"])
-  .wiki-search-slot {
-  flex-basis: 100%;
-  max-width: none;
 }
 
 .wiki-search-box {

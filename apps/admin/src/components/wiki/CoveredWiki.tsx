@@ -11,6 +11,7 @@ import {
 } from "../workspace/Workspace";
 import {
   isWikiArticle,
+  wikiParent,
   wikiPlaceTitle,
   WikiSearchShape,
   WikiShape,
@@ -41,6 +42,7 @@ export function CoveredWiki({
     <VStack className="wiki" data-page={place.page}>
       <WorkspacePage
         title={title}
+        parent={wikiParent(place)}
         titleContent={
           isArticle ? <Withheld size="title" label={title} /> : undefined
         }
