@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { editWorkflowSteps, workflowSteps } from "./workflow-steps";
+import { editWorkflowSteps } from "./edit-workflow-steps";
+import { workflowSteps } from "./workflow-steps";
 import { parseEditorialSource } from "@anipotts/content/editorial/source";
 
 const source = `---

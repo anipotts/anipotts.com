@@ -40,11 +40,8 @@ import { rememberedPlace, rememberPlace } from "../../lib/editor-place";
 import { restoreViewScroll } from "../../lib/view-scroll";
 import type { ProjectOption } from "./PageParts";
 import type { RecordOption } from "./RecordSelection";
-import {
-  editWorkflowSteps,
-  workflowSteps,
-  type WorkflowStepEdit,
-} from "../../lib/workflow-steps";
+import { workflowSteps, type WorkflowStepEdit } from "../../lib/workflow-steps";
+import { editWorkflowSteps } from "../../lib/edit-workflow-steps";
 import {
   closedDraft,
   comparisonLoaded,
