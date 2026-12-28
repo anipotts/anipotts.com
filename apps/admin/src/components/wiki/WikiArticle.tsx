@@ -21,7 +21,12 @@ import {
   wikiPortalHref,
   wikiSpecialHref,
 } from "../../lib/wiki-routes";
-import { parseWikiBody, wikiSlug, type WikiSection } from "../../lib/wiki-text";
+import {
+  parseWikiBody,
+  wikiDate,
+  wikiSlug,
+  type WikiSection,
+} from "../../lib/wiki-text";
 import {
   HistoryList,
   Loading,
@@ -198,7 +203,8 @@ function Header({
   article: WikiSummary | WikiPage | undefined;
   covered: boolean;
 }) {
-  const { bySlug } = useWiki();
+  const { bySlug, latest } = useWiki();
+  const last = latest.get(slug)?.at;
   useWikiHead({ title: article?.title ?? humanized(slug) });
   if (!article) return null;
   const Glyph = WIKI_KIND_ICONS[article.kind];
@@ -222,12 +228,11 @@ function Header({
       {!covered && (
         <>
           <span>{readingTime(article.words)}</span>
-          <span>
-            Updated{" "}
-            <time dateTime={article.updatedAt}>
-              {wikiDay(article.updatedAt)}
-            </time>
-          </span>
+          {last && (
+            <span>
+              Last event <time dateTime={last}>{wikiDate(last)}</time>
+            </span>
+          )}
           {article.aliases.length > 0 && (
             <span>Also known as {article.aliases.join(", ")}</span>
           )}

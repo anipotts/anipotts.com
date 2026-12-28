@@ -34,6 +34,8 @@ export type Wiki = {
   /** The index's articles and events that may show right now. */
   articles: readonly WikiSummary[];
   events: readonly WikiEvent[];
+  /** The last thing that has happened in each of those articles. */
+  latest: ReadonlyMap<string, WikiEvent>;
   shows: (tier: WikiTier) => boolean;
   /** The section to scroll to once the next article has drawn. */
   pendingAnchor: RefObject<string | null>;

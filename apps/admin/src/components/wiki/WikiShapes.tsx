@@ -47,11 +47,15 @@ const Rows = ({
 const Articles = ({
   rows = LOADING_PAGE_ROWS,
   grouped = false,
+  happened = false,
 }: {
   rows?: number;
   grouped?: boolean;
+  happened?: boolean;
 }) => {
-  const table = <ArticleTableShape rows={rows} grouped={grouped} />;
+  const table = (
+    <ArticleTableShape rows={rows} grouped={grouped} happened={happened} />
+  );
   return useCovered() ? <Still>{table}</Still> : table;
 };
 
@@ -150,8 +154,11 @@ function Main() {
     <VStack className="wiki-dir wiki-main">
       <Kinds />
       <VStack className="wiki-shape-years" />
-      <WorkspaceSection title="Changed lately" href={wikiSpecialHref("recent")}>
-        <Articles rows={5} />
+      <WorkspaceSection
+        title="Happened lately"
+        href={wikiSpecialHref("timeline")}
+      >
+        <Articles happened rows={5} />
       </WorkspaceSection>
       <WorkspaceSection title="All articles">
         <Articles grouped />

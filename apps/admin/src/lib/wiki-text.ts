@@ -256,3 +256,7 @@ export function wikiDate(at: string): string {
   const name = MONTHS[Number(month) - 1];
   return day ? `${name} ${Number(day)}, ${year}` : `${name} ${year}`;
 }
+
+/** "Aug 14, 2025", for a narrow column. */
+export const shortWikiDate = (at: string) =>
+  wikiDate(at).replace(/^([A-Z][a-z]{2})[a-z]+/, "$1");
