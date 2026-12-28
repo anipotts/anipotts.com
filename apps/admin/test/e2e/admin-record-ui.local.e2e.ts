@@ -151,7 +151,9 @@ async function viewSource(fixtures: Fixtures) {
       fixtures.browser.evaluate(
         () =>
           document.querySelector<HTMLElement>('[aria-label="record source"]')
-            ?.isContentEditable && !document.activeViewTransition,
+            ?.isContentEditable === true &&
+          !(document as { activeViewTransition?: unknown })
+            .activeViewTransition,
       ),
     )
     .toBe(true);

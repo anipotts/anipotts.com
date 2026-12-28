@@ -29,7 +29,7 @@ const states = {
   "publish-failed": { label: "Didn’t publish", variant: "error" },
   draft: { label: "Draft", variant: "neutral" },
   hidden: { label: "Off the site", variant: "neutral" },
-  edited: { label: "Unpublished edits", variant: "warning" },
+  edited: { label: "Edited", variant: "warning" },
   live: { label: "Live", variant: "success" },
 } as const;
 
