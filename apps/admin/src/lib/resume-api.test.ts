@@ -164,13 +164,43 @@ describe("the resume endpoint", () => {
         return put(...write);
       };
       const late = await post("publish", `${SAMPLE_RESUME}More`, body.etag);
-      expect(late).toMatchObject({
-        status: 409,
-        body: { error: "changed_elsewhere" },
-      });
+      expect(late).toMatchObject({ status: 503, body: { error: "not_live" } });
       expect(live()).toBeNull();
     },
   );
+  it("goes on from the saved words when the page couldn't change", async () => {
+    const { post, live, stores } = setup();
+    const { body } = await post("publish", SAMPLE_RESUME, null);
+    const { put } = stores.published;
+    const fail = () => {
+      stores.published.put = async () => {
+        stores.published.put = put;
+        throw new Error("storage");
+      };
+    };
+    fail();
+    const edited = `${SAMPLE_RESUME}More`;
+    const failed = await post("publish", edited, body.etag);
+    expect(failed).toMatchObject({
+      status: 503,
+      body: {
+        error: "not_live",
+        text: edited,
+        live: { code: body.live!.code, isCurrent: false },
+      },
+    });
+    expect(live()!.text).toBe(SAMPLE_RESUME);
+    // A new link that never reached the page is not used by the next update.
+    fail();
+    const moved = await post("new-link", edited, failed.body.etag);
+    const again = await post("publish", edited, moved.body.etag);
+    expect(again.body.live).toEqual({
+      code: body.live!.code,
+      isCurrent: true,
+    });
+    // An answer that got lost is not another window.
+    expect((await post("save", edited, "older")).status).toBe(200);
+  });
   it("needs the owner page's own token, and a request it knows", async () => {
     const { post, drafts } = setup();
     for (const [name, value] of [

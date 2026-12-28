@@ -120,20 +120,17 @@ const takeDown = (published: ResumeBucket) =>
     json,
   );
 
-async function resumeState(
-  stores: ResumeStores,
+const resumeState = (
   saved: SavedDraft | null,
-): Promise<ResumeState> {
-  const { live } = await readLive(stores.published);
-  return {
-    text: saved?.draft.text ?? "",
-    etag: saved?.etag ?? null,
-    live: live && {
-      code: live.code,
-      isCurrent: live.text === saved?.draft.text,
-    },
-  };
-}
+  live: Pick<LiveResume, "code" | "text"> | null,
+): ResumeState => ({
+  text: saved?.draft.text ?? "",
+  etag: saved?.etag ?? null,
+  live: live && {
+    code: live.code,
+    isCurrent: live.text === saved?.draft.text,
+  },
+});
 
 type Body = { action: ResumeAction; text: string; etag: string | null };
 
@@ -157,7 +154,9 @@ export async function resumeApi(
   if (request.method === "GET") {
     const saved = await readDraft(stores.drafts);
     if (!new URL(request.url).searchParams.has("pdf"))
-      return privateJson(await resumeState(stores, saved));
+      return privateJson(
+        resumeState(saved, (await readLive(stores.published)).live),
+      );
     const resume = parseResume(saved?.draft.text ?? "");
     const headers = new Headers(privateJson(null).headers);
     headers.set("Content-Type", "application/pdf");
@@ -186,8 +185,9 @@ export async function resumeApi(
   const shown = await readLive(stores.published);
   const saved = await readDraft(stores.drafts);
   if (body.action === "take-down")
-    return privateJson(await resumeState(stores, saved));
-  if ((saved?.etag ?? null) !== body.etag)
+    return privateJson(resumeState(saved, shown.live));
+  // The same words again, such as after a lost answer, have nothing to lose.
+  if ((saved?.etag ?? null) !== body.etag && saved?.draft.text !== body.text)
     return privateJson({ error: "changed_elsewhere" }, 409);
   if (body.action === "publish") {
     if (!stores.publishing)
@@ -196,11 +196,13 @@ export async function resumeApi(
     if (problems.length)
       return privateJson({ error: "not_ready", problems }, 422);
   }
+  // While it is live the page's own link counts, so only a new link moves it.
   const code =
-    saved && body.action !== "new-link" ? saved.draft.code : newResumeCode();
+    (body.action !== "new-link" && (shown.live?.code ?? saved?.draft.code)) ||
+    newResumeCode();
   let next: SavedDraft | null = saved;
   if (!saved || saved.draft.text !== body.text || saved.draft.code !== code) {
-    next = await writeDraft(stores.drafts, body.etag, {
+    next = await writeDraft(stores.drafts, saved?.etag ?? null, {
       version: 1,
       code,
       text: body.text,
@@ -215,10 +217,17 @@ export async function resumeApi(
       : body.action === "new-link"
         ? shown.live?.text
         : undefined;
-  if (
-    words !== undefined &&
-    !(await writeLive(stores.published, shown.etag, code, words))
-  )
-    return privateJson({ error: "changed_elsewhere" }, 409);
-  return privateJson(await resumeState(stores, next));
+  if (words === undefined) return privateJson(resumeState(next, shown.live));
+  const isLive = await writeLive(
+    stores.published,
+    shown.etag,
+    code,
+    words,
+  ).catch(() => null);
+  if (!isLive) {
+    // The words did save, so the window needs the new state to go on from.
+    const { live } = await readLive(stores.published).catch(() => shown);
+    return privateJson({ error: "not_live", ...resumeState(next, live) }, 503);
+  }
+  return privateJson(resumeState(next, { code, text: words }));
 }

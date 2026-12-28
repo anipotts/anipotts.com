@@ -53,6 +53,8 @@ const press = (label: string) =>
       .find((button) => button.textContent?.trim() === label)!
       .click(),
   );
+const RESUME = "# Sam Rivera\n## Work\n### Engineer\n";
+const pdf = () => host.querySelector('[aria-label="Open the PDF"]')!;
 const field = () => host.querySelector("textarea")!;
 const type = (value: string) =>
   act(async () => {
@@ -112,4 +114,37 @@ it("brings unsaved words back after the session ends", async () => {
     expect.objectContaining({ text: "# Old and more", etag: "old" }),
   ]);
   expect(localStorage).toHaveLength(0);
+});
+
+it("keeps going after the page couldn't change", async () => {
+  const sent: { action: string; etag: string }[] = [];
+  vi.mocked(protectedAdminJson).mockImplementation(async (_url, init) => {
+    if (!init?.body) return Response.json({ text: RESUME, etag: "one", live });
+    const body = JSON.parse(String(init.body));
+    sent.push(body);
+    const isFirst = sent.length === 1;
+    return Response.json(
+      {
+        text: body.text,
+        etag: "two",
+        live: { ...live, isCurrent: !isFirst },
+        ...(isFirst && { error: "not_live" }),
+      },
+      { status: isFirst ? 503 : 200 },
+    );
+  });
+  await show();
+  expect(pdf().getAttribute("aria-disabled")).not.toBe("true");
+  await type(`${RESUME}More`);
+  // The PDF is drawn from the saved words, so it waits for them.
+  expect(pdf().getAttribute("aria-disabled")).toBe("true");
+  await press("Update");
+  expect(host.textContent).toContain("Your words are saved");
+  expect(pdf().getAttribute("aria-disabled")).not.toBe("true");
+  await press("Update");
+  expect(sent.map(({ action, etag }) => [action, etag])).toEqual([
+    ["publish", "one"],
+    ["publish", "two"],
+  ]);
+  expect(host.textContent).not.toContain("Update");
 });

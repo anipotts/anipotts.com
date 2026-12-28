@@ -44,10 +44,14 @@ One line about you
 const FAILURES: Record<string, string> = {
   changed_elsewhere:
     "Another window saved a newer version. Copy what you need, then reload.",
+  not_live: "Your words are saved, but the page didn’t change. Try again.",
   publishing_off: "Publishing is turned off right now",
 };
 
 class ResumeError extends Error {}
+type Refusal = { error?: string; problems?: string[] };
+const refusal = ({ error, problems }: Refusal) =>
+  new ResumeError(problems?.[0] ?? FAILURES[error ?? ""]);
 
 type Unsent = { text: string; etag: string | null };
 /** Words this browser kept because no save of them landed. A session that ends
@@ -127,14 +131,9 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
             etag: etag.current,
           }),
         });
-        const body = (await response.json()) as ResumeState & {
-          error?: string;
-          problems?: string[];
-        };
-        if (!response.ok)
-          throw new ResumeError(
-            body.problems?.[0] ?? FAILURES[body.error ?? ""],
-          );
+        const body = (await response.json()) as ResumeState & Refusal;
+        // The words saved even though the page didn't change, so go on from them.
+        if (!response.ok && body.error !== "not_live") throw refusal(body);
         if (action === "take-down") {
           // It works from an old copy too, and answers with the newest words.
           // Taking those as this window's would let it save over them.
@@ -145,6 +144,7 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
           // Typed while that ran: they now go on top of the copy it made.
           if (current.current !== body.text) keep();
         }
+        if (!response.ok) throw refusal(body);
       } catch (error) {
         setFailure(
           (error instanceof ResumeError && error.message) ||
@@ -276,7 +276,8 @@ export function ResumeWorkspace({ siteUrl }: { siteUrl: string }) {
               {state.text.trim() && (
                 <IconButton
                   label="Open the PDF"
-                  tooltip="Open the PDF"
+                  tooltip={unsaved ? "Saving first" : "Open the PDF"}
+                  isDisabled={unsaved}
                   variant="ghost"
                   icon={<FilePdfIcon weight="regular" aria-hidden="true" />}
                   href={`${URL_PATH}?pdf`}
