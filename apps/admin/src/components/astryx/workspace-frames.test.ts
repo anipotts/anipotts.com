@@ -25,8 +25,9 @@ describe("workspace page frames", () => {
   it("keeps every sidebar icon on one centerline", () => {
     // Astryx centres an 18px icon in a 16px slot, so the glyph starts a pixel
     // outside it; the search button holds the icon's own width instead.
+    expect(shell).toContain("--admin-icon-inset: calc(var(--spacing-9) / 4);");
     expect(header).toContain(
-      ".approved-workspace-header .editorial-header-search { padding-inline-start: calc(var(--spacing-9) / 4); }",
+      ".approved-workspace-header .editorial-header-search { padding-inline-start: var(--admin-icon-inset); }",
     );
     expect(header).toContain(
       ".editorial-workspace-nav .editorial-header-search > span:first-child > span:first-child:not(#\\#):not(#\\#) { width: calc(var(--spacing-9) / 2); flex: none; }",

@@ -73,16 +73,16 @@ const links = [
   nav {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 0.75rem;
+    gap: var(--s-2);
   }
   nav a {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: var(--s-3);
     min-width: 0;
     min-height: 4.25rem;
-    padding: 0.75rem 1.35rem;
+    padding: var(--s-2) var(--card-inset);
     border-radius: var(--paper-radius);
     background: color-mix(in srgb, var(--ink) 11%, transparent);
     color: var(--ink);

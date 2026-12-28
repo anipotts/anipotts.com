@@ -45,12 +45,12 @@
    chip rather than ending in an ellipsis, and its exit code keeps with it. */
 .observability-workspace .workspace-row-meta .workspace-row-detail {
   flex-wrap: wrap;
-  row-gap: 2px;
+  row-gap: var(--spacing-0-5);
   overflow: visible;
 }
 .observability-workspace .workspace-row-meta .ops-reason {
   flex-wrap: wrap;
-  row-gap: 2px;
+  row-gap: var(--spacing-0-5);
 }
 /* A reason that wraps on line 2 keeps its state chip and exit code on its
    first line, wherever the row is (Status, Alerts, the overview), never
@@ -288,6 +288,10 @@ html[data-astryx-theme] .ops-card-link:focus-visible {
   display: inline-flex;
   flex: none;
   margin-inline-start: auto;
+}
+/* At the end of a line a dot meets the edge the words under it end on. */
+.ops-card-state > .workspace-state-quiet {
+  padding-inline-end: 0;
 }
 .ops-card-meta {
   font-size: var(--text-supporting-size);
@@ -600,7 +604,7 @@ html[data-astryx-theme] .ops-day:focus-visible {
   width: calc(var(--spacing-12) * 2);
   height: var(--spacing-1-5);
   margin-inline-start: var(--spacing-1);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-neutral);
   overflow: hidden;
 }
@@ -711,7 +715,7 @@ html[data-astryx-theme] .ops-day:focus-visible {
       vertical-align: top;
     }
     .ops-alerts tbody .astryx-table-cell:first-child {
-      padding-block: 6px var(--spacing-1);
+      padding-block: var(--spacing-1-5) var(--spacing-1);
     }
     .ops-alerts tbody .astryx-table-cell:not(:first-child) {
       padding-block: 0;
@@ -751,7 +755,7 @@ html[data-astryx-theme] .ops-day:focus-visible {
   margin: 0;
   overflow: hidden;
   white-space: normal;
-  font-size: var(--font-size-heading-3, 18px);
+  font-size: var(--text-heading-3-size);
   line-height: var(--spacing-7);
 }
 .ops-panel-badge {

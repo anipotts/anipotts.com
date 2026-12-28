@@ -58,16 +58,16 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    row-gap: clamp(2rem, 5vw, 3.5rem);
-    padding-block: clamp(1.5rem, 4vw, 3rem)
-      calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    row-gap: var(--block-gap);
+    padding-block: var(--block-gap)
+      calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
   }
 
   .contact-copy {
     grid-column: 1 / -1;
     display: grid;
     justify-items: start;
-    gap: 0.35rem;
+    gap: var(--s-0);
   }
 
   .contact-copy > span {
@@ -77,7 +77,7 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
 
   .contact-email {
     max-width: 100%;
-    padding-block: 0.3rem;
+    padding-block: var(--s-0);
     color: var(--ink);
     font-family: var(--display);
     font-size: clamp(1.65rem, 7.2vw, 3.25rem);
@@ -113,7 +113,7 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
   .glyphs {
     display: flex;
     justify-content: flex-end;
-    margin-right: -12px;
+    margin-right: var(--icon-overhang);
   }
 
   .glyph {
@@ -161,6 +161,7 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
 
   @media (max-width: 480px) {
     .glyphs {
+      /* off-scale: a 40px target holds the same 20px icon */
       margin-right: -9px;
     }
     .glyph {

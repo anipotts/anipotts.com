@@ -28,6 +28,10 @@
   --color-focus: #ffffff;
   --color-accent-soft: color-mix(in srgb, white 14%, transparent);
 
+  /* One spacing scale. Distance shows what belongs together, so a gap inside a
+     thing is always smaller than the gap around it. docs/DESIGN.md says which
+     step does which job; design-scale.test.mjs refuses anything between. */
+  --space-0: 0.25rem;
   --space-1: 0.5rem;
   --space-2: 0.75rem;
   --space-3: 1rem;
@@ -37,8 +41,12 @@
   --space-7: 4rem;
   --space-8: 6rem;
 
+  /* Four corners, small to large: a logo inside a tile, a control or a block in
+     a paragraph, a picture inside a card, the card. */
+  --radius-mark: 0.3rem;
   --radius-control: 0.5rem;
-  --radius-surface: 0.5rem;
+  --radius-window: 0.75rem;
+  --radius-surface: 1.125rem;
   --measure-reading: 65ch;
 
   --type-hero: clamp(2.4rem, 6vw, 4rem);
@@ -67,6 +75,7 @@
   --border: var(--color-border);
   --border-strong: var(--color-border-strong);
   --brand-display: var(--color-text);
+  --s-0: var(--space-0);
   --s-1: var(--space-1);
   --s-2: var(--space-2);
   --s-3: var(--space-3);

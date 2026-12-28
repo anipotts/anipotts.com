@@ -192,20 +192,20 @@ const stageId = `project-media-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")
     display: block;
     width: 100%;
     height: auto;
-    border-radius: var(--radius-desktop-ui-media);
+    border-radius: var(--radius-control);
   }
 
   .project-media__enlarge {
     position: relative;
     display: block;
-    border-radius: var(--radius-desktop-ui-media);
+    border-radius: var(--radius-control);
     cursor: zoom-in;
   }
 
   .project-media__hint {
     position: absolute;
-    right: 0.65rem;
-    bottom: 0.65rem;
+    right: var(--s-2);
+    bottom: var(--s-2);
     display: inline-flex;
     align-items: center;
     gap: var(--control-icon-gap);
@@ -231,7 +231,7 @@ const stageId = `project-media-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")
 
   .image-viewer__affordance {
     flex: 0 0 auto;
-    margin-left: 0.3rem;
+    margin-left: var(--s-0);
     color: var(--paper-muted);
     transition: color 160ms ease;
   }
@@ -309,7 +309,7 @@ const stageId = `project-media-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")
     width: min(96vw, 90rem);
     max-width: calc(100% - 1rem);
     max-height: calc(100dvh - 2rem);
-    padding: 0.75rem;
+    padding: var(--s-2);
     border: 1px solid color-mix(in srgb, var(--paper-ink) 15%, transparent);
     border-radius: var(--paper-radius);
     color: var(--paper-ink);
@@ -325,8 +325,8 @@ const stageId = `project-media-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    padding-bottom: 0.5rem;
+    gap: var(--s-0) var(--s-3);
+    padding-bottom: var(--s-1);
   }
 
   .image-viewer__toolbar button,
@@ -387,7 +387,7 @@ const stageId = `project-media-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")
   }
 
   .image-viewer__description {
-    margin: 0.75rem 0 0;
+    margin: var(--s-2) 0 0;
     color: var(--paper-muted);
     font-size: var(--control-size);
     font-weight: var(--control-weight);

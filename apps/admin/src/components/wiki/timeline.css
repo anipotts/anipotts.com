@@ -59,7 +59,7 @@
   flex: 1;
   align-items: end;
   min-width: 0;
-  padding: 0 1px 1.25rem;
+  padding: 0 1px var(--spacing-5);
 }
 
 .wiki-time-bar i,
@@ -105,7 +105,7 @@
 .wiki-time-strip-months {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--spacing-0-5);
 }
 
 .wiki-time-strip-months button {

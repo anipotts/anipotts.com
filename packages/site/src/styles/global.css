@@ -71,21 +71,28 @@
   /* Buttons and small tiles are squircles, never circles or pills. A browser
      without corner-shape draws the plain rounded corner. */
   --squircle: 0.7rem;
-  --radius-desktop-ui-media: 0.35rem;
   /* One motion voice: quick for a control's own state, slow for things that
      arrive, and the same long settle for both. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --quick: 220ms;
   --slow: 720ms;
-  --paper-radius: 1.125rem;
-  --card-ui-radius: 0.6rem;
-  --card-ui-padding: 0.5rem 0.7rem;
+  --paper-radius: var(--radius-surface);
+  --card-ui-radius: var(--radius-control);
+  --card-ui-padding: var(--s-1) var(--s-2);
   --card-ui-surface: color-mix(in srgb, var(--paper-surface) 80%, transparent);
   --card-ui-border: color-mix(in srgb, var(--paper-ink) 15%, transparent);
   --card-inset: clamp(1.25rem, 2.4vw, 1.75rem);
+  /* The distances that grow with the window. Everything else is a step of the
+     scale (--s-0 to --s-8).
+     grid-gap     between cards           block-gap    between blocks of a page
+     section-gap  between named sections  card-rest    a card's logo to its name */
   --grid-gap: clamp(1rem, 2vw, 1.5rem);
-  --card-content-gap: 0.5rem;
-  --card-header-gap: 0.75rem;
+  --block-gap: clamp(2rem, 5vw, 3rem);
+  --section-gap: clamp(4rem, 8vw, 6rem);
+  --card-rest: clamp(2rem, 5vw, 4rem);
+  --page-gutter: clamp(1.25rem, 5vw, 2.5rem);
+  --card-content-gap: var(--s-1);
+  --card-header-gap: var(--s-2);
   --card-title-size: clamp(1.45rem, 2.4vw, 1.75rem);
   --card-title-weight: 900;
   --card-copy-size: 1rem;
@@ -95,7 +102,10 @@
   --control-weight: 500;
   --control-leading: 1.25;
   --control-icon-size: 1rem;
-  --control-icon-gap: 0.45rem;
+  --control-icon-gap: var(--s-1);
+  /* A 44px target holds a 20px icon. Pulling it out by the difference puts the
+     icon, not its target, on the edge of the page. */
+  --icon-overhang: calc(-1 * var(--s-2));
   --control-group-gap: var(--s-2);
   --status-weight: 600;
   --focus-width: 2px;
@@ -215,7 +225,7 @@ a {
   inset-inline-start: max(var(--s-3), env(safe-area-inset-left, 0px));
   z-index: 500;
   padding: var(--s-2) var(--s-3);
-  border-radius: 0.35rem;
+  border-radius: var(--radius-control);
   background: var(--paper-surface);
   color: var(--paper-ink);
   font-weight: 600;
@@ -331,7 +341,7 @@ html[data-fits] {
   min-width: 0;
   max-width: 64rem;
   margin-inline: auto;
-  padding-inline: clamp(1.25rem, 5vw, 2.5rem);
+  padding-inline: var(--page-gutter);
 }
 
 .page {
@@ -339,18 +349,18 @@ html[data-fits] {
   padding-block: var(--s-6) var(--s-8);
   display: flex;
   flex-direction: column;
-  gap: var(--s-8);
+  gap: var(--section-gap);
 }
 
 /* Primary listing pages share one introduction rhythm. */
 .page--listing {
-  gap: clamp(2rem, 5vw, 3rem);
+  gap: var(--block-gap);
 }
 
 /* A single mobile gap before the shared footer, rather than stacked large gaps. */
 @media (width < 880px) {
   .page {
-    padding-bottom: 3rem;
+    padding-bottom: var(--s-6);
   }
 }
 
@@ -433,36 +443,6 @@ h2.section-label {
   }
 }
 
-/* post-list row: fill on hover marks the row, never a line */
-.row-link {
-  display: block;
-  text-decoration: none;
-  border-radius: 0.5rem;
-  padding: var(--s-3);
-  margin-inline: calc(-1 * var(--s-3));
-  transition: background 0.2s;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html:not([data-touch-input]) .row-link:hover {
-    background: var(--surface);
-  }
-
-  html:not([data-touch-input]) .row-link:hover .row-title {
-    color: var(--ink);
-  }
-}
-
-.row-title {
-  font-family: var(--display);
-  font-size: var(--p-h3);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 0;
-  font-synthesis: none;
-  transition: color 0.2s;
-}
-
 .card {
   background: var(--paper-surface);
   color: var(--paper-ink);
@@ -488,123 +468,11 @@ summary {
   display: inline-block;
   background: var(--surface);
   color: var(--ink);
-  border-radius: 0.4rem;
-  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius-mark);
+  padding: var(--s-0) var(--s-1);
   font-family: var(--sans);
   font-weight: 600;
   font-size: 0.75rem;
-}
-
-/* stat / session tables */
-.stat-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--mono);
-  font-size: var(--p-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.stat-table th {
-  color: var(--ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0;
-  font-weight: 400;
-  font-size: 0.7rem;
-  text-align: left;
-  padding: var(--s-2) var(--s-3);
-}
-
-.stat-table td {
-  padding: var(--s-2) var(--s-3);
-}
-
-.stat-table th.num,
-.stat-table td.num {
-  text-align: right;
-}
-
-.stat-table tbody tr:nth-child(even) {
-  background: var(--surface);
-}
-
-/* form fields */
-.field {
-  font-family: var(--sans);
-  font-size: var(--p-small);
-  color: var(--ink);
-  background: var(--surface);
-  border: 0;
-  border-radius: 0.5rem;
-  padding: var(--s-3);
-  width: 100%;
-}
-
-.field:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--focus);
-}
-
-.field::placeholder {
-  color: var(--ink-muted);
-}
-
-.fill {
-  font-family: var(--sans);
-  font-weight: 500;
-  font-size: var(--p-small);
-  background: var(--interactive);
-  color: var(--interactive-ink);
-  border: 0;
-  border-radius: 0.5rem;
-  min-height: 44px;
-  padding: 0 var(--s-5);
-  cursor: pointer;
-}
-
-button.fill:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.chip {
-  font-family: var(--sans);
-  font-weight: 600;
-  font-size: 0.75rem;
-  color: var(--ink-muted);
-  background: var(--surface);
-  border: 0;
-  border-radius: 99px;
-  padding: 0.45rem 0.9rem;
-  cursor: pointer;
-  min-height: 36px;
-}
-
-.chip[aria-pressed="true"] {
-  background: var(--interactive);
-  color: var(--interactive-ink);
-}
-
-@media (max-width: 720px) {
-  .mobile-carousel {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(17rem, 84vw);
-    grid-template-columns: none !important;
-    gap: var(--s-3);
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-padding-inline: var(--s-3);
-    scroll-snap-type: inline mandatory;
-    margin-inline: calc(-1 * var(--s-3));
-    padding-inline: var(--s-3);
-    padding-bottom: var(--s-2);
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .mobile-carousel > * {
-    min-width: 0;
-    scroll-snap-align: start;
-  }
 }
 
 /* article prose (measure-capped) */
@@ -642,7 +510,7 @@ button.fill:disabled {
 
 .article-body ul,
 .article-body ol {
-  padding-left: 1.25rem;
+  padding-left: var(--s-4);
   margin: 0 0 var(--s-4);
 }
 
@@ -663,13 +531,13 @@ button.fill:disabled {
 
 .article-body img {
   max-width: 100%;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   margin-block: var(--s-5);
 }
 
 .article-body pre {
   background: var(--surface) !important;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   padding: var(--s-4);
   overflow-x: auto;
   font-family: var(--mono);
@@ -684,7 +552,7 @@ button.fill:disabled {
 
 .article-body :not(pre) > code {
   background: var(--surface);
-  border-radius: 0.3rem;
+  border-radius: var(--radius-mark);
   padding: 0.1em 0.35em;
 }
 
@@ -719,7 +587,7 @@ html.editorial-detail .nav {
   margin-bottom: 0;
 }
 html.editorial-detail .page {
-  padding-top: clamp(1rem, 2vw, 2rem);
+  padding-top: var(--s-4);
 }
 
 /* Posts and projects share one page: waves that carry on from the listing's
@@ -793,7 +661,7 @@ html.editorial-detail[data-reading-canvas] body {
 
 /* Reading starts below the last wave. */
 .editorial-detail [data-detail-sheet] {
-  padding-top: clamp(2rem, 6vw, 4rem);
+  padding-top: var(--block-gap);
 }
 
 .editorial-detail .article-body {
@@ -822,13 +690,13 @@ html.editorial-detail[data-reading-canvas] body {
   width: 100%;
   max-width: 100%;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-window);
 }
 .editorial-detail .article-body iframe {
   aspect-ratio: 16/9;
 }
 .editorial-detail .article-body figure {
-  margin: 2.5rem 0;
+  margin: var(--s-6) 0;
 }
 .editorial-detail .article-body figure img {
   display: block;
@@ -840,11 +708,11 @@ html.editorial-detail[data-reading-canvas] body {
   color: var(--ink-muted);
   font-size: var(--control-size);
   line-height: 1.6;
-  margin-top: 0.75rem;
+  margin-top: var(--s-2);
 }
 .editorial-detail .article-body blockquote {
   padding: var(--s-3) var(--s-4);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   background: var(--surface);
   font-style: normal;
 }
@@ -945,7 +813,7 @@ a.writing-card[data-pointer-focus]:focus-visible:not(:hover) .affordance {
   align-items: center;
   gap: var(--control-icon-gap);
   min-height: 36px;
-  padding: 0.35rem 0.65rem;
+  padding: var(--s-1) var(--s-2);
   border: 1px solid var(--card-ui-border);
   border-radius: var(--card-ui-radius);
   background: var(--card-ui-surface);
@@ -979,7 +847,7 @@ html[data-theme="dark"] .site-action__mark--adaptive {
   flex: none;
   width: 2.75rem;
   height: 2.75rem;
-  padding: 0.5rem;
+  padding: var(--s-1);
   border-radius: var(--squircle);
   background: var(--card-tile);
   color: var(--paper-ink);
@@ -990,7 +858,7 @@ html[data-theme="dark"] .site-action__mark--adaptive {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 0.3rem;
+  border-radius: var(--radius-mark);
 }
 /* The arrow leaves the way it points and the next one follows it in. */
 .card-arrow {
@@ -1001,7 +869,7 @@ html[data-theme="dark"] .site-action__mark--adaptive {
   width: 2.25rem;
   height: 2.25rem;
   /* The arrow itself, not its square, meets the edge the dates sit on. */
-  margin-right: -0.5rem;
+  margin-right: calc(-1 * var(--s-1));
   overflow: hidden;
   border-radius: var(--squircle);
   background: transparent;
@@ -1095,7 +963,7 @@ img[src="/images/brand/quantercise-legacy-icon.png"] {
   display: block;
   overflow: hidden;
   aspect-ratio: 16 / 8.6;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-window);
   background: var(--card-tile);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper-ink) 12%, transparent);
 }
@@ -1132,10 +1000,10 @@ img[src="/images/brand/quantercise-legacy-icon.png"] {
 .button {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--s-1);
   width: fit-content;
   min-height: 2.75rem;
-  padding: 0.5rem 1.15rem;
+  padding: var(--s-1) var(--s-3);
   border-radius: var(--squircle);
   background: color-mix(in srgb, var(--ink) 13%, transparent);
   color: var(--ink);

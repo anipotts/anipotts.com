@@ -112,8 +112,8 @@
   }
   .admin-search-field {
     height: 100%;
-    gap: calc(var(--spacing-9) / 4);
-    padding-inline-start: calc(var(--spacing-9) / 4);
+    gap: var(--admin-icon-inset);
+    padding-inline-start: var(--admin-icon-inset);
   }
   .admin-search-close {
     height: var(--spacing-9);
@@ -127,15 +127,15 @@
     padding-block-end: var(--spacing-3);
   }
   .admin-search-heading {
-    padding: var(--spacing-3) calc(var(--spacing-9) / 4) var(--spacing-1);
+    padding: var(--spacing-3) var(--admin-icon-inset) var(--spacing-1);
   }
   .admin-search-row {
     height: var(--spacing-9);
-    gap: calc(var(--spacing-9) / 4);
-    padding-inline: calc(var(--spacing-9) / 4);
+    gap: var(--admin-icon-inset);
+    padding-inline: var(--admin-icon-inset);
   }
   .admin-search-none {
-    padding: var(--spacing-3) calc(var(--spacing-9) / 4);
+    padding: var(--spacing-3) var(--admin-icon-inset);
   }
 
   /* The sidebar gives its width and steps out of sight, keeping its place,
