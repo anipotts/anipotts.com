@@ -10,40 +10,68 @@ on:
   # Merges GitHub makes for Dependabot start no workflow, so look again hourly.
   schedule:
     - cron: "17 * * * *"
+  pull_request:
+    types: [labeled]
 
 permissions:
   contents: read
 
-concurrency:
-  group: update-ready-pull-requests
-  cancel-in-progress: false
-
+# No pull request code runs in either job.
 jobs:
   update:
     name: Bring main into ready pull requests
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: update-ready-pull-requests
+      cancel-in-progress: false
     permissions:
       actions: write
       contents: write
       pull-requests: read
     steps:
-      # No pull request code runs here. A `no-auto-merge` label leaves the pull
-      # request behind main, which stops the merge.
       - name: Merge main in and start the checks
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           gh pr list --base main --limit 50 \
-            --json number,headRefName,autoMergeRequest,isCrossRepository,isDraft,labels \
+            --json number,headRefName,headRefOid,autoMergeRequest,isCrossRepository,isDraft,labels \
             --jq '.[] | select(.autoMergeRequest and (.isCrossRepository or .isDraft | not))
-              | select(all(.labels[]; .name != "no-auto-merge")) | [.number, .headRefName] | @tsv' |
-          while IFS=$'\t' read -r number branch; do
+              | select(all(.labels[]; .name != "no-auto-merge"))
+              | [.number, .headRefName, .headRefOid] | @tsv' |
+          while IFS=$'\t' read -r number branch head; do
             if ! merged="$(gh api "repos/$GH_REPO/merges" -f base="$branch" -f head=main --jq .sha < /dev/null)"; then
               echo "::warning::#$number needs its owner: main does not merge into it cleanly, or main changed a workflow."
-            elif [ -n "$merged" ]; then
+              continue
+            fi
+            # A push made with this token starts no checks by itself: GitHub
+            # holds them for approval. This also catches a start that failed
+            # last time.
+            runs="$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=${merged:-$head}" \
+              --jq '[.workflow_runs[] | select(.conclusion != "action_required")] | length' < /dev/null)"
+            if [ "$runs" = 0 ]; then
               gh workflow run ci.yml --ref "$branch" < /dev/null
-              echo "#$number now contains main and is being checked again." >> "$GITHUB_STEP_SUMMARY"
+              echo "#$number contains main and is being checked again." >> "$GITHUB_STEP_SUMMARY"
             fi
           done
+
+  hold:
+    name: Hold a labelled pull request
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.label.name == 'no-auto-merge' &&
+      github.event.pull_request.auto_merge &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Turn auto-merge off
+        run: gh pr merge "$PR" --disable-auto
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}

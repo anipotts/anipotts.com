@@ -28,7 +28,8 @@ branch merges `main` in.
 
 Dependabot's patch and minor updates turn on auto-merge themselves once both
 checks pass. Major updates come in their own pull requests and wait for Ani, as
-do updates to the actions. The `no-auto-merge` label holds any pull request.
+do updates to the actions. Adding the `no-auto-merge` label turns auto-merge off
+and keeps it off for Dependabot.
 The job reads the live rules on `main` first and stops if they are weaker than
 the ones above. A merge GitHub makes for Dependabot does not start a release; the
 next one ships it.
