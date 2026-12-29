@@ -174,6 +174,7 @@ test("persisted navigation adopts incoming publication labels and current-page s
     addEventListener: (name, callback) => listeners.set(name, callback),
   };
   runInNewContext(script, {
+    window: { addEventListener() {} },
     document,
     matchMedia: () => ({ addEventListener() {} }),
     savedTheme: () => "light",

@@ -265,7 +265,52 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       <slot />
     </main>
     {!adminEntry && <Footer settings={settings.footer} />}
+    {import.meta.env.DEV && !adminEntry && <div
+      data-motion-preview
+      role="group"
+      aria-label="Motion preview"
+    >
+      <button>flow</button><button>turn</button><button>cascade</button
+      ><button>switch page ↔</button>
+    </div>}
+    <style>
+      :global(body:has([data-motion-preview]) astro-dev-toolbar) {
+        display: none !important;
+      }
+      [data-motion-preview] {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        padding: 4px;
+        background: #071a39;
+        color: white;
+        border-radius: 24px;
+        box-shadow: 0 4px 20px #001a3933;
+        white-space: nowrap;
+      }
+      [data-motion-preview] button {
+        border: 0;
+        background: none;
+        color: inherit;
+        font: 500 13px/1 system-ui;
+        padding: 0 12px;
+        height: 44px;
+        cursor: pointer;
+        border-radius: 22px;
+      }
+      [data-motion-preview] button[aria-pressed="true"] {
+        background: #deefff;
+        color: #0a2348;
+      }
+      [data-motion-preview] button:last-child {
+        color: #94d3ff;
+      }
+    </style>
     <script>
+      if (import.meta.env.DEV) void import("../scripts/motion-preview");
       import "../scripts/writing-transitions";
       import "../scripts/admin-transitions";
       import { installPointerModality } from "../scripts/pointer-modality";

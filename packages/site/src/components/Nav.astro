@@ -473,7 +473,7 @@ const current = Astro.url.pathname;
 </style>
 
 <script>
-  import { wakeCurrent } from "../lib/shared-currents";
+  import { changeWater } from "../lib/shared-currents";
   import type { TransitionBeforeSwapEvent } from "astro:transitions/client";
   import {
     savedTheme,
@@ -524,19 +524,14 @@ const current = Astro.url.pathname;
       }
     }
   });
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   btn?.addEventListener("click", () => {
-    const next =
-      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     const root = document.documentElement;
-    root.dataset.theme = next;
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    if (!root.hasAttribute("data-writing-transition") && !reduced.matches)
+      changeWater();
     saveTheme(next);
     sync();
-    if (
-      !root.hasAttribute("data-writing-transition") &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      wakeCurrent(next === "dark");
-    }
   });
   document.addEventListener("click", (event) => {
     const link =

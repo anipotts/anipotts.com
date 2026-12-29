@@ -1,3 +1,5 @@
+import { weaveSurface } from "./water-exchange";
+import { crest } from "./tide-geometry";
 import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
 type Scene = {
   composition: number;
@@ -64,90 +66,55 @@ type Ribbon = {
   open?: (x: number) => number;
 };
 type Box = { x: number; y: number; width: number; height: number };
-type Segment = { command: string; values: number[] };
-const ARITY: Record<string, number> = { M: 2, L: 2, C: 6, S: 4, V: 1, H: 1 };
 const smooth = (value: number) => {
   const t = Math.min(1, Math.max(0, value));
   return t * t * (3 - 2 * t);
 };
-/** Splits the page tide's authored path data into explicit commands, or null
- * for anything else (relative commands, arcs), which then stays still. */
-function parseBand(d: string): Segment[] | null {
-  const tokens = d.match(/[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g);
-  if (!tokens) return null;
-  const segments: Segment[] = [];
-  let command = "";
-  for (let i = 0; i < tokens.length;) {
-    if (/[A-Za-z]/.test(tokens[i])) {
-      command = tokens[i++];
-      if (command === "Z") {
-        segments.push({ command, values: [] });
-        continue;
-      }
-      if (!(command in ARITY)) return null;
-    } else if (!command || command === "Z") return null;
-    const arity = ARITY[command];
-    const values = tokens.slice(i, i + arity).map(Number);
-    if (values.length < arity || !values.every(Number.isFinite)) return null;
-    i += arity;
-    segments.push({ command, values });
-    // Further pairs after a move are lines.
-    if (command === "M") command = "L";
-  }
-  return segments;
-}
-/** The segments with every point raised by `lift(x)`. Vertical and horizontal
- * lines become plain lines, since their ends no longer share a coordinate. */
-function displaced(segments: Segment[], lift: (x: number) => number) {
-  const n = (value: number) => value.toFixed(1);
-  let x = 0,
-    y = 0,
-    d = "";
-  for (const { command, values } of segments) {
-    if (command === "Z") {
-      d += "Z";
-      continue;
-    }
-    const axis = command === "V" || command === "H";
-    if (command === "V") y = values[0];
-    if (command === "H") x = values[0];
-    const points = axis ? [x, y] : values;
-    d += axis ? "L" : command;
-    for (let k = 0; k < points.length; k += 2)
-      d += `${k ? " " : ""}${n(points[k])} ${n(points[k + 1] + lift(points[k]))}`;
-    x = points[points.length - 2];
-    y = points[points.length - 1];
-  }
-  return d;
-}
 const pageCurrents = new Map<string, Scene>();
 /** Live values for the tweaks panel. Production code never writes them. */
 export const currentTuning = { desktop: DESKTOP, compact: COMPACT };
 let replayEntrance = false;
+function compositionFor(key: string) {
+  // A route keeps its composition across reloads as well as client navigation.
+  let seed = 2166136261;
+  for (const char of key) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+  return ((seed >>> 0) / 4294967296) * Math.PI * 2;
+}
+let crossingRoute: { from: number; to: number } | undefined;
 let phase = 0;
 let wakeStart = -Infinity;
-let direction = 1;
-
-// The crest crosses the page behind the content. On a route change the
-// ribbons first narrow into it, then open on the other side of the cut.
-let wakeElapsed = Infinity;
+// An impulse changes speed, never direction. A second tap inherits the
+// distance already covered instead of rewinding to the original artwork.
+let distance = 0;
+function travelAt(now: number) {
+  if (wakeStart === -Infinity) return 0;
+  const t = Math.min(1, Math.max(0, (now - wakeStart) / 820));
+  return distance + t * t * t * (10 + t * (6 * t - 15));
+}
 const EXIT = 260;
+export function changeWater() {
+  wakeCurrent();
+  document.dispatchEvent(new Event("water:palette"));
+}
 let departure: TransitionBeforePreparationEvent | undefined;
-let enteringRoute = false;
-let outgoingHeight = 0;
-export function wakeCurrent(backward: boolean) {
-  direction = backward ? -1 : 1;
-  wakeStart = performance.now();
-  enteringRoute = false;
+export function wakeCurrent() {
+  crossingRoute = undefined;
+  const now = performance.now();
+  distance = travelAt(now);
+  wakeStart = now;
 }
 export function departCurrent(event: TransitionBeforePreparationEvent) {
-  wakeCurrent(event.direction === "back");
+  wakeCurrent();
   departure = event;
-  outgoingHeight =
-    window.scrollY === 0
-      ? (document.querySelector(".page-current svg")?.getBoundingClientRect()
-          .height ?? 0)
-      : 0;
+  crossingRoute = {
+    from: compositionFor(event.from.pathname),
+    to: compositionFor(event.to.pathname),
+  };
+  document.dispatchEvent(
+    new CustomEvent("water:leave", {
+      detail: { signal: event.signal },
+    }),
+  );
   const loader = event.loader;
   const exit = new Promise<void>((resolve) => setTimeout(resolve, EXIT));
   event.loader = async () => {
@@ -156,7 +123,10 @@ export function departCurrent(event: TransitionBeforePreparationEvent) {
   event.signal.addEventListener(
     "abort",
     () => {
-      if (departure === event) departure = undefined;
+      if (departure === event) {
+        departure = undefined;
+        crossingRoute = undefined;
+      }
     },
     { once: true },
   );
@@ -166,43 +136,9 @@ function prepareCurrent() {
   if (!departure) pauseSharedCurrents();
 }
 function handoffCurrent() {
-  enteringRoute = !!departure;
   if (!departure) return;
   departure = undefined;
-  // Page heights differ. Match the outgoing horizon before easing into
-  // the new depth. The artwork stays clipped behind the page throughout.
-  const art = document.querySelector(".page-current svg");
-  if (
-    art &&
-    outgoingHeight &&
-    !window.scrollY &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    const height = art.getBoundingClientRect().height;
-    if (height && height !== outgoingHeight) {
-      art.animate(
-        [
-          {
-            transformOrigin: "top",
-            transform: `scaleY(${outgoingHeight / height})`,
-          },
-          { transformOrigin: "top", transform: "scaleY(1)" },
-        ],
-        { duration: 760, easing: "cubic-bezier(.33,0,.18,1)" },
-      );
-    }
-  }
-  wakeStart = performance.now() - EXIT;
-}
-function wake(x: number, delay: number) {
-  const t = (wakeElapsed - delay) / 900;
-  if (t <= 0 || t >= 1) return 0;
-  const distance = (direction > 0 ? x : 1 - x) - (1.9 * t - 0.45);
-  return (
-    Math.sin(Math.PI * t) ** 2 *
-    (0.45 * Math.exp(-22 * (distance + 0.28) ** 2) -
-      Math.exp(-18 * distance ** 2))
-  );
+  document.dispatchEvent(new Event("water:enter"));
 }
 // The client router reports how it arrived; the first document reports it
 // through the navigation timing entry.
@@ -230,25 +166,15 @@ export function mountSharedCurrents() {
   const bandArt = document.querySelector<SVGSVGElement>(
     "body > .page-current svg",
   );
-  // The authored shape stays on the path, so a remount or a still frame
-  // starts from the original art.
-  const bands = (bandArt ? [...bandArt.querySelectorAll("path")] : []).flatMap(
-    (path) => {
-      const source =
-        path.getAttribute("data-source") ?? path.getAttribute("d") ?? "";
-      path.setAttribute("data-source", source);
-      const segments = parseBand(source);
-      return segments ? [{ path, source, segments }] : [];
-    },
-  );
+  const bands = bandArt ? [...bandArt.querySelectorAll("path")] : [];
+  let travel = 0;
+  let surge = 1;
+  let energy = 0;
   if (!hosts.length && !bands.length) return () => {};
   // Choose once per page mount; scrolling, resizing, and theme changes retain it.
   const key = location.pathname;
   const previous = pageCurrents.get(key);
-  // A route keeps its composition across reloads as well as client navigation.
-  let seed = 2166136261;
-  for (const char of key) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
-  const composition = ((seed >>> 0) / 4294967296) * Math.PI * 2;
+  const composition = compositionFor(key);
   const state = {
     coverage: 1,
     composition: previous?.composition ?? composition,
@@ -309,49 +235,88 @@ export function mountSharedCurrents() {
    * places where it turns over, and the widest path keeps a sliver open there
    * so the current never breaks. */
   function ribbon({ y, unit, tall = unit, seed, from, to, open }: Ribbon) {
-    const step = unit * (open ? 0.12 : 0.22);
-    const s = seed + state.composition;
+    const step = unit * (open ? 0.1 : 0.14);
+    // Both pages evaluate the same pair of currents before and after
+    // the router replaces the DOM. Only the crops change at the cut.
+    const pair =
+      crossingRoute && (departure || surge < 1) ? crossingRoute : undefined;
+    const s = seed + (pair?.to ?? state.composition);
+    const oldSeed = seed + (pair?.from ?? state.composition);
     // Water moving faster stands a little taller.
     const height =
       1.15 *
       motion().swell *
       (1 + 0.22 * Math.min(1, Math.abs(pushed() - flow) * 1.5));
-    const tops: Point[][] = Array.from({ length: BLUES }, () => []);
-    const bottoms: Point[][] = Array.from({ length: BLUES }, () => []);
+    // Five incoming folds, five receding folds, and the paper between them.
+    const count = surge < 1 ? BLUES * 2 + 1 : BLUES;
+    const tops: Point[][] = Array.from({ length: count }, () => []);
+    const bottoms: Point[][] = Array.from({ length: count }, () => []);
     for (let i = 0, end = Math.ceil((to - from) / step); i <= end; i++) {
       const x = from + i * step;
       const p = x / unit;
-      const swell =
-        0.27 * Math.sin(p * 1.15 - time * 0.16 + s + flow) +
-        0.12 * Math.sin(p * 2.2 - time * 0.23 + s * 2.3 + flow * 1.4) +
-        0.035 * Math.sin(p * 4.3 - time * 0.31 + s * 3.7);
-      const turn = Math.sin(p * 0.85 - time * 0.09 + s * 1.7 + flow * 0.5);
-      const flat = Math.abs(turn);
-      const across = Math.max(0, Math.min(1, x / w));
-      const progress = direction > 0 ? across : 1 - across;
-      const crest = media.matches ? 0 : wake(across, 80);
-      const extent = media.matches
-        ? 1
-        : departure
-          ? 1 - smooth((wakeElapsed / EXIT) * 1.55 - 0.55 * progress)
-          : enteringRoute
-            ? smooth((wakeElapsed - EXIT) / 440 - 0.55 * progress)
-            : 1 - 0.68 * Math.abs(crest);
-      const width = tall * (open ? open(x) : 1) * extent;
-      const half = 0.34 * width * turn * (0.35 + 0.65 * flat * (3 - 2 * flat));
-      const sliver = 0.045 * width * (1 - flat) ** 2;
-      const lift = crest * Math.min(32, tall * 0.16);
-      const middle = y + swell * height * tall + lift;
-      const at = (offset: number) => ({ x, y: middle + offset });
-      tops[0].push(at(-Math.abs(half) - sliver));
-      bottoms[0].push(at(Math.abs(half) + sliver));
-      for (let blue = 1; blue < BLUES; blue++) {
-        const fold =
-          0.4 * blue -
-          1 +
-          0.11 * Math.sin(p * 1.5 + blue * 1.7 + s - time * 0.13);
-        tops[blue].push(at(half * fold));
-        bottoms[blue].push(at(half));
+      // Broad swells overtake finer folds. Keep each phase advancing
+      // independently so width, slope and the crossing points evolve.
+      const long = p * 1.15 - time * 0.16 - travel * 2.28;
+      const short = p * 2.2 - time * 0.23 - travel * 3.62;
+      const ripple = p * 4.3 - time * 0.31 - travel * 5.3;
+      const swellAt = (angle: number) =>
+        0.27 * Math.sin(long + angle + flow) +
+        0.12 * Math.sin(short + angle * 2.3 + flow * 1.4) +
+        0.035 * Math.sin(ripple + angle * 3.7);
+      const width = tall * (open ? open(x) : 1);
+      const middle = y + swellAt(s) * height * tall;
+      const weave = short * 1.23 + s + 0.55 * Math.sin(long + seed);
+      const split =
+        energy * tall * (0.12 * Math.sin(weave) + 0.033 * Math.sin(ripple + s));
+      const crossing = Math.cos(weave);
+      const localPhase = smooth(
+        (surge - 0.08 - 0.08 * Math.sin(long + s)) / 0.78,
+      );
+      for (let strand = 0; strand < (count === BLUES ? 1 : 2); strand++) {
+        const start = strand * BLUES;
+        const share = strand ? 1 - localPhase : localPhase;
+        // The two centres briefly diverge and cross. At one crossing
+        // the near fold opens, at the next it tucks under the old one.
+        const angle = strand ? oldSeed : s;
+        const turn = Math.sin(
+          p * 0.85 - time * 0.09 - travel * 1.58 + angle * 1.7 + flow * 0.5,
+        );
+        const flat = Math.abs(turn);
+        const centre = strand
+          ? y + swellAt(oldSeed) * height * tall - split
+          : middle + split;
+        const twist = strand ? turn : turn + 0.16 * energy * crossing;
+        const breadth =
+          width *
+          (share + 0.25 * energy * (strand ? 1 - crossing : 1 + crossing));
+        const half =
+          0.32 * breadth * twist * (0.35 + 0.65 * flat * (3 - 2 * flat));
+        const sliver = 0.045 * breadth * (1 - flat) ** 2;
+        const at = (offset: number) => ({ x, y: centre + offset });
+        tops[start].push(at(-Math.abs(half) - sliver));
+        bottoms[start].push(at(Math.abs(half) + sliver));
+        for (let blue = 1; blue < BLUES; blue++) {
+          const fold =
+            0.4 * blue -
+            1 +
+            0.19 *
+              Math.sin(
+                p * 1.5 + blue * 1.7 + angle - time * 0.13 - travel * 2.7,
+              );
+          tops[start + blue].push(at(half * fold));
+          const bend = Math.sin(short + angle + blue * 0.68);
+          bottoms[start + blue].push(at(half * (1 - 0.55 * bend * bend)));
+        }
+      }
+      if (count > BLUES) {
+        // New paper wells up at the folds' intersections. The remaining
+        // islands of the old surface close independently around each turn.
+        const opening = smooth(
+          (surge - 0.14 - 0.095 * Math.sin(long + seed)) / 0.76,
+        );
+        const space = 1.35 * tall * opening * opening;
+        tops[BLUES * 2].push({ x, y: middle - space });
+        bottoms[BLUES * 2].push({ x, y: middle + space });
       }
     }
     return tops.map((top, blue) => outline(top, bottoms[blue]));
@@ -450,55 +415,48 @@ export function mountSharedCurrents() {
     });
   }
 
-  // The page tide stretches one 1440 by 1000 artwork over the whole page.
-  const page = { scale: 1, width: 1440 };
-  function measureBands() {
-    if (!bandArt) return;
-    const box = bandArt.getBoundingClientRect();
-    page.width = (1440 * window.innerWidth) / box.width;
-    page.scale = bandArt.clientHeight / 1000 || 1;
+  const surfaces = new Map<number, ReturnType<typeof weaveSurface>>();
+  function release(i: number) {
+    surfaces.get(i)?.clear();
+    surfaces.delete(i);
   }
-  let bandsSince: number | undefined,
-    bandsDrawn = -Infinity;
-  /** A slow drift on the cards' clock, applied to each horizon of the tide. */
+  function startPalette() {
+    hosts.forEach((host, i) => {
+      release(i);
+      if (visible.has(host) && !quiet[i])
+        surfaces.set(i, weaveSurface(host, svgs[i], paths[i], true));
+    });
+    sync();
+  }
+  document.addEventListener("water:palette", startPalette);
+  let bandsDrawn = -Infinity;
   function drawBands(now: number) {
-    if (
-      !bands.length ||
-      (now - wakeStart >= 1100 && now - bandsDrawn < BANDS - 2)
-    )
+    if (!bandArt || (now - wakeStart >= 900 && now - bandsDrawn < BANDS - 2))
       return;
     bandsDrawn = now;
-    bandsSince ??= now;
-    // Ease in from the authored shapes instead of jumping to the swell.
-    const ramp = routerNavigation ? 1 : Math.min(1, (now - bandsSince) / 2500);
-    const tune = motion();
-    const gain = (smooth(ramp) * tune.tide) / page.scale;
-    bands.forEach(({ path, segments }, band) =>
+    const drift = time * motion().tide * 0.38;
+    bands.forEach((path, index) => {
       path.setAttribute(
         "d",
-        displaced(segments, (x) => {
-          const i = x / 288;
-          return (
-            (Math.sin(time * 0.24 + i * 0.8 + band * 2.4) +
-              0.35 * Math.sin(time * 0.16 - i * 0.61 + band)) *
-              gain +
-            wake(x / page.width, band * 45) * ((tune.tide * 3) / page.scale)
-          );
-        }),
-      ),
-    );
+        crest(Math.floor(index / 2), travel, drift, index % 2 === 0, energy),
+      );
+    });
   }
   function stillBands() {
-    bandsSince = undefined;
     bandsDrawn = -Infinity;
-    bands.forEach(({ path, source }) => path.setAttribute("d", source));
+    bands.forEach((path, index) =>
+      path.setAttribute("d", crest(Math.floor(index / 2))),
+    );
   }
 
   function draw(all = false, now = performance.now()) {
-    wakeElapsed = departure ? Math.min(EXIT, now - wakeStart) : now - wakeStart;
+    travel = media.matches ? 0 : travelAt(now);
+    surge = media.matches ? 1 : Math.min(1, (now - wakeStart) / 820);
+    energy = Math.sin(Math.PI * surge) ** 2;
     const shared = new Map<number, string[]>();
     hosts.forEach((host, index) => {
       // Offscreen crops keep their last shape until they scroll back in.
+      if (surge >= 1 || !visible.has(host)) release(index);
       if (!all && (quiet[index] || !visible.has(host))) return;
       // Until the page is measured, keep the shape the HTML came with.
       if (!local[index] && !lanes.length) return;
@@ -525,7 +483,20 @@ export function mountSharedCurrents() {
             shared.set(k, drawn);
             return drawn;
           });
-      const shapes = ribbons.flat();
+      if (surge < 1 && !quiet[index] && visible.has(host)) {
+        if (!surfaces.has(index))
+          surfaces.set(
+            index,
+            weaveSurface(host, svgs[index], paths[index], false),
+          );
+        surfaces.get(index)?.paint(
+          ribbons.flatMap((r) => r.slice(BLUES, 2 * BLUES)),
+          ribbons.map((r) => r[2 * BLUES]).join(""),
+          energy,
+        );
+      }
+      const shapes =
+        surge < 1 ? ribbons.flatMap((r) => r.slice(0, BLUES)) : ribbons.flat();
       paths[index].forEach((path, i) =>
         path.setAttribute("d", shapes[i] ?? ""),
       );
@@ -537,7 +508,6 @@ export function mountSharedCurrents() {
   function resize() {
     if (document.documentElement?.hasAttribute("data-writing-transition"))
       return;
-    measureBands();
     if (!hosts.length) return;
     const boxes = hosts.map((host) => host.getBoundingClientRect());
     const left = Math.min(...boxes.map((b) => b.left));
@@ -576,7 +546,7 @@ export function mountSharedCurrents() {
     // starts at the current scroll position without an offscreen coast.
     if (!visible.size) flow = pushed();
     const fps =
-      now - wakeStart < 1100 || (visible.size && pouring(now))
+      now - wakeStart < 900 || (visible.size && pouring(now))
         ? 60
         : visible.size && moved()
           ? motion().activeFps
@@ -701,7 +671,6 @@ export function mountSharedCurrents() {
   window.addEventListener("resize", resize);
   document.addEventListener("writing:transition-end", resize);
   document.addEventListener("astro:page-load", resize);
-  measureBands();
   // Restore the known layout before painting. Incoming styles can briefly
   // report fallback font metrics during the document swap.
   if (
@@ -721,6 +690,7 @@ export function mountSharedCurrents() {
     lanes = laned();
     draw(true);
   } else resize();
+  if (!media.matches) drawBands(performance.now());
   // Page bands have no observer to start the loop, so start it here.
   sync();
   return () => {
@@ -728,6 +698,8 @@ export function mountSharedCurrents() {
     // preserving one shared phase.
     hosts.forEach((host) => entered.set(host, -Infinity));
     draw(true);
+    document.removeEventListener("water:palette", startPalette);
+    surfaces.forEach((surface) => surface.clear());
     phase = time;
     pageCurrents.set(key, {
       composition: state.composition,

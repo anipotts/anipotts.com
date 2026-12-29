@@ -146,22 +146,32 @@ test("the mouse cannot touch the waves, and small scrolls cannot stall them", ()
   vm.runInContext(`let timer = 1; ${fn("scrolled")} scrolled();`, context);
 });
 
-test("the transition wake follows travel direction and settles back to idle", () => {
-  const context = vm.createContext({ direction: 1, wakeElapsed: 320 });
-  const wave = source
-    .slice(
-      source.indexOf("function wake("),
-      source.indexOf("// The client router"),
-    )
-    .replaceAll(": number", "");
-  vm.runInContext(wave, context);
-  const crest = context.wake(0.23, 0);
-  assert.ok(crest < -0.6);
-  assert.ok(Math.abs(context.wake(0.77, 0)) < 0.01);
-  context.direction = -1;
-  assert.ok(Math.abs(context.wake(0.77, 0) - crest) < 1e-6);
-  context.wakeElapsed = 400;
-  assert.ok(Math.abs(context.wake(0.77, 80) - crest) < 1e-6);
-  context.wakeElapsed = 1100;
-  assert.equal(context.wake(0.77, 80), 0);
+test("travel never reverses on theme changes, interruptions or settling", () => {
+  let now = 0;
+  const context = vm.createContext({
+    performance: { now: () => now },
+    wakeStart: -Infinity,
+    crossingRoute: undefined,
+    distance: 0,
+  });
+  const travel = source
+    .slice(source.indexOf("function travelAt("), source.indexOf("const EXIT"))
+    .replace(": number", "");
+  const start = source.slice(
+    source.indexOf("function wakeCurrent("),
+    source.indexOf("export function departCurrent"),
+  );
+  vm.runInContext(travel + start, context);
+  let last = context.travelAt(now);
+  for (; now <= 5000; now += 10) {
+    if ([0, 510, 800, 2400].includes(now)) {
+      const before = context.travelAt(now);
+      context.wakeCurrent();
+      assert.equal(context.travelAt(now), before);
+    }
+    const position = context.travelAt(now);
+    assert.ok(position >= last);
+    last = position;
+  }
+  assert.equal(last, context.travelAt(4000));
 });

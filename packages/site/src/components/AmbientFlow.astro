@@ -128,3 +128,46 @@ const blues = Array.from({ length: ribbons }, () => [1, 2, 3, 4, 5]).flat();
     z-index: 1;
   }
 </style>
+
+<style is:global>
+  /* Invert only the ink over the live paper. Screenshots and video keep
+     their native pixels, and the original text stays selectable. */
+  [data-turning-paper]
+    > :is(
+      .work-card__body,
+      .experience-feature__body,
+      .press-mention__content,
+      .press-mention__links,
+      .writing-card,
+      .card-arrow,
+      .press-mention__logo,
+      .work-card__header
+    ) {
+    mix-blend-mode: difference;
+    color: white;
+    --paper-ink: white;
+    --paper-muted: white;
+    --feature-muted: white;
+  }
+  /* Difference gives us contrast, but would turn blues into gold.
+     Keep the ink in the same blue hue as the water. */
+  [data-turning-paper]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: var(--flow-4);
+    mix-blend-mode: hue;
+  }
+  [data-turning-paper] > :is(.card-stage, .card-mark) {
+    position: relative;
+    z-index: 4;
+  }
+  [data-turning-paper] > .press-mention__logo {
+    filter: brightness(0) invert(1) !important;
+  }
+  [data-turning-paper] > .ambient-flow::after {
+    background: none;
+  }
+</style>
