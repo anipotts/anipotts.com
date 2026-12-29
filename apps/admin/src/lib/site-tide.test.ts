@@ -26,6 +26,18 @@ it("starts on the water's colour once, only after the site's lock", () => {
   expect(covered()).toBe(false);
 });
 
+it("uncovers admin at once when the browser brings the page back", () => {
+  Element.prototype.animate = vi.fn() as never;
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const cover = () => document.querySelector(".site-tide-cover");
+  expect(leaveForSite(new URL("/", publicSiteUrl).href)).toBe(true);
+  expect(cover()).not.toBeNull();
+  window.dispatchEvent(new Event("pageshow"));
+  expect(cover()).toBeNull();
+  Reflect.deleteProperty(Element.prototype, "animate");
+  vi.unstubAllGlobals();
+});
+
 it("leaves every link but the public site's to the browser", () => {
   expect(leaveForSite("/data/records")).toBe(false);
   expect(leaveForSite("https://example.com/")).toBe(false);

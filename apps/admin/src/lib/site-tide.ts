@@ -34,6 +34,14 @@ export function leaveForSite(href: string): boolean {
     location.assign(href);
   }, FADE);
   // An unsaved-changes prompt or a stopped load keeps the owner in admin.
-  setTimeout(() => cover.remove(), 6000);
+  const uncover = () => {
+    clearTimeout(timer);
+    removeEventListener("pageshow", uncover);
+    cover.remove();
+  };
+  const timer = setTimeout(uncover, 6000);
+  // The browser's Back can bring this exact page back, cover included, with
+  // its timers paused while it was away.
+  addEventListener("pageshow", uncover);
   return true;
 }
