@@ -149,12 +149,9 @@ export async function publicEntityTag(
  * version-keyed edge entry below. */
 export function publicCacheHeaders(version: number, etag: string) {
   return {
+    ...publicVersionHeaders(version),
     "Cache-Control": "public, max-age=0, must-revalidate",
-    "CDN-Cache-Control": "no-store",
-    "Cloudflare-CDN-Cache-Control": "no-store",
     ETag: etag,
-    "X-Content-Version": String(version),
-    "X-Content-Schema": String(CONTENT_SCHEMA_VERSION),
   };
 }
 
@@ -180,16 +177,20 @@ export function edgeCacheKey(url: URL, etag: string): string {
 }
 const EDGE_TTL_SECONDS = 86_400;
 const EDGE_KEPT_HEADERS = ["content-type", "x-content-sha256"];
+function copyEdgeHeaders(source: Headers, target: Headers) {
+  for (const name of EDGE_KEPT_HEADERS) {
+    const value = source.get(name);
+    if (value !== null) target.set(name, value);
+  }
+}
+
 /** The stored copy keeps the body, the headers the route chose and a TTL for
  * the colo cache only. Clients never see this Cache-Control. */
 export function edgeCacheCopy(response: Response): Response {
   const headers = new Headers({
     "Cache-Control": `public, max-age=${EDGE_TTL_SECONDS}`,
   });
-  for (const name of EDGE_KEPT_HEADERS) {
-    const value = response.headers.get(name);
-    if (value !== null) headers.set(name, value);
-  }
+  copyEdgeHeaders(response.headers, headers);
   return new Response(response.body, { status: 200, headers });
 }
 /** A stored copy served again with the public headers for its validator. */
@@ -200,10 +201,7 @@ export function fromEdgeCache(
   head: boolean,
 ): Response {
   const headers = new Headers(publicCacheHeaders(version, etag));
-  for (const name of EDGE_KEPT_HEADERS) {
-    const value = cached.headers.get(name);
-    if (value !== null) headers.set(name, value);
-  }
+  copyEdgeHeaders(cached.headers, headers);
   headers.set("X-Content-Cache", "hit");
   if (head) void cached.body?.cancel();
   return new Response(head ? null : cached.body, { status: 200, headers });

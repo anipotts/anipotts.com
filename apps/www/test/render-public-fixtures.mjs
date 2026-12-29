@@ -22,8 +22,7 @@ import {
   serve,
   workerEntry,
 } from "./worker-runtime.mjs";
-import { contentDatabase, contentEnv } from "./content-database.mjs";
-import { collectGitSeed } from "../../../scripts/content/content-d1-seed.mjs";
+import { seededDatabase, contentEnv } from "./content-database.mjs";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const content = join(root, "content/public");
 function routes(kind, prefix, visible) {
@@ -65,16 +64,7 @@ function linkAssets(from, into) {
   }
 }
 linkAssets(buildDir, renderedDir);
-const db = contentDatabase();
-for (const row of (await collectGitSeed(root)).records) {
-  db.publish({
-    kind: row.record.kind,
-    id: row.record.id,
-    text: row.source,
-    operation: `git-seed.${row.record.kind}.${row.record.id}`,
-  });
-}
-db.resetFixtureVersion();
+using db = seededDatabase();
 const env = contentEnv(db);
 for (const path of paths) {
   const response = await serve(path, env);

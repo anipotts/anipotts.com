@@ -1,8 +1,5 @@
 import type { APIRoute } from "astro";
-import {
-  publicMediaReference,
-  publicMediaId,
-} from "../../../lib/published-media";
+import { hasPublicMediaReference } from "../../../lib/published-media";
 import {
   publicContentContext,
   publicVersionHeaders,
@@ -13,10 +10,8 @@ export const prerender = false;
 export const GET: APIRoute = async ({ params, locals, request }) => {
   const context = publicContentContext(locals);
   const id = params.id ?? "";
-  if (!publicMediaId.test(id))
+  if (!(await hasPublicMediaReference(context, id)))
     return new Response("Not found", { status: 404 });
-  const reference = await publicMediaReference(context, id);
-  if (!reference) return new Response("Not found", { status: 404 });
   // Bundled media is available only after its current public reference passes.
   // Never let a stale asset bypass an unpublished or replaced record.
   const asset = await runtimeEnv(locals).ASSETS.fetch(request);

@@ -1,8 +1,8 @@
-import { publicContentContext } from "@anipotts/site/lib/content";
 import type { APIRoute } from "astro";
 import { siteConfig } from "@anipotts/content/public";
 import {
   projectSlug,
+  publicContentContext,
   publishedWriting,
   writingSlug,
   visibleProjects,

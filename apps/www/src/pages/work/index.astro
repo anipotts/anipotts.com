@@ -13,9 +13,7 @@ import {
 export const prerender = false;
 const context = publicContentContext(Astro.locals);
 const projects = await visibleProjects(context);
-const entry = await publicPage("work", context);
-if (!entry) throw new Error("Missing canonical work page");
-const copy = entry;
+const copy = await publicPage("work", context);
 const places = projects.map((project) => ({
   ...project.data,
   slug: projectSlug(project),
