@@ -190,3 +190,22 @@ test("no deploy writes a domain, because the automatic release token cannot", ()
     assert.match(config, /^workers_dev = (?:true|false)$/mu, app);
   }
 });
+
+test("a release carries the last one's styles and scripts before it is checked and packed", () => {
+  const names = workflows["deploy.yml"].jobs.release.steps.map(
+    ({ name }) => name,
+  );
+  const order = [
+    "Build www",
+    "Build admin",
+    "Keep the last release's styles and scripts",
+    "Verify the admin bundle excludes the local owner",
+    "Pack verified www build",
+    "Pack verified admin build",
+  ].map((name) => names.indexOf(name));
+  assert.equal(order.includes(-1), false);
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+  );
+});

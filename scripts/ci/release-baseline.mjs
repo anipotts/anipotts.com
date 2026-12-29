@@ -5,10 +5,10 @@ import { pathToFileURL } from "node:url";
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/u;
 
-/** The commit of the last push release that finished. A cancelled, rejected or
+/** The last push release that finished. A cancelled, rejected or
  * rolled back release does not count, so the next one covers its changes. A
  * manual run deploys only chosen targets, so it does not count either. */
-export function lastShippedSha(runs) {
+export function lastShippedRun(runs) {
   const shipped = (runs ?? [])
     .filter(
       (run) =>
@@ -20,7 +20,11 @@ export function lastShippedSha(runs) {
     )
     .sort((a, b) => b.run_number - a.run_number)[0];
   if (!shipped) throw new Error("no finished push release was found");
-  return shipped.head_sha;
+  return shipped;
+}
+
+export function lastShippedSha(runs) {
+  return lastShippedRun(runs).head_sha;
 }
 
 /** Refuse a source that does not contain the last shipped release, such as a
@@ -34,7 +38,7 @@ export function releaseBaseline(runs, sourceSha, isAncestor) {
   return baseline;
 }
 
-async function finishedPushReleases(env) {
+export async function finishedPushReleases(env) {
   const query = "branch=main&event=push&status=success&per_page=20";
   const response = await fetch(
     `${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}/actions/workflows/deploy.yml/runs?${query}`,

@@ -143,6 +143,13 @@ jobs:
         env:
           PUBLIC_RELEASE_SCHEMA_VERSION: ${{ steps.schema.outputs.schema_version }}
 
+      # A page from the last release can still ask for its styles and scripts
+      # while this one spreads across Cloudflare, or in a tab left open.
+      - name: Keep the last release's styles and scripts
+        run: node scripts/ci/keep-previous-assets.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Verify the admin bundle excludes the local owner
         run: node scripts/ci/admin-local-owner-leak.mjs --expect absent apps/admin/dist
 
