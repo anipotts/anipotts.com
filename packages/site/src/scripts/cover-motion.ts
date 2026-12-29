@@ -1,7 +1,7 @@
 /** A project card and its page share a cover, an icon and a title. This names
  * those three for the browser to carry, so the card opens into the page and the
- * page folds back into the card. The water around them is `peelCover`. */
-import { peelCover, type Area, type CoverPlaces } from "@anipotts/brand/tide";
+ * page folds back into the card. The water around them is `wellUp`. */
+import { wellUp, type Area, type CoverPlaces } from "@anipotts/brand/tide";
 
 type Move = { back: boolean; page: string; list: string };
 
@@ -56,8 +56,7 @@ function forget() {
 }
 
 const scrolls = new Map<string, number>();
-let from: Omit<CoverPlaces, "landing"> | undefined;
-let landing: Area | undefined;
+let from: CoverPlaces | undefined;
 let latest: Move | undefined;
 let playing: HTMLImageElement | null = null;
 
@@ -80,13 +79,12 @@ function release() {
   playing = null;
 }
 
-const measure = (card: HTMLElement) => {
-  const style = getComputedStyle(card);
+const measure = (card: HTMLElement): CoverPlaces => {
+  const frame = card.querySelector<HTMLElement>(".cover-frame")!;
+  const window = frame.closest(".card-stage__window") ?? frame;
   return {
-    card: area(card),
-    cover: area(card.querySelector(".cover-frame")!),
-    radius: parseFloat(style.borderTopLeftRadius) || 0,
-    paper: style.backgroundColor,
+    cover: area(frame),
+    radius: parseFloat(getComputedStyle(window).borderTopLeftRadius) || 0,
   };
 };
 
@@ -114,8 +112,7 @@ export function prepareCover(
   const cover = isPage(document) && cardIn(next, here);
   if (!cover) return;
   // Far down the page the cover is out of sight and cannot lead.
-  landing = pageCover();
-  if (!inView(landing)) return;
+  if (!inView(pageCover())) return;
   name(null);
   hold(loopIn(document.querySelector<HTMLElement>(".project-visual")!));
   return { back: true, page: here, list: to };
@@ -128,10 +125,12 @@ export function carryCover(
   move: Move,
   traverse: boolean,
 ): () => void {
-  const mount = peelCover(transition, move.back, () => ({
-    ...from!,
-    landing: landing!,
-  }));
+  const mount = wellUp(
+    transition,
+    move.back,
+    document.documentElement.dataset.theme === "dark",
+    () => from!,
+  );
   latest = move;
   // A newer move may already have named its own pieces.
   const done = () => {
@@ -153,7 +152,6 @@ export function carryCover(
       from = measure(card);
       name(card);
     } else {
-      landing = pageCover();
       name(null);
     }
     // The swap clears the root's attributes, so this one comes after it.

@@ -39,7 +39,7 @@ html[data-tide]::view-transition-group(tide-water) {
 }
 
 /* A project card and its page: the cover leads, the icon and title follow in
-   the same order, and the card's edge is the water around them. */
+   the same order, and the water wells up around them. */
 html[data-cover]::view-transition {
   display: block;
   pointer-events: none;
@@ -94,25 +94,17 @@ html[data-cover]::view-transition-new(project-title) {
   height: 100%;
   max-width: none;
 }
-/* The dark words of the card and the white ones of the page change places as
-   the water passes under them. */
+/* The dark words of the card and the white ones of the page change places
+   halfway, over the middle of the water. */
 html[data-cover]::view-transition-old(project-title),
 html[data-cover]::view-transition-old(project-mark) {
   animation-duration: 110ms;
-  animation-delay: 150ms;
+  animation-delay: 300ms;
 }
 html[data-cover]::view-transition-new(project-title),
 html[data-cover]::view-transition-new(project-mark) {
   animation-duration: 110ms;
-  animation-delay: 170ms;
-}
-html[data-cover="close"]::view-transition-old(project-title),
-html[data-cover="close"]::view-transition-old(project-mark) {
-  animation-delay: 420ms;
-}
-html[data-cover="close"]::view-transition-new(project-title),
-html[data-cover="close"]::view-transition-new(project-mark) {
-  animation-delay: 440ms;
+  animation-delay: 320ms;
 }
 /* The rest of the page's header waits until the title has passed. */
 html[data-cover]::view-transition-new(.project-words) {

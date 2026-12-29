@@ -70,7 +70,7 @@ uncovers the new one behind it.
 | move                | water                               | started by                      |
 | ------------------- | ----------------------------------- | ------------------------------- |
 | page to page        | forward runs left, back runs right  | `writing-transitions.ts`        |
-| project card, back  | the card's edge peels, folds back   | `cover-motion.ts`               |
+| project card, back  | wells up from the cover, runs back  | `cover-motion.ts`               |
 | light and dark      | night comes down, day rises         | `Nav`, admin's `moveTheme`      |
 | site to admin, back | rises to admin's plain color, falls | `admin-tide.ts`, `site-tide.ts` |
 | the same, for ani   | rises to the next step card's blue  | `step.ts`, admin's `step-back`  |
@@ -78,9 +78,10 @@ uncovers the new one behind it.
 - **back** is the browser's back button, and any link to a page above this one
   (`goesBack`), such as the wordmark or the link over a project.
 - **a project card** opens into its page. The browser carries the cover, icon and
-  title to their places, cover first, and the rest of the card thins into a wave
-  that runs off the screen. Going back folds it into the same card. When the
-  cover is out of view, or the pages share no cover, the current runs instead. A
+  title to their places, cover first, and the same blues as the current well up
+  from under the cover until they are the page. Going back, they run back under it
+  and the list is there again. The card itself never moves. When the cover is out
+  of view, or the pages share no cover, the current runs instead. A
   looping cover plays on through the move: a dot of it outside the body keeps its
   clock running while the page changes.
 - **light and dark** works from any page, scroll position or open panel, when

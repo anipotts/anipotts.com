@@ -4,8 +4,8 @@
  *
  * - `turnTide`: light and dark. Night comes down, day rises.
  * - `rideCurrent`: one public page to another. Forward runs left, back right.
- * - `peelCover`: a project card and its page. The card's edge becomes a thin
- *   wave that opens around the cover, and folds back into the card on return.
+ * - `wellUp`: a project card and its page. The water wells up from under the
+ *   cover until it is the page, and runs back under the cover on return.
  * - `flood` and `drain`: between the site and admin. They are two origins, so
  *   no browser transition spans them. The water rises to the other side's
  *   plain colour, the browser goes there, and the far side starts on that
@@ -334,7 +334,8 @@ export function rideCurrent(
 }
 
 export type Area = { x: number; y: number; width: number; height: number };
-const SIDE = 28;
+const SIDE = 20;
+const CORNER = 14;
 const mixArea = (a: Area, b: Area, t: number): Area => ({
   x: a.x + (b.x - a.x) * t,
   y: a.y + (b.y - a.y) * t,
@@ -367,8 +368,8 @@ export function outline(
   ] as const;
   corners.forEach(([cx, cy, from], corner) => {
     const [nx, ny] = corners[(corner + 1) % 4]!;
-    for (let i = 0; i <= 6; i++) {
-      const angle = ((from + i * 15) * Math.PI) / 180;
+    for (let i = 0; i <= CORNER; i++) {
+      const angle = ((from + (i * 90) / CORNER) * Math.PI) / 180;
       points.push(place(cx, cy, Math.cos(angle), Math.sin(angle)));
     }
     const out = ((from + 90) * Math.PI) / 180;
@@ -395,101 +396,98 @@ export function outline(
 
 const soft = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
-/** The moment `t` of a card opening into its page. The page shows inside
- * `inner`, which starts out behind the cover and is soon almost as wide as the
- * card, so what is left of the card between the two lines is a thin wave. */
-export function coverEdges(
-  { card, cover, landing, radius }: CoverPlaces,
+/** Water that wells up from under a cover. At `level` 0 it is exactly behind
+ * the cover, at 1 it is past every edge of the screen, and between the two it
+ * is a pool with a moving shore. */
+export function pool(
+  cover: Area,
   screen: Area,
-  t: number,
-): { inner: string; outer: string } {
-  const calm = Math.sin(Math.PI * t);
-  const swell = calm * 11;
-  const phase = t * 4;
-  const edge = mixArea(card, grown(screen, 90), t);
-  const peel = 1 - (1 - Math.min(1, t / 0.42)) ** 2;
-  const round = radius + 44 * t;
-  return {
-    inner: outline(
-      mixArea(mixArea(cover, landing, t), grown(edge, -15), peel),
-      round,
-      swell,
-      phase,
-    ),
-    outer: outline(edge, round, swell, phase + 0.7),
-  };
+  { level, phase }: Edge,
+  radius = 0,
+): string {
+  const spread = Math.sin(Math.PI * level);
+  const area = mixArea(cover, grown(screen, 60), level);
+  const amp = Math.max(0.4, Math.min(1, screen.width / 1100)) * 46;
+  return outline(
+    area,
+    radius + spread * Math.min(area.width, area.height) * 0.42,
+    spread * amp,
+    phase,
+  );
 }
 
 export type CoverPlaces = {
-  card: Area;
-  /** The cover in the card, and at the top of the page. */
+  /** The cover in its card, where the water starts and ends. */
   cover: Area;
-  landing: Area;
   radius: number;
-  paper: string;
 };
 
-export const COVER_TIME = 700;
-/** Opens a card into its page around the cover, or folds the page back into
- * its card. `measure` runs once both pages have been drawn. The caller names
- * the cover, icon and title, and the browser carries those between places. */
-export function peelCover(
+const WELL = { duration: 530, gap: 34 };
+export const COVER_TIME = WELL.duration + 5 * WELL.gap;
+/** Opens a card into its page around the cover, or folds the page back under
+ * it. `measure` runs once both pages have been drawn. The caller names the
+ * cover, icon and title, and the browser carries those between places. */
+export function wellUp(
   transition: ViewTransition,
   back: boolean,
+  dark: boolean,
   measure: () => CoverPlaces,
 ): () => void {
   settleTide();
   return carry(
     () => transition,
-    [""],
+    dark ? DARK : LIGHT,
     "cover",
     back ? "close" : "open",
     (host) => {
       const root = document.documentElement;
-      const places = measure();
-      const band = host.firstElementChild as HTMLElement;
-      band.style.background = places.paper;
-      const screen = { x: 0, y: 0, width: innerWidth, height: innerHeight };
+      const { cover, radius } = measure();
       // On phones the picture also covers the space behind the browser's bars.
       const picture = parseFloat(
         getComputedStyle(root, "::view-transition-group(root)").height,
       );
       const top = Math.max(0, (picture || innerHeight) - innerHeight);
-      const lower = (area: Area) => ({ ...area, y: area.y + top });
-      const pictured = {
-        ...places,
-        card: lower(places.card),
-        cover: lower(places.cover),
-        landing: lower(places.landing),
+      const screen = { x: 0, y: 0, width: innerWidth, height: innerHeight };
+      /** Shore `index` of six. The last one is the page's own. */
+      const shore = (index: number, time: number): Edge => {
+        const wait = (back ? 5 - index : index) * WELL.gap;
+        const run = Math.max(0, Math.min(1, (time - wait) / WELL.duration));
+        return {
+          level: back ? 1 - soft(run) : soft(run),
+          phase: index * 0.45 + time * 0.004,
+        };
       };
-      const steps = Array.from({ length: FRAMES + 1 }, (_, i) => {
-        const p = soft(i / FRAMES);
-        return back ? 1 - p : p;
-      });
+      const steps = (path: (time: number) => string) =>
+        Array.from({ length: FRAMES + 1 }, (_, i) => ({
+          clipPath: `path(evenodd, "${path((i / FRAMES) * COVER_TIME)}")`,
+        }));
       const options = { duration: COVER_TIME, fill: "both" } as const;
-      const page = `::view-transition-${back ? "old" : "new"}(root)`;
-      const moving = [
+      const moving = [...host.children].map((band, index) =>
+        band.animate(
+          steps(
+            (time) =>
+              pool(cover, screen, shore(index, time), radius) +
+              pool(cover, screen, shore(5, time), radius),
+          ),
+          options,
+        ),
+      );
+      moving.push(
         root.animate(
-          steps.map((t) => ({
-            clipPath: `path("${coverEdges(pictured, { ...screen, height: innerHeight + top }, t).inner}")`,
-          })),
-          { ...options, pseudoElement: page },
+          steps((time) =>
+            pool(
+              { ...cover, y: cover.y + top },
+              { ...screen, height: screen.height + top },
+              shore(5, time),
+              radius,
+            ),
+          ),
+          {
+            ...options,
+            pseudoElement: `::view-transition-${back ? "old" : "new"}(root)`,
+          },
         ),
-        band.animate(
-          steps.map((t) => {
-            const { inner, outer } = coverEdges(places, screen, t);
-            return { clipPath: `path(evenodd, "${outer}${inner}")` };
-          }),
-          options,
-        ),
-        // The card's words give way to its bare paper, and come back last.
-        band.animate(
-          back
-            ? [{ opacity: 1 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }]
-            : [{ opacity: 0 }, { opacity: 1, offset: 0.16 }, { opacity: 1 }],
-          options,
-        ),
-      ];
+      );
       const start = document.timeline.currentTime;
       for (const animation of moving) animation.startTime = start;
       return moving;

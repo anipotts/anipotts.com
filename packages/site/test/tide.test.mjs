@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { coverEdges, waterPath } from "../../brand/src/tide.ts";
+import { pool, waterPath } from "../../brand/src/tide.ts";
 
 const box = { width: 1280, height: 800 };
 const shape = { amp: 60, lean: 110, phase: 1 };
@@ -77,22 +77,19 @@ const bounds = (path) => {
   );
 };
 
-test("a card opens from its own edge and cover until the page fills the screen", () => {
-  const places = {
-    card: { x: 100, y: 200, width: 400, height: 380 },
-    cover: { x: 124, y: 224, width: 352, height: 190 },
-    landing: { x: 60, y: 120, width: 900, height: 484 },
-    radius: 20,
-    paper: "white",
-  };
-  const screen = { x: 0, y: 0, width: 1000, height: 800 };
-  const first = coverEdges(places, screen, 0);
-  assert.deepEqual(bounds(first.outer), [100, 200, 500, 580]);
-  assert.deepEqual(bounds(first.inner), [124, 224, 476, 414]);
-  const last = bounds(coverEdges(places, screen, 1).inner);
-  assert.ok(last[0] < 0 && last[1] < 0 && last[2] > 1000 && last[3] > 800);
-  const points = numbers(first.outer).length;
-  for (let t = 0; t <= 1; t += 0.05)
-    for (const edge of Object.values(coverEdges(places, screen, t)))
-      assert.equal(numbers(edge).length, points, "frames always blend");
+test("the water starts and ends behind the cover, and fills the screen between", () => {
+  const cover = { x: 124, y: 224, width: 352, height: 190 };
+  for (const screen of [
+    { x: 0, y: 0, width: 1000, height: 800 },
+    { x: 0, y: 0, width: 390, height: 844 },
+  ]) {
+    const at = (level, phase = 1) => pool(cover, screen, { level, phase }, 20);
+    assert.deepEqual(bounds(at(0)), [124, 224, 476, 414]);
+    const full = bounds(at(1));
+    assert.ok(full[0] < -40 && full[1] < -40);
+    assert.ok(full[2] > screen.width + 40 && full[3] > screen.height + 40);
+    const points = numbers(at(0)).length;
+    for (let level = 0; level <= 1; level += 0.05)
+      assert.equal(numbers(at(level, level * 9)).length, points, "blends");
+  }
 });
