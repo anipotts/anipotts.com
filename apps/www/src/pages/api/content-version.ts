@@ -31,21 +31,13 @@ export const GET: APIRoute = async ({ locals, url }) => {
     contentSchemaVersion: CONTENT_SCHEMA_VERSION,
     inventoryVersion: version,
   };
-  if (!url.searchParams.has("kind") && !url.searchParams.has("id"))
-    return Response.json(capabilities, {
-      headers: publicVersionHeaders(version),
-    });
+  const headers = publicVersionHeaders(version);
+  if (!recordRequest) return Response.json(capabilities, { headers });
   if (!record.success)
-    return Response.json(
-      { error: "invalid_record" },
-      { status: 400, headers: publicVersionHeaders(version) },
-    );
+    return Response.json({ error: "invalid_record" }, { status: 400, headers });
   const publication = identity?.publication;
   if (!publication || !publicationIsVisible(context, publication))
-    return Response.json(
-      { ...capabilities, visible: false },
-      { headers: publicVersionHeaders(version) },
-    );
+    return Response.json({ ...capabilities, visible: false }, { headers });
   return Response.json(
     {
       ...capabilities,
@@ -53,6 +45,6 @@ export const GET: APIRoute = async ({ locals, url }) => {
       publicationId: publication.publicationId,
       sourceSha256: publication.sourceSha256,
     },
-    { headers: publicVersionHeaders(version) },
+    { headers },
   );
 };

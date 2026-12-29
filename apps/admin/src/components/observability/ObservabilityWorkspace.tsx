@@ -18,16 +18,12 @@ import {
   type OpsData,
   type OpsView,
   type OpsViewProps,
-} from "../observability/frame";
-import { entryNaming } from "../observability/cells";
-import { StatusView, opsEntryHref } from "../observability/StatusView";
-import { ActivityView } from "../observability/ActivityView";
-import {
-  AlertsView,
-  opsAlertHref,
-  opsAlertRows,
-} from "../observability/AlertsView";
-import { opsSelectionParam } from "../observability/selection";
+} from "./frame";
+import { entryNaming } from "./cells";
+import { StatusView, opsEntryHref } from "./StatusView";
+import { ActivityView } from "./ActivityView";
+import { AlertsView, opsAlertHref, opsAlertRows } from "./AlertsView";
+import { opsSelectionParam } from "./selection";
 import "./observability-workspace.css";
 
 /**
@@ -45,20 +41,8 @@ import "./observability-workspace.css";
  * ride in tooltips; times are leaves on the one shared clock, and a fixture
  * or a test reads a fixed clock that never ticks.
  */
-export {
-  OPS_VIEW_TITLES,
-  useOpsData,
-  type OpsView,
-  type OpsViewProps,
-} from "../observability/frame";
-export {
-  AlertsTable,
-  opsAlertHref,
-  opsAlertParam,
-  opsAlertRows,
-  type AlertRow,
-} from "../observability/AlertsView";
-export { opsEntryHref } from "../observability/StatusView";
+export { useOpsData, type OpsViewProps } from "./frame";
+export { AlertsTable, opsAlertRows, opsAlertParam } from "./AlertsView";
 
 /** The entry a Status URL opens, when it names a well-formed catalog id. */
 export function opsEntryParam(search: string): string | null {

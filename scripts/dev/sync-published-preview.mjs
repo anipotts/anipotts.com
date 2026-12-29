@@ -2,10 +2,10 @@
 // Local draft, job and receipt tables are never read or written.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, join } from "node:path";
+import { readJson } from "./review-state.mjs";
 import { createHash } from "node:crypto";
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(import.meta.dirname, "../..");
 const state = join(root, ".local/published-preview");
 const columns = [
   "publication_id",
@@ -138,10 +138,7 @@ async function sync() {
   return snapshot.version;
 }
 function heartbeat(extra) {
-  let previous = {};
-  try {
-    previous = JSON.parse(readFileSync(join(state, "status.json"), "utf8"));
-  } catch {}
+  const previous = readJson(join(state, "status.json"), {});
   mkdirSync(state, { recursive: true, mode: 0o700 });
   writeFileSync(
     join(state, "status.json"),
@@ -178,7 +175,7 @@ function claimWatcher() {
     JSON.stringify({
       pid: process.pid,
       checkout: root,
-      command: fileURLToPath(import.meta.url),
+      command: import.meta.filename,
       startedAt: new Date().toISOString(),
     }),
     { mode: 0o600 },
@@ -228,10 +225,7 @@ async function main() {
     }
   }
 }
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-)
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename)
   main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;

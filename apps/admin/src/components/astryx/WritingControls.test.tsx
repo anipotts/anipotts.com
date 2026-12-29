@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { stubResizeObserver } from "../../../test/support/browser-stubs";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -93,14 +94,7 @@ it("does not submit the editor form for action controls and forwards async actio
 });
 
 it("opens metadata choices by keyboard and returns the chosen value", async () => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubResizeObserver();
   Element.prototype.scrollIntoView = vi.fn();
   const change = vi.fn();
   show(
@@ -391,14 +385,7 @@ it("does not add a native title when a text button has an external tooltip owner
 });
 
 it("forwards the dropdown trigger contract, alignment and scoped portal ownership", async () => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubResizeObserver();
   Element.prototype.scrollIntoView = vi.fn();
   const ref = React.createRef<HTMLButtonElement>();
   const open = vi.fn();

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { processCommand, readJson, ownsProcess } from "./review-state.mjs";
 import { acquire, lockPath, release } from "./heavy-slot.mjs";
 import { isManagedProcessCommand } from "./dev-server-ports.mjs";
 
@@ -15,35 +16,6 @@ export const DEFAULT_IDLE_MINUTES = 30;
  * Measured on 2026-10-04: idle Astro + workerd groups used 0.05-0.45 s/min,
  * groups serving requests or rebuilding used 3.7-6.7 s/min. */
 export const IDLE_CPU_SECONDS_PER_MINUTE = 1;
-
-function readJson(path) {
-  try {
-    return JSON.parse(readFileSync(path, "utf8"));
-  } catch {
-    return null;
-  }
-}
-
-function isAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 1) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function command(pid) {
-  try {
-    return execFileSync("ps", ["-p", String(pid), "-o", "command="], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return "";
-  }
-}
 
 export function parseCount(name, value, fallback) {
   if (value === undefined || value === "") return fallback;
@@ -81,12 +53,7 @@ export function listWorktrees(cwd) {
 export function isIntegrationCheckout(worktree, env = {}) {
   if (env.ANIPOTTS_REVIEW_LANE === "1") return true;
   const record = readJson(join(worktree, ".local/review/supervisor.json"));
-  return Boolean(
-    record &&
-    record.checkout === worktree &&
-    isAlive(record.pid) &&
-    command(record.pid).includes("review-supervisor.mjs"),
-  );
+  return ownsProcess(record, worktree, "review-supervisor.mjs");
 }
 
 /** Managed dev servers this worktree's manager started and that still run. */
@@ -95,18 +62,12 @@ export function runningPreviews(worktree, probes = {}) {
     join(worktree, ".local/dev-servers/processes.json"),
   );
   if (!metadata || metadata.worktreeRoot !== worktree) return [];
-  return (metadata.apps ?? []).filter((record) => {
-    if (
-      record.ownership !== "managed" ||
-      !(probes.isAlive ?? isAlive)(record.pid)
-    )
-      return false;
-    return isManagedProcessCommand(
-      (probes.command ?? command)(record.pid),
-      record.port,
-      worktree,
-    );
-  });
+  const command = probes.command ?? processCommand;
+  return (metadata.apps ?? []).filter(
+    (record) =>
+      record.ownership === "managed" &&
+      isManagedProcessCommand(command(record.pid), record.port, worktree),
+  );
 }
 
 /** Worker previews running in other worktrees, integration checkout excluded. */

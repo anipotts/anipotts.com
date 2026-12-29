@@ -5,20 +5,35 @@ import {
   safeLocalAssetUrl,
 } from "./urls.js";
 import type {
-  CmsEditorLink,
-  CmsProjectContent,
-  CmsWritingContent,
-  ListingBucketContent,
-  ListingPageContent,
-  NewsletterContent,
-  SystemsPageContent,
-} from "@anipotts/types";
+  ListingPage,
+  NewsletterPage,
+  SystemsPage as SystemsPageContent,
+  WorkPageBucket,
+} from "./pages.js";
+import type {
+  ProjectionLink as CmsEditorLink,
+  ProjectProjection as CmsProjectContent,
+  WritingProjection as CmsWritingContent,
+} from "./projections.js";
+import { workflowProviders } from "./providers.js";
 import {
   CMS_TEXT_LIMITS,
   DEFAULT_NEWSLETTER_CONTENT,
   DEFAULT_SYSTEMS_CONTENT,
   DEFAULT_WRITING_INDEX_CONTENT,
 } from "./defaults.js";
+
+// Older records predate the current page schemas.
+type NewsletterContent = Omit<NewsletterPage, "status">;
+type ListingBucketContent = Pick<WorkPageBucket, "label" | "note"> & {
+  id: string;
+};
+type ListingPageContent = ListingPage & {
+  hero_link_label?: string;
+  hero_link_href?: string;
+  search_placeholder?: string;
+  buckets?: ListingBucketContent[];
+};
 
 function coerceString(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
@@ -404,6 +419,34 @@ export function validateCmsWriting(writing: CmsWritingContent): {
   return error ? { ok: false, error } : { ok: true };
 }
 
+// Property order also determines the first validation error shown in the editor.
+const newsletterFields = {
+  headline: ["Newsletter headline", CMS_TEXT_LIMITS.newsletterHeadline],
+  deck: ["Newsletter deck", CMS_TEXT_LIMITS.newsletterDeck],
+  cta_label: ["Newsletter button", CMS_TEXT_LIMITS.linkLabel],
+  success_message: [
+    "Newsletter success message",
+    CMS_TEXT_LIMITS.newsletterDeck,
+  ],
+  error_message: ["Newsletter error message", CMS_TEXT_LIMITS.newsletterDeck],
+  footer_text: ["Newsletter footer", CMS_TEXT_LIMITS.newsletterFooter, false],
+  buttondown_url: ["Newsletter URL", CMS_TEXT_LIMITS.linkUrl, false],
+  archive_label: ["Newsletter archive label", CMS_TEXT_LIMITS.linkLabel],
+  archive_copy: ["Newsletter archive copy", CMS_TEXT_LIMITS.newsletterDeck],
+  archive_link_label: [
+    "Newsletter archive link label",
+    CMS_TEXT_LIMITS.linkLabel,
+  ],
+  archive_url: ["Newsletter archive URL", CMS_TEXT_LIMITS.linkUrl],
+  sender_name: ["Sender name", CMS_TEXT_LIMITS.sender],
+  sender_email: ["Sender email", CMS_TEXT_LIMITS.sender],
+  reply_to: ["Reply-to", CMS_TEXT_LIMITS.sender],
+} satisfies Record<keyof NewsletterContent, [string, number, boolean?]>;
+
+const newsletterKeys = Object.keys(
+  newsletterFields,
+) as (keyof NewsletterContent)[];
+
 export function normalizeNewsletterContent(
   content: unknown,
 ): NewsletterContent {
@@ -411,137 +454,25 @@ export function normalizeNewsletterContent(
     content && typeof content === "object"
       ? (content as Record<string, unknown>)
       : {};
-  return {
-    headline: coerceString(
-      source.headline,
-      DEFAULT_NEWSLETTER_CONTENT.headline,
-    ).trim(),
-    deck: coerceString(source.deck, DEFAULT_NEWSLETTER_CONTENT.deck).trim(),
-    cta_label: coerceString(
-      source.cta_label,
-      DEFAULT_NEWSLETTER_CONTENT.cta_label,
-    ).trim(),
-    success_message: coerceString(
-      source.success_message,
-      DEFAULT_NEWSLETTER_CONTENT.success_message,
-    ).trim(),
-    error_message: coerceString(
-      source.error_message,
-      DEFAULT_NEWSLETTER_CONTENT.error_message,
-    ).trim(),
-    footer_text: coerceString(
-      source.footer_text,
-      DEFAULT_NEWSLETTER_CONTENT.footer_text,
-    ).trim(),
-    buttondown_url: coerceString(
-      source.buttondown_url,
-      DEFAULT_NEWSLETTER_CONTENT.buttondown_url,
-    ).trim(),
-    archive_label: coerceString(
-      source.archive_label,
-      DEFAULT_NEWSLETTER_CONTENT.archive_label,
-    ).trim(),
-    archive_copy: coerceString(
-      source.archive_copy,
-      DEFAULT_NEWSLETTER_CONTENT.archive_copy,
-    ).trim(),
-    archive_link_label: coerceString(
-      source.archive_link_label,
-      DEFAULT_NEWSLETTER_CONTENT.archive_link_label,
-    ).trim(),
-    archive_url: coerceString(
-      source.archive_url,
-      DEFAULT_NEWSLETTER_CONTENT.archive_url,
-    ).trim(),
-    sender_name: coerceString(
-      source.sender_name,
-      DEFAULT_NEWSLETTER_CONTENT.sender_name,
-    ).trim(),
-    sender_email: coerceString(
-      source.sender_email,
-      DEFAULT_NEWSLETTER_CONTENT.sender_email,
-    ).trim(),
-    reply_to: coerceString(
-      source.reply_to,
-      DEFAULT_NEWSLETTER_CONTENT.reply_to,
-    ).trim(),
-  };
+  const normalized = {} as NewsletterContent;
+  for (const key of newsletterKeys) {
+    normalized[key] = coerceString(
+      source[key],
+      DEFAULT_NEWSLETTER_CONTENT[key],
+    ).trim();
+  }
+  return normalized;
 }
 
 export function validateNewsletterContent(content: NewsletterContent): {
   ok: boolean;
   error?: string;
 } {
-  const error =
-    validateCmsString(
-      content.headline,
-      "Newsletter headline",
-      CMS_TEXT_LIMITS.newsletterHeadline,
-    ) ??
-    validateCmsString(
-      content.deck,
-      "Newsletter deck",
-      CMS_TEXT_LIMITS.newsletterDeck,
-    ) ??
-    validateCmsString(
-      content.cta_label,
-      "Newsletter button",
-      CMS_TEXT_LIMITS.linkLabel,
-    ) ??
-    validateCmsString(
-      content.success_message,
-      "Newsletter success message",
-      CMS_TEXT_LIMITS.newsletterDeck,
-    ) ??
-    validateCmsString(
-      content.error_message,
-      "Newsletter error message",
-      CMS_TEXT_LIMITS.newsletterDeck,
-    ) ??
-    validateCmsString(
-      content.footer_text,
-      "Newsletter footer",
-      CMS_TEXT_LIMITS.newsletterFooter,
-      false,
-    ) ??
-    validateCmsString(
-      content.buttondown_url,
-      "Newsletter URL",
-      CMS_TEXT_LIMITS.linkUrl,
-      false,
-    ) ??
-    validateCmsString(
-      content.archive_label,
-      "Newsletter archive label",
-      CMS_TEXT_LIMITS.linkLabel,
-    ) ??
-    validateCmsString(
-      content.archive_copy,
-      "Newsletter archive copy",
-      CMS_TEXT_LIMITS.newsletterDeck,
-    ) ??
-    validateCmsString(
-      content.archive_link_label,
-      "Newsletter archive link label",
-      CMS_TEXT_LIMITS.linkLabel,
-    ) ??
-    validateCmsString(
-      content.archive_url,
-      "Newsletter archive URL",
-      CMS_TEXT_LIMITS.linkUrl,
-    ) ??
-    validateCmsString(
-      content.sender_name,
-      "Sender name",
-      CMS_TEXT_LIMITS.sender,
-    ) ??
-    validateCmsString(
-      content.sender_email,
-      "Sender email",
-      CMS_TEXT_LIMITS.sender,
-    ) ??
-    validateCmsString(content.reply_to, "Reply-to", CMS_TEXT_LIMITS.sender);
-  if (error) return { ok: false, error };
+  for (const key of newsletterKeys) {
+    const [label, limit, required] = newsletterFields[key];
+    const error = validateCmsString(content[key], label, limit, required);
+    if (error) return { ok: false, error };
+  }
   if (content.buttondown_url && !safeHttpsUrl(content.buttondown_url)) {
     return { ok: false, error: "Newsletter URL is invalid" };
   }
@@ -810,4 +741,3 @@ export function validateSystemsPageContent(content: SystemsPageContent): {
   }
   return { ok: true };
 }
-import { workflowProviders } from "./providers.js";

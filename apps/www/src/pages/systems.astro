@@ -6,9 +6,7 @@ import PageHero from "@anipotts/site/components/PageHero.astro";
 import { publicPage, publicContentContext } from "@anipotts/site/lib/content";
 
 export const prerender = false;
-const page = await publicPage("systems", publicContentContext(Astro.locals));
-if (!page) throw new Error("Missing canonical systems page");
-const content = page;
+const content = await publicPage("systems", publicContentContext(Astro.locals));
 ---
 
 <Shell title={content.title} description={content.description} path="/systems">

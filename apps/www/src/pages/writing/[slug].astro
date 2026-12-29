@@ -22,7 +22,7 @@ if (!found) {
   Astro.response.headers.set("Cache-Control", "no-store");
 }
 const item = found && (await renderPublishedEntry(found, context));
-if (item?.publication)
+if (item)
   Astro.response.headers.set("X-Content-SHA256", item.publication.sourceSha256);
 ---
 

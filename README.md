@@ -2,6 +2,18 @@
 
 Ani's public website and private admin, both built with Astro and deployed to Cloudflare Workers.
 
+## Where to change things
+
+| Change                                                      | Owner                                         |
+| ----------------------------------------------------------- | --------------------------------------------- |
+| Public routes, feeds, redirects and caching                 | [www](apps/www/src)                           |
+| Page rendering shared with admin previews                   | [site](packages/site/src)                     |
+| Content schemas, editor normalization and publication rules | [content](packages/content/src)               |
+| Editing and private workspaces                              | [admin](apps/admin/src/components)            |
+| Marks, fonts and tokens                                     | [brand](packages/brand)                       |
+| Checks for required worker bindings                         | [runtime-contract](packages/runtime-contract) |
+| Local servers and release checks                            | [dev](scripts/dev) and [ci](scripts/ci)       |
+
 ## Development
 
 Use Node 24.19.0 and pnpm 10.5.2.
@@ -51,8 +63,9 @@ pnpm check:repo   # workflows, scripts, content and migrations
 pnpm validate     # everything CI runs except the browser journeys
 ```
 
-Every pull request runs every check, and two are required to merge. A merge
-starts one release that ships the site and admin after one approval.
+Every pull request runs the full checks. A deployable merge releases both apps
+together. The production gate covers everything since the last successful
+release, with a narrow exception for automatic page and component releases.
 See [releases](docs/release-architecture.md) and [platform architecture](docs/platform-architecture.md).
 
 The active apps are `apps/www` and `apps/admin`. Legacy Solid source is retired; rollback uses a previous verified Astro deployment. Production workers and databases are not deleted by source cleanup.

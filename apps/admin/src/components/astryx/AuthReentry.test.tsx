@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { trackWindowListeners } from "../../../test/support/browser-stubs";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
@@ -13,24 +14,7 @@ let stopDocumentListeners: () => void;
 beforeEach(async () => {
   vi.resetModules();
   localStorage.clear();
-  const listeners: [
-    string,
-    EventListenerOrEventListenerObject,
-    boolean | AddEventListenerOptions | undefined,
-  ][] = [];
-  const add = window.addEventListener.bind(window);
-  const remove = window.removeEventListener.bind(window);
-  const registration = vi
-    .spyOn(window, "addEventListener")
-    .mockImplementation((type, listener, options) => {
-      if (listener) listeners.push([type, listener, options]);
-      add(type, listener, options);
-    });
-  stopDocumentListeners = () => {
-    for (const [type, listener, options] of listeners)
-      remove(type, listener, options);
-    registration.mockRestore();
-  };
+  stopDocumentListeners = trackWindowListeners();
   [auth, { Logout }] = await Promise.all([
     import("../../lib/protected-admin-json"),
     import("./Logout"),
