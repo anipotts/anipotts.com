@@ -8,7 +8,7 @@ import events from "../../fixtures/ops_events_v1.synthetic.json";
 import data from "../../fixtures/data_v1.synthetic.json";
 import { summarizeLibraries } from "../../lib/overview-inventory";
 import { setHidePrivate } from "../../lib/hide-private";
-import { AlertsTable } from "../astryx/ObservabilityWorkspace";
+import { AlertsTable } from "../observability/ObservabilityWorkspace";
 import { columnWidths } from "../workspace/column-widths.fixture";
 import { AdminOverview } from "./AdminOverview";
 import { tileText, tile } from "../workspace/board.fixture";

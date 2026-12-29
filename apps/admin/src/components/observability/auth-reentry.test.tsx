@@ -3,7 +3,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 // Transform the shared UI graphs during collection, before timed setup.
-import "../astryx/ObservabilityWorkspace";
+import "./ObservabilityWorkspace";
 import "../overview/AdminOverview";
 import { tile, tileText } from "../workspace/board.fixture";
 import snapshot from "../../fixtures/ops_v1.sample.json";
@@ -13,7 +13,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root;
 let host: HTMLDivElement;
 let auth: typeof import("../../lib/protected-admin-json");
-let ObservabilityWorkspace: (typeof import("../astryx/ObservabilityWorkspace"))["ObservabilityWorkspace"];
+let ObservabilityWorkspace: (typeof import("./ObservabilityWorkspace"))["ObservabilityWorkspace"];
 let AdminOverview: (typeof import("../overview/AdminOverview"))["AdminOverview"];
 let reader: typeof import("../../lib/private-reader-client");
 let ops: typeof import("../../lib/ops-reader");
@@ -47,7 +47,7 @@ beforeEach(async () => {
   [auth, { ObservabilityWorkspace }, { AdminOverview }, reader, ops] =
     await Promise.all([
       import("../../lib/protected-admin-json"),
-      import("../astryx/ObservabilityWorkspace"),
+      import("./ObservabilityWorkspace"),
       import("../overview/AdminOverview"),
       import("../../lib/private-reader-client"),
       import("../../lib/ops-reader"),
