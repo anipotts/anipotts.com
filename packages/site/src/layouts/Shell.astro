@@ -121,6 +121,13 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         html[data-theme="dark"][data-tide-arrival]::before {
           background: #0d1015;
         }
+        /* Or its blue card's, when the owner stepped into it. */
+        html[data-tide-arrival="step"]::before {
+          background: #245dbe;
+        }
+        html[data-theme="dark"][data-tide-arrival="step"]::before {
+          background: #2b5fb4;
+        }
       }
     </style>
     <script is:inline>
@@ -165,9 +172,9 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
             const back =
               entry?.type === "back_forward" &&
               sessionStorage.getItem("ap-tide") === "admin";
-            const arrived = /(?:^|;\s*)ap-tide=site(?:;|$)/.test(
-              document.cookie,
-            );
+            const arrived = document.cookie.match(
+              /(?:^|;\s*)ap-tide=(site|step)(?:;|$)/,
+            )?.[1];
             if (arrived)
               document.cookie = `ap-tide=; Path=/; Max-Age=0${domain}`;
             sessionStorage.removeItem("ap-tide");
@@ -175,7 +182,7 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
               (arrived || back) &&
               !matchMedia("(prefers-reduced-motion: reduce)").matches
             ) {
-              root.setAttribute("data-tide-arrival", "");
+              root.setAttribute("data-tide-arrival", arrived ?? "");
               // The page never stays covered if its scripts cannot run.
               setTimeout(() => root.removeAttribute("data-tide-arrival"), 2500);
             }

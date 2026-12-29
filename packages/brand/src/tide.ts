@@ -24,6 +24,8 @@ const LIGHT = ["#5f8fe8", "#88a7f1", "#98bdf8", "#aed1fb", "#cfe5fd"];
 const DARK = ["#2f59bd", "#254aa6", "#1c3b8c", "#152f73", "#112662"];
 const NIGHT = ["#2459bd", "#1f4fae", "#1b449b", "#183b88", "#153278"];
 const DAY = ["#1f4298", "#2450ae", "#285dc0", "#2b65ca", "#4a86e2"];
+/** Between two blues: up to the light and down again. */
+const SURGE = ["#3f78d6", "#6d9aec", "#98bdf8", "#6d9aec", "#3f78d6"];
 const COLUMNS = 24;
 const FRAMES = 28;
 
@@ -513,18 +515,28 @@ export const adminGround = (dark: boolean) =>
       ? "#090b0e"
       : "#f4f5f7";
 
+const bandsTo = (dark: boolean, ground?: string) =>
+  ground ? [...SURGE, ground] : [...(dark ? DARK : LIGHT), adminGround(dark)];
+
 let flooded: HTMLElement | undefined;
-/** Raises the water until the screen is admin's plain colour, and leaves it
- * up. Resolves just before it is full, when the browser can start to leave. */
-export function flood(dark: boolean): Promise<void> {
+/** Raises the water until the screen is one plain colour, admin's unless told,
+ * and leaves it up. `above` stays dry. Resolves just before it is full, when
+ * the browser can start to leave. */
+export function flood(
+  dark: boolean,
+  ground?: string,
+  above: HTMLElement[] = [],
+): Promise<void> {
   settleTide();
   flooded?.remove();
   const wave = tideWave(120);
-  const host = water([...(dark ? DARK : LIGHT), adminGround(dark)]);
+  const host = water(bandsTo(dark, ground));
+  const bands = [...host.children];
+  host.append(...above);
   flooded = host;
   document.documentElement.append(host);
   const box = view();
-  [...host.children].forEach((band, index) =>
+  bands.forEach((band, index) =>
     band.animate(
       frames(wave, (time) =>
         waterPath("up", box, wave.shape, rising(wave, index, time)),
@@ -536,17 +548,23 @@ export function flood(dark: boolean): Promise<void> {
 }
 
 /** Lets the water fall away from a screen that `flood`, or the first paint,
- * left covered in admin's colour. */
-export function drain(dark: boolean): void {
+ * left covered. `above` stands clear of it until it has gone. */
+export function drain(
+  dark: boolean,
+  ground?: string,
+  above: HTMLElement[] = [],
+): void {
   settleTide();
   flooded?.remove();
   flooded = undefined;
   if (still()) return;
   const wave = tideWave(-120);
-  const host = water([...(dark ? DARK : LIGHT), adminGround(dark)]);
+  const host = water(bandsTo(dark, ground));
+  const bands = [...host.children];
+  host.append(...above);
   document.documentElement.append(host);
   const box = view();
-  const moving = [...host.children].map((band, index) =>
+  const moving = bands.map((band, index) =>
     band.animate(
       frames(wave, (time) =>
         waterPath("up", box, wave.shape, falling(wave, index, time)),
@@ -564,15 +582,16 @@ export function drain(dark: boolean): void {
 export const isFlooded = () => Boolean(flooded);
 
 /** A few seconds' note to the other side that the water is up. It says only
- * which way the visitor went, and the first paint there clears it. */
-export function leaveMark(to: "admin" | "site") {
+ * which way the visitor went, or `step` and where the site's own words stood,
+ * and the first paint there clears it. */
+export function leaveMark(to: "admin" | "site" | "step", words?: unknown) {
   const host = location.hostname;
   const domain =
     host === "anipotts.com" || host.endsWith(".anipotts.com")
       ? "; Domain=anipotts.com"
       : "";
   try {
-    document.cookie = `ap-tide=${to}; Path=/; Max-Age=15; SameSite=Lax${domain}${location.protocol === "https:" ? "; Secure" : ""}`;
+    document.cookie = `ap-tide=${to}${words ? `.${encodeURIComponent(JSON.stringify(words))}` : ""}; Path=/; Max-Age=15; SameSite=Lax${domain}${location.protocol === "https:" ? "; Secure" : ""}`;
   } catch {
     /* Without cookies the far side simply appears. */
   }
