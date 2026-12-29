@@ -278,25 +278,6 @@ html[data-fits] {
   overscroll-behavior-y: none;
 }
 
-/* The theme toggle crossfades the whole page once. Navigation keeps its own
-   motion, so the browser's transition layer stays off everywhere else. */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-theme-fade]::view-transition {
-    display: block;
-  }
-  html[data-theme-fade]::view-transition-old(root),
-  html[data-theme-fade]::view-transition-new(root) {
-    animation-duration: 420ms;
-    animation-timing-function: ease;
-  }
-  html[data-theme-fade]::view-transition-old(root) {
-    animation-name: -ua-view-transition-fade-out;
-  }
-  html[data-theme-fade]::view-transition-new(root) {
-    animation-name: -ua-view-transition-fade-in;
-  }
-}
-
 /* one orchestrated reveal on first paint. opacity:0 stays INSIDE the
    no-preference query so reduced-motion users never see invisible content. */
 @media (prefers-reduced-motion: no-preference) {

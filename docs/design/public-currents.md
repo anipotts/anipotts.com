@@ -51,11 +51,44 @@ there before any script. The shared scene drifts the horizons at 15 frames a
 second, easing in from the authored shapes. It appears behind home, `/work`,
 `/writing`, `/systems`, `/business`, `/links` and 404.
 
+Going to another page carries the horizons along on a short surge, the same way
+the page itself moves, and they coast back to their drift. They hang at twice
+their drawn depth below the page so the surge never shows an end.
+
 Posts and projects open on the same blues. `DetailWaves` paints three still
 waves behind the header, and they settle on one deep ground (`--tide-4` in
 light, near black in dark) that runs to the footer. In both themes the words sit
 on that ground, so the page never changes surface halfway down. In dark,
 a writing row's ribbon turns into the header's waves on open and back on close.
+
+## water between screens
+
+`packages/brand/src/tide.ts` moves one full-screen wave, shared with admin. The
+layout never moves: the browser holds a picture of the old screen, and the wave
+uncovers the new one behind it.
+
+| move                | water                               | started by                      |
+| ------------------- | ----------------------------------- | ------------------------------- |
+| page to page        | forward runs left, back runs right  | `writing-transitions.ts`        |
+| light and dark      | night comes down, day rises         | `Nav`, admin's `moveTheme`      |
+| site to admin, back | rises to admin's plain color, falls | `admin-tide.ts`, `site-tide.ts` |
+
+- **back** is the browser's back button, and any link to a page above this one
+  (`goesBack`), such as the wordmark or the link over a project.
+- **light and dark** works from any page, scroll position or open panel, when
+  the device's own setting changes, and in the middle of another move.
+- **site and admin** are two addresses, so no browser transition spans them. The
+  water rises until the screen is admin's empty background, then the browser
+  goes there. A cookie that lasts 15 seconds (`ap-tide`) tells the other side
+  to start on that color. It has no part in sign-in, which is still Cloudflare
+  Access. If admin does not open within 10 seconds, or on Escape, the water
+  falls again.
+- A new move settles the one before it, so quick taps always land.
+- In dark, opening a post keeps its own motion, where the row's ribbon becomes
+  the header's waves.
+
+Reduced motion and hidden tabs change at once. Browsers without view transitions
+cover the screen with the water to change the theme, and change pages plainly.
 
 ## past the edges of the page
 

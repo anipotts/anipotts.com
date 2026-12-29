@@ -54,12 +54,7 @@ assert.deepEqual(
   ["3: gap: 9px"],
 );
 
-const SKIP = [
-  /\.generated\.css$/,
-  /\/dev-[^/]+\.css$/,
-  // Draws admin's first screen before admin loads, so it copies admin's pixels.
-  /\/admin-entry\//,
-];
+const SKIP = [/\.generated\.css$/, /\/dev-[^/]+\.css$/];
 const files = execFileSync(
   "git",
   ["ls-files", "packages/site/src", "apps/www/src", "apps/admin/src"],

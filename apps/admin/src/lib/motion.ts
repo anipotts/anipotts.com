@@ -1,4 +1,5 @@
 import { flushSync } from "react-dom";
+import { settleTide, turnTide } from "@anipotts/brand/tide";
 import { settleFold } from "./fold";
 
 /**
@@ -55,6 +56,22 @@ export function moveView(
     });
 }
 
+/** Light and dark change behind the tide, as they do on the public site: night
+ * comes down the screen, day rises. The whole screen turns as one picture, so
+ * it also works with a panel, a drawer or a dialog open. A choice that looks
+ * the same (system, when the system already matches) needs no water. */
+export function moveTheme(
+  update: () => void,
+  { from, to }: { from: "light" | "dark"; to: "light" | "dark" },
+): void {
+  settleView();
+  settleFold();
+  const change = joined ? both(joined, update) : update;
+  joined = null;
+  if (from === to) return change();
+  turnTide(to === "dark", () => flushSync(change));
+}
+
 /** Leaves a change for the next move to carry, so two changes from one act (a
  * result that opens a page and closes search) make one motion. Call what it
  * returns once that move had its chance: a change nothing carried moves then,
@@ -81,6 +98,7 @@ export function pageTop(): void {
  * it. An instant change that follows a moving one calls this first. */
 export function settleView(): void {
   waiting?.();
+  settleTide();
 }
 
 const both = (first: () => void, then: () => void) => () => {

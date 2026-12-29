@@ -2,7 +2,12 @@ import type {
   TransitionBeforePreparationEvent,
   TransitionBeforeSwapEvent,
 } from "astro:transitions/client";
-import { refreshSharedCurrents } from "../lib/shared-currents";
+import { rideCurrent, settleTide } from "@anipotts/brand/tide";
+import {
+  refreshSharedCurrents,
+  departCurrent,
+  goesBack,
+} from "../lib/shared-currents";
 import * as wave from "../lib/wave-geometry";
 import * as timeline from "../lib/writing-timeline";
 import * as capture from "./writing-ghost";
@@ -22,6 +27,9 @@ let outgoing: Outgoing | undefined;
 let pendingFocus: Focus = null;
 let swapFocus: Element | null = null;
 let swapAt = 0;
+// The page the current is carrying the visitor to, and which way.
+let riding: { to: string; back: boolean } | undefined;
+let mountCurrent: (() => void) | undefined;
 
 const columns = () => (phone.matches ? 17 : wave.CONTOUR_COLUMNS);
 const theme = () => document.documentElement.dataset.theme || "light";
@@ -351,16 +359,22 @@ document.addEventListener("astro:before-preparation", (raw) => {
   const event = raw as TransitionBeforePreparationEvent;
   dispose(false);
   dropOutgoing();
+  settleTide();
   pending = undefined;
-  if (
-    [event.from.pathname, event.to.pathname].some(
-      (path) => path === "/admin" || path === "/admin/",
-    )
-  )
-    return;
+  riding = undefined;
   const involved =
     !!document.querySelector(article) || isArticlePath(event.to.pathname);
-  if (!motionAllowed() || !involved) return;
+  if (!motionAllowed() || !involved) {
+    if (
+      !reduced.matches &&
+      !document.hidden &&
+      event.from.pathname !== event.to.pathname
+    ) {
+      departCurrent(event);
+      riding = { to: event.to.pathname, back: goesBack(event) };
+    }
+    return;
+  }
   // After every other listener, while the destination is fetched.
   queueMicrotask(() => {
     if (!event.signal.aborted)
@@ -375,16 +389,18 @@ document.addEventListener("astro:before-swap", (raw) => {
   next.documentElement.dataset.theme = current;
   next.documentElement.dataset.navigationSettled = "";
   void event.viewTransition.ready.catch(() => {});
-  event.viewTransition.skipTransition();
-  if (
-    [event.from.pathname, event.to.pathname].some(
-      (path) => path === "/admin" || path === "/admin/",
-    )
-  ) {
-    pendingFocus = null;
-    dropOutgoing();
-    return;
-  }
+  // The router stands in for the browser's transition where there is none, and
+  // after a swipe back that the browser has already drawn.
+  mountCurrent =
+    riding?.to === event.to.pathname &&
+    !reduced.matches &&
+    !document.hidden &&
+    typeof ViewTransition === "function" &&
+    event.viewTransition instanceof ViewTransition
+      ? rideCurrent(event.viewTransition, riding.back, current === "dark")
+      : undefined;
+  riding = undefined;
+  if (!mountCurrent) event.viewTransition.skipTransition();
   const fromArticle = !!document.querySelector(article);
   const toArticle = !!next.querySelector(article);
   // Focus lands in the same place whatever the theme or motion preference.
@@ -407,6 +423,8 @@ document.addEventListener("astro:after-swap", () => {
   swapFocus = document.activeElement;
   refreshSharedCurrents();
   syncTheme();
+  mountCurrent?.();
+  mountCurrent = undefined;
   const run = pending;
   pending = undefined;
   if (run) run();
@@ -424,9 +442,7 @@ document.addEventListener("astro:page-load", () => {
     else link.removeAttribute("aria-current");
   });
   // Idle work waits for the motion, so it never lands in a motion frame.
-  if (document.documentElement.dataset.adminMotion)
-    document.addEventListener("admin:transition-end", warmUp, { once: true });
-  else if (document.documentElement.dataset.writingTransition)
+  if (document.documentElement.dataset.writingTransition)
     document.addEventListener("writing:transition-end", warmUp, { once: true });
   else warmUp();
 });

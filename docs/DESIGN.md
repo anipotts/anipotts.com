@@ -78,7 +78,9 @@ so nobody has to work out what goes with what.
 - Buttons and small tiles are squircles (`--squircle`), never circles or pills.
 - An image in a card has four rounded corners and shares the text's edges.
 - Section titles use the display face in lowercase.
-  Motion uses `--quick`, `--slow` and one `--ease`, all in `global.css`.
+  Motion uses `--quick`, `--slow` and one `--ease`, all in `global.css`. Moves
+  between whole screens use the water in
+  [public currents](design/public-currents.md).
 - Posts and projects share one page: waves that settle on one deep blue, which
   runs to the footer in both themes. White belongs to cards, never to the page.
 
@@ -102,7 +104,8 @@ so nobody has to work out what goes with what.
   too: it carries no counts, because the header has the page's own.
 - One motion system (`lib/motion.ts`, `styles/motion.css`). Wrap a change that
   moves or resizes the screen in `moveView`: a page drawn in place, a panel, the
-  sidebar, the theme. The sidebar and the right panel stay still; only the sheet
+  sidebar. Light and dark go through `moveTheme`, the same tide as the public
+  site ([public currents](design/public-currents.md)). The sidebar and the right panel stay still; only the sheet
   between them moves, uncovering or covering either one the same way, on
   `--duration-medium` with `--ease-standard`. A control's own state uses
   `--duration-fast`. Stepping between rows beside an open panel is instant, and a

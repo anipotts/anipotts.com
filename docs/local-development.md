@@ -29,7 +29,8 @@ pnpm dev:all
 `dev:www` starts only the public Astro process. `dev:admin` starts the Admin
 process and the managed `localhost:4311` fallback. `dev:all` starts both.
 Admin links to this worktree's www dev server through `PUBLIC_DEV_SITE_URL`,
-which the manager sets.
+which the manager sets. The site's lock opens the `localhost:4311` fallback; set
+`PUBLIC_DEV_ADMIN_URL` before `dev:www` to open another admin.
 
 Inspect ownership and health without changing anything:
 

@@ -184,17 +184,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  // The entry screen stays on the public origin until Continue is clicked.
-  // Existing deep links still resolve to the protected admin application.
-  if (pathname === "/admin/") {
-    return context.redirect(`/admin${search}`, 308);
-  }
-  if (pathname.startsWith("/admin/")) {
+  // Admin is its own protected application. /admin and every old deep link go
+  // there, where Cloudflare Access signs the owner in.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const adminPath = pathname.replace(/^\/admin/, "") || "/";
     const origin = import.meta.env.DEV
       ? "http://localhost:4311"
       : siteConfig.adminUrl;
-    return context.redirect(`${origin}${adminPath}${search}`, 308);
+    return context.redirect(
+      `${origin}${adminPath}${search}`,
+      // The bare address once had a page of its own, so browsers ask again.
+      adminPath === "/" ? 302 : 308,
+    );
   }
 
   const cmsSurface = dynamic && isRuntimeContentPath(pathname);

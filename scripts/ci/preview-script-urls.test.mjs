@@ -37,13 +37,13 @@ test("filesystem component scripts redirect to the application's Vite URL", () =
     "type=script&astro=&index=0&lang.ts",
   ]) {
     const { result, headers, passed } = request(
-      `/checkout/apps/www/src/components/admin-entry/AdminEntry.astro?${query}`,
+      `/checkout/apps/www/src/components/example/Example.astro?${query}`,
     );
     assert.equal(result.statusCode, 302);
     assert.equal(result.ended, true);
     assert.equal(
       headers.Location,
-      `/src/components/admin-entry/AdminEntry.astro?${query}`,
+      `/src/components/example/Example.astro?${query}`,
     );
     assert.equal(headers["Cache-Control"], "no-store");
     assert.equal(passed, false);
