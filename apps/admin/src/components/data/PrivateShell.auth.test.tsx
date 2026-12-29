@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import {
+  trackWindowListeners,
+  stubResizeObserver,
+} from "../../../test/support/browser-stubs";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -37,36 +41,12 @@ beforeEach(async () => {
       addEventListener() {},
       removeEventListener() {},
     }) as unknown as MediaQueryList;
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubResizeObserver();
   localStorage.clear();
   history.replaceState(null, "", "/");
   // Discard listeners with the synthetic document, including module-owned
   // lifecycle listeners that React unmount alone does not retire.
-  const listeners: [
-    string,
-    EventListenerOrEventListenerObject,
-    boolean | AddEventListenerOptions | undefined,
-  ][] = [];
-  const add = window.addEventListener.bind(window);
-  const remove = window.removeEventListener.bind(window);
-  const registration = vi
-    .spyOn(window, "addEventListener")
-    .mockImplementation((type, listener, options) => {
-      if (listener) listeners.push([type, listener, options]);
-      add(type, listener, options);
-    });
-  stopDocumentListeners = () => {
-    for (const [type, listener, options] of listeners)
-      remove(type, listener, options);
-    registration.mockRestore();
-  };
+  stopDocumentListeners = trackWindowListeners();
   [auth, routes, { PrivateShell }] = await Promise.all([
     import("../../lib/protected-admin-json"),
     import("../../lib/client-routes"),

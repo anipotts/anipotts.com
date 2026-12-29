@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { stubResizeObserver } from "../../../test/support/browser-stubs";
 import React, { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createRoot, type Root } from "react-dom/client";
@@ -16,14 +17,7 @@ let root: Root;
 beforeEach(async () => {
   vi.resetModules();
   ({ EditorialApp } = await import("./EditorialApp"));
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubResizeObserver();
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener() {},

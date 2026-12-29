@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { trackWindowListeners } from "../../../test/support/browser-stubs";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -24,24 +25,7 @@ beforeEach(async () => {
   // Module resets alone leave a prior document's lifecycle listeners active.
   // Capture all listeners installed by this synthetic document and retire them
   // after unmount, like the browser discarding a document on fresh navigation.
-  const listeners: [
-    string,
-    EventListenerOrEventListenerObject,
-    boolean | AddEventListenerOptions | undefined,
-  ][] = [];
-  const add = window.addEventListener.bind(window);
-  const remove = window.removeEventListener.bind(window);
-  const registration = vi
-    .spyOn(window, "addEventListener")
-    .mockImplementation((type, listener, options) => {
-      if (listener) listeners.push([type, listener, options]);
-      add(type, listener, options);
-    });
-  stopDocumentListeners = () => {
-    for (const [type, listener, options] of listeners)
-      remove(type, listener, options);
-    registration.mockRestore();
-  };
+  stopDocumentListeners = trackWindowListeners();
   // Cold component graph setup belongs to the hook, not the bounded assertion
   // phase; the full parallel suite otherwise spends its first test importing.
   [auth, { ObservabilityWorkspace }, { AdminOverview }, reader, ops] =

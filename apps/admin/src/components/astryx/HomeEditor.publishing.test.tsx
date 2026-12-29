@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import {
+  stubMediaQueries,
+  stubResizeObserver,
+} from "../../../test/support/browser-stubs";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -270,25 +274,8 @@ beforeEach(() => {
     job: null,
   };
   vi.stubGlobal("React", React);
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((media: string) => ({
-      matches: false,
-      media,
-      addEventListener() {},
-      removeEventListener() {},
-      addListener() {},
-      removeListener() {},
-    })),
-  );
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-    },
-  );
+  stubMediaQueries();
+  stubResizeObserver();
   for (const [name, open] of [
     ["showModal", true],
     ["show", true],
