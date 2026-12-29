@@ -706,6 +706,12 @@ html.editorial-detail[data-reading-canvas] body {
   height: auto;
   margin: 0;
 }
+/* A recording lines up with both edges of the text, however wide its file is. */
+.editorial-detail .article-body p > img[src$=".gif"] {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .editorial-detail .article-body figcaption {
   color: var(--ink-muted);
   font-size: var(--control-size);
