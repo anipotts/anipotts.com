@@ -129,9 +129,10 @@ const names = new Intl.ListFormat("en");
     gap: var(--s-2);
     min-height: 2.5em;
     font-family: var(--display);
-    font-size: var(--d-sub);
+    /* Four steps share the row, so their names stay at the paragraph size. */
+    font-size: var(--d-read);
     font-weight: var(--card-title-weight);
-    letter-spacing: -0.01em;
+    letter-spacing: var(--name-tracking);
     line-height: 1.25;
     margin: 0 0 var(--s-2);
     text-wrap: balance;
@@ -259,7 +260,7 @@ const names = new Intl.ListFormat("en");
     .workflow {
       --step-inset: 4rem;
       --step-padding: var(--s-4);
-      --step-title-size: var(--d-sub);
+      --step-title-size: var(--card-title-size);
       --step-title-leading: 1.25;
       /* Step border + padding + half the first title's line box. */
       --return-top: calc(

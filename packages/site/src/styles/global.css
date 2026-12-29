@@ -53,21 +53,29 @@
 :root {
   /* The type scale. Every page uses these and nothing between them:
      hero      a page's title              hero-detail  a post or project title
-     section   a heading inside a page     card-title   the name on a card
-     sub       a small heading             lede         the one line under a title
+     section   a named part of a page      prose-heading  a heading inside a post
+     card-title  a card or small heading   lede         the one line under a title
      read      paragraphs                  card-copy    text in cards, and actions
      control   dates, labels and small links
+     White words on blue look thinner than dark words on a card, so the page
+     reads at --read-weight and cards stay at --card-copy-weight. The larger the
+     display type, the tighter its letters: title, heading, then name.
      The detail hero caps where the 944px column stops growing, so writing and
      work titles keep one line from 1024 to 1920. */
   --d-hero: clamp(3rem, 12vw, 7rem);
   --d-hero-mobile: 10.5vw;
   --d-hero-detail: clamp(2.6rem, 6.6vw, 4.2rem);
   --d-heading: clamp(1.9rem, 3.8vw, 2.75rem);
-  --d-sub: clamp(1.1rem, 1.6vw, 1.25rem);
-  --d-lede: clamp(1.08rem, 2.2vw, 1.42rem);
-  --d-lede-leading: 1.52;
-  --d-read: clamp(1.08rem, 1.8vw, 1.25rem);
-  --d-read-leading: 1.7;
+  --d-prose-heading: clamp(1.625rem, 1.3rem + 1.1vw, 2.125rem);
+  --d-lede: clamp(1.15rem, 1rem + 0.62vw, 1.42rem);
+  --d-lede-leading: 1.45;
+  --d-read: clamp(1.0625rem, 1rem + 0.31vw, 1.25rem);
+  --d-read-leading: 1.65;
+  --read-weight: 450;
+  --strong-weight: 600;
+  --title-tracking: -0.03em;
+  --heading-tracking: -0.02em;
+  --name-tracking: -0.015em;
   /* Buttons and small tiles are squircles, never circles or pills. A browser
      without corner-shape draws the plain rounded corner. */
   --squircle: 0.7rem;
@@ -97,9 +105,9 @@
   --card-copy-size: 1rem;
   --card-copy-weight: 400;
   --card-copy-leading: 1.5;
-  --control-size: 0.875rem;
+  --control-size: 0.9375rem;
   --control-weight: 500;
-  --control-leading: 1.25;
+  --control-leading: 1.4;
   --control-icon-size: 1rem;
   --control-icon-gap: var(--s-1);
   /* A 44px target holds a 20px icon. Pulling it out by the difference puts the
@@ -193,7 +201,9 @@ body {
   color: var(--ink);
   font-family: var(--sans);
   font-size: var(--p-body);
+  font-weight: var(--read-weight);
   line-height: var(--lh-body);
+  text-wrap: pretty;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -205,6 +215,11 @@ body {
 body > :where(header, main, footer) {
   position: relative;
   z-index: 1;
+}
+
+strong,
+b {
+  font-weight: var(--strong-weight);
 }
 
 ::selection {
@@ -259,6 +274,7 @@ h3 {
   line-height: 0.95;
   margin: 0;
   letter-spacing: 0;
+  text-wrap: balance;
   font-synthesis: none;
 }
 
@@ -330,8 +346,8 @@ h2.section-label {
   font-family: var(--display);
   font-size: var(--d-heading);
   font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  line-height: 1.1;
+  letter-spacing: var(--heading-tracking);
   color: var(--ink);
 }
 
@@ -393,6 +409,11 @@ h2.section-label {
   border-radius: var(--paper-radius);
   padding: var(--card-inset);
   box-shadow: var(--paper-shadow);
+}
+
+/* Dark words on a card need no extra weight. */
+:is(.card, .work-card, .writing-card, .experience-feature, .press-mention) {
+  font-weight: var(--card-copy-weight);
 }
 
 /* Landscape interactions keep content anchored; only decorative artwork moves. */
@@ -622,12 +643,14 @@ html.editorial-detail[data-reading-canvas] body {
   margin-bottom: 1.65em;
 }
 .editorial-detail .article-body h2 {
-  font-size: var(--d-heading);
+  font-size: var(--d-prose-heading);
   line-height: 1.15;
+  letter-spacing: var(--name-tracking);
 }
 .editorial-detail .article-body h3 {
   font-size: var(--card-title-size);
   line-height: 1.15;
+  letter-spacing: var(--name-tracking);
 }
 .editorial-detail .article-body :is(video, iframe) {
   display: block;

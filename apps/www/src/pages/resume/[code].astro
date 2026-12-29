@@ -79,8 +79,8 @@ for (const [name, value] of Object.entries(RESUME_HEADERS))
   .resume-head h1 {
     margin: 0;
     font-size: var(--d-hero-detail);
-    line-height: 0.95;
-    letter-spacing: -0.03em;
+    line-height: 1;
+    letter-spacing: var(--title-tracking);
   }
   .resume-intro p {
     margin: 0;
@@ -96,12 +96,14 @@ for (const [name, value] of Object.entries(RESUME_HEADERS))
     background: var(--paper-surface);
     color: var(--paper-ink);
     box-shadow: var(--paper-shadow);
+    font-weight: var(--card-copy-weight);
   }
   .resume-paper h2 {
     margin: 0 0 var(--s-3);
     color: var(--paper-ink);
     font-size: var(--card-title-size);
     line-height: 1.1;
+    letter-spacing: var(--name-tracking);
   }
   .resume-paper :is(h3, p, li) {
     margin: 0;
@@ -110,7 +112,7 @@ for (const [name, value] of Object.entries(RESUME_HEADERS))
   }
   .resume-paper h3 {
     font-family: inherit;
-    font-weight: 700;
+    font-weight: var(--strong-weight);
     letter-spacing: 0;
   }
   .resume-entry + .resume-entry {
