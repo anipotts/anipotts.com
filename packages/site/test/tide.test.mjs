@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pool, waterPath } from "../../brand/src/tide.ts";
+import { waterPath } from "../../brand/src/tide.ts";
 
 const box = { width: 1280, height: 800 };
 const shape = { amp: 60, lean: 110, phase: 1 };
@@ -65,31 +65,4 @@ test("every frame has the same number of points, so the browser can move between
             .length,
         );
   assert.equal(counts.size, 1);
-});
-
-const numbers = (path) => path.match(/-?\d+(?:\.\d+)?/gu).map(Number);
-const bounds = (path) => {
-  const all = numbers(path);
-  const x = all.filter((_, i) => i % 2 === 0);
-  const y = all.filter((_, i) => i % 2 === 1);
-  return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)].map(
-    Math.round,
-  );
-};
-
-test("the water starts and ends behind the cover, and fills the screen between", () => {
-  const cover = { x: 124, y: 224, width: 352, height: 190 };
-  for (const screen of [
-    { x: 0, y: 0, width: 1000, height: 800 },
-    { x: 0, y: 0, width: 390, height: 844 },
-  ]) {
-    const at = (level, phase = 1) => pool(cover, screen, { level, phase }, 20);
-    assert.deepEqual(bounds(at(0)), [124, 224, 476, 414]);
-    const full = bounds(at(1));
-    assert.ok(full[0] < -40 && full[1] < -40);
-    assert.ok(full[2] > screen.width + 40 && full[3] > screen.height + 40);
-    const points = numbers(at(0)).length;
-    for (let level = 0; level <= 1; level += 0.05)
-      assert.equal(numbers(at(level, level * 9)).length, points, "blends");
-  }
 });

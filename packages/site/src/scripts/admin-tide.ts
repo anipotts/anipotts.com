@@ -11,13 +11,6 @@ import {
   leaveMark,
   still,
 } from "@anipotts/brand/tide";
-import {
-  canStep,
-  knowsAdmin,
-  readWord,
-  stepGround,
-  type Word,
-} from "@anipotts/brand/step";
 
 const lock = (event: Event) =>
   event.target instanceof Element
@@ -32,38 +25,12 @@ const adminUrl = () =>
     savedTheme(),
   );
 
-/** The footer's question and address become the card's first two lines. */
-const cardWords = () =>
-  [".contact-copy > span", ".contact-email"]
-    .map((words) => readWord(document.querySelector(words)))
-    .filter((word): word is Word => !!word);
-/** A copy of an element, exactly where it stands, to hold above the water. */
-function lifted(selector: string): HTMLElement[] {
-  const el = document.querySelector<HTMLElement>(selector);
-  const box = el?.getBoundingClientRect();
-  if (!el || !box || box.bottom < 0 || box.top > innerHeight) return [];
-  const style = getComputedStyle(el);
-  const copy = el.cloneNode(true) as HTMLElement;
-  Object.assign(copy.style, {
-    position: "absolute",
-    left: `${box.left}px`,
-    top: `${box.top}px`,
-    width: `${box.width}px`,
-    margin: "0",
-    color: style.color,
-    font: style.font,
-    letterSpacing: style.letterSpacing,
-  });
-  return [copy];
-}
-
-let ground: string | undefined;
 let leaving = false;
 let giveUp: ReturnType<typeof setTimeout> | undefined;
 function stay() {
   clearTimeout(giveUp);
   leaving = false;
-  if (isFlooded()) drain(dark(), ground);
+  if (isFlooded()) drain(dark());
 }
 
 // Opens the connection while the pointer is still on its way to the lock.
@@ -101,18 +68,9 @@ document.addEventListener(
     if (leaving) return;
     if (still()) return location.assign(destination);
     leaving = true;
-    // The owner on a desktop steps back out of the screen (brand/step.ts).
-    const words = knowsAdmin() && canStep() ? cardWords() : undefined;
-    ground = words && stepGround(dark());
-    const above = words
-      ? [".contact-copy > span", ".contact-email"].flatMap(lifted)
-      : [];
-    for (const copy of above)
-      copy.animate([{}, { color: "#fff" }], { duration: 360, fill: "both" });
-    void flood(dark(), ground, above).then(() => {
+    void flood(dark()).then(() => {
       if (!leaving) return;
-      if (words) leaveMark("step", words);
-      else leaveMark("admin");
+      leaveMark("admin");
       try {
         // A later Back that rebuilds this page still finds the water up.
         sessionStorage.setItem("ap-tide", "admin");
@@ -138,8 +96,6 @@ window.addEventListener("pageshow", (event) => {
 const root = document.documentElement;
 if (root.hasAttribute("data-tide-arrival"))
   requestAnimationFrame(() => {
-    if (root.dataset.tideArrival === "step")
-      drain(dark(), stepGround(dark()), lifted(".home-hero"));
-    else drain(dark());
+    drain(dark());
     root.removeAttribute("data-tide-arrival");
   });

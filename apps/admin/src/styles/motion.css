@@ -27,43 +27,6 @@
     animation: admin-surface var(--duration-medium) var(--ease-standard) both;
   }
 }
-/* Stepping back from the site, the first paint is the blue card from up close,
-   with the site's words where they stood. Then lib/step-back.ts moves away. */
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-from-site="step"] {
-    background-color: var(--next-step-ground);
-  }
-  :root[data-from-site="step"] body {
-    animation: none;
-    opacity: 0;
-  }
-}
-:root[data-stepping] {
-  overflow: hidden;
-}
-:root[data-stepping] body {
-  transform-origin: 0 0;
-  will-change: transform;
-}
-.step-words {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  overflow: hidden;
-  pointer-events: none;
-  color: #fff;
-  font-family: var(--font-interface);
-}
-.step-words > span {
-  position: absolute;
-  line-height: 1;
-  white-space: nowrap;
-  transform: translateY(-50%);
-  transform-origin: 0 0;
-}
-.step-words > .step-word-display {
-  font-family: var(--font-display);
-}
 @keyframes admin-surface {
   from {
     opacity: 0;

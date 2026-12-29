@@ -12,7 +12,6 @@ import * as wave from "../lib/wave-geometry";
 import * as timeline from "../lib/writing-timeline";
 import * as capture from "./writing-ghost";
 import { keyboardNavigation } from "./writing-input";
-import { carryCover, prepareCover } from "./cover-motion";
 import { syncPageCanvas } from "./page-canvas";
 
 type Focus = { h1: true } | { card: string } | null;
@@ -30,8 +29,6 @@ let swapFocus: Element | null = null;
 let swapAt = 0;
 // The page the current is carrying the visitor to, and which way.
 let riding: { to: string; back: boolean } | undefined;
-let preparation: TransitionBeforePreparationEvent | undefined;
-let covering: ReturnType<typeof prepareCover>;
 let mountCurrent: (() => void) | undefined;
 
 const columns = () => (phone.matches ? 17 : wave.CONTOUR_COLUMNS);
@@ -365,8 +362,6 @@ document.addEventListener("astro:before-preparation", (raw) => {
   settleTide();
   pending = undefined;
   riding = undefined;
-  covering = undefined;
-  preparation = event;
   const involved =
     !!document.querySelector(article) || isArticlePath(event.to.pathname);
   if (!motionAllowed() || !involved) {
@@ -386,17 +381,6 @@ document.addEventListener("astro:before-preparation", (raw) => {
       outgoing = capture.captureOutgoing(event, columns());
   });
 });
-// The next page is known and the browser has not taken its picture yet.
-document.addEventListener("astro:after-preparation", () => {
-  const event = preparation;
-  preparation = undefined;
-  if (event && !event.signal.aborted && riding?.to === event.to.pathname)
-    covering = prepareCover(
-      event.to.pathname,
-      event.from.pathname,
-      event.newDocument,
-    );
-});
 document.addEventListener("astro:before-swap", (raw) => {
   const event = raw as TransitionBeforeSwapEvent;
   swapAt = performance.now();
@@ -412,16 +396,9 @@ document.addEventListener("astro:before-swap", (raw) => {
     !document.hidden &&
     typeof ViewTransition === "function" &&
     event.viewTransition instanceof ViewTransition
-      ? covering
-        ? carryCover(
-            event.viewTransition,
-            covering,
-            event.navigationType === "traverse",
-          )
-        : rideCurrent(event.viewTransition, riding.back, current === "dark")
+      ? rideCurrent(event.viewTransition, riding.back, current === "dark")
       : undefined;
   riding = undefined;
-  covering = undefined;
   if (!mountCurrent) event.viewTransition.skipTransition();
   const fromArticle = !!document.querySelector(article);
   const toArticle = !!next.querySelector(article);

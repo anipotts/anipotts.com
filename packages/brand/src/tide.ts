@@ -4,8 +4,6 @@
  *
  * - `turnTide`: light and dark. Night comes down, day rises.
  * - `rideCurrent`: one public page to another. Forward runs left, back right.
- * - `wellUp`: a project card and its page. The water wells up from under the
- *   cover until it is the page, and runs back under the cover on return.
  * - `flood` and `drain`: between the site and admin. They are two origins, so
  *   no browser transition spans them. The water rises to the other side's
  *   plain colour, the browser goes there, and the far side starts on that
@@ -24,8 +22,6 @@ const LIGHT = ["#5f8fe8", "#88a7f1", "#98bdf8", "#aed1fb", "#cfe5fd"];
 const DARK = ["#2f59bd", "#254aa6", "#1c3b8c", "#152f73", "#112662"];
 const NIGHT = ["#2459bd", "#1f4fae", "#1b449b", "#183b88", "#153278"];
 const DAY = ["#1f4298", "#2450ae", "#285dc0", "#2b65ca", "#4a86e2"];
-/** Between two blues: up to the light and down again. */
-const SURGE = ["#3f78d6", "#6d9aec", "#98bdf8", "#6d9aec", "#3f78d6"];
 const COLUMNS = 24;
 const FRAMES = 28;
 
@@ -166,15 +162,12 @@ function play(host: HTMLElement, wave: Wave): Animation[] {
   return moving;
 }
 
-/** Holds a transition whose page change happens in its callback, and starts the
- * water once the pictures are ready. Call it before the change; `mount` puts
- * the water on the new page. */
+/** Runs `wave` over a transition whose page change happens in its callback.
+ * Call it before the change; `mount` puts the water on the new page. */
 function carry(
   transition: () => ViewTransition,
   colors: string[],
-  mark: "tide" | "cover",
-  value: string,
-  start: (host: HTMLElement) => Animation[],
+  wave: Wave,
   apply?: () => void,
 ): { mount: () => void } {
   const root = document.documentElement;
@@ -190,18 +183,18 @@ function carry(
     live?.skipTransition();
     for (const animation of moving) animation.cancel();
     host.remove();
-    if (!settle) delete root.dataset[mark];
+    if (!settle) delete root.dataset.tide;
   };
   settle = end;
   const mount = () => {
     if (ended) return;
-    root.dataset[mark] = value;
+    root.dataset.tide = wave.flow;
     root.append(host);
   };
   live = transition();
   live.ready.then(
     () => {
-      if (!ended) moving = start(host);
+      if (!ended) moving = play(host, wave);
     },
     // A newer transition or a hidden tab skips the picture.
     end,
@@ -254,9 +247,7 @@ export function turnTide(dark: boolean, change: () => void): void {
         mount();
       }),
     colors,
-    "tide",
-    wave.flow,
-    (host) => play(host, wave),
+    wave,
     apply,
   ));
 }
@@ -318,191 +309,12 @@ export function rideCurrent(
 ): () => void {
   settleTide();
   const flow = back ? "right" : "left";
-  const wave: Wave = {
+  return carry(() => transition, dark ? DARK : LIGHT, {
     flow,
     shape: shaped({ amp: 60, lean: 110, phase: 1 }, flow),
     duration: 480,
     gap: 34,
-  };
-  return carry(
-    () => transition,
-    dark ? DARK : LIGHT,
-    "tide",
-    flow,
-    (host) => play(host, wave),
-  ).mount;
-}
-
-export type Area = { x: number; y: number; width: number; height: number };
-const SIDE = 20;
-const CORNER = 14;
-const mixArea = (a: Area, b: Area, t: number): Area => ({
-  x: a.x + (b.x - a.x) * t,
-  y: a.y + (b.y - a.y) * t,
-  width: a.width + (b.width - a.width) * t,
-  height: a.height + (b.height - a.height) * t,
-});
-const grown = (a: Area, by: number): Area => ({
-  x: a.x - by,
-  y: a.y - by,
-  width: a.width + 2 * by,
-  height: a.height + 2 * by,
-});
-
-/** A rounded box whose outline swells. Always the same number of points, so
- * two outlines blend into each other. */
-export function outline(
-  area: Area,
-  radius: number,
-  swell: number,
-  phase: number,
-): string {
-  const { x, y, width, height } = area;
-  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
-  const points: string[] = [];
-  const corners = [
-    [x + width - r, y + r, -90],
-    [x + width - r, y + height - r, 0],
-    [x + r, y + height - r, 90],
-    [x + r, y + r, 180],
-  ] as const;
-  corners.forEach(([cx, cy, from], corner) => {
-    const [nx, ny] = corners[(corner + 1) % 4]!;
-    for (let i = 0; i <= CORNER; i++) {
-      const angle = ((from + (i * 90) / CORNER) * Math.PI) / 180;
-      points.push(place(cx, cy, Math.cos(angle), Math.sin(angle)));
-    }
-    const out = ((from + 90) * Math.PI) / 180;
-    for (let i = 1; i < SIDE; i++)
-      points.push(
-        place(
-          cx + ((nx - cx) * i) / SIDE,
-          cy + ((ny - cy) * i) / SIDE,
-          Math.cos(out),
-          Math.sin(out),
-        ),
-      );
-  });
-  function place(cx: number, cy: number, dx: number, dy: number) {
-    // The swell follows the place on the screen, so it runs round corners.
-    const lift =
-      swell *
-      (Math.sin(cx * 0.011 + cy * 0.008 + phase) +
-        0.45 * Math.sin(cy * 0.019 - cx * 0.006 + phase * 1.7));
-    return `${(cx + dx * (r + lift)).toFixed(1)} ${(cy + dy * (r + lift)).toFixed(1)}`;
-  }
-  return `M${points.join("L")}Z`;
-}
-
-const soft = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-
-/** Water that wells up from under a cover. At `level` 0 it is exactly behind
- * the cover, at 1 it is past every edge of the screen, and between the two it
- * is a pool with a moving shore. */
-export function pool(
-  cover: Area,
-  screen: Area,
-  { level, phase }: Edge,
-  radius = 0,
-): string {
-  const spread = Math.sin(Math.PI * level);
-  const area = mixArea(cover, grown(screen, 60), level);
-  const amp = Math.max(0.4, Math.min(1, screen.width / 1100)) * 46;
-  return outline(
-    area,
-    radius + spread * Math.min(area.width, area.height) * 0.42,
-    spread * amp,
-    phase,
-  );
-}
-
-export type CoverPlaces = {
-  /** The cover in its card, where the water starts and ends. */
-  cover: Area;
-  radius: number;
-};
-
-const WELL = { duration: 530, gap: 34 };
-export const COVER_TIME = WELL.duration + 5 * WELL.gap;
-/** Opens a card into its page around the cover, or folds the page back under
- * it. `measure` runs once both pages have been drawn. The caller names the
- * cover, icon and title, and the browser carries those between places. */
-export function wellUp(
-  transition: ViewTransition,
-  back: boolean,
-  dark: boolean,
-  measure: () => CoverPlaces,
-): () => void {
-  settleTide();
-  return carry(
-    () => transition,
-    dark ? DARK : LIGHT,
-    "cover",
-    back ? "close" : "open",
-    (host) => {
-      const root = document.documentElement;
-      const { cover, radius } = measure();
-      // On phones the picture also covers the space behind the browser's bars.
-      const picture = parseFloat(
-        getComputedStyle(root, "::view-transition-group(root)").height,
-      );
-      const top = Math.max(0, (picture || innerHeight) - innerHeight);
-      const screen = { x: 0, y: 0, width: innerWidth, height: innerHeight };
-      /** Shore `index` of six. The last one is the page's own. */
-      const shore = (index: number, time: number): Edge => {
-        const wait = (back ? 5 - index : index) * WELL.gap;
-        const run = Math.max(0, Math.min(1, (time - wait) / WELL.duration));
-        return {
-          level: back ? 1 - soft(run) : soft(run),
-          phase: index * 0.45 + time * 0.004,
-        };
-      };
-      const steps = (path: (time: number) => string) =>
-        Array.from({ length: FRAMES + 1 }, (_, i) => ({
-          clipPath: `path(evenodd, "${path((i / FRAMES) * COVER_TIME)}")`,
-        }));
-      const options = { duration: COVER_TIME, fill: "both" } as const;
-      const moving = [...host.children].map((band, index) =>
-        band.animate(
-          steps(
-            (time) =>
-              pool(cover, screen, shore(index, time), radius) +
-              pool(cover, screen, shore(5, time), radius),
-          ),
-          options,
-        ),
-      );
-      moving.push(
-        root.animate(
-          steps((time) =>
-            pool(
-              { ...cover, y: cover.y + top },
-              { ...screen, height: screen.height + top },
-              shore(5, time),
-              radius,
-            ),
-          ),
-          {
-            ...options,
-            pseudoElement: `::view-transition-${back ? "old" : "new"}(root)`,
-          },
-        ),
-      );
-      const start = document.timeline.currentTime;
-      for (const animation of moving) animation.startTime = start;
-      // The browser starts its own pieces a few frames later, more on a slow
-      // device. The cover and the water have to leave together.
-      for (const animation of document.getAnimations()) {
-        const { effect } = animation;
-        if (
-          effect instanceof KeyframeEffect &&
-          effect.pseudoElement?.startsWith("::view-transition")
-        )
-          animation.startTime = start;
-      }
-      return moving;
-    },
-  ).mount;
+  }).mount;
 }
 
 const tideWave = (lean: number): Wave => ({
@@ -523,28 +335,18 @@ export const adminGround = (dark: boolean) =>
       ? "#090b0e"
       : "#f4f5f7";
 
-const bandsTo = (dark: boolean, ground?: string) =>
-  ground ? [...SURGE, ground] : [...(dark ? DARK : LIGHT), adminGround(dark)];
-
 let flooded: HTMLElement | undefined;
-/** Raises the water until the screen is one plain colour, admin's unless told,
- * and leaves it up. `above` stays dry. Resolves just before it is full, when
- * the browser can start to leave. */
-export function flood(
-  dark: boolean,
-  ground?: string,
-  above: HTMLElement[] = [],
-): Promise<void> {
+/** Raises the water until the screen is admin's plain colour, and leaves it
+ * up. Resolves just before it is full, when the browser can start to leave. */
+export function flood(dark: boolean): Promise<void> {
   settleTide();
   flooded?.remove();
   const wave = tideWave(120);
-  const host = water(bandsTo(dark, ground));
-  const bands = [...host.children];
-  host.append(...above);
+  const host = water([...(dark ? DARK : LIGHT), adminGround(dark)]);
   flooded = host;
   document.documentElement.append(host);
   const box = view();
-  bands.forEach((band, index) =>
+  [...host.children].forEach((band, index) =>
     band.animate(
       frames(wave, (time) =>
         waterPath("up", box, wave.shape, rising(wave, index, time)),
@@ -556,23 +358,17 @@ export function flood(
 }
 
 /** Lets the water fall away from a screen that `flood`, or the first paint,
- * left covered. `above` stands clear of it until it has gone. */
-export function drain(
-  dark: boolean,
-  ground?: string,
-  above: HTMLElement[] = [],
-): void {
+ * left covered in admin's colour. */
+export function drain(dark: boolean): void {
   settleTide();
   flooded?.remove();
   flooded = undefined;
   if (still()) return;
   const wave = tideWave(-120);
-  const host = water(bandsTo(dark, ground));
-  const bands = [...host.children];
-  host.append(...above);
+  const host = water([...(dark ? DARK : LIGHT), adminGround(dark)]);
   document.documentElement.append(host);
   const box = view();
-  const moving = bands.map((band, index) =>
+  const moving = [...host.children].map((band, index) =>
     band.animate(
       frames(wave, (time) =>
         waterPath("up", box, wave.shape, falling(wave, index, time)),
@@ -590,16 +386,15 @@ export function drain(
 export const isFlooded = () => Boolean(flooded);
 
 /** A few seconds' note to the other side that the water is up. It says only
- * which way the visitor went, or `step` and where the site's own words stood,
- * and the first paint there clears it. */
-export function leaveMark(to: "admin" | "site" | "step", words?: unknown) {
+ * which way the visitor went, and the first paint there clears it. */
+export function leaveMark(to: "admin" | "site") {
   const host = location.hostname;
   const domain =
     host === "anipotts.com" || host.endsWith(".anipotts.com")
       ? "; Domain=anipotts.com"
       : "";
   try {
-    document.cookie = `ap-tide=${to}${words ? `.${encodeURIComponent(JSON.stringify(words))}` : ""}; Path=/; Max-Age=15; SameSite=Lax${domain}${location.protocol === "https:" ? "; Secure" : ""}`;
+    document.cookie = `ap-tide=${to}; Path=/; Max-Age=15; SameSite=Lax${domain}${location.protocol === "https:" ? "; Secure" : ""}`;
   } catch {
     /* Without cookies the far side simply appears. */
   }

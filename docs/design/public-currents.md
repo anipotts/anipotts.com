@@ -70,20 +70,11 @@ uncovers the new one behind it.
 | move                | water                               | started by                      |
 | ------------------- | ----------------------------------- | ------------------------------- |
 | page to page        | forward runs left, back runs right  | `writing-transitions.ts`        |
-| project card, back  | wells up from the cover, runs back  | `cover-motion.ts`               |
 | light and dark      | night comes down, day rises         | `Nav`, admin's `moveTheme`      |
 | site to admin, back | rises to admin's plain color, falls | `admin-tide.ts`, `site-tide.ts` |
-| the same, for ani   | rises to the next step card's blue  | `step.ts`, admin's `step-back`  |
 
 - **back** is the browser's back button, and any link to a page above this one
   (`goesBack`), such as the wordmark or the link over a project.
-- **a project card** opens into its page. The browser carries the cover, icon and
-  title to their places, cover first, and the same blues as the current well up
-  from under the cover until they are the page. Going back, they run back under it
-  and the list is there again. The card itself never moves. When the cover is out
-  of view, or the pages share no cover, the current runs instead. A
-  looping cover plays on through the move: a dot of it outside the body keeps its
-  clock running while the page changes.
 - **light and dark** works from any page, scroll position or open panel, when
   the device's own setting changes, and in the middle of another move.
 - **site and admin** are two addresses, so no browser transition spans them. The
@@ -92,14 +83,6 @@ uncovers the new one behind it.
   to start on that color. It has no part in sign-in, which is still Cloudflare
   Access. If admin does not open within 10 seconds, or on Escape, the water
   falls again.
-- **stepping back** replaces that on a desktop that has opened admin in the last
-  12 hours. The water rises to the blue of the next step card, with the footer's
-  question and address still standing. Admin starts so close to that card that
-  it fills the screen, then pulls back until it is one piece of the overview.
-  The website link moves in to the card again, and the water falls from its
-  blue. A cookie (`ap-owner`) remembers that admin opened; it picks the motion
-  and has no part in sign-in. Only the site's public words cross over, never
-  the card's. Phones, other admin pages and everyone else get the tide.
 - A new move settles the one before it, so quick taps always land.
 - In dark, opening a post keeps its own motion, where the row's ribbon becomes
   the header's waves.

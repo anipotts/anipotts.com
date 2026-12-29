@@ -57,33 +57,8 @@ const displayTitle = projectTitle(project);
         </a>
       </div>
 
-      {d.preview_media && <section
-        class="project-visual"
-        aria-label={`${displayTitle} preview`}
-      >
-        {loop(d.preview_media.src) ? (
-          <CoverImage
-            src={d.preview_media.src}
-            alt={d.preview_media.alt}
-            sizes="min(100vw, 57rem)"
-            eager
-          />
-        ) : (
-          <ProjectMediaStage
-            items={[d.preview_media]}
-            label={`${slug}-preview`}
-            eager
-          />
-        )}
-      </section>}
-
       <div class="project-heading">
-        <div
-          class:list={[
-            "project-identity",
-            d.preview_media && "project-identity--row",
-          ]}
-        >
+        <div class="project-identity">
           {d.identity.logo_src ? (
             <span class="project-tile"
               ><img
@@ -150,6 +125,28 @@ const displayTitle = projectTitle(project);
     </header>
 
     <div class="project-body" data-detail-sheet>
+      {d.preview_media && <section
+        class="project-visual"
+        aria-label={`${displayTitle} preview`}
+      >
+        {loop(d.preview_media.src) ? (
+          <div class="project-loop">
+            <CoverImage
+              src={d.preview_media.src}
+              alt={d.preview_media.alt}
+              sizes="min(100vw, 57rem)"
+              eager
+            />
+          </div>
+        ) : (
+          <ProjectMediaStage
+            items={[d.preview_media]}
+            label={`${slug}-preview`}
+            eager
+          />
+        )}
+      </section>}
+
       {hasBody && <section class="project-overview">
         <div class="article-body project-prose">
           <Fragment set:html={project.rendered?.html ?? ""} />
@@ -304,28 +301,6 @@ const displayTitle = projectTitle(project);
     min-width: 0;
   }
 
-  /* Under a cover, the icon and title share a row as they do on the card. */
-  .project-identity--row {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--s-3);
-  }
-
-  /* The cover stands on the page itself, on the same edges as the words. */
-  .project-visual :global(.project-media__stage) {
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-  .project-visual :global(.cover-frame) {
-    border-radius: var(--radius-window);
-  }
-  .project-visual :global([data-loop]) {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
   .project-mark,
   :global(.project-mark-icon) {
     width: 100%;
@@ -364,6 +339,22 @@ const displayTitle = projectTitle(project);
   .project-visual,
   .story-media {
     min-width: 0;
+  }
+
+  /* The same window a still picture stands in. */
+  .project-loop {
+    border: 1px solid color-mix(in srgb, var(--paper-ink) 12%, transparent);
+    border-radius: var(--paper-radius);
+    padding: var(--card-inset);
+    background: color-mix(in srgb, var(--paper-ink) 4%, var(--paper-surface));
+  }
+  .project-loop :global(.cover-frame) {
+    border-radius: var(--radius-control);
+  }
+  .project-loop :global([data-loop]) {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .project-overview {
@@ -497,11 +488,6 @@ const displayTitle = projectTitle(project);
   }
 
   @media (max-width: 40rem) {
-    .project-identity--row .project-tile {
-      width: 3.5rem;
-      height: 3.5rem;
-      padding: var(--s-1);
-    }
     .project-topline {
       align-items: flex-start;
     }

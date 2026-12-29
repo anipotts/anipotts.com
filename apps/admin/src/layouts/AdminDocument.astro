@@ -16,7 +16,6 @@ import "../themes/editorial.generated.css";
 import "../styles/fonts.css";
 import "../styles/shell.css";
 import "@anipotts/brand/tide.css";
-import "../themes/next-step.css";
 import "../styles/motion.css";
 import "../styles/editor.css";
 import "../styles/focus.css";
@@ -136,9 +135,5 @@ const scriptNonce = Astro.locals.cspNonce;
     ) : (
       <slot />
     )}
-    <script>
-      import { stepOut } from "../lib/step-back";
-      stepOut(document.querySelector<HTMLElement>(".next-step"));
-    </script>
   </body>
 </html>

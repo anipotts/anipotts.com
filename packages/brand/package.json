@@ -4,7 +4,6 @@
   "private": true,
   "exports": {
     "./theme": "./src/theme.ts",
-    "./step": "./src/step.ts",
     "./tide": "./src/tide.ts",
     "./tide.css": "./src/tide.css",
     "./marks": "./src/marks.ts",
