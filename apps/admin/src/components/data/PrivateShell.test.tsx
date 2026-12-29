@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { stubResizeObserver } from "../../../test/support/browser-stubs";
 import { tile } from "../workspace/board.fixture";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -82,14 +83,7 @@ const settle = async () => {
 };
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubResizeObserver();
   window.matchMedia = () =>
     ({
       matches: false,

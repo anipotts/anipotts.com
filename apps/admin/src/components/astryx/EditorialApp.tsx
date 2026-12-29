@@ -34,7 +34,7 @@ const HomeEditor = React.lazy(() =>
   import("./HomeEditor").then((module) => ({ default: module.HomeEditor })),
 );
 const ResumeWorkspace = React.lazy(() =>
-  import("./ResumeWorkspace").then((module) => ({
+  import("../resume/ResumeWorkspace").then((module) => ({
     default: module.ResumeWorkspace,
   })),
 );

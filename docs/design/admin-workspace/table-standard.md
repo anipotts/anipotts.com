@@ -63,7 +63,7 @@ Exact changed paths at this checkpoint:
 - `apps/admin/src/components/astryx/EditorialApp.test.tsx`
 - `apps/admin/src/components/astryx/HomeEditor.tsx`
 - `apps/admin/src/components/astryx/HomepageWritingSelection.tsx`
-- `apps/admin/src/components/astryx/ObservabilityWorkspace.test.tsx`
+- `apps/admin/src/components/observability/ObservabilityWorkspace.test.tsx`
 - `apps/admin/src/components/data/PanelView.tsx`
 - `apps/admin/src/components/data/KnowledgeView.tsx`
 - `apps/admin/src/components/data/RecordPanel.test.tsx`

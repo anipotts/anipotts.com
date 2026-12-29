@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { collectGitSeed } from "../../../scripts/content/content-d1-seed.mjs";
 
 // A synthetic SQLite stand-in for the CONTENT_DB binding, with the reviewed
 // content-publication migrations applied. It proves read, query and render
@@ -13,6 +14,21 @@ const defaultWriting = readFileSync(
   join(root, "content/public/writing/awareness-is-alpha.md"),
   "utf8",
 );
+
+export const fixtureRecords = (await collectGitSeed(root)).records;
+
+/** Begin at version zero so each test can count its own publications. */
+export function seededDatabase() {
+  const db = contentDatabase();
+  for (const { record, source } of fixtureRecords)
+    db.publish({
+      ...record,
+      text: source,
+      operation: `git-seed.${record.kind}.${record.id}`,
+    });
+  db.resetFixtureVersion();
+  return db;
+}
 
 /** Synthetic content store. An empty inventory has no published records. */
 export function contentDatabase() {
@@ -114,7 +130,7 @@ export function contentDatabase() {
         "UPDATE editorial_published_inventory SET version=0 WHERE singleton=1",
       );
     },
-    close() {
+    [Symbol.dispose]() {
       sqlite.close();
     },
   };

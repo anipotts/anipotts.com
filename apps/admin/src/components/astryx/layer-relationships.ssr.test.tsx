@@ -14,7 +14,7 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { ContentLibrary } from "./ContentLibrary";
 import { EditorialApp } from "./EditorialApp";
-import { ObservabilityWorkspace } from "./ObservabilityWorkspace";
+import { ObservabilityWorkspace } from "../observability/ObservabilityWorkspace";
 import opsSample from "../../fixtures/ops_v1.sample.json";
 
 // Astryx layers mount their surface only after hydration. Server markup must

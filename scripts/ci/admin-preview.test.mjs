@@ -7,18 +7,12 @@ const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
 const previewSource = readFileSync("scripts/admin/admin-preview.mjs", "utf8");
 const agentGuide = readFileSync("AGENTS.md", "utf8");
 
-assert.equal(
-  packageJson.scripts["admin:preview:ensure"],
-  "node scripts/admin/admin-preview.mjs ensure",
-);
-assert.equal(
-  packageJson.scripts["admin:preview:status"],
-  "node scripts/admin/admin-preview.mjs status",
-);
-assert.equal(
-  packageJson.scripts["admin:preview:stop"],
-  "node scripts/admin/admin-preview.mjs stop",
-);
+for (const action of ["ensure", "status", "stop"]) {
+  assert.equal(
+    packageJson.scripts[`admin:preview:${action}`],
+    `node scripts/admin/admin-preview.mjs ${action}`,
+  );
+}
 
 for (const marker of [
   'const DEFAULT_HOST = "localhost"',
@@ -79,15 +73,13 @@ for (const value of ["", "0", "yes"]) {
   );
 }
 
-for (const source of [agentGuide]) {
-  assert.ok(
-    source.includes("pnpm admin:preview:ensure"),
-    "local preview guidance must use the durable ensure command",
-  );
-  assert.ok(
-    source.includes("http://localhost:4311/"),
-    "local preview guidance must name the canonical review URL",
-  );
-}
+assert.ok(
+  agentGuide.includes("pnpm admin:preview:ensure"),
+  "local preview guidance must use the durable ensure command",
+);
+assert.ok(
+  agentGuide.includes("http://localhost:4311/"),
+  "local preview guidance must name the canonical review URL",
+);
 
 console.log("admin preview invariants: ok");

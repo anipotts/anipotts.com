@@ -2,7 +2,7 @@ import {
   ObservabilityWorkspace,
   opsAlertParam,
   opsEntryParam,
-} from "../astryx/ObservabilityWorkspace";
+} from "../observability/ObservabilityWorkspace";
 import type { OpsRoute } from "../../lib/admin-routes";
 import type { OpsViews, ViewProps } from "./views";
 

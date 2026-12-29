@@ -3,16 +3,14 @@
 import { spawn, execFileSync } from "node:child_process";
 import {
   closeSync,
-  existsSync,
   mkdirSync,
   openSync,
-  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   ensureLocalContentDatabase,
   ensureLocalDraftsDatabase,
@@ -36,13 +34,18 @@ import {
   runningPreviews,
   slotError,
 } from "./preview-budget.mjs";
+import {
+  isAlive,
+  processCommand,
+  readJson,
+  nodeSupported,
+} from "./review-state.mjs";
 
-const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const SCRIPT_DIR = import.meta.dirname;
 const WORKTREE_ROOT = realpathSync(resolve(SCRIPT_DIR, "../.."));
 const LOCAL_DIR = join(WORKTREE_ROOT, ".local", "dev-servers");
 const METADATA_PATH = join(LOCAL_DIR, "processes.json");
 const REAPER_PATH = join(LOCAL_DIR, "reaper.json");
-const REQUIRED_NODE = { major: 24, minor: 19, patch: 0 };
 // Opt-in synthetic owner for this worktree's Admin dev server only.
 const LOCAL_OWNER = process.argv.includes("--local-owner");
 const APPS = [
@@ -91,13 +94,7 @@ function pnpm(args, options = {}) {
 }
 
 function assertRuntime() {
-  const [major, minor, patch] = process.versions.node.split(".").map(Number);
-  const supported =
-    (major === REQUIRED_NODE.major &&
-      (minor > REQUIRED_NODE.minor ||
-        (minor === REQUIRED_NODE.minor && patch >= REQUIRED_NODE.patch))) ||
-    major === 25;
-  if (!supported) {
+  if (!nodeSupported(process.version)) {
     throw new Error(
       `anipotts.com local tools require Node >=24.19.0 <26; found ${process.version}. Run: nvm install && nvm use`,
     );
@@ -116,28 +113,6 @@ async function isHealthy(url, path) {
   }
 }
 
-function isAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 1) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function processCommand(pid) {
-  if (!isAlive(pid)) return "";
-  try {
-    return execFileSync("ps", ["-p", String(pid), "-o", "command="], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return "";
-  }
-}
-
 /** Only a process this manager started for this app and port is ever stopped. */
 function isRecognizedProcess(record) {
   return isManagedProcessCommand(
@@ -148,13 +123,8 @@ function isRecognizedProcess(record) {
 }
 
 function readMetadata() {
-  if (!existsSync(METADATA_PATH)) return null;
-  try {
-    const metadata = JSON.parse(readFileSync(METADATA_PATH, "utf8"));
-    return metadata.worktreeRoot === WORKTREE_ROOT ? metadata : null;
-  } catch {
-    return null;
-  }
+  const metadata = readJson(METADATA_PATH);
+  return metadata?.worktreeRoot === WORKTREE_ROOT ? metadata : null;
 }
 
 function writeMetadata(ports, apps) {
@@ -345,13 +315,7 @@ function ensureReaper() {
     process.env.ANIPOTTS_PREVIEW_IDLE_MINUTES,
     DEFAULT_IDLE_MINUTES,
   );
-  const record = (() => {
-    try {
-      return JSON.parse(readFileSync(REAPER_PATH, "utf8"));
-    } catch {
-      return null;
-    }
-  })();
+  const record = readJson(REAPER_PATH);
   if (
     record &&
     !record.stoppedAt &&
@@ -461,17 +425,11 @@ function printStatus(records, ports) {
   if (records.some((record) => record.key === "admin" && !record.localOwner)) {
     console.log("admin-fallback=http://localhost:4311/");
   }
-  if (existsSync(REAPER_PATH)) {
-    try {
-      const reaper = JSON.parse(readFileSync(REAPER_PATH, "utf8"));
-      if (!reaper.stoppedAt && reaper.limitMinutes > 0)
-        console.log(
-          `idle-stop=after ${reaper.limitMinutes}m idle (idle ${reaper.idleMinutes}m)`,
-        );
-    } catch {
-      // Advisory only.
-    }
-  }
+  const reaper = readJson(REAPER_PATH);
+  if (reaper && !reaper.stoppedAt && reaper.limitMinutes > 0)
+    console.log(
+      `idle-stop=after ${reaper.limitMinutes}m idle (idle ${reaper.idleMinutes}m)`,
+    );
 }
 
 async function status(surface) {

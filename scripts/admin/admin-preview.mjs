@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import {
   chmodSync,
   closeSync,
-  existsSync,
   mkdirSync,
   openSync,
-  readFileSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -15,6 +13,7 @@ import {
 import { createConnection } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { processCommand, readJson } from "../dev/review-state.mjs";
 import { adminPreviewChildEnv } from "./admin-preview-env.mjs";
 import {
   ensureLocalContentDatabase,
@@ -184,22 +183,16 @@ function prepareStateRoot() {
 }
 
 function readMetadata() {
-  if (!existsSync(METADATA_PATH)) return null;
-  try {
-    const value = JSON.parse(readFileSync(METADATA_PATH, "utf8"));
-    if (
-      value?.version !== 1 ||
-      !Number.isSafeInteger(value.pid) ||
-      value.pid <= 1 ||
-      value.origin !== origin ||
-      value.cwd !== ADMIN_ROOT
-    ) {
-      return null;
-    }
-    return value;
-  } catch {
+  const value = readJson(METADATA_PATH);
+  if (
+    value?.version !== 1 ||
+    !Number.isSafeInteger(value.pid) ||
+    value.pid <= 1 ||
+    value.origin !== origin ||
+    value.cwd !== ADMIN_ROOT
+  )
     return null;
-  }
+  return value;
 }
 
 function writeMetadata(metadata) {
@@ -215,29 +208,13 @@ function removeMetadata() {
 }
 
 function processMatches(metadata) {
-  if (!processIsRunning(metadata.pid)) return false;
-  const result = spawnSync(
-    "ps",
-    ["-p", String(metadata.pid), "-o", "command="],
-    { encoding: "utf8" },
-  );
-  if (result.status !== 0) return false;
-  const command = result.stdout.trim();
+  const command = processCommand(metadata.pid);
   return (
     command.includes("pnpm") &&
     command.includes("astro") &&
     command.includes("--port") &&
     command.includes(String(metadata.port))
   );
-}
-
-function processIsRunning(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function probeHealth() {

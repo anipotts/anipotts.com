@@ -8,7 +8,7 @@ import {
   opsAlertRows,
   useOpsData,
   type OpsViewProps,
-} from "../astryx/ObservabilityWorkspace";
+} from "../observability/ObservabilityWorkspace";
 import { opsEventsGap, type OpsData } from "../observability/frame";
 import { opsServices, type OpsServiceView } from "../../lib/ops-v1";
 import { opsDayCounts, opsNeed, opsPaused } from "../../lib/ops-insights";
