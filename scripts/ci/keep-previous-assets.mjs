@@ -15,32 +15,31 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { finishedPushReleases, lastShippedRun } from "./release-baseline.mjs";
+import { finishedReleases, liveRun } from "./release-baseline.mjs";
 
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 /** A content hash in the name means the same name is always the same file. */
 const HASHED = /^[\w.@-]+\.[\w-]{8}\.(?!map$)[a-z0-9]+$/iu;
 
-/** Copy the hashed files `previous` has and `current` lacks. A file's modified
- * time is the last release that built it, and the release tar keeps it, so
- * files no release has built for seven days drop out. */
+/** Marks a release's own files. Any other modified time is when a file was
+ * superseded. The release tar keeps both, so they need no record elsewhere. */
+const OWN = new Date("2000-01-01T00:00:00Z");
+
+/** Copy the hashed files `previous` has and `current` lacks, for seven days
+ * from the first release that no longer builds them. */
 export async function keepPreviousAssets(previous, current, now = Date.now()) {
   const present = new Set(await readdir(current));
-  const built = new Date(now);
-  for (const name of present) await utimes(join(current, name), built, built);
+  for (const name of present) await utimes(join(current, name), OWN, OWN);
   const kept = [];
   for (const name of await readdir(previous)) {
     const source = join(previous, name);
     const stat = await lstat(source);
-    if (
-      present.has(name) ||
-      !HASHED.test(name) ||
-      !stat.isFile() ||
-      now - stat.mtimeMs > KEEP_MS
-    )
-      continue;
+    if (present.has(name) || !HASHED.test(name) || !stat.isFile()) continue;
+    const superseded =
+      stat.mtimeMs === OWN.getTime() ? new Date(now) : stat.mtime;
+    if (now - superseded.getTime() > KEEP_MS) continue;
     await copyFile(source, join(current, name));
-    await utimes(join(current, name), stat.mtime, stat.mtime);
+    await utimes(join(current, name), superseded, superseded);
     kept.push(name);
   }
   return kept.sort();
@@ -69,7 +68,7 @@ async function api(env, path) {
 }
 
 async function download(env) {
-  const { id } = lastShippedRun(await finishedPushReleases(env));
+  const { id } = liveRun(await finishedReleases(env));
   const list = await (await api(env, `runs/${id}/artifacts`)).json();
   const build = releaseBuild(list.artifacts);
   if (!build) throw new Error(`release run ${id} has no build left to copy`);

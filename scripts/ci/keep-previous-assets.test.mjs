@@ -7,7 +7,6 @@ import {
   rm,
   stat,
   symlink,
-  utimes,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -57,23 +56,22 @@ test("only regular hashed files are carried", async (t) => {
   ]);
 });
 
-test("a file lasts seven days after the last release that built it", async (t) => {
+test("a file lasts seven days after it is superseded, however old it is", async (t) => {
   const [first, second, third, fourth] = await folders(t, 4);
   const start = Date.UTC(2026, 0, 1);
   const name = "Shell.CWnP7Bwu.css";
   await writeFile(join(first, name), "old");
-  // A build restored from a cache can carry any time; the release sets it.
-  await utimes(join(first, name), 0, 0);
   await keepPreviousAssets(second, first, start);
-  assert.deepEqual(await keepPreviousAssets(first, second, start + 3 * DAY), [
-    name,
-  ]);
-  assert.equal((await stat(join(second, name))).mtimeMs, start);
-  assert.deepEqual(await keepPreviousAssets(second, third, start + 6 * DAY), [
-    name,
-  ]);
+  // Nothing shipped for a month, then three releases.
+  const replaced = start + 30 * DAY;
+  assert.deepEqual(await keepPreviousAssets(first, second, replaced), [name]);
+  assert.equal((await stat(join(second, name))).mtimeMs, replaced);
   assert.deepEqual(
-    await keepPreviousAssets(third, fourth, start + 8 * DAY),
+    await keepPreviousAssets(second, third, replaced + 6 * DAY),
+    [name],
+  );
+  assert.deepEqual(
+    await keepPreviousAssets(third, fourth, replaced + 8 * DAY),
     [],
   );
   assert.deepEqual(await readdir(fourth), []);

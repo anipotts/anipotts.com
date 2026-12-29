@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lastShippedSha, releaseBaseline } from "./release-baseline.mjs";
+import {
+  lastShippedSha,
+  liveRun,
+  releaseBaseline,
+} from "./release-baseline.mjs";
 
 const sha = (letter) => letter.repeat(40);
 const run = (number, letter, overrides = {}) => ({
@@ -51,4 +55,15 @@ test("an older commit cannot replace a newer shipped release", () => {
     () => releaseBaseline(runs, sha("a"), () => false),
     /already shipped/,
   );
+});
+
+test("a finished manual release is live, though it is not the baseline", () => {
+  const runs = [
+    run(1, "a"),
+    run(2, "b", { event: "workflow_dispatch" }),
+    run(3, "c", { conclusion: "failure" }),
+  ];
+  assert.equal(liveRun(runs).head_sha, sha("b"));
+  assert.equal(lastShippedSha(runs), sha("a"));
+  assert.throws(() => liveRun([]), /no finished release/);
 });

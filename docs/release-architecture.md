@@ -63,7 +63,7 @@ a newer one, cancel the waiting run. A run that lacks the last shipped release
 stops, so an old rerun cannot move production backwards.
 
 Each release also carries the hashed `/_astro` files of the releases before it
-for seven days. Cloudflare takes a few seconds or more to move every location to
+for seven days after they are replaced. Cloudflare takes a few seconds or more to move every location to
 a new version, and tabs stay open longer, so a page from the last release can ask
 the new one for its styles. `keep-previous-assets.mjs` copies them from the last
 release's artifact. A Worker only serves its own files, so without this that

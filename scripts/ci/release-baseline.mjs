@@ -5,26 +5,34 @@ import { pathToFileURL } from "node:url";
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/u;
 
-/** The last push release that finished. A cancelled, rejected or
- * rolled back release does not count, so the next one covers its changes. A
- * manual run deploys only chosen targets, so it does not count either. */
-export function lastShippedRun(runs) {
-  const shipped = (runs ?? [])
+function newestFinished(runs, events) {
+  return (runs ?? [])
     .filter(
       (run) =>
-        run.event === "push" &&
+        events.includes(run.event) &&
         run.head_branch === "main" &&
         run.status === "completed" &&
         run.conclusion === "success" &&
         SHA_PATTERN.test(run.head_sha ?? ""),
     )
     .sort((a, b) => b.run_number - a.run_number)[0];
-  if (!shipped) throw new Error("no finished push release was found");
-  return shipped;
 }
 
+/** The commit of the last push release that finished. A cancelled, rejected or
+ * rolled back release does not count, so the next one covers its changes. A
+ * manual run does not count either, so the next push release still lists and
+ * judges its changes. */
 export function lastShippedSha(runs) {
-  return lastShippedRun(runs).head_sha;
+  const shipped = newestFinished(runs, ["push"]);
+  if (!shipped) throw new Error("no finished push release was found");
+  return shipped.head_sha;
+}
+
+/** The run whose Workers are live. A manual release ships both apps too. */
+export function liveRun(runs) {
+  const live = newestFinished(runs, ["push", "workflow_dispatch"]);
+  if (!live) throw new Error("no finished release was found");
+  return live;
 }
 
 /** Refuse a source that does not contain the last shipped release, such as a
@@ -38,8 +46,8 @@ export function releaseBaseline(runs, sourceSha, isAncestor) {
   return baseline;
 }
 
-export async function finishedPushReleases(env) {
-  const query = "branch=main&event=push&status=success&per_page=20";
+export async function finishedReleases(env, filter = "") {
+  const query = `branch=main&status=success&per_page=20${filter}`;
   const response = await fetch(
     `${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}/actions/workflows/deploy.yml/runs?${query}`,
     {
@@ -72,7 +80,7 @@ if (
 ) {
   try {
     const baseline = releaseBaseline(
-      await finishedPushReleases(process.env),
+      await finishedReleases(process.env, "&event=push"),
       process.argv[2],
       gitIsAncestor,
     );
