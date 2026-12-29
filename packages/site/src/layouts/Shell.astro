@@ -282,46 +282,25 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta name="twitter:image:alt" content={fullTitle} />
 
     <script is:inline>
-      // Covers. One the browser already holds is simply there. One that
-      // arrives after the page has been seen sharpens over its miniature.
+      // A cover stays out of sight until it is whole, so it is never drawn in
+      // strips over its frame's color. Only this script hides one.
       (() => {
         if (window.__apCovers) return;
         window.__apCovers = true;
-        // Covers wait out of sight only where this script can bring them back.
-        const hold = () => (document.documentElement.dataset.covers = "");
-        hold();
-        const still = matchMedia("(prefers-reduced-motion: reduce)");
-        let swapped;
-        const seen = () =>
-          swapped ?? performance.getEntriesByType("paint")[0]?.startTime;
-        const show = (img) => {
-          if (img.hasAttribute("data-ready")) return;
-          img.setAttribute("data-ready", "");
-          if (still.matches || !(performance.now() - seen() > 100)) return;
-          img.animate?.({ opacity: [0, 1] }, { duration: 120, easing: "ease" });
+        const show = (img) => img.setAttribute("data-ready", "");
+        const sweep = () => {
+          document.documentElement.dataset.covers = "";
+          document
+            .querySelectorAll("img[data-cover]")
+            .forEach((img) => img.complete && show(img));
         };
-        const arrived = ({ target }) => {
-          if (!target.matches?.("img[data-cover]")) return;
-          // Decoded first, so the blend never starts on an empty picture.
-          if (target.decoding === "sync" || !target.decode) show(target);
-          else
-            target.decode().then(
-              () => show(target),
-              () => show(target),
-            );
-        };
+        const arrived = ({ target }) =>
+          target.matches?.("img[data-cover]") && show(target);
         document.addEventListener("load", arrived, true);
         document.addEventListener("error", arrived, true);
-        const sweep = () =>
-          document
-            .querySelectorAll("img[data-cover]:not([data-ready])")
-            .forEach((img) => img.complete && show(img));
         document.addEventListener("DOMContentLoaded", sweep);
-        document.addEventListener("astro:after-swap", () => {
-          swapped = performance.now();
-          hold();
-          sweep();
-        });
+        document.addEventListener("astro:after-swap", sweep);
+        sweep();
       })();
     </script>
     <script

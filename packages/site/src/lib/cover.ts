@@ -1,13 +1,13 @@
-import entries from "./cover-miniatures.json";
+import entries from "./covers.json";
 
 interface Cover {
   width: number;
   height: number;
-  /** A copy about 20px wide, small enough to travel inside the page. */
-  miniature?: string;
+  /** What most of the picture is, to fill its frame while it downloads. */
+  color: string;
 }
 
-/** Written by scripts/content/cover-miniatures.mjs. Names under
+/** Written by scripts/content/covers.mjs. Names under
  * /images/editorial are content hashes, so an entry never goes stale; a cover
  * published since the last run has none and waits on the plain card color. */
 export function cover(src: string): Cover | undefined {

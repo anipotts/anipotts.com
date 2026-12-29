@@ -1,8 +1,8 @@
 ---
 /**
- * A cover that is never a blank box. Its own blurred miniature arrives inside
- * the page and holds the frame until the real picture can replace it whole.
- * The script in Shell.astro marks a finished cover with data-ready.
+ * A cover that is never a blank box. Its frame is the picture's own main color
+ * until the whole picture can take its place. The script in Shell.astro marks a
+ * finished cover with data-ready.
  */
 import { cover } from "../lib/cover";
 import { phoneMedia, responsiveScreenshot } from "../lib/responsive-image";
@@ -29,10 +29,7 @@ const loading = {
 };
 ---
 
-<span
-  class="cover-frame"
-  style={known?.miniature && `--miniature: url("${known.miniature}")`}
->
+<span class="cover-frame" style={known && `background: ${known.color}`}>
   {shot ? (
     <picture>
       <source media={phoneMedia} srcset={shot.src} />

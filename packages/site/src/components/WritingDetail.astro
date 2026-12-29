@@ -74,7 +74,7 @@ const articleLd = {
   </aside>}
   <article class="article" data-writing-article>
     <DetailWaves seed={`writing/${slug}`} />
-    <header data-rise class="head">
+    <header class="head">
       <div class="article-topline">
         <a
           href="/writing"
@@ -109,7 +109,7 @@ const articleLd = {
       </a>}
     </header>
 
-    <div data-rise data-detail-sheet class="article-body">
+    <div data-detail-sheet class="article-body">
       {d.opening?.trim() && <p data-article-opening>{d.opening}</p>}
       <Fragment set:html={item.rendered?.html ?? ""} />
     </div>

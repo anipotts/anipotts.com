@@ -24,7 +24,7 @@ for (const [name, value] of Object.entries(RESUME_HEADERS))
     robots="noindex, nofollow, noarchive"
   >
     <div class="resume">
-      <header data-rise class="resume-head">
+      <header class="resume-head">
         <h1>{resume.name}</h1>
         <div class="resume-intro">
           {resume.intro.map((line) => <p>
@@ -39,7 +39,7 @@ for (const [name, value] of Object.entries(RESUME_HEADERS))
           pdf <Icon name="ph:arrow-right" aria-hidden="true" />
         </a>
       </header>
-      <div data-rise class="resume-paper">
+      <div class="resume-paper">
         {resume.sections.map(({ title, entries }) => <section>
           <h2>{title}</h2>
           {entries.map((entry) => <div class="resume-entry">

@@ -48,7 +48,7 @@ const displayTitle = projectTitle(project);
   </aside>}
   <article class="project-page">
     <DetailWaves seed={`work/${slug}`} />
-    <header data-rise class="project-head">
+    <header class="project-head">
       <div class="project-topline">
         <a href="/work" class="quiet-link back">
           <Icon name="ph:arrow-left" /> work
@@ -124,7 +124,6 @@ const displayTitle = projectTitle(project);
 
     <div class="project-body" data-detail-sheet>
       {d.preview_media && <section
-        data-rise
         class="project-visual"
         aria-label={`${displayTitle} preview`}
       >
@@ -135,17 +134,14 @@ const displayTitle = projectTitle(project);
         />
       </section>}
 
-      {hasBody && <section data-rise class="project-overview">
+      {hasBody && <section class="project-overview">
         <div class="article-body project-prose">
           <Fragment set:html={project.rendered?.html ?? ""} />
         </div>
       </section>}
 
       {d.story.length > 0 && <div class="project-story">
-        {d.story.map((section, index) => <section
-          data-rise
-          class="story-section"
-        >
+        {d.story.map((section, index) => <section class="story-section">
           <div class="story-copy">
             <span class="story-index" aria-hidden="true">
               {String(index + 1).padStart(2, "0")}
@@ -164,19 +160,13 @@ const displayTitle = projectTitle(project);
         </section>)}
       </div>}
 
-      {!hasBody && d.story.length === 0 && <section
-        data-rise
-        class="project-overview"
-      >
+      {!hasBody && d.story.length === 0 && <section class="project-overview">
         <p class="project-fallback">
           <InlineText text={d.description} />
         </p>
       </section>}
 
-      {Boolean(d.technical?.length) && <section
-        data-rise
-        class="project-detail-block"
-      >
+      {Boolean(d.technical?.length) && <section class="project-detail-block">
         <h2 class="section-label">under the hood</h2>
         <div class="project-detail-grid">
           {d.technical?.map((item) => <article class="project-detail-card">
@@ -188,10 +178,7 @@ const displayTitle = projectTitle(project);
         </div>
       </section>}
 
-      {Boolean(d.roadmap?.length) && <section
-        data-rise
-        class="project-detail-block"
-      >
+      {Boolean(d.roadmap?.length) && <section class="project-detail-block">
         <h2 class="section-label">next</h2>
         <ul class="project-roadmap">
           {d.roadmap?.map((item) => <li class={item.status}>

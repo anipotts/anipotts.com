@@ -327,3 +327,29 @@ test("an article's authored source is exposed beside its introduction", async ({
   await expect(source).toHaveAttribute("target", "_blank");
   await expect(source).toHaveAttribute("rel", "noopener noreferrer");
 });
+
+test("a page is complete as it opens, with nothing fading or sliding in", async ({
+  app,
+  browser,
+}) => {
+  for (const path of ["/", "/work", "/work/structured-ai", "/writing"]) {
+    await app.open(path);
+    // Finished CSS animations that hold their last frame are still listed.
+    expect(
+      await browser.evaluate(() =>
+        document
+          .getAnimations()
+          .filter(
+            (animation) =>
+              animation.timeline === document.timeline &&
+              animation.effect instanceof KeyframeEffect &&
+              animation.effect.target?.closest("main, header") &&
+              animation.effect
+                .getKeyframes()
+                .some((frame) => "opacity" in frame || "transform" in frame),
+          )
+          .map((animation) => (animation as CSSAnimation).animationName),
+      ),
+    ).toEqual([]);
+  }
+});
