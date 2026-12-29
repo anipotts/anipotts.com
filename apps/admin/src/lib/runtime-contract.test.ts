@@ -632,7 +632,6 @@ function declaredRuntimeNames(text: string): Declared {
 
 /** Feature flags left unset in production until their access is approved. */
 const UNSET_IN_PRODUCTION: readonly RuntimeName[] = [
-  "PRIVATE_READER_CAREER_WRITE_ENABLED",
   "PRIVATE_READER_CANARY_ENABLED",
 ];
 

@@ -30,6 +30,8 @@ PRIVATE_READER_ENABLED = "true"
 # Observability reads (ops:read) from the same tailnet reader.
 PRIVATE_READER_OPS_ENABLED = "true"
 PRIVATE_READER_CAREER_ENABLED = "true"
+# Done on the next step, under its own career:write credential. mini has its own switch too.
+PRIVATE_READER_CAREER_WRITE_ENABLED = "true"
 PRIVATE_READER_KNOWLEDGE_ENABLED = "true"
 # Service panels, under their own panel:read credential.
 PRIVATE_READER_PANELS_ENABLED = "true"
