@@ -353,3 +353,55 @@ test("a page is complete as it opens, with nothing fading or sliding in", async 
     ).toEqual([]);
   }
 });
+
+test("a project card opens into its page and folds back into the card", async ({
+  app,
+  screen,
+  browser,
+}) => {
+  const state = () =>
+    browser.evaluate(() => {
+      const root = document.documentElement;
+      return {
+        moves: root.dataset.testMoves,
+        moving: "cover" in root.dataset,
+        water: document.querySelectorAll(".tide-water").length,
+        named: document.querySelectorAll('[style*="view-transition-name"]')
+          .length,
+      };
+    });
+  const settled = (moves: string) =>
+    expect.poll(state).toEqual({ moves, moving: false, water: 0, named: 0 });
+
+  await app.open("/work");
+  await browser.evaluate(() => {
+    const root = document.documentElement;
+    const moves: string[] = [];
+    new MutationObserver(() => {
+      const move = root.dataset.cover;
+      if (move && move !== moves.at(-1)) moves.push(move);
+      root.dataset.testMoves = moves.join();
+    }).observe(root, { attributeFilter: ["data-cover"] });
+  });
+
+  await screen.getByRole("link", { name: /structured ai/i }).click();
+  await expect(browser).toHaveURL("/work/structured-ai");
+  await settled("open");
+  expect(
+    await browser.evaluate(() => {
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      return (
+        box(".project-visual .cover-frame").bottom <=
+        box(".project-identity h1").top
+      );
+    }),
+  ).toBe(true);
+
+  await screen
+    .getByRole("main")
+    .getByRole("link", { name: "work", exact: true })
+    .click();
+  await expect(browser).toHaveURL("/work");
+  await settled("open,close");
+});

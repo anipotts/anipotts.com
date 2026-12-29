@@ -55,8 +55,24 @@ const displayTitle = projectTitle(project);
         </a>
       </div>
 
+      {d.preview_media && <section
+        class="project-visual"
+        aria-label={`${displayTitle} preview`}
+      >
+        <ProjectMediaStage
+          items={[d.preview_media]}
+          label={`${slug}-preview`}
+          eager
+        />
+      </section>}
+
       <div class="project-heading">
-        <div class="project-identity">
+        <div
+          class:list={[
+            "project-identity",
+            d.preview_media && "project-identity--row",
+          ]}
+        >
           {d.identity.logo_src ? (
             <span class="project-tile"
               ><img
@@ -123,17 +139,6 @@ const displayTitle = projectTitle(project);
     </header>
 
     <div class="project-body" data-detail-sheet>
-      {d.preview_media && <section
-        class="project-visual"
-        aria-label={`${displayTitle} preview`}
-      >
-        <ProjectMediaStage
-          items={[d.preview_media]}
-          label={`${slug}-preview`}
-          eager
-        />
-      </section>}
-
       {hasBody && <section class="project-overview">
         <div class="article-body project-prose">
           <Fragment set:html={project.rendered?.html ?? ""} />
@@ -286,6 +291,23 @@ const displayTitle = projectTitle(project);
     display: grid;
     gap: var(--s-4);
     min-width: 0;
+  }
+
+  /* Under a cover, the icon and title share a row as they do on the card. */
+  .project-identity--row {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  /* The cover stands on the page itself, on the same edges as the words. */
+  .project-visual :global(.project-media__stage) {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .project-visual :global(.cover-frame) {
+    border-radius: var(--radius-window);
   }
 
   .project-mark,
@@ -459,6 +481,11 @@ const displayTitle = projectTitle(project);
   }
 
   @media (max-width: 40rem) {
+    .project-identity--row .project-tile {
+      width: 3.5rem;
+      height: 3.5rem;
+      padding: var(--s-1);
+    }
     .project-topline {
       align-items: flex-start;
     }

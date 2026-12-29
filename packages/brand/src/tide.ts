@@ -4,6 +4,8 @@
  *
  * - `turnTide`: light and dark. Night comes down, day rises.
  * - `rideCurrent`: one public page to another. Forward runs left, back right.
+ * - `peelCover`: a project card and its page. The card's edge becomes a thin
+ *   wave that opens around the cover, and folds back into the card on return.
  * - `flood` and `drain`: between the site and admin. They are two origins, so
  *   no browser transition spans them. The water rises to the other side's
  *   plain colour, the browser goes there, and the far side starts on that
@@ -162,12 +164,15 @@ function play(host: HTMLElement, wave: Wave): Animation[] {
   return moving;
 }
 
-/** Runs `wave` over a transition whose page change happens in its callback.
- * Call it before the change; `mount` puts the water on the new page. */
+/** Holds a transition whose page change happens in its callback, and starts the
+ * water once the pictures are ready. Call it before the change; `mount` puts
+ * the water on the new page. */
 function carry(
   transition: () => ViewTransition,
   colors: string[],
-  wave: Wave,
+  mark: "tide" | "cover",
+  value: string,
+  start: (host: HTMLElement) => Animation[],
   apply?: () => void,
 ): { mount: () => void } {
   const root = document.documentElement;
@@ -183,18 +188,18 @@ function carry(
     live?.skipTransition();
     for (const animation of moving) animation.cancel();
     host.remove();
-    if (!settle) delete root.dataset.tide;
+    if (!settle) delete root.dataset[mark];
   };
   settle = end;
   const mount = () => {
     if (ended) return;
-    root.dataset.tide = wave.flow;
+    root.dataset[mark] = value;
     root.append(host);
   };
   live = transition();
   live.ready.then(
     () => {
-      if (!ended) moving = play(host, wave);
+      if (!ended) moving = start(host);
     },
     // A newer transition or a hidden tab skips the picture.
     end,
@@ -247,7 +252,9 @@ export function turnTide(dark: boolean, change: () => void): void {
         mount();
       }),
     colors,
-    wave,
+    "tide",
+    wave.flow,
+    (host) => play(host, wave),
     apply,
   ));
 }
@@ -309,12 +316,183 @@ export function rideCurrent(
 ): () => void {
   settleTide();
   const flow = back ? "right" : "left";
-  return carry(() => transition, dark ? DARK : LIGHT, {
+  const wave: Wave = {
     flow,
     shape: shaped({ amp: 60, lean: 110, phase: 1 }, flow),
     duration: 480,
     gap: 34,
-  }).mount;
+  };
+  return carry(
+    () => transition,
+    dark ? DARK : LIGHT,
+    "tide",
+    flow,
+    (host) => play(host, wave),
+  ).mount;
+}
+
+export type Area = { x: number; y: number; width: number; height: number };
+const SIDE = 28;
+const mixArea = (a: Area, b: Area, t: number): Area => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+  width: a.width + (b.width - a.width) * t,
+  height: a.height + (b.height - a.height) * t,
+});
+const grown = (a: Area, by: number): Area => ({
+  x: a.x - by,
+  y: a.y - by,
+  width: a.width + 2 * by,
+  height: a.height + 2 * by,
+});
+
+/** A rounded box whose outline swells. Always the same number of points, so
+ * two outlines blend into each other. */
+export function outline(
+  area: Area,
+  radius: number,
+  swell: number,
+  phase: number,
+): string {
+  const { x, y, width, height } = area;
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  const points: string[] = [];
+  const corners = [
+    [x + width - r, y + r, -90],
+    [x + width - r, y + height - r, 0],
+    [x + r, y + height - r, 90],
+    [x + r, y + r, 180],
+  ] as const;
+  corners.forEach(([cx, cy, from], corner) => {
+    const [nx, ny] = corners[(corner + 1) % 4]!;
+    for (let i = 0; i <= 6; i++) {
+      const angle = ((from + i * 15) * Math.PI) / 180;
+      points.push(place(cx, cy, Math.cos(angle), Math.sin(angle)));
+    }
+    const out = ((from + 90) * Math.PI) / 180;
+    for (let i = 1; i < SIDE; i++)
+      points.push(
+        place(
+          cx + ((nx - cx) * i) / SIDE,
+          cy + ((ny - cy) * i) / SIDE,
+          Math.cos(out),
+          Math.sin(out),
+        ),
+      );
+  });
+  function place(cx: number, cy: number, dx: number, dy: number) {
+    // The swell follows the place on the screen, so it runs round corners.
+    const lift =
+      swell *
+      (Math.sin(cx * 0.011 + cy * 0.008 + phase) +
+        0.45 * Math.sin(cy * 0.019 - cx * 0.006 + phase * 1.7));
+    return `${(cx + dx * (r + lift)).toFixed(1)} ${(cy + dy * (r + lift)).toFixed(1)}`;
+  }
+  return `M${points.join("L")}Z`;
+}
+
+const soft = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+
+/** The moment `t` of a card opening into its page. The page shows inside
+ * `inner`, which starts out behind the cover and is soon almost as wide as the
+ * card, so what is left of the card between the two lines is a thin wave. */
+export function coverEdges(
+  { card, cover, landing, radius }: CoverPlaces,
+  screen: Area,
+  t: number,
+): { inner: string; outer: string } {
+  const calm = Math.sin(Math.PI * t);
+  const swell = calm * 11;
+  const phase = t * 4;
+  const edge = mixArea(card, grown(screen, 90), t);
+  const peel = 1 - (1 - Math.min(1, t / 0.42)) ** 2;
+  const round = radius + 44 * t;
+  return {
+    inner: outline(
+      mixArea(mixArea(cover, landing, t), grown(edge, -15), peel),
+      round,
+      swell,
+      phase,
+    ),
+    outer: outline(edge, round, swell, phase + 0.7),
+  };
+}
+
+export type CoverPlaces = {
+  card: Area;
+  /** The cover in the card, and at the top of the page. */
+  cover: Area;
+  landing: Area;
+  radius: number;
+  paper: string;
+};
+
+export const COVER_TIME = 700;
+/** Opens a card into its page around the cover, or folds the page back into
+ * its card. `measure` runs once both pages have been drawn. The caller names
+ * the cover, icon and title, and the browser carries those between places. */
+export function peelCover(
+  transition: ViewTransition,
+  back: boolean,
+  measure: () => CoverPlaces,
+): () => void {
+  settleTide();
+  return carry(
+    () => transition,
+    [""],
+    "cover",
+    back ? "close" : "open",
+    (host) => {
+      const root = document.documentElement;
+      const places = measure();
+      const band = host.firstElementChild as HTMLElement;
+      band.style.background = places.paper;
+      const screen = { x: 0, y: 0, width: innerWidth, height: innerHeight };
+      // On phones the picture also covers the space behind the browser's bars.
+      const picture = parseFloat(
+        getComputedStyle(root, "::view-transition-group(root)").height,
+      );
+      const top = Math.max(0, (picture || innerHeight) - innerHeight);
+      const lower = (area: Area) => ({ ...area, y: area.y + top });
+      const pictured = {
+        ...places,
+        card: lower(places.card),
+        cover: lower(places.cover),
+        landing: lower(places.landing),
+      };
+      const steps = Array.from({ length: FRAMES + 1 }, (_, i) => {
+        const p = soft(i / FRAMES);
+        return back ? 1 - p : p;
+      });
+      const options = { duration: COVER_TIME, fill: "both" } as const;
+      const page = `::view-transition-${back ? "old" : "new"}(root)`;
+      const moving = [
+        root.animate(
+          steps.map((t) => ({
+            clipPath: `path("${coverEdges(pictured, { ...screen, height: innerHeight + top }, t).inner}")`,
+          })),
+          { ...options, pseudoElement: page },
+        ),
+        band.animate(
+          steps.map((t) => {
+            const { inner, outer } = coverEdges(places, screen, t);
+            return { clipPath: `path(evenodd, "${outer}${inner}")` };
+          }),
+          options,
+        ),
+        // The card's words give way to its bare paper, and come back last.
+        band.animate(
+          back
+            ? [{ opacity: 1 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }]
+            : [{ opacity: 0 }, { opacity: 1, offset: 0.16 }, { opacity: 1 }],
+          options,
+        ),
+      ];
+      const start = document.timeline.currentTime;
+      for (const animation of moving) animation.startTime = start;
+      return moving;
+    },
+  ).mount;
 }
 
 const tideWave = (lean: number): Wave => ({

@@ -70,11 +70,16 @@ uncovers the new one behind it.
 | move                | water                               | started by                      |
 | ------------------- | ----------------------------------- | ------------------------------- |
 | page to page        | forward runs left, back runs right  | `writing-transitions.ts`        |
+| project card, back  | the card's edge peels, folds back   | `cover-motion.ts`               |
 | light and dark      | night comes down, day rises         | `Nav`, admin's `moveTheme`      |
 | site to admin, back | rises to admin's plain color, falls | `admin-tide.ts`, `site-tide.ts` |
 
 - **back** is the browser's back button, and any link to a page above this one
   (`goesBack`), such as the wordmark or the link over a project.
+- **a project card** opens into its page. The browser carries the cover, icon and
+  title to their places, cover first, and the rest of the card thins into a wave
+  that runs off the screen. Going back folds it into the same card. When the
+  cover is out of view, or the pages share no cover, the current runs instead.
 - **light and dark** works from any page, scroll position or open panel, when
   the device's own setting changes, and in the middle of another move.
 - **site and admin** are two addresses, so no browser transition spans them. The

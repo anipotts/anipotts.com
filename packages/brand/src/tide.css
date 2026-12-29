@@ -37,3 +37,79 @@ html[data-tide]::view-transition-old(root) {
 html[data-tide]::view-transition-group(tide-water) {
   z-index: 10;
 }
+
+/* A project card and its page: the cover leads, the icon and title follow in
+   the same order, and the card's edge is the water around them. */
+html[data-cover]::view-transition {
+  display: block;
+  pointer-events: none;
+}
+html[data-cover]::view-transition-group(*) {
+  animation-duration: 700ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+html[data-cover]::view-transition-image-pair(root) {
+  isolation: auto;
+}
+html[data-cover]::view-transition-old(root),
+html[data-cover]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+html[data-cover="close"]::view-transition-old(root) {
+  z-index: 1;
+}
+html[data-cover]::view-transition-group(tide-water) {
+  animation: none;
+  z-index: 10;
+}
+html[data-cover]::view-transition-group(project-cover) {
+  overflow: clip;
+  z-index: 11;
+}
+html[data-cover]::view-transition-group(project-mark),
+html[data-cover]::view-transition-group(project-title) {
+  z-index: 12;
+}
+html[data-cover]::view-transition-old(project-cover),
+html[data-cover]::view-transition-new(project-cover) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+html[data-cover]::view-transition-old(project-title),
+html[data-cover]::view-transition-new(project-title) {
+  width: auto;
+  height: 100%;
+  max-width: none;
+}
+/* The dark words of the card and the white ones of the page change places as
+   the water passes under them. */
+html[data-cover]::view-transition-old(project-title),
+html[data-cover]::view-transition-old(project-mark) {
+  animation-duration: 110ms;
+  animation-delay: 150ms;
+}
+html[data-cover]::view-transition-new(project-title),
+html[data-cover]::view-transition-new(project-mark) {
+  animation-duration: 110ms;
+  animation-delay: 170ms;
+}
+html[data-cover="close"]::view-transition-old(project-title),
+html[data-cover="close"]::view-transition-old(project-mark) {
+  animation-delay: 420ms;
+}
+html[data-cover="close"]::view-transition-new(project-title),
+html[data-cover="close"]::view-transition-new(project-mark) {
+  animation-delay: 440ms;
+}
+/* The rest of the page's header waits until the title has passed. */
+html[data-cover]::view-transition-new(.project-words) {
+  animation-duration: 220ms;
+  animation-delay: 440ms;
+}
+html[data-cover]::view-transition-old(.project-words) {
+  animation-duration: 160ms;
+}
