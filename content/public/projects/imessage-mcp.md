@@ -14,6 +14,10 @@ catalog_group: active
 homepage_order: 90
 card_copy: a local, read-only way for agents to search Apple Messages on a Mac
 detail_path: /work/imessage-mcp
+preview_media:
+  kind: image
+  src: /images/work/loops/imessage-mcp.svg
+  alt: a text conversation with the word ramen highlighted
 identity:
   logo_src: /images/brand/npm-icon.svg
   logo_alt: npm

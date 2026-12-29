@@ -134,7 +134,9 @@ test("card marks carry dimensions and hero mention marks load eagerly", () => {
 test("every work cover arrives with its size and its own color", () => {
   const html = readFileSync(join(dist, "work.html"), "utf8");
   const tags = startTags(html);
-  const covers = images(tags).filter((tag) => "data-cover" in tag.attributes);
+  const covers = images(tags).filter(
+    ({ attributes }) => "data-cover" in attributes || "data-loop" in attributes,
+  );
   assert.ok(covers.length >= 2, "work shows covers");
   for (const img of covers)
     assert.ok(
@@ -146,7 +148,28 @@ test("every work cover arrives with its size and its own color", () => {
   );
   assert.equal(frames.length, covers.length);
   for (const frame of frames)
-    assert.match(frame.attributes.style, /^background: #[0-9a-f]{6}$/u);
+    assert.match(
+      frame.attributes.style,
+      /^background: #(?:[0-9a-f]{3}){1,2}$/u,
+    );
   // Covers are hidden only by the script that shows them again.
   assert.match(html, /dataset\.covers = ""/u);
+});
+
+test("looping covers travel inside the page and hold still when asked", () => {
+  const loops = images(page("work.html")).filter(
+    (tag) => "data-loop" in tag.attributes,
+  );
+  assert.ok(loops.length >= 6, "work shows looping covers");
+  for (const { attributes } of loops) {
+    const [kind, body] = attributes.src.split(/,(.*)/su);
+    assert.equal(kind, "data:image/svg+xml");
+    const svg = decodeURIComponent(body);
+    assert.match(svg, /^<svg [\s\S]+<\/svg>$/u);
+    assert.match(svg, /infinite/u);
+    // The footer's control swaps this exact condition to hold a loop still.
+    assert.ok(svg.includes("@media(prefers-reduced-motion:reduce)"));
+    assert.ok(!/<script/u.test(svg), "a loop runs no script");
+    assert.ok(attributes.alt);
+  }
 });

@@ -21,6 +21,10 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
 <footer id="contact" class="frame foot">
   <div class="contact-copy">
     <span>{settings.prompt}</span>
+    <button type="button" class="quiet-link loops" data-loops hidden>
+      <Icon name="ph:pause" /><Icon name="ph:play" />
+      <span>pause covers</span>
+    </button>
     <a href={siteLinks.email.href} class="contact-email">{siteConfig.email}</a>
   </div>
   <div class="footer-identity">
@@ -62,8 +66,30 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
   .contact-copy {
     grid-column: 1 / -1;
     display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     justify-items: start;
     gap: var(--s-0);
+  }
+
+  .loops {
+    grid-area: 1 / 2;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--control-icon-gap);
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-muted);
+    font: inherit;
+    font-size: var(--control-size);
+    cursor: pointer;
+  }
+  .loops[hidden],
+  .loops:not([data-still]) :global([data-icon="ph:play"]),
+  .loops[data-still] :global([data-icon="ph:pause"]) {
+    display: none;
   }
 
   .contact-copy > span {
@@ -72,6 +98,7 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
   }
 
   .contact-email {
+    grid-column: 1 / -1;
     max-width: 100%;
     padding-block: var(--s-0);
     color: var(--ink);

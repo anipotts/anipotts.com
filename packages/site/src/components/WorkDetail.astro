@@ -3,6 +3,7 @@ import InlineText from "./InlineText.astro";
 import ResponsiveCopy from "./ResponsiveCopy.astro";
 import WorkCard from "./WorkCard.astro";
 import { Icon } from "astro-icon/components";
+import CoverImage from "./CoverImage.astro";
 import ProjectMediaStage from "./ProjectMediaStage.astro";
 import DetailWaves from "./DetailWaves.astro";
 import "./editorial/editorial-media.css";
@@ -15,6 +16,7 @@ import {
   projectTitle,
   type Project,
 } from "../lib/content";
+import { loop } from "../lib/loop";
 import { isExternalDestination, linkIcon } from "../lib/link-destination";
 
 interface Props {
@@ -127,11 +129,22 @@ const displayTitle = projectTitle(project);
         class="project-visual"
         aria-label={`${displayTitle} preview`}
       >
-        <ProjectMediaStage
-          items={[d.preview_media]}
-          label={`${slug}-preview`}
-          eager
-        />
+        {loop(d.preview_media.src) ? (
+          <div class="project-loop">
+            <CoverImage
+              src={d.preview_media.src}
+              alt={d.preview_media.alt}
+              sizes="min(100vw, 57rem)"
+              eager
+            />
+          </div>
+        ) : (
+          <ProjectMediaStage
+            items={[d.preview_media]}
+            label={`${slug}-preview`}
+            eager
+          />
+        )}
       </section>}
 
       {hasBody && <section class="project-overview">
@@ -326,6 +339,22 @@ const displayTitle = projectTitle(project);
   .project-visual,
   .story-media {
     min-width: 0;
+  }
+
+  /* The same window a still picture stands in. */
+  .project-loop {
+    border: 1px solid color-mix(in srgb, var(--paper-ink) 12%, transparent);
+    border-radius: var(--paper-radius);
+    padding: var(--card-inset);
+    background: color-mix(in srgb, var(--paper-ink) 4%, var(--paper-surface));
+  }
+  .project-loop :global(.cover-frame) {
+    border-radius: var(--radius-control);
+  }
+  .project-loop :global([data-loop]) {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .project-overview {

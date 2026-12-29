@@ -353,3 +353,26 @@ test("a page is complete as it opens, with nothing fading or sliding in", async 
     ).toEqual([]);
   }
 });
+
+test("the footer holds every looping cover still, and remembers", async ({
+  app,
+  screen,
+  browser,
+}) => {
+  const moving = () =>
+    browser.evaluate(
+      () =>
+        [
+          ...document.querySelectorAll<HTMLImageElement>("img[data-loop]"),
+        ].filter((image) => image.src.includes("prefers-reduced-motion"))
+          .length,
+    );
+  await app.open("/work");
+  expect(await moving()).toBeGreaterThan(0);
+  await screen.getByRole("button", { name: "pause covers" }).click();
+  await expect.poll(moving).toBe(0);
+  await app.open("/");
+  await expect.poll(moving).toBe(0);
+  await screen.getByRole("button", { name: "play covers" }).click();
+  await expect.poll(moving).toBeGreaterThan(0);
+});

@@ -82,6 +82,11 @@ so nobody has to work out what goes with what.
   its place (`CoverImage`). Nothing on a page moves, fades in, blurs or changes
   size as it opens, words included. Run `node scripts/content/covers.mjs` after
   publishing new covers; until then a new one waits on the plain card color.
+- A project cover is a small loop. Each is one SVG in `packages/site/src/loops`
+  that animates itself, travels inside the page and is paired in `loops.json` with
+  the picture it replaces. Uploading a new picture in Admin therefore wins over the
+  loop. A loop ends where it starts, its first frame works as a still, and it stops
+  for reduced motion and for "pause covers" in the footer.
 - Section titles use the display face in lowercase.
   Motion uses `--quick`, `--slow` and one `--ease`, all in `global.css`. Moves
   between whole screens use the water in
