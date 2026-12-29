@@ -852,13 +852,13 @@ try {
 // must not hang the page, and it draws once it opens.
 const folded = harness(2, true, [], [], [], [0, 1]);
 try {
-  const open = { left: 20, top: 100, width: 944, height: 310 };
+  const open = { left: 20, top: 900, width: 944, height: 310 };
   folded.hosts[0].box = { left: 0, top: 0, width: 0, height: 0 };
   folded.hosts[1].box = open;
   folded.window.innerWidth = 1101;
   const cleanup = mountSharedCurrents();
   assert.equal(shapes(folded.hosts[1]).length, 5);
-  folded.hosts[0].box = { ...open, top: 500 };
+  folded.hosts[0].box = { ...open, top: 400 };
   folded.resizes[0].callback();
   assert.match(shapes(folded.hosts[0])[0], /^M.+Z$/);
   cleanup();
