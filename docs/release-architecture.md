@@ -84,6 +84,11 @@ An automatic release uses the `Production auto` environment, which has no
 reviewer and accepts only `main`. The checks required to merge are then what
 stands between a change and production, so do not weaken them.
 
+Its Cloudflare token can edit the two Workers and read D1, nothing else. It cannot
+attach a domain, so neither `wrangler.toml` lists one: anipotts.com,
+news.anipotts.com and admin.anipotts.com are attached in the Cloudflare dashboard
+and stay attached across deploys.
+
 ## rollback
 
 If any step fails, or the run is cancelled, after the live versions are recorded,

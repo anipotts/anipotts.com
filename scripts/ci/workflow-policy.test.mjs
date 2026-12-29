@@ -182,3 +182,11 @@ test("a release verifies, records, migrates, deploys, checks, then restores", ()
   assert.doesNotMatch(text["deploy.yml"], /time-travel\s+restore/);
   assert.match(text["deploy.yml"], /cancel-in-progress: false/);
 });
+
+test("no deploy writes a domain, because the automatic release token cannot", () => {
+  for (const app of ["www", "admin"]) {
+    const config = readFileSync(`apps/${app}/wrangler.toml`, "utf8");
+    assert.doesNotMatch(config, /^\s*(?:\[\[?routes|routes?\s*=)/mu, app);
+    assert.match(config, /^workers_dev = (?:true|false)$/mu, app);
+  }
+});
