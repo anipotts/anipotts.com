@@ -78,11 +78,10 @@ so nobody has to work out what goes with what.
 - Buttons and small tiles are squircles (`--squircle`), never circles or pills.
 - An image in a card has four rounded corners and shares the text's edges.
 - A picture is already there. A refresh draws it in the first frame, and on a slow
-  first visit its frame holds a blur of that same picture until the whole one can
-  replace it in place (`CoverImage`). Nothing on a page moves, fades in or changes
-  size as it opens, words included.
-  Run `node scripts/content/cover-miniatures.mjs` after publishing new covers;
-  until then a new one waits on the plain card color.
+  first visit its frame is the picture's own main color until the whole one takes
+  its place (`CoverImage`). Nothing on a page moves, fades in, blurs or changes
+  size as it opens, words included. Run `node scripts/content/covers.mjs` after
+  publishing new covers; until then a new one waits on the plain card color.
 - Section titles use the display face in lowercase.
   Motion uses `--quick`, `--slow` and one `--ease`, all in `global.css`. Moves
   between whole screens use the water in

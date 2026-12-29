@@ -920,22 +920,11 @@ img[src="/images/brand/quantercise-legacy-icon.png"] {
   height: 100%;
 }
 
-/* A cover's own miniature, blurred, holds its place. The picture stays out of
-   sight until it is whole, then replaces the miniature where it stands. */
+/* The frame holds a cover's own color. The picture stays out of sight until it
+   is whole, then takes its place at once. */
 .cover-frame {
-  position: relative;
   display: block;
   overflow: hidden;
-}
-.cover-frame::before {
-  position: absolute;
-  inset: -1rem;
-  background: var(--miniature, none) top / cover no-repeat;
-  content: "";
-  filter: blur(0.6rem);
-}
-.cover-frame img {
-  position: relative;
 }
 html[data-covers] img[data-cover]:not([data-ready]) {
   opacity: 0;

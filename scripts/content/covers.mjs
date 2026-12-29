@@ -1,9 +1,9 @@
 /**
- * Rebuild packages/site/src/lib/cover-miniatures.json: a tiny copy, and the
- * real size, of every cover on the public site. Pages draw the tiny copy
- * under a cover while it downloads. Run it after publishing new covers:
+ * Rebuild packages/site/src/lib/covers.json: the main color and real size of
+ * every cover on the public site. Pages fill a cover's frame with its color
+ * while it downloads. Run it after publishing new covers:
  *
- *   node scripts/content/cover-miniatures.mjs
+ *   node scripts/content/covers.mjs
  *
  * It reads public pages only. A cover with no entry waits on the plain card
  * color.
@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
-const target = new URL("packages/site/src/lib/cover-miniatures.json", root);
+const target = new URL("packages/site/src/lib/covers.json", root);
 const origin = "https://anipotts.com";
 
 // Astro brings sharp; the repository adds no image library of its own.
@@ -52,6 +52,33 @@ const bundled = [
   ...screenshots.matchAll(/"(\/images\/work\/[^"]+\.webp)":/gu),
 ].map((match) => match[1]);
 
+/** The color most of the picture is, averaged over the pixels close to it. */
+async function mainColor(image) {
+  const { data } = await image
+    .clone()
+    .resize({ width: 64, kernel: "nearest" })
+    .flatten({ background: "#ffffff" })
+    .toColourspace("srgb")
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const groups = new Map();
+  for (let i = 0; i < data.length; i += 3) {
+    const pixel = [data[i], data[i + 1], data[i + 2]];
+    const key = pixel.map((value) => value >> 4).join();
+    groups.set(key, [...(groups.get(key) ?? []), pixel]);
+  }
+  const main = [...groups.values()].sort((a, b) => b.length - a.length)[0];
+  return `#${[0, 1, 2]
+    .map((channel) =>
+      Math.round(
+        main.reduce((sum, pixel) => sum + pixel[channel], 0) / main.length,
+      )
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
 const entries = {};
 for (const src of [...bundled, ...sources].sort()) {
   const bytes = src.startsWith("/images/work/")
@@ -59,21 +86,7 @@ for (const src of [...bundled, ...sources].sort()) {
     : Buffer.from(await (await read(src)).arrayBuffer());
   const image = sharp(bytes);
   const { width, height } = await image.metadata();
-  // A miniature would show through a cover with see-through parts.
-  if (!(await image.stats()).isOpaque) {
-    entries[src] = { width, height };
-    continue;
-  }
-  const tiny = await image
-    .resize({ width: 20 })
-    .flatten()
-    .webp({ quality: 70, smartSubsample: true })
-    .toBuffer();
-  entries[src] = {
-    width,
-    height,
-    miniature: `data:image/webp;base64,${tiny.toString("base64")}`,
-  };
+  entries[src] = { width, height, color: await mainColor(image) };
 }
 await writeFile(target, `${JSON.stringify(entries, null, 2)}\n`);
 console.log(`${Object.keys(entries).length} covers: ${fileURLToPath(target)}`);
