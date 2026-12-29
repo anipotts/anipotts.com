@@ -130,3 +130,26 @@ test("card marks carry dimensions and hero mention marks load eagerly", () => {
     assert.equal(img.attributes.fetchpriority, undefined, img.attributes.src);
   }
 });
+
+test("every work cover arrives with its size and its own miniature", () => {
+  const html = readFileSync(join(dist, "work.html"), "utf8");
+  const tags = startTags(html);
+  const covers = images(tags).filter((tag) => "data-cover" in tag.attributes);
+  assert.ok(covers.length >= 2, "work shows covers");
+  for (const img of covers)
+    assert.ok(
+      Number(img.attributes.width) > 0 && Number(img.attributes.height) > 0,
+      `${img.attributes.src} holds its space`,
+    );
+  const frames = tags.filter((tag) =>
+    tag.attributes.class?.split(" ").includes("cover-frame"),
+  );
+  assert.equal(frames.length, covers.length);
+  for (const frame of frames)
+    assert.match(
+      frame.attributes.style,
+      /--miniature: ?url\(.*data:image\/webp;base64,/u,
+    );
+  // Covers are hidden only by the script that shows them again.
+  assert.match(html, /dataset\.covers = ""/u);
+});

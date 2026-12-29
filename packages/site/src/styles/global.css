@@ -962,6 +962,30 @@ img[src="/images/brand/quantercise-legacy-icon.png"] {
   object-fit: cover;
   object-position: top;
 }
+.card-stage__window .cover-frame {
+  height: 100%;
+}
+
+/* A cover's own miniature, blurred, holds its place. The picture stays out of
+   sight until it is whole, then replaces the miniature where it stands. */
+.cover-frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.cover-frame::before {
+  position: absolute;
+  inset: -1rem;
+  background: var(--miniature, none) top / cover no-repeat;
+  content: "";
+  filter: blur(0.6rem);
+}
+.cover-frame img {
+  position: relative;
+}
+html[data-covers] img[data-cover]:not([data-ready]) {
+  opacity: 0;
+}
 
 /* What is inside a card rises as the card scrolls into view. The card itself
    holds still, so its crop of the ribbon always lines up with its neighbours. */
