@@ -65,6 +65,7 @@ const { title, summary, published_at } = item.data;
      so nothing else on the row moves. */
   .row-arrow {
     display: grid;
+    grid-area: 2 / 2;
     align-self: center;
     justify-self: end;
     overflow: hidden;
@@ -111,7 +112,9 @@ const { title, summary, published_at } = item.data;
     font-variant-numeric: tabular-nums;
   }
 
+  /* Placed by hand: a draft has no date to hold the first row's end. */
   .writing-card .sub {
+    grid-area: 2 / 1;
     color: var(--paper-muted);
     font-size: var(--card-copy-size);
     font-weight: var(--card-copy-weight);

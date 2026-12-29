@@ -332,7 +332,9 @@ export function mountSharedCurrents() {
     crops.forEach((crop, i) => {
       if (local[i] || quiet[i]) return;
       if (rising[i]) {
-        const { y, height } = crop;
+        const { y, width, height } = crop;
+        // A list inside closed details has no size until it opens.
+        if (!width || !height) return;
         climbs.push({ y: y + height / 2, tall: height, rise: { ...crop } });
         return;
       }
