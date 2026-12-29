@@ -387,7 +387,6 @@ document.addEventListener("astro:before-swap", (raw) => {
   const current = theme();
   const next = event.newDocument;
   next.documentElement.dataset.theme = current;
-  next.documentElement.dataset.navigationSettled = "";
   void event.viewTransition.ready.catch(() => {});
   // The router stands in for the browser's transition where there is none, and
   // after a swipe back that the browser has already drawn.

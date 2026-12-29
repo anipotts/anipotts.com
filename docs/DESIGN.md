@@ -79,7 +79,8 @@ so nobody has to work out what goes with what.
 - An image in a card has four rounded corners and shares the text's edges.
 - A picture is already there. A refresh draws it in the first frame, and on a slow
   first visit its frame holds a blur of that same picture until the whole one can
-  replace it in place (`CoverImage`). Nothing moves, fades in or changes size.
+  replace it in place (`CoverImage`). Nothing on a page moves, fades in or changes
+  size as it opens, words included.
   Run `node scripts/content/cover-miniatures.mjs` after publishing new covers;
   until then a new one waits on the plain card color.
 - Section titles use the display face in lowercase.
