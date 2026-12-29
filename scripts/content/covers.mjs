@@ -5,6 +5,7 @@
  *
  *   node scripts/content/covers.mjs
  *
+ * A cover with a looping drawing in packages/site/src/loops needs no entry.
  * It reads public pages only. A cover with no entry waits on the plain card
  * color.
  */
@@ -79,8 +80,12 @@ async function mainColor(image) {
     .join("")}`;
 }
 
+const loops = JSON.parse(
+  await readFile(new URL("packages/site/src/loops/loops.json", root), "utf8"),
+);
 const entries = {};
 for (const src of [...bundled, ...sources].sort()) {
+  if (src in loops) continue;
   const bytes = src.startsWith("/images/work/")
     ? await readFile(new URL(`apps/www/public${src}`, root))
     : Buffer.from(await (await read(src)).arrayBuffer());

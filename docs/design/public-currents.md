@@ -80,7 +80,9 @@ uncovers the new one behind it.
 - **a project card** opens into its page. The browser carries the cover, icon and
   title to their places, cover first, and the rest of the card thins into a wave
   that runs off the screen. Going back folds it into the same card. When the
-  cover is out of view, or the pages share no cover, the current runs instead.
+  cover is out of view, or the pages share no cover, the current runs instead. A
+  looping cover plays on through the move: a dot of it outside the body keeps its
+  clock running while the page changes.
 - **light and dark** works from any page, scroll position or open panel, when
   the device's own setting changes, and in the middle of another move.
 - **site and admin** are two addresses, so no browser transition spans them. The

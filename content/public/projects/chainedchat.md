@@ -14,6 +14,10 @@ catalog_group: taken_down
 homepage_order: 0
 card_copy: a chat app for switching between AI models while carrying the conversation with you
 detail_path: /work/chainedchat
+preview_media:
+  kind: image
+  src: /images/work/loops/chainedchat.svg
+  alt: four overlapping chat bubbles in different colors
 identity:
   logo_src: /images/brand/chainedchat-logo.png
   logo_alt: chainedchat

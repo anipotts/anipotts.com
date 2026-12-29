@@ -14,6 +14,10 @@ catalog_group: past
 homepage_order: 100
 card_copy: a place to practice quant problems, work on mental math, and write Python
 detail_path: /work/quantercise
+preview_media:
+  kind: image
+  src: /images/work/loops/quantercise.svg
+  alt: a bell curve made of green math symbols, with long flat tails
 identity:
   logo_src: /images/brand/quantercise-legacy-icon.png
   logo_alt: quantercise

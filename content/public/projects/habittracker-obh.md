@@ -14,6 +14,10 @@ catalog_group: past
 homepage_order: 80
 card_copy: bringing music and social data together to help the team find emerging artists
 detail_path: /work/habittracker-obh
+preview_media:
+  kind: image
+  src: /images/work/loops/habittracker-obh.svg
+  alt: a close view of a record with a red label
 identity:
   logo_src: /images/brand/bad-habit-favicon.png
   logo_alt: our bad habit

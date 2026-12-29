@@ -59,6 +59,26 @@ const scrolls = new Map<string, number>();
 let from: Omit<CoverPlaces, "landing"> | undefined;
 let landing: Area | undefined;
 let latest: Move | undefined;
+let playing: HTMLImageElement | null = null;
+
+const loopIn = (root: HTMLElement) =>
+  root.querySelector<HTMLImageElement>(".cover-frame > img[data-loop]");
+/** A browser restarts a loop that nothing shows. A dot of it outside the body
+ * stays through the swap, so the loop plays on while its card opens. */
+function hold(loop: HTMLImageElement | null) {
+  if (!loop) return;
+  playing = new Image(1, 1);
+  playing.src = loop.src;
+  playing.alt = "";
+  playing.ariaHidden = "true";
+  playing.style.cssText = "position:fixed;top:0;left:0;pointer-events:none";
+  document.documentElement.appendChild(playing);
+}
+function release() {
+  playing?.remove();
+  delete document.documentElement.dataset.playing;
+  playing = null;
+}
 
 const measure = (card: HTMLElement) => {
   const style = getComputedStyle(card);
@@ -78,6 +98,7 @@ export function prepareCover(
   next: Document,
 ): Move | undefined {
   from = latest = undefined;
+  release();
   forget();
   if (isPage(next)) {
     const card = cardIn(document, to);
@@ -87,6 +108,7 @@ export function prepareCover(
     from = found;
     scrolls.set(here, scrollY);
     name(card);
+    hold(loopIn(card));
     return { back: false, page: to, list: here };
   }
   const cover = isPage(document) && cardIn(next, here);
@@ -95,6 +117,7 @@ export function prepareCover(
   landing = pageCover();
   if (!inView(landing)) return;
   name(null);
+  hold(loopIn(document.querySelector<HTMLElement>(".project-visual")!));
   return { back: true, page: here, list: to };
 }
 
@@ -112,7 +135,9 @@ export function carryCover(
   latest = move;
   // A newer move may already have named its own pieces.
   const done = () => {
-    if (latest === move) forget();
+    if (latest !== move) return;
+    forget();
+    release();
   };
   void transition.finished.then(done, done);
   return () => {
@@ -131,6 +156,8 @@ export function carryCover(
       landing = pageCover();
       name(null);
     }
+    // The swap clears the root's attributes, so this one comes after it.
+    document.documentElement.toggleAttribute("data-playing", !!playing);
     mount();
   };
 }

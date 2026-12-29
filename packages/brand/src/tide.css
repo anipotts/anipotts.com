@@ -79,6 +79,15 @@ html[data-cover]::view-transition-new(project-cover) {
   object-fit: cover;
   object-position: top;
 }
+/* A looping cover is still playing, so its live picture is the only one shown. */
+html[data-playing]::view-transition-old(project-cover) {
+  animation: none;
+  opacity: 0;
+}
+html[data-playing]::view-transition-new(project-cover) {
+  animation: none;
+  opacity: 1;
+}
 html[data-cover]::view-transition-old(project-title),
 html[data-cover]::view-transition-new(project-title) {
   width: auto;

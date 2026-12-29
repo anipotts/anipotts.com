@@ -14,6 +14,10 @@ catalog_group: past
 homepage_order: 70
 card_copy: a quiz i built in a night that made its way through NYU group chats
 detail_path: /work/nyu-purity-test
+preview_media:
+  kind: image
+  src: /images/work/loops/nyu-purity-test.svg
+  alt: ticked boxes spreading out from one yellow box
 identity:
   logo_src: /images/brand/nyu-purity-test-favicon.png
   logo_alt: nyu purity test

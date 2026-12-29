@@ -14,6 +14,10 @@ catalog_group: active
 homepage_order: 95
 card_copy: official AI changes and incidents, with sources you can inspect
 detail_path: /work/claudemon
+preview_media:
+  kind: image
+  src: /images/work/loops/claudemon.svg
+  alt: version numbers, the old ones crossed out
 identity:
   icon: rss-simple
 sort_order: 94

@@ -3,6 +3,7 @@ import InlineText from "./InlineText.astro";
 import ResponsiveCopy from "./ResponsiveCopy.astro";
 import WorkCard from "./WorkCard.astro";
 import { Icon } from "astro-icon/components";
+import CoverImage from "./CoverImage.astro";
 import ProjectMediaStage from "./ProjectMediaStage.astro";
 import DetailWaves from "./DetailWaves.astro";
 import "./editorial/editorial-media.css";
@@ -15,6 +16,7 @@ import {
   projectTitle,
   type Project,
 } from "../lib/content";
+import { loop } from "../lib/loop";
 import { isExternalDestination, linkIcon } from "../lib/link-destination";
 
 interface Props {
@@ -59,11 +61,20 @@ const displayTitle = projectTitle(project);
         class="project-visual"
         aria-label={`${displayTitle} preview`}
       >
-        <ProjectMediaStage
-          items={[d.preview_media]}
-          label={`${slug}-preview`}
-          eager
-        />
+        {loop(d.preview_media.src) ? (
+          <CoverImage
+            src={d.preview_media.src}
+            alt={d.preview_media.alt}
+            sizes="min(100vw, 57rem)"
+            eager
+          />
+        ) : (
+          <ProjectMediaStage
+            items={[d.preview_media]}
+            label={`${slug}-preview`}
+            eager
+          />
+        )}
       </section>}
 
       <div class="project-heading">
@@ -308,6 +319,11 @@ const displayTitle = projectTitle(project);
   }
   .project-visual :global(.cover-frame) {
     border-radius: var(--radius-window);
+  }
+  .project-visual :global([data-loop]) {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .project-mark,

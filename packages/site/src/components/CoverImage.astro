@@ -1,10 +1,11 @@
 ---
 /**
- * A cover that is never a blank box. Its frame is the picture's own main color
- * until the whole picture can take its place. The script in Shell.astro marks a
- * finished cover with data-ready.
+ * A cover that is never a blank box. A looping drawing arrives inside the page.
+ * An uploaded picture's frame is its own main color until the whole picture can
+ * take its place; the script in Shell.astro marks a finished one with data-ready.
  */
 import { cover } from "../lib/cover";
+import { loop } from "../lib/loop";
 import { phoneMedia, responsiveScreenshot } from "../lib/responsive-image";
 
 interface Props {
@@ -18,7 +19,8 @@ interface Props {
 
 const { src, alt, sizes, priority = false, eager = priority } = Astro.props;
 const shot = responsiveScreenshot(src);
-const known = cover(src);
+const drawing = loop(src);
+const known = drawing ?? cover(src);
 const loading = {
   alt,
   "data-cover": "",
@@ -30,7 +32,16 @@ const loading = {
 ---
 
 <span class="cover-frame" style={known && `background: ${known.color}`}>
-  {shot ? (
+  {drawing ? (
+    <img
+      src={drawing.src}
+      width={drawing.width}
+      height={drawing.height}
+      alt={alt}
+      decoding={eager ? "sync" : "async"}
+      data-loop
+    />
+  ) : shot ? (
     <picture>
       <source media={phoneMedia} srcset={shot.src} />
       <img
