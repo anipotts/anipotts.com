@@ -9,10 +9,14 @@ import {
   closeSync,
   rmSync,
 } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { readJson, syncHealth, nodeSupported } from "./review-state.mjs";
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+import { resolve, join } from "node:path";
+import {
+  ownsProcess,
+  readJson,
+  syncHealth,
+  nodeSupported,
+} from "./review-state.mjs";
+const root = resolve(import.meta.dirname, "../..");
 const state = join(root, ".local/review");
 const watcher = join(root, "scripts/dev/sync-published-preview.mjs");
 const supervisor = join(root, "scripts/dev/review-supervisor.mjs");
@@ -35,20 +39,9 @@ const run = (args) => {
   if (r.status !== 0) throw Error(`command failed: pnpm ${args.join(" ")}`);
 };
 function owns(record, command = watcher) {
-  if (!record || record.checkout !== root || !Number.isSafeInteger(record.pid))
-    return false;
-  try {
-    process.kill(record.pid, 0);
-    const cmd = execFileSync(
-      "ps",
-      ["-p", String(record.pid), "-o", "command="],
-      { encoding: "utf8" },
-    );
-    return cmd.includes(command);
-  } catch {
-    return false;
-  }
+  return ownsProcess(record, root, command);
 }
+
 async function probe(url) {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(3000) });

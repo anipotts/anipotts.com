@@ -12,9 +12,8 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const ROOT = resolve(import.meta.dirname, "../..");
 const MIGRATIONS = join(ROOT, "apps/admin/migrations/content-publication");
 const SEED = join(ROOT, "scripts/content/seed-content-d1.mjs");
 // The dedicated content database, as both wrangler.toml files bind it.

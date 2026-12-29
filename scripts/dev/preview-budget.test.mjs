@@ -194,10 +194,10 @@ test("emitted managed children consume a worker slot and remain visible to the i
         worktreeRoot: worktree,
         apps: [{ ...record, ...change }],
       }),
-      isAlive: () => true,
       command: () => cmd,
     });
   assert.deepEqual(discover(), [record]);
+  assert.deepEqual(discover(""), [], "a stopped process has no command");
   assert.match(
     slotError([{ worktree, apps: discover() }], 1),
     /budget is full \(1\/1/,
