@@ -11,7 +11,7 @@ const current = Astro.url.pathname;
 ---
 
 <header class="frame nav" transition:persist="site-navigation">
-  <a href="/" class="wordmark" aria-label="home" data-admin-header-logo>
+  <a href="/" class="wordmark" aria-label="home">
     <BrandMark />
   </a>
   <nav
@@ -474,20 +474,18 @@ const current = Astro.url.pathname;
 </style>
 
 <script>
+  import { settleTide, turnTide } from "@anipotts/brand/tide";
   import { wakeCurrent } from "../lib/shared-currents";
   import type { TransitionBeforeSwapEvent } from "astro:transitions/client";
-  import {
-    savedTheme,
-    saveTheme,
-    themedUrl,
-    resolvedTheme,
-  } from "@anipotts/brand/theme";
+  import { savedTheme, saveTheme, resolvedTheme } from "@anipotts/brand/theme";
   document.documentElement.dataset.theme = resolvedTheme(savedTheme());
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-    if (savedTheme() === "system") {
-      document.documentElement.dataset.theme = resolvedTheme("system");
+    if (savedTheme() !== "system") return;
+    const next = resolvedTheme("system");
+    turnTide(next === "dark", () => {
+      document.documentElement.dataset.theme = next;
       sync();
-    }
+    });
   });
   const btn = document.getElementById("theme-toggle");
   const nav = document.getElementById("primary-nav");
@@ -526,25 +524,18 @@ const current = Astro.url.pathname;
     }
   });
   btn?.addEventListener("click", () => {
-    const next =
-      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    // A tap while the last turn still runs lands first, then turns back.
+    settleTide();
     const root = document.documentElement;
-    root.dataset.theme = next;
-    saveTheme(next);
-    sync();
-    if (
-      !root.hasAttribute("data-writing-transition") &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      wakeCurrent(next === "dark");
-    }
-  });
-  document.addEventListener("click", (event) => {
-    const link =
-      event.target instanceof Element
-        ? event.target.closest<HTMLAnchorElement>("a.admin-glyph")
-        : null;
-    if (link) link.href = themedUrl("/admin", savedTheme());
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    turnTide(next === "dark", () => {
+      root.dataset.theme = next;
+      saveTheme(next);
+      sync();
+      // The page's own water swells as the tide passes over it.
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        wakeCurrent(next === "dark");
+    });
   });
   navToggle?.addEventListener("click", () => {
     setNavOpen(navToggle.getAttribute("aria-expanded") !== "true");

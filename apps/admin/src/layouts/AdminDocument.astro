@@ -15,6 +15,7 @@ import "../styles/admin-interactions.css";
 import "../themes/editorial.generated.css";
 import "../styles/fonts.css";
 import "../styles/shell.css";
+import "@anipotts/brand/tide.css";
 import "../styles/motion.css";
 import "../styles/editor.css";
 import "../styles/focus.css";
@@ -30,6 +31,7 @@ import {
   workspaceForPath,
 } from "../lib/admin-sidebar";
 import { adminDocumentBootstrap } from "../lib/admin-document-bootstrap";
+import { siteArrivalScript } from "../lib/site-tide";
 import { workspaceReturnPath } from "../lib/workspace-navigation";
 import { preloadedFontUrls } from "../lib/admin-fonts";
 
@@ -116,6 +118,7 @@ const scriptNonce = Astro.locals.cspNonce;
     ))}
     <title>{title} | Admin</title>
     <script is:inline nonce={scriptNonce} set:html={adminThemePrepaintScript} />
+    <script is:inline nonce={scriptNonce} set:html={siteArrivalScript} />
     {shell && (
       <script
         is:inline

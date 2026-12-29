@@ -1,0 +1,39 @@
+/* The water that carries one screen to the next: see tide.ts. */
+.tide-water {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  pointer-events: none;
+  view-transition-name: tide-water;
+}
+.tide-water > i {
+  position: absolute;
+  inset: 0;
+}
+
+/* The browser holds a picture of the old screen under the live new one, and
+   tide.ts uncovers the new one behind the water. Every other named piece
+   joins the page, so one wave crosses all of it. */
+html[data-tide] :not(.tide-water) {
+  view-transition-name: none !important;
+}
+html[data-tide]::view-transition {
+  display: block;
+  pointer-events: none;
+}
+html[data-tide]::view-transition-image-pair(*) {
+  isolation: auto;
+}
+html[data-tide]::view-transition-group(*),
+html[data-tide]::view-transition-old(*),
+html[data-tide]::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-tide]::view-transition-old(root) {
+  opacity: 1;
+}
+html[data-tide]::view-transition-group(tide-water) {
+  z-index: 10;
+}

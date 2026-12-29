@@ -24,12 +24,7 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
     <a href={siteLinks.email.href} class="contact-email">{siteConfig.email}</a>
   </div>
   <div class="footer-identity">
-    <a
-      href="/"
-      class="wordmark footer-wordmark"
-      aria-label="home"
-      data-admin-footer-logo
-    >
+    <a href="/" class="wordmark footer-wordmark" aria-label="home">
       <BrandMark />
     </a>
   </div>
@@ -43,7 +38,8 @@ const externalProfiles = ["github", "x", "linkedin", "instagram", "tiktok"];
       aria-label={link.label}
       title={link.title}
       data-admin-enter={key === "admin" ? "" : undefined}
-      data-astro-prefetch={key === "admin" ? "hover" : undefined}
+      data-astro-reload={key === "admin" ? "" : undefined}
+      data-astro-prefetch={key === "admin" ? "false" : undefined}
       target={externalProfiles.includes(key) ? "_blank" : undefined}
       rel={externalProfiles.includes(key) ? "noopener noreferrer" : undefined}
     >

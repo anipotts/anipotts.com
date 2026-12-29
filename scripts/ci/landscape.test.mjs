@@ -5,6 +5,7 @@ import {
   refreshSharedCurrents,
   pauseSharedCurrents,
 } from "../../packages/site/src/lib/shared-currents.ts";
+import { crest, HORIZONS } from "../../packages/site/src/lib/tide-geometry.ts";
 
 // Importing the scene module must not touch the document; Shell wires it.
 
@@ -85,7 +86,11 @@ assert.equal(
   false,
   "cards carry no wiring of their own",
 );
-assert.ok(currents.includes('"astro:before-preparation", pauseSharedCurrents'));
+assert.ok(currents.includes('"astro:before-preparation", prepareCurrent'));
+assert.ok(
+  currents.includes("if (!departure) pauseSharedCurrents()"),
+  "the page's water keeps moving into a page change, and an article's own motion captures it still",
+);
 assert.ok(currents.includes('"astro:page-load", refreshSharedCurrents'));
 assert.ok(
   currents.includes("import.meta.hot.dispose(uninstallSharedCurrents)"),
@@ -106,9 +111,14 @@ assert.equal(
 assert.ok(page.includes('aria-hidden="true"'));
 assert.ok(page.includes("pointer-events: none"));
 assert.equal(
-  /opacity|--flow-/.test(page),
+  /--flow-/.test(page),
   false,
-  "the page keeps its own opaque tide and never shows the cards' ribbon",
+  "the page keeps its own tide and never shows the cards' ribbon",
+);
+assert.equal(
+  page.match(/opacity/g).length,
+  1,
+  "only the fainter horizon behind each one lets the page's own blue through",
 );
 for (const name of ["WorkCard", "WritingRow", "ExperienceFeatureCard"]) {
   const source = component(name);
@@ -379,6 +389,24 @@ function harness(
 const fontsSettled = () => new Promise((resolve) => setImmediate(resolve));
 const shapes = (host) =>
   host.paths.map((path) => path.attributes.get("d")).filter(Boolean);
+// Each horizon is drawn twice, the fainter copy first.
+const authoredBands = Array.from({ length: HORIZONS * 2 }, (_, i) =>
+  crest(Math.floor(i / 2)),
+);
+// Before any water has moved, the script draws exactly what the HTML came with.
+const untouched = harness(0, false, authoredBands);
+try {
+  const cleanup = mountSharedCurrents();
+  assert.deepEqual(
+    untouched.bandPaths.map((path) => path.attributes.get("d")),
+    authoredBands,
+    "the first frame is the authored art",
+  );
+  cleanup();
+} finally {
+  untouched.restore();
+}
+
 const empty = harness(0);
 try {
   const cleanup = mountSharedCurrents();
@@ -676,20 +704,11 @@ try {
 }
 
 // The page bands drift on the cards' clock, even on a page with no cards.
-const authoredBands = [
-  "M-144 90C0 40 288 160 720 120S1300 60 1584 100L1584 520L-144 520Z",
-  "M-144 330C0 300 288 380 720 350S1300 290 1584 340V1040H-144Z",
-];
 const bandScene = harness(0, false, authoredBands);
 try {
   const cleanup = mountSharedCurrents();
   const bandShapes = () =>
     bandScene.bandPaths.map((path) => path.attributes.get("d"));
-  assert.deepEqual(
-    bandShapes(),
-    authoredBands,
-    "the first frame is the authored art",
-  );
   assert.equal(bandScene.wakeups, 1, "page bands alone keep one loop");
   const requested = bandScene.wakeupsRequested;
   for (let i = 0; i < 60; i++) bandScene.step(1000 / 60);
@@ -707,15 +726,14 @@ try {
   for (const [i, d] of drifted.entries()) {
     assert.match(d, /^M[-\d. CSLZ]+$/);
     assert.equal(/NaN|Infinity/.test(d), false);
-    // Every x stays put and every y moves by at most the drift, in art units
-    // (16px on a page three times the artwork, plus the second harmonic).
-    const before = numbers(
-      authoredBands[i].replace("V1040H-144", "L1584 1040L-144 1040"),
-    );
+    // Every x stays put, and no point leaves the swell of its own horizon.
+    const before = numbers(authoredBands[i]);
     const after = numbers(d);
     assert.equal(after.length, before.length);
-    for (let k = 1; k < after.length; k += 2)
-      assert.ok(Math.abs(after[k] - before[k]) <= (16 * 1.35) / 3 + 0.1);
+    for (let k = 0; k < after.length; k += 2) {
+      assert.equal(after[k], before[k]);
+      assert.ok(Math.abs(after[k + 1] - before[k + 1]) <= 2 * (62 + 24));
+    }
   }
   bandScene.media.matches = true;
   bandScene.media.dispatch("change");

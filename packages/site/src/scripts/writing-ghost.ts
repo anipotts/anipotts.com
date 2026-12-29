@@ -67,7 +67,7 @@ function documentSheets(build: boolean) {
 }
 
 /** Builds constructable copies of the current document's sheets. */
-export function prepareGhostSheets() {
+function prepareGhostSheets() {
   if (supported) documentSheets(true);
 }
 

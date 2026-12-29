@@ -278,26 +278,6 @@ html[data-fits] {
   overscroll-behavior-y: none;
 }
 
-/* Only the water changes colour in layers. Content keeps its native
-   stacking order and switches to the new theme in the same paint. */
-@media (prefers-reduced-motion: no-preference) {
-  .page-current {
-    transition: background-color 520ms ease;
-  }
-  .page-current stop {
-    transition: stop-color 540ms ease;
-  }
-  .page-current linearGradient:nth-child(2) stop {
-    transition-delay: 55ms;
-  }
-  .page-current linearGradient:nth-child(3) stop {
-    transition-delay: 110ms;
-  }
-  .page-current linearGradient:nth-child(4) stop {
-    transition-delay: 165ms;
-  }
-}
-
 /* one orchestrated reveal on first paint. opacity:0 stays INSIDE the
    no-preference query so reduced-motion users never see invisible content. */
 @media (prefers-reduced-motion: no-preference) {

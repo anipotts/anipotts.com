@@ -1,29 +1,10 @@
 ---
+import { crest, HORIZONS } from "../lib/tide-geometry";
+
 // The page gets deeper as you go down, one horizon behind another. The artwork
 // stretches over the whole page, so a short page and a long one both run from
-// the lightest blue to the deepest.
-const HORIZONS = 4;
-const points = Array.from({ length: 13 }, (_, i) => i * 144 - 144);
-const n = (value: number) => value.toFixed(1);
-function crest(index: number) {
-  const base = ((index + 0.55) / HORIZONS) * 860;
-  const ys = points.map(
-    (x) =>
-      base +
-      62 * Math.sin(x / 390 + index * 1.9 + 2.2) +
-      24 * Math.sin(x / 205 + index * 4.3),
-  );
-  let d = `M${points[0]} ${n(ys[0])}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const [a, b, c, z] = [i - 1, i, i + 1, i + 2].map((k) =>
-      Math.min(points.length - 1, Math.max(0, k)),
-    );
-    d += `C${n(points[b] + (points[c] - points[a]) / 6)} ${n(ys[b] + (ys[c] - ys[a]) / 6)} ${n(points[c] - (points[z] - points[b]) / 6)} ${n(ys[c] - (ys[z] - ys[b]) / 6)} ${points[c]} ${n(ys[c])}`;
-  }
-  // Each horizon ends under the next one, so a frame repaints only its own.
-  const floor = index === HORIZONS - 1 ? 1040 : base + 420;
-  return `${d}L${points.at(-1)} ${n(floor)}L${points[0]} ${n(floor)}Z`;
-}
+// the lightest blue to the deepest. Each horizon has a fainter one just behind
+// it that travels more slowly, so moving water shows some depth.
 ---
 
 <div class="page-current" aria-hidden="true">
@@ -44,7 +25,10 @@ function crest(index: number) {
       </linearGradient>)}
     </defs>
     {Array.from({ length: HORIZONS }, (_, i) => (
-      <path fill={`url(#tide-${i + 1})`} d={crest(i)} />
+      <>
+        <path fill={`url(#tide-${i + 1})`} d={crest(i)} opacity="0.42" />
+        <path fill={`url(#tide-${i + 1})`} d={crest(i)} />
+      </>
     ))}
   </svg>
 </div>

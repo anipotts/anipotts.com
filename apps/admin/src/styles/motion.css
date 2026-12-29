@@ -15,6 +15,29 @@
   }
 }
 
+/* Between the public site and admin the tide covers the wait (lib/site-tide.ts).
+   Admin's first paint is the plain colour the water left, then its content
+   comes in. Leaving, the content goes first and the site takes over from the
+   same colour. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-from-site] {
+    background-color: var(--color-background-body);
+  }
+  :root[data-from-site] body {
+    animation: admin-surface var(--duration-medium) var(--ease-standard) both;
+  }
+}
+@keyframes admin-surface {
+  from {
+    opacity: 0;
+  }
+}
+.site-tide-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+}
+
 /* The sheet and the right panel move as their own pieces. Phones and tablets
    scroll the document, so there the whole screen dissolves as one. */
 @media (min-width: 1024px) {
