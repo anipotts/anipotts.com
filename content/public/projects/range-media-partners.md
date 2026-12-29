@@ -14,6 +14,10 @@ catalog_group: past
 homepage_order: 70
 card_copy: artist research and monitoring for the A&R team
 detail_path: /work/range-media-partners
+preview_media:
+  kind: image
+  src: /images/work/loops/range-media-partners.svg
+  alt: rows of thin lines with one tall peak rising out of them
 identity:
   icon: waveform
 sort_order: 70

@@ -11,7 +11,7 @@ import {
   libraryReturnPath,
 } from "../../lib/content-library-state";
 import { registerClientRoutes } from "../../lib/client-routes";
-import { moveView, pageTop } from "../../lib/motion";
+import { moveTheme, moveView, pageTop } from "../../lib/motion";
 import {
   DefinitionList,
   InlineNotice,
@@ -39,6 +39,7 @@ const ResumeWorkspace = React.lazy(() =>
   })),
 );
 import {
+  resolvedTheme,
   savedTheme,
   saveTheme,
   themedUrl,
@@ -337,10 +338,13 @@ export function EditorialApp({
   const comparisonSiteUrl = localPreview ? "https://anipotts.com/" : siteUrl;
   useEffect(() => setMode(savedTheme()), []);
   function changeTheme(next: ThemePreference) {
-    moveView(() => {
-      setMode(next);
-      saveTheme(next);
-    });
+    moveTheme(
+      () => {
+        setMode(next);
+        saveTheme(next);
+      },
+      { from: resolvedTheme(mode), to: resolvedTheme(next) },
+    );
   }
   if (locked && !retainEditor)
     return (

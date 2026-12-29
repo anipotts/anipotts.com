@@ -67,7 +67,7 @@ function documentSheets(build: boolean) {
 }
 
 /** Builds constructable copies of the current document's sheets. */
-export function prepareGhostSheets() {
+function prepareGhostSheets() {
   if (supported) documentSheets(true);
 }
 
@@ -199,9 +199,6 @@ export function captureGhost(main: HTMLElement, hidden: string[]): Ghost {
     part
       .querySelectorAll("use")
       .forEach((el) => used.add((el.getAttribute("href") || "").slice(1)));
-    part
-      .querySelectorAll("[data-rise]")
-      .forEach((el) => el.removeAttribute("data-rise"));
   }
   for (const part of parts)
     part

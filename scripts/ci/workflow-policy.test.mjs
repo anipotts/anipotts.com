@@ -25,8 +25,22 @@ test("one job holds the Production environment and every production secret", () 
   const production = jobs.filter(({ job }) => job.environment !== undefined);
   assert.deepEqual(
     production.map(({ file, id, job }) => [file, id, job.environment]),
-    [["deploy.yml", "production", "Production"]],
-    "GitHub asks for one approval per job that names the environment",
+    [
+      [
+        "deploy.yml",
+        "production",
+        "${{ vars.AUTO_RELEASE == 'on' && needs.release.outputs.automatic == 'true' && 'Production auto' || 'Production' }}",
+      ],
+    ],
+    "one approval per release, skipped only when the rule passes and Ani's switch is on",
+  );
+  const decide = workflows["deploy.yml"].jobs.release.steps.find(
+    ({ id }) => id === "approval",
+  );
+  assert.match(
+    decide.run,
+    /git show "\$BASELINE:scripts\/ci\/release-approval\.mjs"/,
+    "the last shipped rule decides, never the one being released",
   );
   for (const { file, id, job } of jobs) {
     if (id === "production") continue;
@@ -83,6 +97,7 @@ test("every action is pinned to a full commit", () => {
 test("the required checks report on every pull request", () => {
   const { on, jobs: ci } = workflows["ci.yml"];
   assert.equal(on.pull_request, null, "no path or type filter");
+  assert.equal(on.workflow_dispatch, null, "update.yml starts these checks");
   assert.equal(ci.security.name, "Security Review");
   assert.equal(ci.security.if, undefined);
   assert.equal(ci.ci.name, "Build, lint, typecheck, test");
@@ -133,6 +148,7 @@ test("a release verifies, records, migrates, deploys, checks, then restores", ()
     "Verify the exact www build",
     "Verify the exact admin build",
     "Capture the live versions",
+    "Refuse to rehearse with anything but the live commit",
     "Reject production schema drift",
     "Capture D1 Time Travel bookmark",
     "Verify migration preconditions",
@@ -143,6 +159,7 @@ test("a release verifies, records, migrates, deploys, checks, then restores", ()
     "Smoke exact www release",
     "Deploy admin",
     "Verify editorial release and owner boundary",
+    "Fail on purpose to rehearse the rollback",
     "Restore every Worker this release changed",
   ].map((name) => {
     const index = steps.findIndex((step) => step.name === name);
@@ -153,10 +170,42 @@ test("a release verifies, records, migrates, deploys, checks, then restores", ()
     order,
     [...order].sort((a, b) => a - b),
   );
+  const rehearsal = steps.filter(({ name }) => /rehearse/.test(name ?? ""));
+  assert.deepEqual(
+    rehearsal.map((step) => step.if),
+    ["inputs.rehearse_rollback", "inputs.rehearse_rollback"],
+  );
   const restore = steps[order.at(-1)];
   assert.match(restore.if, /^\(failure\(\) \|\| cancelled\(\)\) && /);
   for (const step of steps.slice(0, order.at(-1)))
     assert.doesNotMatch(step.if ?? "", /\b(?:always|failure|cancelled)\(\)/);
   assert.doesNotMatch(text["deploy.yml"], /time-travel\s+restore/);
   assert.match(text["deploy.yml"], /cancel-in-progress: false/);
+});
+
+test("no deploy writes a domain, because the automatic release token cannot", () => {
+  for (const app of ["www", "admin"]) {
+    const config = readFileSync(`apps/${app}/wrangler.toml`, "utf8");
+    assert.doesNotMatch(config, /^\s*(?:\[\[?routes|routes?\s*=)/mu, app);
+    assert.match(config, /^workers_dev = (?:true|false)$/mu, app);
+  }
+});
+
+test("a release carries the last one's styles and scripts before it is checked and packed", () => {
+  const names = workflows["deploy.yml"].jobs.release.steps.map(
+    ({ name }) => name,
+  );
+  const order = [
+    "Build www",
+    "Build admin",
+    "Keep the last release's styles and scripts",
+    "Verify the admin bundle excludes the local owner",
+    "Pack verified www build",
+    "Pack verified admin build",
+  ].map((name) => names.indexOf(name));
+  assert.equal(order.includes(-1), false);
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+  );
 });

@@ -138,7 +138,6 @@ test("homepage uses the exact name and separates original reporting from its ess
   assert.equal(links.length, 1, "one action opens the local essay");
   const essay = links[0];
   assert.equal(essay[1], "/writing/saturdays-are-for-claude-code");
-  assert.match(essay[0], /data-admin-motion-action/);
   assert.match(essay[2], /read the story/);
   assert.match(press, /alt="business insider"/, "the card names the source");
   const article = readFileSync(

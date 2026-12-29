@@ -65,13 +65,32 @@ so nobody has to work out what goes with what.
   back, and the four-corner expand icon enlarges a picture or video. `linkIcon`
   picks the arrow from the address, so never choose one by hand for a link whose
   address can change.
+- A company or product named in a sentence beside its logo is a small white badge
+  (`.name-badge`): logo first, then the name in blue, and it opens that company's
+  own site. It is always a link, it stays on the sentence's baseline and it never
+  splits across two lines. It takes no arrow, because the logo already says whose
+  site it opens. A link to a phrase, a source or a page here stays underlined, and
+  words inside a card never carry a badge. Authors get one by putting a logo in, or
+  just after, a short link; `inlineHtml` does the rest.
 - One type scale, listed at the top of `global.css`. A page has one title, one
   line under it, then paragraphs, and all of it runs the full width of the page
   column. Add no sizes between the steps.
 - Buttons and small tiles are squircles (`--squircle`), never circles or pills.
 - An image in a card has four rounded corners and shares the text's edges.
+- A picture is already there. A refresh draws it in the first frame, and on a slow
+  first visit its frame is the picture's own main color until the whole one takes
+  its place (`CoverImage`). Nothing on a page moves, fades in, blurs or changes
+  size as it opens, words included. Run `node scripts/content/covers.mjs` after
+  publishing new covers; until then a new one waits on the plain card color.
+- A project cover is a small loop. Each is one SVG in `packages/site/src/loops`
+  that animates itself, travels inside the page and is paired in `loops.json` with
+  the picture it replaces. Uploading a new picture in Admin therefore wins over the
+  loop. A loop ends where it starts, its first frame works as a still, and it stops
+  for reduced motion and for "pause covers" in the footer.
 - Section titles use the display face in lowercase.
-  Motion uses `--quick`, `--slow` and one `--ease`, all in `global.css`.
+  Motion uses `--quick`, `--slow` and one `--ease`, all in `global.css`. Moves
+  between whole screens use the water in
+  [public currents](design/public-currents.md).
 - Posts and projects share one page: waves that settle on one deep blue, which
   runs to the footer in both themes. White belongs to cards, never to the page.
 
@@ -95,7 +114,8 @@ so nobody has to work out what goes with what.
   too: it carries no counts, because the header has the page's own.
 - One motion system (`lib/motion.ts`, `styles/motion.css`). Wrap a change that
   moves or resizes the screen in `moveView`: a page drawn in place, a panel, the
-  sidebar, the theme. The sidebar and the right panel stay still; only the sheet
+  sidebar. Light and dark go through `moveTheme`, the same tide as the public
+  site ([public currents](design/public-currents.md)). The sidebar and the right panel stay still; only the sheet
   between them moves, uncovering or covering either one the same way, on
   `--duration-medium` with `--ease-standard`. A control's own state uses
   `--duration-fast`. Stepping between rows beside an open panel is instant, and a

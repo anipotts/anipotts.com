@@ -1,6 +1,7 @@
+import { crest } from "./tide-geometry.ts";
+import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
 type Scene = {
   composition: number;
-  time: number;
   viewport: number;
   width: number;
   height: number;
@@ -64,66 +65,75 @@ type Ribbon = {
   open?: (x: number) => number;
 };
 type Box = { x: number; y: number; width: number; height: number };
-type Segment = { command: string; values: number[] };
-const ARITY: Record<string, number> = { M: 2, L: 2, C: 6, S: 4, V: 1, H: 1 };
 const smooth = (value: number) => {
   const t = Math.min(1, Math.max(0, value));
   return t * t * (3 - 2 * t);
 };
-/** Splits the page tide's authored path data into explicit commands, or null
- * for anything else (relative commands, arcs), which then stays still. */
-function parseBand(d: string): Segment[] | null {
-  const tokens = d.match(/[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g);
-  if (!tokens) return null;
-  const segments: Segment[] = [];
-  let command = "";
-  for (let i = 0; i < tokens.length;) {
-    if (/[A-Za-z]/.test(tokens[i])) {
-      command = tokens[i++];
-      if (command === "Z") {
-        segments.push({ command, values: [] });
-        continue;
-      }
-      if (!(command in ARITY)) return null;
-    } else if (!command || command === "Z") return null;
-    const arity = ARITY[command];
-    const values = tokens.slice(i, i + arity).map(Number);
-    if (values.length < arity || !values.every(Number.isFinite)) return null;
-    i += arity;
-    segments.push({ command, values });
-    // Further pairs after a move are lines.
-    if (command === "M") command = "L";
-  }
-  return segments;
-}
-/** The segments with every point raised by `lift(x)`. Vertical and horizontal
- * lines become plain lines, since their ends no longer share a coordinate. */
-function displaced(segments: Segment[], lift: (x: number) => number) {
-  const n = (value: number) => value.toFixed(1);
-  let x = 0,
-    y = 0,
-    d = "";
-  for (const { command, values } of segments) {
-    if (command === "Z") {
-      d += "Z";
-      continue;
-    }
-    const axis = command === "V" || command === "H";
-    if (command === "V") y = values[0];
-    if (command === "H") x = values[0];
-    const points = axis ? [x, y] : values;
-    d += axis ? "L" : command;
-    for (let k = 0; k < points.length; k += 2)
-      d += `${k ? " " : ""}${n(points[k])} ${n(points[k + 1] + lift(points[k]))}`;
-    x = points[points.length - 2];
-    y = points[points.length - 1];
-  }
-  return d;
-}
 const pageCurrents = new Map<string, Scene>();
 /** Live values for the tweaks panel. Production code never writes them. */
 export const currentTuning = { desktop: DESKTOP, compact: COMPACT };
 let replayEntrance = false;
+function compositionFor(key: string) {
+  // A route keeps its composition across reloads as well as client navigation.
+  let seed = 2166136261;
+  for (const char of key) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+  return ((seed >>> 0) / 4294967296) * Math.PI * 2;
+}
+let phase = 0;
+const SURGE = 820;
+let wakeStart = -Infinity;
+let distance = 0;
+let heading = 1;
+/** How far the water has been carried, in page swells. A page or theme change
+ * pushes it on: it speeds up, then settles back to its drift. A second push
+ * starts from the distance already covered, so nothing rewinds or jumps. */
+function travelAt(now: number) {
+  if (wakeStart === -Infinity) return 0;
+  const t = Math.min(1, Math.max(0, (now - wakeStart) / SURGE));
+  return distance + heading * t * t * t * (10 + t * (6 * t - 15));
+}
+let departure: TransitionBeforePreparationEvent | undefined;
+export function wakeCurrent(backward: boolean) {
+  const now = performance.now();
+  distance = travelAt(now);
+  heading = backward ? 1 : -1;
+  wakeStart = now;
+}
+/** Back runs the other way: the browser's Back, and any link that climbs to a
+ * page above this one, such as "all writing" or home. */
+export function goesBack(
+  event: Pick<
+    TransitionBeforePreparationEvent,
+    "direction" | "navigationType" | "from" | "to"
+  >,
+) {
+  if (event.navigationType === "traverse") return event.direction === "back";
+  const above = event.to.pathname.replace(/\/$/, "");
+  const here = event.from.pathname.replace(/\/$/, "");
+  return here !== above && here.startsWith(`${above}/`);
+}
+export function departCurrent(event: TransitionBeforePreparationEvent) {
+  wakeCurrent(goesBack(event));
+  departure = event;
+  event.signal.addEventListener(
+    "abort",
+    () => {
+      if (departure === event) departure = undefined;
+    },
+    { once: true },
+  );
+}
+function prepareCurrent() {
+  // The dedicated article morph captures a still scene.
+  if (!departure) pauseSharedCurrents();
+}
+function handoffCurrent() {
+  if (!departure) return;
+  departure = undefined;
+  // A slow page can arrive after the push has settled. Push again, the same
+  // way, so the water is still running as the new page is uncovered.
+  if (performance.now() - wakeStart > SURGE / 2) wakeCurrent(heading > 0);
+}
 // The client router reports how it arrived; the first document reports it
 // through the navigation timing entry.
 let routerNavigation: string | undefined;
@@ -132,7 +142,7 @@ function noteNavigation(event: Event) {
     .navigationType;
 }
 function freshArrival() {
-  if (routerNavigation) return routerNavigation !== "traverse";
+  if (routerNavigation) return false;
   const entry = performance.getEntriesByType("navigation")[0] as
     PerformanceNavigationTiming | undefined;
   return !entry || entry.type === "navigate" || entry.type === "prerender";
@@ -150,25 +160,14 @@ export function mountSharedCurrents() {
   const bandArt = document.querySelector<SVGSVGElement>(
     "body > .page-current svg",
   );
-  // The authored shape stays on the path, so a remount or a still frame
-  // starts from the original art.
-  const bands = (bandArt ? [...bandArt.querySelectorAll("path")] : []).flatMap(
-    (path) => {
-      const source =
-        path.getAttribute("data-source") ?? path.getAttribute("d") ?? "";
-      path.setAttribute("data-source", source);
-      const segments = parseBand(source);
-      return segments ? [{ path, source, segments }] : [];
-    },
-  );
+  const bands = bandArt ? [...bandArt.querySelectorAll("path")] : [];
+  let travel = 0;
+  let energy = 0;
   if (!hosts.length && !bands.length) return () => {};
   // Choose once per page mount; scrolling, resizing, and theme changes retain it.
   const key = location.pathname;
   const previous = pageCurrents.get(key);
-  // A route keeps its composition across reloads as well as client navigation.
-  let seed = 2166136261;
-  for (const char of key) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
-  const composition = ((seed >>> 0) / 4294967296) * Math.PI * 2;
+  const composition = compositionFor(key);
   const state = {
     coverage: 1,
     composition: previous?.composition ?? composition,
@@ -185,7 +184,7 @@ export function mountSharedCurrents() {
     h = 1,
     unit = 330,
     lanes: { y: number; tall: number }[] = [],
-    time = previous?.time ?? 0,
+    time = phase,
     timer: ReturnType<typeof setTimeout> | undefined,
     frame = 0,
     last = 0;
@@ -198,7 +197,7 @@ export function mountSharedCurrents() {
   const quiet = hosts.map((host) => host.hasAttribute("data-quiet-current"));
   // Each card's visible part of the scene.
   const crops: Box[] = hosts.map(() => ({ x: 0, y: 0, width: 0, height: 0 }));
-  // Ribbons arrive once, the first time a route is shown in this tab. Reloads,
+  // Ribbons arrive once on initial entry. Reloads,
   // history traversal, returning routes and the writing morph start settled.
   const pour =
     !media.matches &&
@@ -241,11 +240,17 @@ export function mountSharedCurrents() {
     for (let i = 0, end = Math.ceil((to - from) / step); i <= end; i++) {
       const x = from + i * step;
       const p = x / unit;
+      // Broad swells overtake finer folds, so the shape changes as it travels.
       const swell =
-        0.27 * Math.sin(p * 1.15 - time * 0.16 + s + flow) +
-        0.12 * Math.sin(p * 2.2 - time * 0.23 + s * 2.3 + flow * 1.4) +
-        0.035 * Math.sin(p * 4.3 - time * 0.31 + s * 3.7);
-      const turn = Math.sin(p * 0.85 - time * 0.09 + s * 1.7 + flow * 0.5);
+        0.27 * Math.sin(p * 1.15 - time * 0.16 - travel * 2.28 + s + flow) +
+        0.12 *
+          Math.sin(
+            p * 2.2 - time * 0.23 - travel * 3.62 + s * 2.3 + flow * 1.4,
+          ) +
+        0.035 * Math.sin(p * 4.3 - time * 0.31 - travel * 5.3 + s * 3.7);
+      const turn = Math.sin(
+        p * 0.85 - time * 0.09 - travel * 1.58 + s * 1.7 + flow * 0.5,
+      );
       const flat = Math.abs(turn);
       const width = tall * (open ? open(x) : 1);
       const half = 0.34 * width * turn * (0.35 + 0.65 * flat * (3 - 2 * flat));
@@ -258,7 +263,8 @@ export function mountSharedCurrents() {
         const fold =
           0.4 * blue -
           1 +
-          0.11 * Math.sin(p * 1.5 + blue * 1.7 + s - time * 0.13);
+          0.11 *
+            Math.sin(p * 1.5 + blue * 1.7 + s - time * 0.13 - travel * 2.7);
         tops[blue].push(at(half * fold));
         bottoms[blue].push(at(half));
       }
@@ -359,45 +365,30 @@ export function mountSharedCurrents() {
     });
   }
 
-  // The page tide stretches one 1440 by 1000 artwork over the whole page.
-  const page = { scale: 1 };
-  function measureBands() {
-    if (!bandArt) return;
-    const box = bandArt.getBoundingClientRect();
-    page.scale = box.height / 1000 || 1;
-  }
-  let bandsSince: number | undefined,
-    bandsDrawn = -Infinity;
-  /** A slow drift on the cards' clock, applied to each horizon of the tide. */
+  let bandsDrawn = -Infinity;
   function drawBands(now: number) {
-    if (!bands.length || now - bandsDrawn < BANDS - 2) return;
+    if (!bandArt || (now - wakeStart >= 900 && now - bandsDrawn < BANDS - 2))
+      return;
     bandsDrawn = now;
-    bandsSince ??= now;
-    // Ease in from the authored shapes instead of jumping to the swell.
-    const ramp = Math.min(1, (now - bandsSince) / 2500);
-    const tune = motion();
-    const gain = (smooth(ramp) * tune.tide) / page.scale;
-    bands.forEach(({ path, segments }, band) =>
+    const drift = time * motion().tide * 0.38;
+    bands.forEach((path, index) => {
       path.setAttribute(
         "d",
-        displaced(segments, (x) => {
-          const i = x / 288;
-          return (
-            (Math.sin(time * 0.24 + i * 0.8 + band * 2.4) +
-              0.35 * Math.sin(time * 0.16 - i * 0.61 + band)) *
-            gain
-          );
-        }),
-      ),
-    );
+        crest(Math.floor(index / 2), travel, drift, index % 2 === 0, energy),
+      );
+    });
   }
   function stillBands() {
-    bandsSince = undefined;
     bandsDrawn = -Infinity;
-    bands.forEach(({ path, source }) => path.setAttribute("d", source));
+    bands.forEach((path, index) =>
+      path.setAttribute("d", crest(Math.floor(index / 2))),
+    );
   }
 
   function draw(all = false, now = performance.now()) {
+    travel = media.matches ? 0 : travelAt(now);
+    const surge = media.matches ? 1 : Math.min(1, (now - wakeStart) / SURGE);
+    energy = Math.sin(Math.PI * surge) ** 2;
     const shared = new Map<number, string[]>();
     hosts.forEach((host, index) => {
       // Offscreen crops keep their last shape until they scroll back in.
@@ -439,7 +430,6 @@ export function mountSharedCurrents() {
   function resize() {
     if (document.documentElement?.hasAttribute("data-writing-transition"))
       return;
-    measureBands();
     if (!hosts.length) return;
     const boxes = hosts.map((host) => host.getBoundingClientRect());
     const left = Math.min(...boxes.map((b) => b.left));
@@ -478,7 +468,7 @@ export function mountSharedCurrents() {
     // starts at the current scroll position without an offscreen coast.
     if (!visible.size) flow = pushed();
     const fps =
-      visible.size && pouring(now)
+      now - wakeStart < 900 || (visible.size && pouring(now))
         ? 60
         : visible.size && moved()
           ? motion().activeFps
@@ -603,7 +593,6 @@ export function mountSharedCurrents() {
   window.addEventListener("resize", resize);
   document.addEventListener("writing:transition-end", resize);
   document.addEventListener("astro:page-load", resize);
-  measureBands();
   // Restore the known layout before painting. Incoming styles can briefly
   // report fallback font metrics during the document swap.
   if (
@@ -623,6 +612,7 @@ export function mountSharedCurrents() {
     lanes = laned();
     draw(true);
   } else resize();
+  if (!media.matches) drawBands(performance.now());
   // Page bands have no observer to start the loop, so start it here.
   sync();
   return () => {
@@ -630,9 +620,9 @@ export function mountSharedCurrents() {
     // preserving one shared phase.
     hosts.forEach((host) => entered.set(host, -Infinity));
     draw(true);
+    phase = time;
     pageCurrents.set(key, {
       composition: state.composition,
-      time,
       viewport: window.innerWidth,
       width: w,
       height: h,
@@ -666,6 +656,7 @@ export function pauseSharedCurrents() {
 }
 export function refreshSharedCurrents() {
   if (activeBody === document.body) return;
+  handoffCurrent();
   pauseSharedCurrents();
   const body = document.body;
   activeBody = body;
@@ -689,14 +680,14 @@ export function installSharedCurrents() {
   if (installed) return;
   installed = true;
   document.addEventListener("astro:before-preparation", noteNavigation);
-  document.addEventListener("astro:before-preparation", pauseSharedCurrents);
+  document.addEventListener("astro:before-preparation", prepareCurrent);
   document.addEventListener("astro:after-swap", refreshSharedCurrents);
   document.addEventListener("astro:page-load", refreshSharedCurrents);
   refreshSharedCurrents();
 }
 function uninstallSharedCurrents() {
   document.removeEventListener("astro:before-preparation", noteNavigation);
-  document.removeEventListener("astro:before-preparation", pauseSharedCurrents);
+  document.removeEventListener("astro:before-preparation", prepareCurrent);
   document.removeEventListener("astro:after-swap", refreshSharedCurrents);
   document.removeEventListener("astro:page-load", refreshSharedCurrents);
   pauseSharedCurrents();

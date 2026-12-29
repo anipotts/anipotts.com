@@ -5,12 +5,10 @@ account_id = "0f856093bdcd34a7da1bde5ee4385163"
 main = "./src/worker.ts"
 workers_dev = false
 
-# Canonical admin route. Editorial pages require the verified owner through
-# Cloudflare Access; the existing single-owner policy is retained.
-[[routes]]
-pattern = "admin.anipotts.com"
-custom_domain = true
-zone_id = "d56476e2905a2a19ad86aaa4b7c719c2"
+# admin.anipotts.com is attached in the Cloudflare dashboard, under this Worker's
+# Domains, for the reason in apps/www/wrangler.toml. Editorial pages require the
+# verified owner through Cloudflare Access; the existing single-owner policy is
+# retained.
 
 [assets]
 binding = "ASSETS"

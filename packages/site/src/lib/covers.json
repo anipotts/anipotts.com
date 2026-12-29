@@ -1,0 +1,42 @@
+{
+  "/images/editorial/4dc29cf3d97d48c3887b982b97e98c1650f85c69a4c18efbb2f43de431d7a724.png": {
+    "width": 1024,
+    "height": 1024,
+    "color": "#ffffff"
+  },
+  "/images/editorial/6cc20f056e23fb6c2fddfba8560ab1eba277fde8ae3f7d3a64bdad6ad9ceec64.png": {
+    "width": 1024,
+    "height": 1024,
+    "color": "#101018"
+  },
+  "/images/editorial/cb3d83b1ac0071c9466f0c988f08046348854517b96da04f46261c229e17d97b.png": {
+    "width": 400,
+    "height": 400,
+    "color": "#17408b"
+  },
+  "/images/work/paragon-portal-analytics.webp": {
+    "width": 1800,
+    "height": 1044,
+    "color": "#fdfdfe"
+  },
+  "/images/work/paragon-portal-content-admin.webp": {
+    "width": 1800,
+    "height": 1044,
+    "color": "#fdfdfd"
+  },
+  "/images/work/paragon-portal-directory.webp": {
+    "width": 1800,
+    "height": 1044,
+    "color": "#fdfdfd"
+  },
+  "/images/work/paragon-portal-resources.webp": {
+    "width": 1800,
+    "height": 1044,
+    "color": "#fefefe"
+  },
+  "/images/work/structured-drawing-chat.webp": {
+    "width": 2876,
+    "height": 1611,
+    "color": "#fcfcfc"
+  }
+}

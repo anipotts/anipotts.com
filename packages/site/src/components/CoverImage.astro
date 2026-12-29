@@ -1,0 +1,60 @@
+---
+/**
+ * A cover that is never a blank box. A looping drawing arrives inside the page.
+ * An uploaded picture's frame is its own main color until the whole picture can
+ * take its place; the script in Shell.astro marks a finished one with data-ready.
+ */
+import { cover } from "../lib/cover";
+import { loop } from "../lib/loop";
+import { phoneMedia, responsiveScreenshot } from "../lib/responsive-image";
+
+interface Props {
+  src: string;
+  alt: string;
+  sizes: string;
+  eager?: boolean;
+  /** Fetch it first, where it is the largest thing in view. */
+  priority?: boolean;
+}
+
+const { src, alt, sizes, priority = false, eager = priority } = Astro.props;
+const shot = responsiveScreenshot(src);
+const drawing = loop(src);
+const known = drawing ?? cover(src);
+const loading = {
+  alt,
+  "data-cover": "",
+  loading: eager ? ("eager" as const) : ("lazy" as const),
+  fetchpriority: priority ? ("high" as const) : undefined,
+  // A cover the browser already holds is drawn in the page's first frame.
+  decoding: eager ? ("sync" as const) : ("async" as const),
+};
+---
+
+<span class="cover-frame" style={known && `background: ${known.color}`}>
+  {drawing ? (
+    <img
+      src={drawing.src}
+      width={drawing.width}
+      height={drawing.height}
+      alt={alt}
+      decoding={eager ? "sync" : "async"}
+      data-loop
+    />
+  ) : shot ? (
+    <picture>
+      <source media={phoneMedia} srcset={shot.src} />
+      <img
+        src={shot.src}
+        srcset={shot.srcset}
+        sizes={sizes}
+        width={shot.width}
+        height={shot.height}
+        style={`aspect-ratio: ${shot.aspectRatio}`}
+        {...loading}
+      />
+    </picture>
+  ) : (
+    <img src={src} width={known?.width} height={known?.height} {...loading} />
+  )}
+</span>

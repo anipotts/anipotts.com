@@ -81,32 +81,22 @@ function context(path, { prerendered = false, assetStatus = 404 } = {}) {
   };
 }
 
-test("the entry renders on the public origin in dev, prerender and deployment", async () => {
-  for (const mode of [
-    { dev: true },
-    { dev: false, prerendered: true },
-    { dev: false, assetStatus: 200 },
-    { dev: false, assetStatus: 404 },
-  ]) {
-    for (const path of ["/admin", "/admin?theme=dark"]) {
-      const response = await middleware(mode.dev)(
-        context(path, mode),
-        async () => new Response("public entry"),
-      );
-      assert.equal(response.status, 200, `${path}: ${JSON.stringify(mode)}`);
-      assert.equal(response.headers.has("location"), false);
-      assert.equal(await response.text(), "public entry");
-    }
-  }
-});
-
-test("the entry trailing slash canonicalizes without crossing origins", async () => {
+test("the lock's address opens admin itself, with the theme it carries", async () => {
   for (const dev of [false, true]) {
-    const response = await middleware(dev)(context("/admin/?theme=dark"), () =>
-      assert.fail("canonical redirect must finish before rendering"),
-    );
-    assert.equal(response.status, 308);
-    assert.equal(response.headers.get("location"), "/admin?theme=dark");
+    const origin = dev ? "http://localhost:4311" : "https://admin.anipotts.com";
+    for (const [path, target] of [
+      ["/admin", "/"],
+      ["/admin/", "/"],
+      ["/admin?theme=dark", "/?theme=dark"],
+      ["/admin/?theme=light", "/?theme=light"],
+    ]) {
+      const response = await middleware(dev)(context(path), () =>
+        assert.fail("the public site has no sign-in page of its own"),
+      );
+      // Temporary, so a browser never remembers it past a change here.
+      assert.equal(response.status, 302, path);
+      assert.equal(response.headers.get("location"), `${origin}${target}`);
+    }
   }
 });
 

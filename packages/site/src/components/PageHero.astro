@@ -9,7 +9,7 @@ interface Props {
 const { title, summary, summaryCompact } = Astro.props;
 ---
 
-<section data-rise class="page-hero">
+<section class="page-hero">
   <h1 class="page-hero__title">{title}</h1>
   <p class="page-hero__summary">
     <ResponsiveCopy text={summary} compact={summaryCompact} />

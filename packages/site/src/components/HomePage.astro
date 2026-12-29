@@ -95,7 +95,7 @@ const profileLd = {
 >
   {sectionOrder.map((section) => (
     <>
-      {section === "intro" && intro.visible && <section data-rise>
+      {section === "intro" && intro.visible && <section>
         <h1 class="home-hero">
           <FittedDisplayHeading text={heading} />
         </h1>
@@ -138,10 +138,7 @@ const profileLd = {
           ))}
         </div>
       </section>}
-      {section === "past_work" && work.visible && <section
-        data-rise
-        class="stack"
-      >
+      {section === "past_work" && work.visible && <section class="stack">
         <span class="head-row">
           <h2 class="section-label">{workLabel}</h2>
           <a href={workHref} class="quiet-link mono view-all">
@@ -156,7 +153,6 @@ const profileLd = {
         </div>
       </section>}
       {section === "latest_thoughts" && writing.visible && <section
-        data-rise
         class="stack"
       >
         <span class="head-row">

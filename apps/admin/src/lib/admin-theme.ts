@@ -3,6 +3,7 @@ import {
   saveTheme as persistTheme,
   type ThemePreference,
 } from "@anipotts/brand/theme";
+import { turnTide } from "@anipotts/brand/tide";
 import { editorialTheme } from "../themes/editorial.js";
 export { resolvedTheme, themedUrl } from "@anipotts/brand/theme";
 export type { ThemePreference } from "@anipotts/brand/theme";
@@ -191,8 +192,16 @@ function followCanvas(preference: ThemePreference) {
   if (systemScheme || typeof matchMedia !== "function") return;
   try {
     systemScheme = matchMedia("(prefers-color-scheme: dark)");
-    systemScheme.addEventListener?.("change", () => {
-      if (followed === "system") syncThemeColor("system");
+    systemScheme.addEventListener?.("change", (event) => {
+      if (followed !== "system") return;
+      // The event comes before the browser paints the new scheme. Holding the
+      // one just left lets the same tide carry the page across.
+      const root = document.documentElement;
+      root.style.colorScheme = event.matches ? "light" : "dark";
+      turnTide(event.matches, () => {
+        if (followed === "system") root.style.colorScheme = "light dark";
+        syncThemeColor(followed);
+      });
     });
   } catch {
     systemScheme = null;

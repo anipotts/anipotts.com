@@ -80,6 +80,11 @@ async function publishedResponse(
   if (!cacheable || response.status !== 200) {
     for (const [name, value] of Object.entries(publicVersionHeaders(version)))
       result.headers.set(name, value);
+    // The name is the picture's own hash, so the visitor's browser may keep it
+    // and a refresh never waits for it. Shared caches still hold nothing, and
+    // everyone else is asked for a current public reference each time.
+    if (response.status === 200 && pathname.startsWith("/images/editorial/"))
+      result.headers.set("Cache-Control", BROWSER_KEEPS);
     // An address can move again or be taken by another piece, so a browser
     // asks each time instead of keeping the redirect.
     if (response.status === 301)
@@ -98,6 +103,9 @@ async function publishedResponse(
   }
   return result;
 }
+
+/** A week in one visitor's own browser. */
+const BROWSER_KEEPS = "private, max-age=604800, immutable";
 
 /** flat redirect map: pathname (exact or prefix) -> destination. */
 const REDIRECTS: Record<string, string> = {
@@ -184,17 +192,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  // The entry screen stays on the public origin until Continue is clicked.
-  // Existing deep links still resolve to the protected admin application.
-  if (pathname === "/admin/") {
-    return context.redirect(`/admin${search}`, 308);
-  }
-  if (pathname.startsWith("/admin/")) {
+  // Admin is its own protected application. /admin and every old deep link go
+  // there, where Cloudflare Access signs the owner in.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const adminPath = pathname.replace(/^\/admin/, "") || "/";
     const origin = import.meta.env.DEV
       ? "http://localhost:4311"
       : siteConfig.adminUrl;
-    return context.redirect(`${origin}${adminPath}${search}`, 308);
+    return context.redirect(
+      `${origin}${adminPath}${search}`,
+      // The bare address once had a page of its own, so browsers ask again.
+      adminPath === "/" ? 302 : 308,
+    );
   }
 
   const cmsSurface = dynamic && isRuntimeContentPath(pathname);

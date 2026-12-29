@@ -2,7 +2,7 @@
 import React, { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { joinView, moveView, pageTop } from "./motion";
+import { joinView, moveTheme, moveView, pageTop } from "./motion";
 
 type Start = Document["startViewTransition"];
 let frames: (() => void)[];
@@ -24,7 +24,11 @@ beforeEach(() => {
       apply();
       finish();
     });
-    return { ready: Promise.reject(new Error("skipped")), finished };
+    return {
+      ready: Promise.reject(new Error("skipped")),
+      finished,
+      skipTransition() {},
+    };
   }) as unknown as Start;
 });
 afterEach(() => {
@@ -107,4 +111,29 @@ it("starts a page drawn in place at the top of whichever scroller holds it", () 
   expect(host.scrollTo).toHaveBeenCalledWith(0, 0);
   expect(page.scrollTop).toBe(0);
   Reflect.deleteProperty(document, "scrollingElement");
+});
+
+it("lands on the last theme when a second choice cuts off the first", () => {
+  Element.prototype.animate = (() => ({ cancel() {} })) as never;
+  const seen: string[] = [];
+  const turn = (from: "light" | "dark", to: "light" | "dark") =>
+    moveTheme(() => seen.push(to), { from, to });
+  turn("light", "dark");
+  expect(seen).toEqual([]);
+  turn("dark", "light");
+  // The first change is applied before the second one starts.
+  expect(seen).toEqual(["dark"]);
+  act(() => frames.forEach((frame) => frame()));
+  expect(seen).toEqual(["dark", "light"]);
+  Reflect.deleteProperty(Element.prototype, "animate");
+});
+
+it("changes the theme at once with reduced motion, and when nothing would look different", () => {
+  const change = vi.fn();
+  moveTheme(change, { from: "dark", to: "dark" });
+  expect(change).toHaveBeenCalledTimes(1);
+  reduced = true;
+  moveTheme(change, { from: "dark", to: "light" });
+  expect(change).toHaveBeenCalledTimes(2);
+  expect(frames).toHaveLength(0);
 });

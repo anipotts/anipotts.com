@@ -1,5 +1,6 @@
 ---
 import { inlinePlainText } from "@anipotts/content/public/inline";
+import "@anipotts/brand/tide.css";
 import "../styles/global.css";
 import "../styles/focus.css";
 import displayFont from "@anipotts/brand/ap-structural/fonts/APStructuralDisplayBlack-v0.2.0-candidate.1.woff2?url";
@@ -36,7 +37,6 @@ interface Props {
   /** A post or project with its own share image. */
   card?: EntryCard;
   detail?: boolean;
-  adminEntry?: boolean;
   preview?: boolean;
 }
 
@@ -50,13 +50,12 @@ const {
   robots,
   card,
   detail = false,
-  adminEntry = false,
   preview = false,
 } = Astro.props;
 const settings = resolveSiteSettings(
   "siteSettings" in Astro.props
     ? Astro.props.siteSettings
-    : !Astro.isPrerendered && !adminEntry
+    : !Astro.isPrerendered
       ? await publishedSiteSettings(publicContentContext(Astro.locals))
       : undefined,
 );
@@ -85,7 +84,6 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   class:list={{
     "editorial-detail": detail,
     "writing-detail": detail && ogType === "article",
-    "admin-entry-page": adminEntry,
   }}
 >
   <head>
@@ -103,6 +101,26 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       body {
         background: inherit;
         margin: 0;
+      }
+      /* Arriving from admin, the first paint is still admin's plain colour.
+         The tide then falls away from it (scripts/admin-tide.ts). */
+      html[data-tide-arrival]::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        background: #f4f5f7;
+      }
+      html[data-theme="dark"][data-tide-arrival]::before {
+        background: #090b0e;
+      }
+      @media (min-width: 1024px) {
+        html[data-tide-arrival]::before {
+          background: #f1f4fa;
+        }
+        html[data-theme="dark"][data-tide-arrival]::before {
+          background: #0d1015;
+        }
       }
     </style>
     <script is:inline>
@@ -138,6 +156,33 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
               : "light";
         const root = document.documentElement;
         root.dataset.theme = theme;
+        if (!window.__apThemeSync) {
+          try {
+            const domain = /(^|\.)anipotts\.com$/.test(location.hostname)
+              ? "; Domain=anipotts.com"
+              : "";
+            const entry = performance.getEntriesByType("navigation")[0];
+            const back =
+              entry?.type === "back_forward" &&
+              sessionStorage.getItem("ap-tide") === "admin";
+            const arrived = /(?:^|;\s*)ap-tide=site(?:;|$)/.test(
+              document.cookie,
+            );
+            if (arrived)
+              document.cookie = `ap-tide=; Path=/; Max-Age=0${domain}`;
+            sessionStorage.removeItem("ap-tide");
+            if (
+              (arrived || back) &&
+              !matchMedia("(prefers-reduced-motion: reduce)").matches
+            ) {
+              root.setAttribute("data-tide-arrival", "");
+              // The page never stays covered if its scripts cannot run.
+              setTimeout(() => root.removeAttribute("data-tide-arrival"), 2500);
+            }
+          } catch {
+            // Without storage the page simply appears.
+          }
+        }
         if (window.__apThemeSync) {
           window.__apThemeSync();
           return;
@@ -236,6 +281,28 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta name="twitter:image" content={cardUrl} />
     <meta name="twitter:image:alt" content={fullTitle} />
 
+    <script is:inline>
+      // A cover stays out of sight until it is whole, so it is never drawn in
+      // strips over its frame's color. Only this script hides one.
+      (() => {
+        if (window.__apCovers) return;
+        window.__apCovers = true;
+        const show = (img) => img.setAttribute("data-ready", "");
+        const sweep = () => {
+          document.documentElement.dataset.covers = "";
+          document
+            .querySelectorAll("img[data-cover]")
+            .forEach((img) => img.complete && show(img));
+        };
+        const arrived = ({ target }) =>
+          target.matches?.("img[data-cover]") && show(target);
+        document.addEventListener("load", arrived, true);
+        document.addEventListener("error", arrived, true);
+        document.addEventListener("DOMContentLoaded", sweep);
+        document.addEventListener("astro:after-swap", sweep);
+        sweep();
+      })();
+    </script>
     <script
       is:inline
       type="application/ld+json"
@@ -253,29 +320,34 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <a class="skip-link" href="#main-content" data-astro-reload
       >skip to content</a
     >
-    {!detail && !adminEntry && <PageCurrent />}
+    {!detail && <PageCurrent />}
     <Nav items={settings.navigation} />
     <main
       id="main-content"
       tabindex="-1"
       class:list={[
-        adminEntry ? "admin-entry-mount" : "frame page",
+        "frame page",
         {
-          "page--listing":
-            !adminEntry &&
-            ["/business", "/systems", "/work", "/writing"].includes(path),
+          "page--listing": [
+            "/business",
+            "/systems",
+            "/work",
+            "/writing",
+          ].includes(path),
         },
       ]}
     >
       <slot />
     </main>
-    {!adminEntry && <Footer settings={settings.footer} />}
+    <Footer settings={settings.footer} />
     <script>
       import "../scripts/writing-transitions";
-      import "../scripts/admin-transitions";
+      import "../scripts/admin-tide";
+      import { mountLoops } from "../scripts/loops";
       import { installPointerModality } from "../scripts/pointer-modality";
       import { installSharedCurrents } from "../lib/shared-currents";
       installPointerModality(document);
+      mountLoops();
       // Card currents and the page bands share one scene on every page.
       installSharedCurrents();
       // Tweaks exist in `astro dev` and pull request previews. Production
@@ -287,31 +359,3 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     </script>
   </body>
 </html>
-
-<style is:global>
-  html.admin-entry-page,
-  html.admin-entry-page body {
-    background: #f4f5f7;
-  }
-
-  html.admin-entry-page[data-theme="dark"],
-  html.admin-entry-page[data-theme="dark"] body {
-    background: #090b0e;
-  }
-
-  html.admin-entry-page body {
-    padding: 0;
-  }
-
-  html.admin-entry-page header.nav {
-    display: none;
-  }
-
-  .admin-entry-mount {
-    position: relative;
-    width: 100%;
-    min-height: 100dvh;
-    margin: 0;
-    padding: 0;
-  }
-</style>

@@ -150,7 +150,7 @@ assert.match(
   "story media must reach the shared viewer intact with its source, alt text, caption, and fit",
 );
 const projectMediaImageRule = projectMediaSource.match(
-  /\.project-media__panel img,\s*\.project-media__panel video\s*\{([^}]+)\}/,
+  /\.project-media__panel :global\(img\),\s*\.project-media__panel video\s*\{([^}]+)\}/,
 )?.[1];
 assert.ok(
   projectMediaImageRule,
@@ -173,8 +173,18 @@ assert.match(
 );
 assert.match(
   projectMediaSource,
-  /<img\s+src=\{item\.src\}\s+alt=\{item\.alt\}/,
+  /<CoverImage\s+src=\{item\.src\}\s+alt=\{item\.alt\}/,
   "the shared viewer must preserve canonical image sources and alternative text",
+);
+const coverImageSource = readFileSync(
+  "packages/site/src/components/CoverImage.astro",
+  "utf8",
+);
+assert.match(coverImageSource, /const loading = \{\s+alt,/);
+assert.match(
+  coverImageSource,
+  /<img src=\{src\}[^>]*\{\.\.\.loading\} \/>/,
+  "a cover must draw its canonical source with its alternative text",
 );
 const projectMediaClient = readFileSync(
   "packages/site/src/scripts/preview-client.js",

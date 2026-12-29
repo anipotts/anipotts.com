@@ -1,0 +1,34 @@
+---
+import type { HomepageMention } from "@anipotts/content/public";
+import { isExternalDestination } from "../lib/link-destination";
+
+interface Props {
+  mention: HomepageMention;
+  name: string;
+  suffix?: string;
+}
+// The same badge InlineText draws, for an intro that names its mentions apart.
+const { mention, name, suffix } = Astro.props;
+const external = isExternalDestination(mention.href);
+const shown = mention.visualLabel ?? name;
+// "YC" adds to "F25"; a logo described by the name itself adds nothing.
+const logoAlt = mention.visualLabel ? mention.logoAlt : "";
+---
+
+<Fragment
+  >{mention.visualPrefix?.trim()}<a
+    class="name-badge"
+    href={mention.href}
+    target={external ? "_blank" : undefined}
+    rel={external ? "noopener noreferrer" : undefined}
+    ><img
+      class="name-badge__logo"
+      src={mention.logoSrc}
+      alt={logoAlt ?? ""}
+      loading="eager"
+      decoding="async"
+      width="24"
+      height="24"
+    />{" "}<span>{shown}</span></a
+  >{mention.visualSuffix?.trim()}{suffix}</Fragment
+>

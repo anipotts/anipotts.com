@@ -4,6 +4,8 @@ name: CI
 
 on:
   pull_request:
+  # update.yml starts this after it brings main into a pull request's branch.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm format:check
@@ -41,7 +43,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm turbo run test --output-logs=errors-only
@@ -57,7 +59,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm turbo run build --filter=@anipotts/www... --output-logs=errors-only
@@ -74,14 +76,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       # A local scan for secrets, destructive SQL and paid review APIs.
       - name: Scan changed files
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          git diff --name-only "$BASE_SHA"...HEAD > "$RUNNER_TEMP/files.txt"
+          git diff --name-only origin/main...HEAD > "$RUNNER_TEMP/files.txt"
           node scripts/ci/security-review.mjs "$RUNNER_TEMP/files.txt"
 
   # GitHub counts a skipped required check as passed, so this always runs.
@@ -99,8 +99,9 @@ jobs:
           echo "$RESULTS"
           test "$RESULTS" = "success success success"
 
-  # Merges Dependabot's patch and minor updates. Majors wait for Ani, and so
-  # does any change to the actions themselves or a `no-auto-merge` label. No pull request code runs here.
+  # Merges Dependabot's patch and minor updates. Majors wait for Ani, and so do
+  # updates to the actions and anything labelled `no-auto-merge`. No pull request
+  # code runs here.
   dependabot:
     name: Merge dependency update
     needs: [ci, security]
@@ -129,12 +130,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Merge unless it is a major
         if: contains(fromJSON('["version-update:semver-patch","version-update:semver-minor"]'), steps.update.outputs.update-type)
-        # Both checks have passed by now, so this merges at once and leaves no
-        # armed auto-merge behind. The label is read live: it can be added late.
+        # Merges now, or once update.yml has brought main in. The label is read
+        # live: it can be added late.
         run: |
           labels="$(gh pr view "$PR" --json labels --jq '.labels[].name')"
           if grep -qx no-auto-merge <<< "$labels"; then exit 0; fi
-          gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"
+          gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD_SHA"
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.html_url }}

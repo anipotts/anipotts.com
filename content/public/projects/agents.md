@@ -14,6 +14,10 @@ catalog_group: active
 homepage_order: 80
 card_copy: a practical handbook for working with coding agents
 detail_path: /work/agents
+preview_media:
+  kind: image
+  src: /images/work/loops/agents.svg
+  alt: a checklist of coding agent tips, the last one still being written
 identity:
   logo_src: /images/brand/agents-favicon.svg
   logo_alt: agents

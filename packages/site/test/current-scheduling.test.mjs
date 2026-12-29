@@ -24,6 +24,7 @@ for (const refreshRate of [60, 90, 120, 144])
       callback;
     const context = vm.createContext({
       performance: { now: () => now },
+      wakeStart: -Infinity,
       pouring: () => true,
       pushed: () => 0,
       motion: () => ({ speed: 2, activeFps: 60 }),
@@ -98,6 +99,7 @@ test("offscreen scroll keeps bands at 15Hz and cards return at the current push"
     pushed: () => push,
     moved: () => false,
     visible,
+    wakeStart: -Infinity,
     motion: () => ({ activeFps: 60 }),
     BANDS: 1000 / 15,
     requestAnimationFrame: () => {
@@ -142,4 +144,69 @@ test("the mouse cannot touch the waves, and small scrolls cannot stall them", ()
     schedule: () => assert.fail("a waiting frame must not be pushed back"),
   });
   vm.runInContext(`let timer = 1; ${fn("scrolled")} scrolled();`, context);
+});
+
+const travelling = (now) => {
+  const context = vm.createContext({ performance: { now }, SURGE: 820 });
+  const code = source
+    .slice(source.indexOf("let distance = 0"), source.indexOf("let departure"))
+    .concat(
+      source.slice(
+        source.indexOf("function wakeCurrent("),
+        source.indexOf("/** Back runs"),
+      ),
+      source
+        .slice(
+          source.indexOf("function goesBack("),
+          source.indexOf("export function departCurrent"),
+        )
+        .replace(/event: Pick<[\s\S]*?>,/, "event"),
+    )
+    .replaceAll(/: (?:number|boolean)/g, "");
+  vm.runInContext(`let wakeStart = -Infinity; ${code}`, context);
+  return context;
+};
+
+test("a push carries the water one way, and Back carries it the other", () => {
+  let now = 0;
+  const water = travelling(() => now);
+  assert.equal(water.travelAt(now), 0);
+  water.wakeCurrent(false);
+  let last = 0;
+  for (; now <= 1200; now += 20) {
+    if (now === 400) {
+      // A push during a push goes on from where the water is.
+      const before = water.travelAt(now);
+      water.wakeCurrent(false);
+      assert.equal(water.travelAt(now), before);
+    }
+    assert.ok(water.travelAt(now) <= last);
+    last = water.travelAt(now);
+  }
+  const forward = water.travelAt(2000);
+  assert.ok(forward < -1);
+  now = 2000;
+  water.wakeCurrent(true);
+  assert.equal(water.travelAt(2000), forward);
+  assert.equal(water.travelAt(4000), forward + 1);
+});
+
+test("the browser's Back and links to a page above both count as going back", () => {
+  const { goesBack } = travelling(() => 0);
+  const go = (from, to, navigationType = "push", direction = "forward") =>
+    goesBack({
+      from: { pathname: from },
+      to: { pathname: to },
+      navigationType,
+      direction,
+    });
+  assert.equal(go("/", "/work"), false);
+  assert.equal(go("/work", "/writing"), false);
+  assert.equal(go("/work", "/work/claudemon"), false);
+  assert.equal(go("/work/claudemon", "/work"), true);
+  assert.equal(go("/writing", "/"), true);
+  assert.equal(go("/work-log", "/work"), false);
+  assert.equal(go("/work", "/writing", "traverse", "back"), true);
+  // Browser Forward onto a page above is still forward.
+  assert.equal(go("/work/claudemon", "/work", "traverse", "forward"), false);
 });

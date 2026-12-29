@@ -1,6 +1,7 @@
 ---
 import InlineText from "./InlineText.astro";
 import InlineMention from "./InlineMention.astro";
+import NameBadge from "./NameBadge.astro";
 import {
   segmentHomepageSummaryParagraph,
   type HomepageMention,
@@ -18,11 +19,17 @@ const segments = segmentHomepageSummaryParagraph(text, mentionKeys, mentions);
 ---
 
 {format === "markdown" || /!?\[[^\]]*\]\(/u.test(text) ? (
-  <InlineText text={text} mergeLogoLinks />
+  <InlineText text={text} />
 ) : (
   segments.map((segment) =>
     segment.kind === "text" ? (
       segment.text
+    ) : mentions[segment.key]?.href && mentions[segment.key]?.logoSrc ? (
+      <NameBadge
+        mention={mentions[segment.key]!}
+        name={segment.text}
+        suffix={segment.suffix}
+      />
     ) : (
       <InlineMention
         {...mentions[segment.key]}
