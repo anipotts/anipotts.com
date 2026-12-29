@@ -1,4 +1,5 @@
 ---
+import { Icon } from "astro-icon/components";
 import InlineText from "./InlineText.astro";
 import { formatDate, writingSlug, type Writing } from "../lib/content";
 import AmbientFlow from "./AmbientFlow.astro";
@@ -23,6 +24,9 @@ const { title, summary, published_at } = item.data;
     {formatDate(published_at)}
   </time>}
   <span class="sub"><InlineText text={summary} links={false} /></span>
+  <span class="row-arrow" aria-hidden="true">
+    <Icon name="ph:arrow-right-bold" />
+  </span>
 </a>
 
 <style is:global>
@@ -57,28 +61,36 @@ const { title, summary, published_at } = item.data;
     padding-bottom: var(--card-inset);
   }
 
-  /* The pointer's tint, over the waves and under the text. */
-  .writing-card::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0.375rem 0.5rem;
-    border-radius: var(--radius-window);
-    background: color-mix(in srgb, var(--paper-accent) 10%, transparent);
+  /* The pointer slides an arrow in under the date. Its place is always kept,
+     so nothing else on the row moves. */
+  .row-arrow {
+    display: grid;
+    align-self: center;
+    justify-self: end;
+    overflow: hidden;
+    color: var(--paper-accent);
+    font-size: 1.25rem;
+  }
+
+  .row-arrow svg {
     opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--quick) ease;
+    translate: -100% 0;
+    transition:
+      translate 320ms var(--ease),
+      opacity var(--quick) ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    html:not([data-touch-input]) .writing-card:hover::before {
+    html:not([data-touch-input]) .writing-card:hover .row-arrow svg {
       opacity: 1;
+      translate: 0 0;
     }
   }
 
-  /* The tapped row stays tinted while its article loads. */
-  .writing-card[data-writing-pending]::before {
+  /* Keyboard focus shows it, and it stays while the article loads. */
+  .writing-card:is(:focus-visible, [data-writing-pending]) .row-arrow svg {
     opacity: 1;
+    translate: 0 0;
   }
 
   .writing-card .title {
@@ -100,17 +112,26 @@ const { title, summary, published_at } = item.data;
   }
 
   .writing-card .sub {
-    grid-column: 1 / -1;
     color: var(--paper-muted);
     font-size: var(--card-copy-size);
     font-weight: var(--card-copy-weight);
     line-height: var(--card-copy-leading);
   }
 
+  /* A phone has no pointer, and its words need the whole width. */
+  @media (max-width: 640px) {
+    .writing-card .sub {
+      grid-column: 1 / -1;
+    }
+
+    .row-arrow {
+      display: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .writing-card::before,
-    .writing-sheet::before {
-      transition: none !important;
+    .row-arrow svg {
+      transition: none;
     }
   }
 </style>

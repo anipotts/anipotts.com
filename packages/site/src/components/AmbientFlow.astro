@@ -7,10 +7,17 @@ interface Props {
   localCrop?: boolean;
   /** Only the article morph reads this crop, so it skips the drawing loop. */
   quiet?: boolean;
+  /** Climb the right side of a writing list, clear of its words. */
+  rising?: boolean;
   /** The most ribbons this surface can show at once. */
   ribbons?: number;
 }
-const { localCrop = false, quiet = false, ribbons = 3 } = Astro.props;
+const {
+  localCrop = false,
+  quiet = false,
+  rising = false,
+  ribbons = 3,
+} = Astro.props;
 const blues = Array.from({ length: ribbons }, () => [1, 2, 3, 4, 5]).flat();
 ---
 
@@ -19,6 +26,7 @@ const blues = Array.from({ length: ribbons }, () => [1, 2, 3, 4, 5]).flat();
   data-shared-current
   data-local-current={localCrop || undefined}
   data-quiet-current={quiet || undefined}
+  data-rising-current={rising || undefined}
   aria-hidden="true"
 >
   <svg

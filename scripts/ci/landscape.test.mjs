@@ -159,6 +159,7 @@ function harness(
   bandSources = [],
   localHosts = [],
   quietHosts = [],
+  risingHosts = [],
 ) {
   const main = {};
   const bandPaths = bandSources.map((source) => ({
@@ -184,6 +185,7 @@ function harness(
     const hostAttributes = new Set([
       ...(localHosts.includes(index) ? ["data-local-current"] : []),
       ...(quietHosts.includes(index) ? ["data-quiet-current"] : []),
+      ...(risingHosts.includes(index) ? ["data-rising-current"] : []),
     ]);
     const paths = Array.from({ length: LAYERS }, () => ({
       attributes: new Map(),
@@ -810,6 +812,40 @@ try {
   assert.deepEqual(shapes(quiet.hosts[1]), shapes(quiet.hosts[0]));
 } finally {
   quiet.restore();
+}
+
+// The writing list's ribbon climbs its right side: at any point in its drift,
+// nothing crosses the left half, where the titles are.
+const rising = harness(2, false, [], [], [1], [0]);
+try {
+  const sheet = { left: 20, top: 100, width: 944, height: 310 };
+  rising.hosts[0].box = sheet;
+  rising.hosts[1].box = { ...sheet, height: 105 };
+  // A width no earlier fixture used, so its remembered layout stays out.
+  rising.window.innerWidth = 1100;
+  const cleanup = mountSharedCurrents();
+  rising.visibility([[0, true]]);
+  const settled = shapes(rising.hosts[0]);
+  assert.equal(settled.length, 5);
+  const inside = (d) =>
+    [...d.matchAll(/(-?\d+\.\d) (-?\d+\.\d)/g)]
+      .map(([, x, y]) => ({ x: Number(x), y: Number(y) }))
+      .filter(({ y }) => y > 0 && y < sheet.height);
+  for (let i = 0; i < 300; i++) {
+    rising.step(100);
+    const points = shapes(rising.hosts[0]).flatMap(inside);
+    assert.ok(points.some(({ x }) => x > sheet.width * 0.9));
+    assert.ok(points.every(({ x }) => x > sheet.width / 2));
+  }
+  assert.notDeepEqual(shapes(rising.hosts[0]), settled, "it still drifts");
+  cleanup();
+  assert.deepEqual(
+    shapes(rising.hosts[1]),
+    shapes(rising.hosts[0]),
+    "a row's article morph starts from the ribbon on screen",
+  );
+} finally {
+  rising.restore();
 }
 
 console.log(
