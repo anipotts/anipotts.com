@@ -36,7 +36,6 @@ Public pages serve published records from the `anipotts-content` D1 store. `CONT
 | --------------------------- | ------------------------------------------------------------------------------------------------ |
 | `packages/content`          | Public contracts/settings, editorial source and publication contracts                            |
 | `packages/site`             | Public page components, styles and published-content readers that www renders and admin previews |
-| `packages/types`            | Shared app and operational contracts                                                             |
 | `packages/brand`            | Marks, fonts, shared tokens and typography                                                       |
 | `packages/runtime-contract` | Shared runtime binding contract evaluator for www, admin and Workers                             |
 

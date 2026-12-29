@@ -1,6 +1,6 @@
-import type { HomepageContent } from "@anipotts/types";
+import type { Homepage } from "./pages.js";
 
-type SectionId = HomepageContent["section_order"][number];
+type SectionId = Homepage["section_order"][number];
 
 const sections: readonly SectionId[] = [
   "intro",
