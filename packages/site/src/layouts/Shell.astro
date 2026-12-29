@@ -350,9 +350,11 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <script>
       import "../scripts/writing-transitions";
       import "../scripts/admin-tide";
+      import { mountLoops } from "../scripts/loops";
       import { installPointerModality } from "../scripts/pointer-modality";
       import { installSharedCurrents } from "../lib/shared-currents";
       installPointerModality(document);
+      mountLoops();
       // Card currents and the page bands share one scene on every page.
       installSharedCurrents();
       // Tweaks exist in `astro dev` and pull request previews. Production
