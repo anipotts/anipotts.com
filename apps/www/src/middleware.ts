@@ -80,6 +80,11 @@ async function publishedResponse(
   if (!cacheable || response.status !== 200) {
     for (const [name, value] of Object.entries(publicVersionHeaders(version)))
       result.headers.set(name, value);
+    // The name is the picture's own hash, so the visitor's browser may keep it
+    // and a refresh never waits for it. Shared caches still hold nothing, and
+    // everyone else is asked for a current public reference each time.
+    if (response.status === 200 && pathname.startsWith("/images/editorial/"))
+      result.headers.set("Cache-Control", BROWSER_KEEPS);
     // An address can move again or be taken by another piece, so a browser
     // asks each time instead of keeping the redirect.
     if (response.status === 301)
@@ -98,6 +103,9 @@ async function publishedResponse(
   }
   return result;
 }
+
+/** A week in one visitor's own browser. */
+const BROWSER_KEEPS = "private, max-age=604800, immutable";
 
 /** flat redirect map: pathname (exact or prefix) -> destination. */
 const REDIRECTS: Record<string, string> = {

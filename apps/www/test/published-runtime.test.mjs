@@ -165,14 +165,18 @@ test("published project card overrides reach the homepage card", async () => {
   }
 });
 
-// The verification API and editorial media never revalidate.
+// The verification API never revalidates.
 const uncached = new Set(["/api/content-version"]);
 const cmsTag = (version) =>
   new RegExp(`^"cms1-v${version}-[0-9a-f]{24}"$`, "u");
 /** A published 200 revalidates against a version validator; everything else
- * (404, verification, media) stays no-store without one. Shared caches stay
- * out either way. */
-function version(response, expected, { cacheable = false } = {}) {
+ * (404, verification) stays no-store without one. A published picture may stay
+ * in the visitor's own browser. Shared caches stay out either way. */
+function version(
+  response,
+  expected,
+  { cacheable = false, media = false } = {},
+) {
   assert.equal(response.headers.get("x-content-version"), String(expected));
   assert.equal(response.headers.get("x-content-schema"), "1");
   if (cacheable) {
@@ -182,7 +186,10 @@ function version(response, expected, { cacheable = false } = {}) {
     );
     assert.match(response.headers.get("etag") ?? "", cmsTag(expected));
   } else {
-    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(
+      response.headers.get("cache-control"),
+      media ? "private, max-age=604800, immutable" : "no-store",
+    );
     assert.equal(response.headers.get("etag"), null);
   }
   assert.equal(response.headers.get("cdn-cache-control"), "no-store");
@@ -917,7 +924,7 @@ test("media requires an active visible reference before either asset or bucket a
     let response = await serve(path, env);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("content-type"), "image/png");
-    version(response, 1);
+    version(response, 1, { media: true });
     assert.deepEqual(
       [...new Uint8Array(await response.arrayBuffer())],
       [1, 2, 3],
@@ -932,6 +939,7 @@ test("media requires an active visible reference before either asset or bucket a
     const before = gets + assetReads;
     response = await serve(path, env);
     assert.equal(response.status, 404);
+    assert.equal(response.headers.get("cache-control"), "no-store");
     assert.equal(
       gets + assetReads,
       before,
