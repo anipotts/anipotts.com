@@ -490,6 +490,16 @@ export function wellUp(
       );
       const start = document.timeline.currentTime;
       for (const animation of moving) animation.startTime = start;
+      // The browser starts its own pieces a few frames later, more on a slow
+      // device. The cover and the water have to leave together.
+      for (const animation of document.getAnimations()) {
+        const { effect } = animation;
+        if (
+          effect instanceof KeyframeEffect &&
+          effect.pseudoElement?.startsWith("::view-transition")
+        )
+          animation.startTime = start;
+      }
       return moving;
     },
   ).mount;
