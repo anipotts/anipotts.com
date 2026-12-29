@@ -1,6 +1,6 @@
+import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
 type Scene = {
   composition: number;
-  time: number;
   viewport: number;
   width: number;
   height: number;
@@ -124,6 +124,86 @@ const pageCurrents = new Map<string, Scene>();
 /** Live values for the tweaks panel. Production code never writes them. */
 export const currentTuning = { desktop: DESKTOP, compact: COMPACT };
 let replayEntrance = false;
+let phase = 0;
+let wakeStart = -Infinity;
+let direction = 1;
+
+// The crest crosses the page behind the content. On a route change the
+// ribbons first narrow into it, then open on the other side of the cut.
+let wakeElapsed = Infinity;
+const EXIT = 260;
+let departure: TransitionBeforePreparationEvent | undefined;
+let enteringRoute = false;
+let outgoingHeight = 0;
+export function wakeCurrent(backward: boolean) {
+  direction = backward ? -1 : 1;
+  wakeStart = performance.now();
+  enteringRoute = false;
+}
+export function departCurrent(event: TransitionBeforePreparationEvent) {
+  wakeCurrent(event.direction === "back");
+  departure = event;
+  outgoingHeight =
+    window.scrollY === 0
+      ? (document.querySelector(".page-current svg")?.getBoundingClientRect()
+          .height ?? 0)
+      : 0;
+  const loader = event.loader;
+  const exit = new Promise<void>((resolve) => setTimeout(resolve, EXIT));
+  event.loader = async () => {
+    await Promise.all([loader(), exit]);
+  };
+  event.signal.addEventListener(
+    "abort",
+    () => {
+      if (departure === event) departure = undefined;
+    },
+    { once: true },
+  );
+}
+function prepareCurrent() {
+  // The dedicated article and admin morphs capture a still scene.
+  if (!departure) pauseSharedCurrents();
+}
+function handoffCurrent() {
+  enteringRoute = !!departure;
+  if (!departure) return;
+  departure = undefined;
+  // Page heights differ. Match the outgoing horizon before easing into
+  // the new depth. The artwork stays clipped behind the page throughout.
+  const art = document.querySelector(".page-current svg");
+  if (
+    art &&
+    outgoingHeight &&
+    !window.scrollY &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    const height = art.getBoundingClientRect().height;
+    if (height && height !== outgoingHeight) {
+      art.animate(
+        [
+          {
+            transformOrigin: "top",
+            transform: `scaleY(${outgoingHeight / height})`,
+          },
+          { transformOrigin: "top", transform: "scaleY(1)" },
+        ],
+        { duration: 760, easing: "cubic-bezier(.33,0,.18,1)" },
+      );
+    }
+  }
+  wakeStart = performance.now() - EXIT;
+}
+function wake(x: number, delay: number) {
+  const t = (wakeElapsed - delay) / 900;
+  if (t <= 0 || t >= 1) return 0;
+  const distance = (direction > 0 ? x : 1 - x) - (1.9 * t - 0.45);
+  return (
+    Math.sin(Math.PI * t) ** 2 *
+    (0.45 * Math.exp(-22 * (distance + 0.28) ** 2) -
+      Math.exp(-18 * distance ** 2))
+  );
+}
 // The client router reports how it arrived; the first document reports it
 // through the navigation timing entry.
 let routerNavigation: string | undefined;
@@ -132,7 +212,7 @@ function noteNavigation(event: Event) {
     .navigationType;
 }
 function freshArrival() {
-  if (routerNavigation) return routerNavigation !== "traverse";
+  if (routerNavigation) return false;
   const entry = performance.getEntriesByType("navigation")[0] as
     PerformanceNavigationTiming | undefined;
   return !entry || entry.type === "navigate" || entry.type === "prerender";
@@ -185,7 +265,7 @@ export function mountSharedCurrents() {
     h = 1,
     unit = 330,
     lanes: { y: number; tall: number }[] = [],
-    time = previous?.time ?? 0,
+    time = phase,
     timer: ReturnType<typeof setTimeout> | undefined,
     frame = 0,
     last = 0;
@@ -198,7 +278,7 @@ export function mountSharedCurrents() {
   const quiet = hosts.map((host) => host.hasAttribute("data-quiet-current"));
   // Each card's visible part of the scene.
   const crops: Box[] = hosts.map(() => ({ x: 0, y: 0, width: 0, height: 0 }));
-  // Ribbons arrive once, the first time a route is shown in this tab. Reloads,
+  // Ribbons arrive once on initial entry. Reloads,
   // history traversal, returning routes and the writing morph start settled.
   const pour =
     !media.matches &&
@@ -247,10 +327,21 @@ export function mountSharedCurrents() {
         0.035 * Math.sin(p * 4.3 - time * 0.31 + s * 3.7);
       const turn = Math.sin(p * 0.85 - time * 0.09 + s * 1.7 + flow * 0.5);
       const flat = Math.abs(turn);
-      const width = tall * (open ? open(x) : 1);
+      const across = Math.max(0, Math.min(1, x / w));
+      const progress = direction > 0 ? across : 1 - across;
+      const crest = media.matches ? 0 : wake(across, 80);
+      const extent = media.matches
+        ? 1
+        : departure
+          ? 1 - smooth((wakeElapsed / EXIT) * 1.55 - 0.55 * progress)
+          : enteringRoute
+            ? smooth((wakeElapsed - EXIT) / 440 - 0.55 * progress)
+            : 1 - 0.68 * Math.abs(crest);
+      const width = tall * (open ? open(x) : 1) * extent;
       const half = 0.34 * width * turn * (0.35 + 0.65 * flat * (3 - 2 * flat));
       const sliver = 0.045 * width * (1 - flat) ** 2;
-      const middle = y + swell * height * tall;
+      const lift = crest * Math.min(32, tall * 0.16);
+      const middle = y + swell * height * tall + lift;
       const at = (offset: number) => ({ x, y: middle + offset });
       tops[0].push(at(-Math.abs(half) - sliver));
       bottoms[0].push(at(Math.abs(half) + sliver));
@@ -360,21 +451,26 @@ export function mountSharedCurrents() {
   }
 
   // The page tide stretches one 1440 by 1000 artwork over the whole page.
-  const page = { scale: 1 };
+  const page = { scale: 1, width: 1440 };
   function measureBands() {
     if (!bandArt) return;
     const box = bandArt.getBoundingClientRect();
-    page.scale = box.height / 1000 || 1;
+    page.width = (1440 * window.innerWidth) / box.width;
+    page.scale = bandArt.clientHeight / 1000 || 1;
   }
   let bandsSince: number | undefined,
     bandsDrawn = -Infinity;
   /** A slow drift on the cards' clock, applied to each horizon of the tide. */
   function drawBands(now: number) {
-    if (!bands.length || now - bandsDrawn < BANDS - 2) return;
+    if (
+      !bands.length ||
+      (now - wakeStart >= 1100 && now - bandsDrawn < BANDS - 2)
+    )
+      return;
     bandsDrawn = now;
     bandsSince ??= now;
     // Ease in from the authored shapes instead of jumping to the swell.
-    const ramp = Math.min(1, (now - bandsSince) / 2500);
+    const ramp = routerNavigation ? 1 : Math.min(1, (now - bandsSince) / 2500);
     const tune = motion();
     const gain = (smooth(ramp) * tune.tide) / page.scale;
     bands.forEach(({ path, segments }, band) =>
@@ -385,7 +481,8 @@ export function mountSharedCurrents() {
           return (
             (Math.sin(time * 0.24 + i * 0.8 + band * 2.4) +
               0.35 * Math.sin(time * 0.16 - i * 0.61 + band)) *
-            gain
+              gain +
+            wake(x / page.width, band * 45) * ((tune.tide * 3) / page.scale)
           );
         }),
       ),
@@ -398,6 +495,7 @@ export function mountSharedCurrents() {
   }
 
   function draw(all = false, now = performance.now()) {
+    wakeElapsed = departure ? Math.min(EXIT, now - wakeStart) : now - wakeStart;
     const shared = new Map<number, string[]>();
     hosts.forEach((host, index) => {
       // Offscreen crops keep their last shape until they scroll back in.
@@ -478,7 +576,7 @@ export function mountSharedCurrents() {
     // starts at the current scroll position without an offscreen coast.
     if (!visible.size) flow = pushed();
     const fps =
-      visible.size && pouring(now)
+      now - wakeStart < 1100 || (visible.size && pouring(now))
         ? 60
         : visible.size && moved()
           ? motion().activeFps
@@ -630,9 +728,9 @@ export function mountSharedCurrents() {
     // preserving one shared phase.
     hosts.forEach((host) => entered.set(host, -Infinity));
     draw(true);
+    phase = time;
     pageCurrents.set(key, {
       composition: state.composition,
-      time,
       viewport: window.innerWidth,
       width: w,
       height: h,
@@ -666,6 +764,7 @@ export function pauseSharedCurrents() {
 }
 export function refreshSharedCurrents() {
   if (activeBody === document.body) return;
+  handoffCurrent();
   pauseSharedCurrents();
   const body = document.body;
   activeBody = body;
@@ -689,14 +788,14 @@ export function installSharedCurrents() {
   if (installed) return;
   installed = true;
   document.addEventListener("astro:before-preparation", noteNavigation);
-  document.addEventListener("astro:before-preparation", pauseSharedCurrents);
+  document.addEventListener("astro:before-preparation", prepareCurrent);
   document.addEventListener("astro:after-swap", refreshSharedCurrents);
   document.addEventListener("astro:page-load", refreshSharedCurrents);
   refreshSharedCurrents();
 }
 function uninstallSharedCurrents() {
   document.removeEventListener("astro:before-preparation", noteNavigation);
-  document.removeEventListener("astro:before-preparation", pauseSharedCurrents);
+  document.removeEventListener("astro:before-preparation", prepareCurrent);
   document.removeEventListener("astro:after-swap", refreshSharedCurrents);
   document.removeEventListener("astro:page-load", refreshSharedCurrents);
   pauseSharedCurrents();

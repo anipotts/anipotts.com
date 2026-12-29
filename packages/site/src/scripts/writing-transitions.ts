@@ -2,7 +2,7 @@ import type {
   TransitionBeforePreparationEvent,
   TransitionBeforeSwapEvent,
 } from "astro:transitions/client";
-import { refreshSharedCurrents } from "../lib/shared-currents";
+import { refreshSharedCurrents, departCurrent } from "../lib/shared-currents";
 import * as wave from "../lib/wave-geometry";
 import * as timeline from "../lib/writing-timeline";
 import * as capture from "./writing-ghost";
@@ -360,7 +360,16 @@ document.addEventListener("astro:before-preparation", (raw) => {
     return;
   const involved =
     !!document.querySelector(article) || isArticlePath(event.to.pathname);
-  if (!motionAllowed() || !involved) return;
+  if (!motionAllowed() || !involved) {
+    if (
+      !reduced.matches &&
+      !document.hidden &&
+      event.from.pathname !== event.to.pathname
+    ) {
+      departCurrent(event);
+    }
+    return;
+  }
   // After every other listener, while the destination is fetched.
   queueMicrotask(() => {
     if (!event.signal.aborted)
