@@ -12,15 +12,9 @@ account_id = "0f856093bdcd34a7da1bde5ee4385163"
 [vars]
 CONTENT_RUNTIME = "cms"
 
-[[routes]]
-pattern = "anipotts.com"
-custom_domain = true
-zone_id = "d56476e2905a2a19ad86aaa4b7c719c2"
-
-[[routes]]
-pattern = "news.anipotts.com"
-custom_domain = true
-zone_id = "d56476e2905a2a19ad86aaa4b7c719c2"
+# anipotts.com and news.anipotts.com are attached in the Cloudflare dashboard,
+# under this Worker's Domains. Listing them here makes every deploy write them
+# again, which the release token may not do.
 
 [assets]
 binding = "ASSETS"
