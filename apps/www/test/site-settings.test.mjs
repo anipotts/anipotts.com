@@ -1,20 +1,14 @@
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { parse, stringify } from "yaml";
-import { collectGitSeed } from "../../../scripts/content/content-d1-seed.mjs";
-import { contentDatabase, contentEnv } from "./content-database.mjs";
+import {
+  fixtureRecords,
+  seededDatabase,
+  contentEnv,
+} from "./content-database.mjs";
 import { serve } from "./worker-runtime.mjs";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
-const seeds = (await collectGitSeed(root)).records;
-function database() {
-  const db = contentDatabase();
-  for (const row of seeds)
-    db.publish({ kind: row.record.kind, id: row.record.id, text: row.source });
-  return db;
-}
-const home = seeds.find(
+const home = fixtureRecords.find(
   (row) => row.record.kind === "page" && row.record.id === "home",
 ).source;
 const front = home.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
@@ -23,7 +17,7 @@ function override(settings) {
 }
 
 test("one reviewed home publication changes shared shell and feed without changing other records", async () => {
-  const db = database();
+  using db = seededDatabase();
   db.publish({
     kind: "page",
     id: "home",
@@ -89,7 +83,7 @@ test("one reviewed home publication changes shared shell and feed without changi
 });
 
 test("publishing home without overrides restores the existing shared defaults", async () => {
-  const db = database();
+  using db = seededDatabase();
   db.publish({
     kind: "page",
     id: "home",

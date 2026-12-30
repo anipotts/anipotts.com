@@ -8,8 +8,7 @@
 
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import {
   DEFAULT_IDLE_MINUTES,
   groupCpu,
@@ -19,7 +18,7 @@ import {
   runningPreviews,
 } from "./preview-budget.mjs";
 
-const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const SCRIPT_DIR = import.meta.dirname;
 const WORKTREE_ROOT = resolve(process.argv[2] ?? resolve(SCRIPT_DIR, "../.."));
 const STATE_PATH = join(WORKTREE_ROOT, ".local", "dev-servers", "reaper.json");
 const LIMIT = parseCount(

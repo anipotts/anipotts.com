@@ -3,48 +3,20 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-const migration = readFileSync(
-  new URL(
-    "../../apps/admin/migrations/content-publication/0001_published_snapshots.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
-const contractMigration = readFileSync(
-  new URL(
-    "../../apps/admin/migrations/content-publication/0002_content_schema_version.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
-const privateDraftMigration = readFileSync(
-  new URL(
-    "../../apps/admin/migrations/content-publication/0004_private_drafts.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
-const draftBaseMigration = readFileSync(
-  new URL(
-    "../../apps/admin/migrations/content-publication/0005_draft_publication_base.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
-const dropDraftCopiesMigration = readFileSync(
-  new URL(
-    "../../apps/admin/migrations/content-publication/0006_drop_draft_copies.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
-const draftsDatabaseMigration = readFileSync(
-  new URL(
-    "../../apps/admin/migrations/drafts/0001_private_drafts.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
+
+const readMigration = (path) =>
+  readFileSync(
+    new URL(`../../apps/admin/migrations/${path}.sql`, import.meta.url),
+    "utf8",
+  );
+const publication = (name) => readMigration(`content-publication/${name}`);
+const migration = publication("0001_published_snapshots");
+const contractMigration = publication("0002_content_schema_version");
+const privateDraftMigration = publication("0004_private_drafts");
+const draftBaseMigration = publication("0005_draft_publication_base");
+const dropDraftCopiesMigration = publication("0006_drop_draft_copies");
+const draftsDatabaseMigration = readMigration("drafts/0001_private_drafts");
+
 const repository = readFileSync(
   new URL(
     "../../packages/content/src/editorial/direct-publication.ts",
@@ -52,12 +24,14 @@ const repository = readFileSync(
   ),
   "utf8",
 );
-const schemaBlock = repository
-  .split("export const DIRECT_PUBLICATION_SCHEMA_SQL = [")[1]
-  .split("] as const;")[0];
-const schema =
-  [...schemaBlock.matchAll(/`([^`]+)`/g)].map((match) => match[1]).join(";\n") +
-  ";";
+function exportedSql(name) {
+  const block = repository
+    .split(`export const ${name} = [`)[1]
+    .split("] as const;")[0];
+  return (
+    [...block.matchAll(/`([^`]+)`/g)].map((match) => match[1]).join(";\n") + ";"
+  );
+}
 const normalize = (value) =>
   value
     .replace(/^--.*$/gm, "")
@@ -65,19 +39,12 @@ const normalize = (value) =>
     .trim();
 assert.equal(
   normalize(migration),
-  normalize(schema),
+  normalize(exportedSql("DIRECT_PUBLICATION_SCHEMA_SQL")),
   "migration must match exported repository schema",
 );
-const contractBlock = repository
-  .split("export const DIRECT_PUBLICATION_CONTRACT_MIGRATION_SQL = [")[1]
-  .split("] as const;")[0];
 assert.equal(
   normalize(contractMigration),
-  normalize(
-    [...contractBlock.matchAll(/`([^`]+)`/g)]
-      .map((match) => match[1])
-      .join(";\n") + ";",
-  ),
+  normalize(exportedSql("DIRECT_PUBLICATION_CONTRACT_MIGRATION_SQL")),
   "additive migration must match repository contract schema",
 );
 // The private database started with the tables CONTENT_DB ended with, so the one

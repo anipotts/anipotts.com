@@ -7,11 +7,10 @@
 
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { experimental_readRawConfig } from "wrangler";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const ROOT = resolve(import.meta.dirname, "../..");
 const ADMIN = join(ROOT, "apps", "admin");
 const OUT_DIR = join(ADMIN, ".local", "local-owner-dist");
 // @astrojs/cloudflare points `wrangler deploy` at the last build through this

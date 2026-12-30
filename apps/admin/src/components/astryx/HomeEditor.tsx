@@ -1,4 +1,3 @@
-import { COMPACT_MAX_WIDTH } from "../../lib/admin-sidebar";
 import { projectRecordIdentity } from "../../lib/project-identity";
 import { AuthReentry } from "./AuthReentry";
 import { editorialReturnPath } from "../../lib/editorial-return-path";
@@ -8,10 +7,8 @@ import {
   watchProtectedSession,
 } from "../../lib/protected-admin-json";
 import { EditorToolBoundary } from "./EditorToolBoundary";
-import {
-  adminNavigationEvent,
-  commitAdminNavigation,
-} from "../../lib/editorial-navigation";
+import { commitAdminNavigation } from "../../lib/editorial-navigation";
+import { useEditorNavigation } from "./useEditorNavigation";
 import { editorialRecordSummary } from "../../lib/editorial-record-summary";
 import { recordCollection } from "../../lib/editorial-collections";
 import {
@@ -19,15 +16,7 @@ import {
   dispatchEditorialRecordSaved,
 } from "../../lib/editorial-inventory-events";
 import { RecordPanel } from "./RecordPanel";
-import { PANEL_MIN_WIDTH } from "./SplitView";
-import { moveView, pageTop } from "../../lib/motion";
 import { reconcilePublishedBaseline } from "../../lib/published-baseline";
-import {
-  readRecordWorkspaceState,
-  recordWorkspaceUrl,
-  type RecordWorkspaceState,
-  type RecordPanel as PanelName,
-} from "../../lib/record-workspace-state";
 import { logoutGenerationKey } from "../../lib/editorial-logout";
 import { SavedArticlePreview } from "./SavedArticlePreview";
 import {
@@ -36,8 +25,6 @@ import {
   requiredField,
 } from "../../lib/draft-fields";
 import { DraftFields } from "./DraftFields";
-import { rememberedPlace, rememberPlace } from "../../lib/editor-place";
-import { restoreViewScroll } from "../../lib/view-scroll";
 import type { ProjectOption } from "./PageParts";
 import type { RecordOption } from "./RecordSelection";
 import { workflowSteps, type WorkflowStepEdit } from "../../lib/workflow-steps";
@@ -74,7 +61,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { recordStatus } from "./SaveStatus";
-import { Banner } from "./WritingControls";
+import { Banner, Button } from "./WritingControls";
 import { EditorActionBar, type EditorMenuSection } from "./EditorActionBar";
 import { StateNotice } from "../workspace/Workspace";
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
@@ -93,8 +80,6 @@ import {
   publicationIssueMessage,
   publicationProblem,
 } from "../../lib/publication-diagnostics";
-import type { SnapshotIssue } from "@anipotts/content/editorial/snapshot";
-import { Button } from "./WritingControls";
 import {
   parseEditorialSource,
   validateEditorialSource,
@@ -136,16 +121,25 @@ import {
   type UnpublishableRecord,
 } from "../../lib/editorial-visibility";
 
-type VisiblePublication = DirectPublicationStatus;
-
 type Snapshot = {
   base: HomeBase;
   draft: Draft | null;
   history: Draft[];
   nextBeforeRevision?: number | null;
   publishing: "ready" | "not_configured";
-  publication: VisiblePublication | null;
+  publication: DirectPublicationStatus | null;
 };
+
+function downloadDraft(id: string, source: string) {
+  const url = URL.createObjectURL(
+    new Blob([source], { type: "text/markdown;charset=utf-8" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${id}-draft.md`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 const mediaHoldMessage =
   "Finish uploading or close the image crop before leaving this editor.";
@@ -308,14 +302,10 @@ function HomeEditorImpl({
   const publicBaseSource = useRef<string | null>(null);
   publicBaseSource.current = snapshot?.base.source ?? null;
   const [error, setError] = useState("");
-  const [publishIssues, setPublishIssues] = useState<SnapshotIssue[]>([]);
   const [publishFailure, setPublishFailure] = useState<PublishError | null>(
     null,
   );
   useEffect(() => {
-    // An edit answers the last problem. Keep the same empty list, or every
-    // keystroke renders the editor twice.
-    setPublishIssues((issues) => (issues.length ? [] : issues));
     setPublishFailure(null);
   }, [record.kind, record.id, state?.source]);
   /** Say what went wrong over the page, without moving it. */
@@ -327,327 +317,42 @@ function HomeEditorImpl({
       isAutoHide: true,
       autoHideDuration: UNDO_MS,
     });
-  const [tab, setCurrentTab] = useState("edit");
-  const sourceRequested = useRef(false);
-  if (tab === "source") sourceRequested.current = true;
-  const [panel, setPanel] = useState<PanelName | null>(null);
-  const workspaceState = useRef<RecordWorkspaceState>({
-    view: "edit",
-    panel: null,
-  });
-  const workspaceActions = useRef<{
-    preview: () => Promise<void>;
-    history: () => Promise<void>;
-  } | null>(null);
-  const autoFocused = useRef(!autoFocus);
-  const workspaceNavigate = useRef<
-    (next: RecordWorkspaceState, write: "push" | "replace" | null) => void
-  >(() => {});
-  const editScroll = useRef(0);
-  const scrolledTo = () => {
-    const surface =
-      window.innerWidth <= COMPACT_MAX_WIDTH
-        ? null
-        : document.getElementById("astryx-app-shell-main");
-    return surface?.scrollTop ?? window.scrollY;
-  };
-  const lastEditingFocus = useRef<HTMLElement | null>(null);
-  const previousTab = useRef("edit");
-  const fieldElements = useRef(new Map<string, HTMLElement>());
   const [askedFields, setAskedFields] = useState<Set<string>>(() => new Set());
-  const requestedEditingField = useRef<string | null>(null);
-  const fieldFocusFrame = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (fieldFocusFrame.current !== null)
-        cancelAnimationFrame(fieldFocusFrame.current);
-    },
-    [],
-  );
-  /** Goes to the field that was asked for. False when none was, or when it
-   * isn't on screen. */
-  const showRequestedField = () => {
-    const requested = requestedEditingField.current;
-    requestedEditingField.current = null;
-    if (!requested) return false;
-    const target =
-      fieldElements.current
-        .get(requested)
-        ?.querySelector<HTMLElement>(
-          'input, textarea, [contenteditable="true"]',
-        ) ??
-      document.querySelector<HTMLElement>(
-        '.record-workspace-main [aria-invalid="true"]',
-      );
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "center", behavior: "instant" });
-    return Boolean(target);
-  };
-  useEffect(() => {
-    if (tab === "edit" && previousTab.current !== "edit") {
-      const frame = requestAnimationFrame(() => {
-        if (showRequestedField()) return;
-        if (lastEditingFocus.current?.isConnected)
-          lastEditingFocus.current.focus({ preventScroll: true });
-        const surface =
-          window.innerWidth <= COMPACT_MAX_WIDTH
-            ? null
-            : document.getElementById("astryx-app-shell-main");
-        if (surface) surface.scrollTop = editScroll.current;
-        else window.scrollTo({ top: editScroll.current, behavior: "instant" });
-      });
-      previousTab.current = tab;
-      return () => cancelAnimationFrame(frame);
-    }
-    previousTab.current = tab;
-  }, [tab]);
-  const mediaPending = useRef(false);
   const pendingMediaSlots = useRef(new Set<string>());
-  const mediaAuthorized = useRef(true);
   /** The request each copy was asked for with. One whose answer was lost is
    * asked for again by the same id, so it is confirmed, not made twice. */
   const copyRequests = useRef(new Map<string, string>());
   const [uploadPending, setUploadPending] = useState(false);
   const holdForMedia = () => {
-    if (!mediaPending.current) return false;
+    if (!pendingMediaSlots.current.size) return false;
     warn(mediaHoldMessage);
     return true;
   };
-  const leavePending = useRef(false);
-  /** Remembers how far down the text the author is. */
-  const leavePlace = () => {
-    if (session.current)
-      rememberPlace(
-        record,
-        workspaceState.current.view === "edit"
-          ? scrolledTo()
-          : editScroll.current,
-      );
-  };
+  const {
+    view,
+    panel,
+    openView,
+    openPanel,
+    sameView,
+    invalidateNavigation,
+    workspaceActions,
+    sourceRequested,
+    focusAfterTitle,
+    focusAdded,
+    registerField,
+    rememberFocus,
+    goToField,
+  } = useEditorNavigation({
+    record,
+    session,
+    isOpen: Boolean(state && snapshot),
+    autoFocus,
+    previewSupported,
+    loadAttempt,
+    holdForMedia,
+    warn,
+  });
   const [previewRevision, setPreviewRevision] = useState<number | null>(null);
-  const leaveDocument = async (href: string) => {
-    if (holdForMedia()) return;
-    // Loading and failed initial reads have no editable state to flush.
-    if (!session.current) {
-      commitAdminNavigation(href);
-      return;
-    }
-    if (leavePending.current) return;
-    leavePending.current = true;
-    const navigation = ++navigationGeneration.current;
-    const typing = session.typing;
-    try {
-      await session.save();
-      if (navigation !== navigationGeneration.current) return;
-      if (
-        session.current?.status !== "saved" ||
-        session.state.buffered ||
-        typing !== session.typing
-      ) {
-        // The banner above the text says what to do about a failed save.
-        if (!session.current?.saveFailed && !session.current?.conflict)
-          warn("Still saving. Try again in a moment.");
-        else pageTop();
-        return;
-      }
-      leavePlace();
-      commitAdminNavigation(href);
-    } catch {
-      if (navigation === navigationGeneration.current)
-        warn("Couldn’t save before leaving. Your edits are still here.");
-    } finally {
-      leavePending.current = false;
-    }
-  };
-  const leaveDocumentRef = useRef(leaveDocument);
-  leaveDocumentRef.current = leaveDocument;
-  useEffect(() => {
-    const requested = (event: Event) => {
-      if (!(event instanceof CustomEvent) || typeof event.detail !== "string")
-        return;
-      event.preventDefault();
-      void leaveDocumentRef.current(event.detail);
-    };
-    const linked = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const anchor =
-        event.target instanceof Element
-          ? event.target.closest("a[href]")
-          : null;
-      if (
-        !(anchor instanceof HTMLAnchorElement) ||
-        anchor.hasAttribute("download") ||
-        (anchor.target && anchor.target !== "_self")
-      )
-        return;
-      const url = new URL(anchor.href);
-      if (url.origin !== window.location.origin) return;
-      if (
-        url.pathname === window.location.pathname &&
-        url.search === window.location.search
-      )
-        return;
-      event.preventDefault();
-      void leaveDocumentRef.current(anchor.href);
-    };
-    // It saves by itself. The habit still works, without the browser offering
-    // to save the page as a file.
-    const saveKey = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() !== "s" ||
-        !(event.metaKey || event.ctrlKey) ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      event.preventDefault();
-      if (session.current) void session.save();
-    };
-    window.addEventListener(adminNavigationEvent, requested);
-    window.addEventListener("keydown", saveKey);
-    document.addEventListener("click", linked);
-    return () => {
-      window.removeEventListener(adminNavigationEvent, requested);
-      window.removeEventListener("keydown", saveKey);
-      document.removeEventListener("click", linked);
-    };
-  }, []);
-  const navigationGeneration = useRef(0);
-  function navigateWorkspace(
-    next: RecordWorkspaceState,
-    write: "push" | "replace" | null = "push",
-  ) {
-    if (holdForMedia()) {
-      // Back/Forward has already changed the URL. Keep it aligned with the
-      // retained editor while the selected image is still being processed.
-      if (write === null)
-        window.history.replaceState(
-          window.history.state,
-          "",
-          recordWorkspaceUrl(
-            window.location.pathname,
-            window.location.search,
-            workspaceState.current,
-          ),
-        );
-      return;
-    }
-    // A view or panel with nothing to show falls back to the editor.
-    if (next.panel === "properties" && record.kind === "page")
-      next = { ...next, panel: null };
-    if (next.view === "preview" && !previewSupported)
-      next = { ...next, view: "edit" };
-    navigationGeneration.current += 1;
-    const previous = workspaceState.current;
-    if (previous.view === "edit" && next.view !== "edit") {
-      editScroll.current = scrolledTo();
-    }
-    session.handOver();
-    workspaceState.current = next;
-    const show = () => {
-      // Another view starts at the top; a panel leaves the page where it is.
-      if (write && previous.view !== next.view) pageTop();
-      setCurrentTab(next.view === "review" ? "publish" : next.view);
-      setPanel(next.panel);
-    };
-    // A narrower screen's drawer or sheet brings its own motion.
-    if (write !== "replace" && window.innerWidth >= PANEL_MIN_WIDTH)
-      moveView(show);
-    else show();
-    if (write) {
-      const url = recordWorkspaceUrl(
-        window.location.pathname,
-        window.location.search,
-        next,
-      );
-      if (write === "replace")
-        window.history.replaceState(window.history.state, "", url);
-      else if (url !== window.location.pathname + window.location.search)
-        window.history.pushState(null, "", url);
-      window.dispatchEvent(new Event("admin:workspace-navigation"));
-    }
-    const initialize = write === "replace";
-    if (next.view === "preview" && (initialize || previous.view !== next.view))
-      void workspaceActions.current?.preview();
-    if (
-      next.panel === "history" &&
-      (initialize || previous.panel !== next.panel)
-    )
-      void workspaceActions.current?.history();
-  }
-  workspaceNavigate.current = navigateWorkspace;
-  function setTab(next: string) {
-    if (next === "history") {
-      navigateWorkspace({ ...workspaceState.current, panel: "history" });
-      return;
-    }
-    navigateWorkspace({
-      view:
-        next === "publish" ? "review" : (next as RecordWorkspaceState["view"]),
-      panel: null,
-    });
-  }
-  function openPanel(next: PanelName | null) {
-    navigateWorkspace({ ...workspaceState.current, panel: next });
-  }
-  useEffect(() => {
-    const onPopState = () =>
-      workspaceNavigate.current(
-        readRecordWorkspaceState(window.location.search),
-        null,
-      );
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-  useEffect(() => {
-    if (autoFocused.current || !state || !snapshot) return;
-    autoFocused.current = true;
-    const frame = requestAnimationFrame(() => {
-      const [, next] = [...fieldElements.current.values()];
-      next
-        ?.querySelector<HTMLElement>(
-          'input, textarea, [contenteditable="true"]',
-        )
-        ?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [Boolean(state && snapshot)]);
-  // A piece opens where it was left. It is on screen once its text is, and
-  // leaving can be a click, a closed tab or a phone put away.
-  const isOpen = Boolean(state && snapshot);
-  useEffect(() => {
-    if (!isOpen) return;
-    const top = autoFocus ? 0 : rememberedPlace(record);
-    const stop =
-      top && workspaceState.current.view === "edit"
-        ? restoreViewScroll({ main: top, document: top })
-        : undefined;
-    const onHide = () => {
-      if (document.visibilityState === "hidden") leavePlace();
-    };
-    window.addEventListener("pagehide", leavePlace);
-    document.addEventListener("visibilitychange", onHide);
-    return () => {
-      stop?.();
-      window.removeEventListener("pagehide", leavePlace);
-      document.removeEventListener("visibilitychange", onHide);
-    };
-  }, [isOpen]);
-  useEffect(() => {
-    if (state && snapshot)
-      workspaceNavigate.current(
-        readRecordWorkspaceState(window.location.search),
-        "replace",
-      );
-  }, [Boolean(state), Boolean(snapshot), loadAttempt]);
   const csrf = useRef("");
   const importInput = useRef<HTMLInputElement | null>(null);
   const [importing, setImporting] = useState(false);
@@ -706,6 +411,10 @@ function HomeEditorImpl({
     }
     return response.json();
   }
+  async function readBase(signal?: AbortSignal) {
+    return (await getJson<{ base: HomeBase }>(endpoint("baseline"), signal))
+      .base;
+  }
   const [publisher] = useState(
     () =>
       new RecordPublisher({
@@ -713,8 +422,7 @@ function HomeEditorImpl({
         session,
         tracker,
         post,
-        readBase: async () =>
-          (await getJson<{ base: HomeBase }>(endpoint("baseline"))).base,
+        readBase,
         showBase: (base) =>
           setSnapshot((previous) =>
             previous ? { ...previous, base } : previous,
@@ -780,18 +488,20 @@ function HomeEditorImpl({
       });
     return () => {
       cancelled = true;
-      navigationGeneration.current += 1;
+      invalidateNavigation();
     };
   }, [loadAttempt]);
   useEffect(() => tracker.watch(), [tracker]);
   useEffect(() => session.attach(), [session]);
+  function showTitle(title: string) {
+    setBarTitle(title || untitled);
+    onTitleChange?.(title);
+    document.title = `${title || untitled} | Admin`;
+  }
   useEffect(() => {
     if (!titled || !state || !parsedSource) return;
     try {
-      const title = String(parsedSource.document.get("title") ?? "");
-      setBarTitle(title || untitled);
-      onTitleChange?.(title);
-      document.title = `${title || untitled} | Admin`;
+      showTitle(String(parsedSource.document.get("title") ?? ""));
     } catch {
       /* Keep the last valid title while source is being edited. */
     }
@@ -809,7 +519,7 @@ function HomeEditorImpl({
       session.close({ keepText: preserveEdits });
       sessionLocked.current = true;
       setLocked(true);
-      navigationGeneration.current++;
+      invalidateNavigation();
       previewRequest.current++;
       historyRequest.current++;
       csrf.current = "";
@@ -818,13 +528,12 @@ function HomeEditorImpl({
       tracker.show(null);
       setBarTitle("Content");
       document.title = "Content | Admin";
-      mediaAuthorized.current = false;
     };
     const stopWatching = watchProtectedSession(localLogout);
     window.addEventListener(logoutGenerationKey, localLogout);
     window.addEventListener("storage", logout);
     const guard = (event: BeforeUnloadEvent) => {
-      if (session.wouldLoseText() || mediaPending.current) {
+      if (session.wouldLoseText() || pendingMediaSlots.current.size > 0) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -851,15 +560,7 @@ function HomeEditorImpl({
     const request = new AbortController();
     let retry: ReturnType<typeof setTimeout> | undefined;
     const baseline = changed
-      ? editorialAdminJson(endpoint("baseline"), {
-          signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
-        }).then(async (response) => {
-          if (!response.ok) {
-            discardBody(response);
-            throw new Error();
-          }
-          return (await response.json()).base as HomeBase;
-        })
+      ? readBase(request.signal)
       : Promise.resolve(snapshot.base);
     void baseline
       .then(async (base) => {
@@ -909,10 +610,10 @@ function HomeEditorImpl({
   ]);
   const publishChanges = useMemo(
     () =>
-      tab === "publish" && state && snapshot
+      view === "review" && state && snapshot
         ? recordChanges(record, snapshot.base.source, state.source)
         : [],
-    [tab, state?.source, snapshot?.base.source, record.kind, record.id],
+    [view, state?.source, snapshot?.base.source, record.kind, record.id],
   );
   // An earlier save whose answer was lost settles itself by looking at what is
   // stored. Only two different texts are a question for the author.
@@ -955,11 +656,6 @@ function HomeEditorImpl({
       ),
     });
   }, [unsent]);
-  /** False once the author has moved to another view. */
-  const sameView = () => {
-    const navigation = navigationGeneration.current;
-    return () => navigation === navigationGeneration.current;
-  };
   const compareSavedDraft = () =>
     session.compare(async () => {
       const { draft } = await getJson<{ draft: Draft | null }>(
@@ -987,18 +683,7 @@ function HomeEditorImpl({
             </p>
             <Button
               label="Download current draft"
-              clickAction={() => {
-                const url = URL.createObjectURL(
-                  new Blob([state.source], {
-                    type: "text/markdown;charset=utf-8",
-                  }),
-                );
-                const link = document.createElement("a");
-                link.href = url;
-                link.download = `${record.id}-draft.md`;
-                link.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-              }}
+              clickAction={() => downloadDraft(record.id, state.source)}
             />
           </>
         )}
@@ -1034,22 +719,12 @@ function HomeEditorImpl({
       ? undefined
       : message;
   };
-  const downloadSource = (source?: string, name = `${record.id}-draft.md`) => {
+  const downloadSource = () => {
     if (protectedSessionIsLocked() || sessionLocked.current || !session.current)
       return;
-    if (source === undefined) {
-      session.handOver();
-      source = session.current.source;
-    }
+    session.handOver();
     if (protectedSessionIsLocked() || sessionLocked.current) return;
-    const url = URL.createObjectURL(
-      new Blob([source], { type: "text/markdown;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadDraft(record.id, session.current.source);
   };
   const refusedSave = saveRefused(state.saveFailureCode);
   const canPreview = (source: string) => {
@@ -1063,7 +738,9 @@ function HomeEditorImpl({
   const refreshPreview = async () => {
     if (!previewSupported || snapshot.draft?.discardedAt) return;
     const request = ++previewRequest.current;
-    const navigation = navigationGeneration.current;
+    const stillHere = sameView();
+    const currentRequest = () =>
+      request === previewRequest.current && stillHere();
     setPreviewLoading(true);
     try {
       session.handOver();
@@ -1080,28 +757,17 @@ function HomeEditorImpl({
         return;
       }
       await session.ensureDraft();
-      if (
-        request !== previewRequest.current ||
-        navigation !== navigationGeneration.current
-      )
-        return;
+      if (!currentRequest()) return;
       const current = session.current;
       if (!current) return;
-      if (
-        current.status === "saved" &&
-        current.revision > 0 &&
-        canPreview(current.source)
-      ) {
+      if (!canPreview(current.source)) setPreviewRevision(null);
+      else if (current.status === "saved" && current.revision > 0) {
         setError("");
         setPreviewRevision(current.revision);
-      } else if (!canPreview(current.source)) setPreviewRevision(null);
+      }
       // Otherwise the save banner already says why nothing was saved.
     } catch {
-      if (
-        request === previewRequest.current &&
-        navigation === navigationGeneration.current
-      )
-        setPreviewRevision(null);
+      if (currentRequest()) setPreviewRevision(null);
     } finally {
       if (request === previewRequest.current) setPreviewLoading(false);
     }
@@ -1109,7 +775,9 @@ function HomeEditorImpl({
   const loadHistory = async (beforeRevision?: number) => {
     historyRetryCursor.current = beforeRevision;
     const request = ++historyRequest.current;
-    const navigation = navigationGeneration.current;
+    const stillHere = sameView();
+    const currentRequest = () =>
+      request === historyRequest.current && stillHere();
     setHistoryLoading(true);
     setHistoryError(false);
     try {
@@ -1119,38 +787,22 @@ function HomeEditorImpl({
       >(
         `${endpoint("history")}${beforeRevision === undefined ? "" : `&beforeRevision=${beforeRevision}`}`,
       );
-      if (
-        request !== historyRequest.current ||
-        navigation !== navigationGeneration.current
-      )
-        return;
-      setSnapshot((previous) =>
-        previous
-          ? {
-              ...previous,
-              history:
-                beforeRevision === undefined
-                  ? data.history
-                  : [
-                      ...previous.history,
-                      ...data.history.filter(
-                        (revision) =>
-                          !previous.history.some(
-                            (existing) =>
-                              existing.revision === revision.revision,
-                          ),
-                      ),
-                    ],
-              nextBeforeRevision: data.nextBeforeRevision,
-            }
-          : previous,
-      );
+      if (!currentRequest()) return;
+      setSnapshot((previous) => {
+        if (!previous) return previous;
+        const history = beforeRevision === undefined ? [] : previous.history;
+        const seen = new Set(history.map(({ revision }) => revision));
+        return {
+          ...previous,
+          history: [
+            ...history,
+            ...data.history.filter(({ revision }) => !seen.has(revision)),
+          ],
+          nextBeforeRevision: data.nextBeforeRevision,
+        };
+      });
     } catch {
-      if (
-        request === historyRequest.current &&
-        navigation === navigationGeneration.current
-      )
-        setHistoryError(true);
+      if (currentRequest()) setHistoryError(true);
     } finally {
       if (request === historyRequest.current) setHistoryLoading(false);
     }
@@ -1229,33 +881,20 @@ function HomeEditorImpl({
     const before = session.current?.source;
     if (before === undefined || before === next) return;
     session.edit(next);
-    setTab("edit");
+    openView("edit");
     done(message, () =>
       putBack(before, next, "The old version is in History."),
     );
   };
-  /** Take the author to what needs their attention, wherever it lives. */
-  const goToField = (key: string) => {
+  const requestField = (key: string) => {
     setAskedFields((current) => new Set([...current, key]));
-    if (
-      record.kind !== "page" &&
-      !fieldElements.current.has(key) &&
-      !["story", "technical", "media", "body"].includes(key.split(".")[0]!)
-    ) {
-      navigateWorkspace({ view: "edit", panel: "properties" });
-      return;
-    }
-    requestedEditingField.current = key;
-    if (tab !== "edit") setTab("edit");
-    // Already there, so nothing changes view and the marks come first.
-    else fieldFocusFrame.current = requestAnimationFrame(showRequestedField);
+    goToField(key);
   };
   const publishNow = async () => {
     if (publishPending.current || holdForMedia()) return;
     publishPending.current = true;
     const navigation = sameView();
     setPublishing(true);
-    setPublishIssues([]);
     setPublishFailure(null);
     try {
       session.handOver();
@@ -1275,13 +914,12 @@ function HomeEditorImpl({
           />
         ),
       });
-      if (navigation()) setTab("edit");
+      if (navigation()) openView("edit");
     } catch (error) {
       const failure =
         error instanceof PublishError
           ? error
           : new PublishError("The website didn’t answer.");
-      setPublishIssues(failure.issues);
       setPublishFailure(failure);
       // Off the sheet there is nothing on screen to say it.
       if (!navigation()) warn(failure.message);
@@ -1453,7 +1091,7 @@ function HomeEditorImpl({
         {
           key: "source",
           label: "Fix the Markdown",
-          onClick: () => setTab("source"),
+          onClick: () => openView("source"),
         },
       ];
     const source = visibleSource(record, state.source);
@@ -1483,16 +1121,16 @@ function HomeEditorImpl({
       ...[...missing].map((key) => ({
         key,
         label: `Add ${label(key)}`,
-        onClick: () => goToField(key),
+        onClick: () => requestField(key),
       })),
       ...[...ready.errors.keys()]
         .filter((key) => !missing.has(key))
         .map((key) => ({
           key,
           label: `Check ${label(key)}`,
-          onClick: () => goToField(key),
+          onClick: () => requestField(key),
         })),
-      ...publishIssues.map((issue, index) => {
+      ...(publishFailure?.issues ?? []).map((issue, index) => {
         const other = issue.record;
         const elsewhere =
           other && (other.kind !== record.kind || other.id !== record.id);
@@ -1503,7 +1141,7 @@ function HomeEditorImpl({
             ? {
                 href: `/content/${recordCollection(other) ?? `${other.id}Page`}/${encodeURIComponent(other.id)}`,
               }
-            : { onClick: () => goToField(issue.field) }),
+            : { onClick: () => requestField(issue.field) }),
         };
       }),
     ];
@@ -1525,22 +1163,8 @@ function HomeEditorImpl({
     publishing ||
     (publicationStage(publication) === "publishing" &&
       !publicationStuck(publication));
-  /** Return in a title moves to the next field's own input. */
-  const focusAfterTitle = () => {
-    for (const field of fields.slice(1)) {
-      const target = fieldElements.current
-        .get(fieldKey(field))
-        ?.querySelector<HTMLElement>(
-          'input, textarea, [contenteditable="true"]',
-        );
-      if (target) {
-        target.focus();
-        return;
-      }
-    }
-  };
   const onProjectSectionEdit = (edit: ProjectSectionEdit) => {
-    if (mediaPending.current || discarded) return;
+    if (pendingMediaSlots.current.size > 0 || discarded) return;
     session.handOver();
     const before = session.current?.source;
     if (before === undefined) return;
@@ -1557,17 +1181,6 @@ function HomeEditorImpl({
         () => putBack(before, after, "The old version is in History."),
       );
     focusAdded(addedProjectPart(before, edit));
-  };
-  /** Writing continues in the part that was just added. */
-  const focusAdded = (added: string | null) => {
-    if (added)
-      requestAnimationFrame(() =>
-        (document.getElementById(added) ?? fieldElements.current.get(added))
-          ?.querySelector<HTMLElement>(
-            'input, textarea, [contenteditable="true"]',
-          )
-          ?.focus(),
-      );
   };
   const onStepEdit = (edit: WorkflowStepEdit) => {
     if (discarded) return;
@@ -1586,51 +1199,43 @@ function HomeEditorImpl({
       focusAdded(`workflow.steps.${last}.label`);
     }
   };
-  const menu: EditorMenuSection[] = [
-    siteHref
-      ? [
-          {
-            label: "View on site",
-            onClick: () =>
-              window.open(siteHref, "_blank", "noopener,noreferrer"),
-          },
-        ]
-      : [],
-    [
-      ...(canUnpublish(record) && parseable && !discarded
-        ? [
-            {
-              label: "Duplicate",
-              isDisabled: working || uploadPending,
-              onClick: () => void duplicate(record),
-            },
-          ]
-        : []),
-      ...(tab === "source"
-        ? []
-        : [{ label: "Edit as Markdown", onClick: () => setTab("source") }]),
-      { label: "Download a copy", onClick: () => downloadSource() },
-      {
-        label: "Import a file",
-        isDisabled: uploadPending || importing || discarded,
-        onClick: () => importInput.current?.click(),
-      },
-      ...(localPreview
-        ? [
-            {
-              label: "Open production editor",
-              onClick: () => {
-                window.open(
-                  `https://admin.anipotts.com/content/${recordCollection(record) ?? `${record.id}Page`}/${record.id}`,
-                  "_blank",
-                  "noopener,noreferrer",
-                );
-              },
-            },
-          ]
-        : []),
-    ],
-  ];
+  const links: EditorMenuSection = [];
+  const actions: EditorMenuSection = [];
+  const menu = [links, actions];
+  if (siteHref)
+    links.push({
+      label: "View on site",
+      onClick: () => window.open(siteHref, "_blank", "noopener,noreferrer"),
+    });
+  if (canUnpublish(record) && parseable && !discarded)
+    actions.push({
+      label: "Duplicate",
+      isDisabled: working || uploadPending,
+      onClick: () => void duplicate(record),
+    });
+  if (view !== "source")
+    actions.push({
+      label: "Edit as Markdown",
+      onClick: () => openView("source"),
+    });
+  actions.push(
+    { label: "Download a copy", onClick: downloadSource },
+    {
+      label: "Import a file",
+      isDisabled: uploadPending || importing || discarded,
+      onClick: () => importInput.current?.click(),
+    },
+  );
+  if (localPreview)
+    actions.push({
+      label: "Open production editor",
+      onClick: () =>
+        window.open(
+          `https://admin.anipotts.com/content/${recordCollection(record) ?? `${record.id}Page`}/${record.id}`,
+          "_blank",
+          "noopener,noreferrer",
+        ),
+    });
   if (!discarded) {
     const removals: EditorMenuSection = [];
     const removable = canUnpublish(record);
@@ -1657,16 +1262,16 @@ function HomeEditorImpl({
       onChange={(source) => session.edit(source)}
     />
   );
-  const inView = tab === "preview" || tab === "source";
+  const inView = view === "preview" || view === "source";
   const bar = (
     <EditorActionBar
       back={back}
       view={
         inView
           ? {
-              label: tab === "preview" ? "Preview" : "Markdown",
+              label: view === "preview" ? "Preview" : "Markdown",
               backLabel: "Back to editing",
-              onBack: () => setTab("edit"),
+              onBack: () => openView("edit"),
             }
           : undefined
       }
@@ -1681,23 +1286,23 @@ function HomeEditorImpl({
       preview={
         previewSupported
           ? {
-              isPressed: tab === "preview",
+              isPressed: view === "preview",
               isDisabled: discarded,
               onChange: (pressed) => {
                 if (!pressed) {
-                  setTab("edit");
+                  openView("edit");
                   return;
                 }
                 session.handOver();
                 const source = session.current?.source;
                 if (source && canPreview(source)) {
-                  setTab("preview");
+                  openView("preview");
                   return;
                 }
                 const [first] = fieldErrors.keys();
                 warn("Finish the marked field first.");
-                if (first) goToField(first);
-                else setTab("source");
+                if (first) requestField(first);
+                else openView("source");
               },
             }
           : undefined
@@ -1705,7 +1310,7 @@ function HomeEditorImpl({
       publish={{
         label: isLive ? "Update" : "Publish",
         isDisabled: discarded,
-        onClick: () => setTab(tab === "publish" ? "edit" : "publish"),
+        onClick: () => openView(view === "review" ? "edit" : "review"),
       }}
       properties={
         record.kind !== "page"
@@ -1723,14 +1328,14 @@ function HomeEditorImpl({
       menu={menu}
     />
   );
-  const showFields = tab === "edit" || tab === "publish";
+  const showFields = view === "edit" || view === "review";
   const isHome = record.kind === "page" && record.id === "home";
   return (
     <VStack
       gap={3}
       className="editor-workspace writing-workspace"
       // Review is a sheet over the editor, so the page keeps the edit layout.
-      data-editor-view={tab === "publish" ? "edit" : tab}
+      data-editor-view={view === "review" ? "edit" : view}
     >
       {bar}
       <AlertDialog
@@ -1839,15 +1444,15 @@ function HomeEditorImpl({
               title="Not saved"
               description={refusedSaveMessage(state.saveFailureCode)}
               actionLabel="Download a copy"
-              onRetry={() => downloadSource()}
+              onRetry={downloadSource}
             />
           ) : null}
-          {tab === "preview" &&
+          {view === "preview" &&
             previewSupported &&
             (previewRevision !== null ? (
               <SavedArticlePreview
                 title={`${record.id} draft preview`}
-                src={`/preview/${record.kind === "page" && record.id === "home" ? "home" : "record"}?${query}&revision=${previewRevision}${previewRevision === 0 ? `&baseline=${encodeURIComponent(snapshot.base.sourceSha256)}` : ""}`}
+                src={`/preview/${isHome ? "home" : "record"}?${query}&revision=${previewRevision}${previewRevision === 0 ? `&baseline=${encodeURIComponent(snapshot.base.sourceSha256)}` : ""}`}
               />
             ) : previewLoading ? (
               <AdminSkeleton kind="preview" />
@@ -1867,11 +1472,7 @@ function HomeEditorImpl({
               className={isHome ? "editor-outlined" : undefined}
               hidden={!showFields}
               style={!showFields ? { display: "none" } : undefined}
-              onFocusCapture={(event) => {
-                const target = event.target as HTMLElement;
-                if (target.matches('textarea, input, [contenteditable="true"]'))
-                  lastEditingFocus.current = target;
-              }}
+              onFocusCapture={(event) => rememberFocus(event.target)}
             >
               <DraftFields
                 record={record}
@@ -1887,21 +1488,18 @@ function HomeEditorImpl({
                 projectOptions={projectOptions}
                 onEdit={(change) => session.edit(change)}
                 onTyped={() => session.typed()}
-                onField={(key, element) => {
-                  if (element) fieldElements.current.set(key, element);
-                  else fieldElements.current.delete(key);
-                }}
+                onField={registerField}
                 onDraftTitle={(value) => {
                   if (!titled || sessionLocked.current) return;
-                  setBarTitle(value || untitled);
-                  onTitleChange?.(value);
-                  document.title = `${value || untitled} | Admin`;
+                  showTitle(value);
                 }}
-                onTitleEnter={focusAfterTitle}
+                onTitleEnter={() =>
+                  focusAfterTitle(fields.slice(1).map(fieldKey))
+                }
                 onSectionEdit={onProjectSectionEdit}
                 onStepEdit={onStepEdit}
                 onMediaEdit={(edit) => {
-                  if (!mediaAuthorized.current || discarded) return;
+                  if (sessionLocked.current || discarded) return;
                   try {
                     session.edit((source) => editProjectMedia(source, edit));
                   } catch {
@@ -1909,17 +1507,15 @@ function HomeEditorImpl({
                   }
                 }}
                 onImageEdit={(change) => {
-                  if (mediaAuthorized.current && !discarded)
+                  if (!sessionLocked.current && !discarded)
                     session.edit(change);
                 }}
                 onMediaPending={(slot, pending) => {
                   if (pending) pendingMediaSlots.current.add(slot);
                   else pendingMediaSlots.current.delete(slot);
-                  const anyPending = pendingMediaSlots.current.size > 0;
-                  mediaPending.current = anyPending;
-                  setUploadPending(anyPending);
+                  setUploadPending(pendingMediaSlots.current.size > 0);
                 }}
-                onEditSource={() => setTab("source")}
+                onEditSource={() => openView("source")}
               />
             </VStack>
           )}
@@ -1953,8 +1549,8 @@ function HomeEditorImpl({
               }
             }}
           />
-          {sourceRequested.current && (
-            <div hidden={tab !== "source"}>
+          {sourceRequested && (
+            <div hidden={view !== "source"}>
               <EditorToolBoundary>
                 <Suspense
                   fallback={<Text role="status">Loading source editor…</Text>}
@@ -1964,14 +1560,14 @@ function HomeEditorImpl({
                     onChange={(source) => {
                       session.edit(source);
                     }}
-                    hidden={tab !== "source"}
+                    hidden={view !== "source"}
                     readOnly={discarded}
                   />
                 </Suspense>
               </EditorToolBoundary>
             </div>
           )}
-          {!parseable && tab !== "source" && (
+          {!parseable && view !== "source" && (
             <Banner
               role="alert"
               status="warning"
@@ -1980,7 +1576,7 @@ function HomeEditorImpl({
                 <Button
                   label="Fix it"
                   size="sm"
-                  onClick={() => setTab("source")}
+                  onClick={() => openView("source")}
                 />
               }
             />
@@ -2050,13 +1646,13 @@ function HomeEditorImpl({
             )}
           </RecordPanel>
         )}
-        {tab === "publish" && (
+        {view === "review" && (
           <RecordPanel
             title={
               site === "current" ? "Published" : isLive ? "Update" : "Publish"
             }
             height="hug"
-            onClose={() => setTab("edit")}
+            onClose={() => openView("edit")}
           >
             <PublishSheet
               title={barTitle}
@@ -2069,7 +1665,9 @@ function HomeEditorImpl({
               isUnavailable={publishingOff}
               problem={publishProblem}
               onPublish={() => void publishNow()}
-              onPreview={previewSupported ? () => setTab("preview") : undefined}
+              onPreview={
+                previewSupported ? () => openView("preview") : undefined
+              }
               siteHref={siteHref}
             />
           </RecordPanel>

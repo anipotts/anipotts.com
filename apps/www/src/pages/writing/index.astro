@@ -2,16 +2,17 @@
 import Shell from "@anipotts/site/layouts/Shell.astro";
 import WritingList from "@anipotts/site/components/WritingList.astro";
 import PageHero from "@anipotts/site/components/PageHero.astro";
-import { publishedWriting } from "@anipotts/site/lib/content";
-import { publicPage, publicContentContext } from "@anipotts/site/lib/content";
+import {
+  publishedWriting,
+  publicPage,
+  publicContentContext,
+} from "@anipotts/site/lib/content";
 
 export const prerender = false;
 const context = publicContentContext(Astro.locals);
 
 const writingEntries = await publishedWriting(context);
-const page = await publicPage("writing", context);
-if (!page) throw new Error("Missing canonical writing page");
-const copy = page;
+const copy = await publicPage("writing", context);
 ---
 
 <Shell title={copy.title} description={copy.description} path="/writing">

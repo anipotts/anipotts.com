@@ -42,7 +42,13 @@ function fakeProvider(states) {
       });
     throw new Error(`unexpected provider call ${command}`);
   };
-  return { exec, calls };
+  const clock = recordingSleep();
+  return {
+    calls,
+    waits: clock.waits,
+    verify: () =>
+      verifyEditorialIdentity(releaseSha, schema, { exec, sleep: clock.sleep }),
+  };
 }
 
 function recordingSleep() {
@@ -79,15 +85,18 @@ test("owner smoke accepts only the configured Access denial", async () => {
     );
 });
 test("provider receipt requires one active version with the exact build SHA", () => {
-  const head = "a".repeat(40),
-    deployment = { versions: [{ version_id: "version-1", percentage: 100 }] };
+  const deployment = {
+    versions: [{ version_id: "version-1", percentage: 100 }],
+  };
   const version = {
     id: "version-1",
-    annotations: { "workers/message": `release:${head} schema:${schema}` },
+    annotations: {
+      "workers/message": `release:${releaseSha} schema:${schema}`,
+    },
   };
   assert.equal(
-    verifyEditorialVersion(deployment, version, head, schema).release_sha,
-    head,
+    verifyEditorialVersion(deployment, version, releaseSha, schema).release_sha,
+    releaseSha,
   );
   assert.throws(
     () => verifyEditorialVersion(deployment, version, "b".repeat(40), schema),
@@ -97,7 +106,7 @@ test("provider receipt requires one active version with the exact build SHA", ()
     verifyEditorialVersion(
       { versions: [{ version_id: "version-1", percentage: 50 }] },
       version,
-      head,
+      releaseSha,
       schema,
     ),
   );
@@ -106,8 +115,9 @@ test("provider receipt requires one active version with the exact build SHA", ()
 // so the active version's message carries the schema, and a mismatch fails
 // the release.
 test("A-33: the editorial path fails on a schema version mismatch", async () => {
-  const head = "a".repeat(40),
-    deployment = { versions: [{ version_id: "version-1", percentage: 100 }] };
+  const deployment = {
+    versions: [{ version_id: "version-1", percentage: 100 }],
+  };
   const stamped = (message) => ({
     id: "version-1",
     annotations: { "workers/message": message },
@@ -115,20 +125,26 @@ test("A-33: the editorial path fails on a schema version mismatch", async () => 
   assert.deepEqual(
     verifyEditorialVersion(
       deployment,
-      stamped(`release:${head} schema:0044`),
-      head,
+      stamped(`release:${releaseSha} schema:0044`),
+      releaseSha,
       "0044",
     ),
-    { version: "version-1", release_sha: head, schema_version: "0044" },
+    { version: "version-1", release_sha: releaseSha, schema_version: "0044" },
   );
   for (const message of [
-    `release:${head} schema:0043`,
-    `release:${head}`,
-    `release:${head} schema:unknown`,
-    `release:${head} schema:0044 extra`,
+    `release:${releaseSha} schema:0043`,
+    `release:${releaseSha}`,
+    `release:${releaseSha} schema:unknown`,
+    `release:${releaseSha} schema:0044 extra`,
   ])
     assert.throws(
-      () => verifyEditorialVersion(deployment, stamped(message), head, "0044"),
+      () =>
+        verifyEditorialVersion(
+          deployment,
+          stamped(message),
+          releaseSha,
+          "0044",
+        ),
       /identity mismatch/,
       message,
     );
@@ -136,7 +152,7 @@ test("A-33: the editorial path fails on a schema version mismatch", async () => 
   for (const expected of [undefined, "", "0042-unverified", "unknown"]) {
     const clock = recordingSleep();
     await assert.rejects(
-      verifyEditorialIdentity(head, expected, {
+      verifyEditorialIdentity(releaseSha, expected, {
         exec: () => assert.fail("provider must not be called"),
         sleep: clock.sleep,
       }),
@@ -145,31 +161,23 @@ test("A-33: the editorial path fails on a schema version mismatch", async () => 
   }
   // A version deployed for another schema never resolves: the release fails.
   const provider = fakeProvider([
-    { active: "version-3", sha: head, schema: "0043" },
+    { active: "version-3", sha: releaseSha, schema: "0043" },
   ]);
-  const clock = recordingSleep();
-  await assert.rejects(
-    verifyEditorialIdentity(head, "0044", {
-      exec: provider.exec,
-      sleep: clock.sleep,
-    }),
-    { message: "editorial release identity mismatch" },
-  );
+  await assert.rejects(provider.verify(), {
+    message: "editorial release identity mismatch",
+  });
 });
 test("provider identity retries a transient wrangler failure", async () => {
   const provider = fakeProvider([
     "fail",
     { active: "version-2", sha: releaseSha },
   ]);
-  const clock = recordingSleep();
-  assert.deepEqual(
-    await verifyEditorialIdentity(releaseSha, schema, {
-      exec: provider.exec,
-      sleep: clock.sleep,
-    }),
-    { version: "version-2", release_sha: releaseSha, schema_version: schema },
-  );
-  assert.deepEqual(clock.waits, [5_000]);
+  assert.deepEqual(await provider.verify(), {
+    version: "version-2",
+    release_sha: releaseSha,
+    schema_version: schema,
+  });
+  assert.deepEqual(provider.waits, [5_000]);
   assert.deepEqual(provider.calls, [
     "deployments status",
     "deployments status",
@@ -178,20 +186,13 @@ test("provider identity retries a transient wrangler failure", async () => {
 });
 test("persistent provider failure stops at the bound with a bounded message", async () => {
   const provider = fakeProvider(["fail"]);
-  const clock = recordingSleep();
-  await assert.rejects(
-    verifyEditorialIdentity(releaseSha, schema, {
-      exec: provider.exec,
-      sleep: clock.sleep,
-    }),
-    (error) => {
-      assert.equal(error.message, "editorial provider verification failed");
-      assert.equal(error.stderr, undefined);
-      assert.doesNotMatch(String(error.stack), /0123456789abcdef/);
-      return true;
-    },
-  );
-  assert.deepEqual(clock.waits, [5_000, 10_000, 20_000]);
+  await assert.rejects(provider.verify(), (error) => {
+    assert.equal(error.message, "editorial provider verification failed");
+    assert.equal(error.stderr, undefined);
+    assert.doesNotMatch(String(error.stack), /0123456789abcdef/);
+    return true;
+  });
+  assert.deepEqual(provider.waits, [5_000, 10_000, 20_000]);
   assert.equal(provider.calls.length, 4);
 });
 test("provider identity waits for the release annotation to propagate", async () => {
@@ -200,27 +201,19 @@ test("provider identity waits for the release annotation to propagate", async ()
     { active: "version-1", sha: "b".repeat(40) },
     { active: "version-2", sha: releaseSha },
   ]);
-  const clock = recordingSleep();
-  assert.deepEqual(
-    await verifyEditorialIdentity(releaseSha, schema, {
-      exec: provider.exec,
-      sleep: clock.sleep,
-    }),
-    { version: "version-2", release_sha: releaseSha, schema_version: schema },
-  );
-  assert.deepEqual(clock.waits, [5_000, 10_000]);
+  assert.deepEqual(await provider.verify(), {
+    version: "version-2",
+    release_sha: releaseSha,
+    schema_version: schema,
+  });
+  assert.deepEqual(provider.waits, [5_000, 10_000]);
 });
 test("persistent identity mismatch fails after the bound", async () => {
   const provider = fakeProvider([{ active: "version-1", sha: "b".repeat(40) }]);
-  const clock = recordingSleep();
-  await assert.rejects(
-    verifyEditorialIdentity(releaseSha, schema, {
-      exec: provider.exec,
-      sleep: clock.sleep,
-    }),
-    { message: "editorial release identity mismatch" },
-  );
-  assert.deepEqual(clock.waits, [5_000, 10_000, 20_000]);
+  await assert.rejects(provider.verify(), {
+    message: "editorial release identity mismatch",
+  });
+  assert.deepEqual(provider.waits, [5_000, 10_000, 20_000]);
   assert.equal(provider.calls.length, 8);
 });
 test("malformed provider output is reported without echoing it", async () => {

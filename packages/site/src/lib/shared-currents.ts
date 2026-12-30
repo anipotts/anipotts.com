@@ -46,7 +46,7 @@ const COMPACT: Motion = {
 };
 /** Five blues, light to deep. Each ribbon paints this many paths. */
 const BLUES = 5;
-/** The px of card height one ribbon covers. A taller list gets another. */
+/** The px of card height one ribbon covers. A taller row gets another. */
 const LANE = 420;
 /** The furthest a ribbon reaches from its middle line, in ribbon units. */
 const REACH = 0.86;
@@ -63,12 +63,28 @@ type Ribbon = {
   to: number;
   /** How open the ribbon is at x, 0 to 1. */
   open?: (x: number) => number;
+  /** The writing list this ribbon climbs, from its bottom edge to its right. */
+  rise?: Box;
 };
 type Box = { x: number; y: number; width: number; height: number };
+type Lane = Pick<Ribbon, "rise"> & { y: number; tall: number };
 const smooth = (value: number) => {
   const t = Math.min(1, Math.max(0, value));
   return t * t * (3 - 2 * t);
 };
+/** Where a rising ribbon's middle line sits and how far it reaches at x. It
+ * stays under the list until past the words, then climbs the right side. A
+ * phone's words run the full width, so there it climbs steeply at the edge. */
+function climb(box: Box, x: number) {
+  const k = ((x - box.x) / box.width - 0.5) / 0.5;
+  const wide = smooth((box.width - 400) / 300);
+  const steep = 1.12 - 0.62 * Math.max(0, k) ** 1.15;
+  const gentle = 1.2 - 0.68 * smooth(k * 0.95);
+  return {
+    y: box.y + box.height * (steep + (gentle - steep) * wide),
+    half: box.height * (0.23 + 0.07 * wide) * (0.35 + 0.65 * smooth(k * 1.1)),
+  };
+}
 const pageCurrents = new Map<string, Scene>();
 /** Live values for the tweaks panel. Production code never writes them. */
 export const currentTuning = { desktop: DESKTOP, compact: COMPACT };
@@ -183,7 +199,7 @@ export function mountSharedCurrents() {
   let w = 1,
     h = 1,
     unit = 330,
-    lanes: { y: number; tall: number }[] = [],
+    lanes: Lane[] = [],
     time = phase,
     timer: ReturnType<typeof setTimeout> | undefined,
     frame = 0,
@@ -195,6 +211,7 @@ export function mountSharedCurrents() {
   // A writing row's own crop is unseen: only the article morph reads it, after
   // the scene has paused and drawn everything once.
   const quiet = hosts.map((host) => host.hasAttribute("data-quiet-current"));
+  const rising = hosts.map((host) => host.hasAttribute("data-rising-current"));
   // Each card's visible part of the scene.
   const crops: Box[] = hosts.map(() => ({ x: 0, y: 0, width: 0, height: 0 }));
   // Ribbons arrive once on initial entry. Reloads,
@@ -227,8 +244,9 @@ export function mountSharedCurrents() {
   /** One ribbon as five filled paths, light to deep. Its two edges trade
    * places where it turns over, and the widest path keeps a sliver open there
    * so the current never breaks. */
-  function ribbon({ y, unit, tall = unit, seed, from, to, open }: Ribbon) {
-    const step = unit * (open ? 0.12 : 0.22);
+  function ribbon(shape: Ribbon) {
+    const { y, unit, tall = unit, seed, from, to, open, rise } = shape;
+    const step = rise ? rise.width / 24 : unit * (open ? 0.12 : 0.22);
     const s = seed + state.composition;
     // Water moving faster stands a little taller.
     const height =
@@ -252,10 +270,17 @@ export function mountSharedCurrents() {
         p * 0.85 - time * 0.09 - travel * 1.58 + s * 1.7 + flow * 0.5,
       );
       const flat = Math.abs(turn);
-      const width = tall * (open ? open(x) : 1);
-      const half = 0.34 * width * turn * (0.35 + 0.65 * flat * (3 - 2 * flat));
-      const sliver = 0.045 * width * (1 - flat) ** 2;
-      const middle = y + swell * height * tall;
+      const opened = open ? open(x) : 1;
+      const width = tall * opened;
+      const path = rise && climb(rise, x);
+      const half = path
+        ? path.half * opened
+        : 0.34 * width * turn * (0.35 + 0.65 * flat * (3 - 2 * flat));
+      const sliver = path ? 0 : 0.045 * width * (1 - flat) ** 2;
+      // A climbing ribbon only breathes, so it never drifts onto the words.
+      const middle = path
+        ? path.y + 0.1 * swell * height * tall
+        : y + swell * height * tall;
       const at = (offset: number) => ({ x, y: middle + offset });
       tops[0].push(at(-Math.abs(half) - sliver));
       bottoms[0].push(at(Math.abs(half) + sliver));
@@ -303,15 +328,24 @@ export function mountSharedCurrents() {
    * carries the current however the page wraps. A tall list gets several. */
   function laned() {
     const rows: Box[] = [];
+    const climbs: Lane[] = [];
     crops.forEach((crop, i) => {
       if (local[i] || quiet[i]) return;
+      if (rising[i]) {
+        const { y, width, height } = crop;
+        // A list inside closed details has no size until it opens.
+        if (!width || !height) return;
+        climbs.push({ y: y + height / 2, tall: height, rise: { ...crop } });
+        return;
+      }
       const row = rows.find(({ y }) => Math.abs(y - crop.y) < 8);
       if (row) row.height = Math.max(row.height, crop.height);
       else rows.push({ ...crop });
     });
     // A page whose only surfaces are quiet still owes the article its waves.
-    if (!rows.length) rows.push(...crops.filter((_, i) => !local[i]));
-    return rows
+    if (!rows.length && !climbs.length)
+      rows.push(...crops.filter((_, i) => !local[i]));
+    const across = rows
       .sort((a, b) => a.y - b.y)
       .flatMap(({ y, height }) => {
         const count = Math.max(1, Math.round(height / LANE));
@@ -322,8 +356,9 @@ export function mountSharedCurrents() {
           tall: Math.min(unit, each * 1.2),
         }));
       });
+    return [...across, ...climbs];
   }
-  const placed = (index: number) => ({
+  const placed = (index: number): Ribbon => ({
     ...lanes[index],
     unit,
     seed: index * 2.4,

@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  byNewestThenSlug,
-  byRankThenSlug,
-  compareSlug,
-} from "../src/lib/listing-order.ts";
+import { byRankThenSlug, compareSlug } from "../src/lib/listing-order.ts";
 
 const time = (entry) => entry.date?.getTime();
 const slug = (entry) => entry.slug;
 
-// Every permutation must land in the same order, so input order cannot leak
-// through a tie (the Git glob and a CMS overlay hand entries over differently).
+// Every permutation must land in the same order, even when ranks tie.
 function permutations(items) {
   if (items.length <= 1) return [items];
   return items.flatMap((item, index) =>
@@ -31,7 +26,7 @@ test("writing on the same date orders by slug", () => {
   const expected = ["newer", "alpha", "zeta", "older", "undated"];
   for (const order of permutations(entries))
     assert.deepEqual(
-      order.toSorted(byNewestThenSlug(time, slug)).map(slug),
+      order.toSorted(byRankThenSlug(time, slug)).map(slug),
       expected,
     );
 });

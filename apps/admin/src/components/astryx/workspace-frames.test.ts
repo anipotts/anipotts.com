@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const read = (path: string) =>
   readFileSync(new URL(path, import.meta.url), "utf8").replace(/\s+/g, " ");
 const shell = read("../../styles/shell.css");
-const observability = read("./observability-workspace.css");
+const observability = read("../observability/observability-workspace.css");
 const kit = read("../workspace/workspace.css");
 const header = read("./WorkspaceHeader.css");
 // styles/theme-contract.test.ts holds the gutter, and lib/breakpoints.test.ts

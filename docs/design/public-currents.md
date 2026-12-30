@@ -14,10 +14,12 @@ A ribbon is one band of five close blues (`--flow-1` to `--flow-5` in
 `AmbientFlow`). It narrows, turns over and opens again. Every card with an
 `AmbientFlow` crops its own window of one page-wide scene. Each row of cards has
 one ribbon, sized to the row, so it carries on from a card to its neighbour and
-no card is left empty on a wide screen. A list taller than one ribbon gets more.
+no card is left empty on a wide screen.
 
 In work cards the ribbon fades into paper under the words, so text always sits
-on a calm ground. The writing list keeps the full ribbon.
+on a calm ground. The writing list has one ribbon of its own (`rising`). It
+comes up from the bottom edge past the words and climbs the right side, under
+the dates. On a phone the words fill the width, so it climbs at the right edge.
 
 | surface       | component                         | where it appears                              |
 | ------------- | --------------------------------- | --------------------------------------------- |
@@ -41,7 +43,7 @@ What moves it:
   stands a little taller while it moves.
 
 The mouse never touches the water. Hovering a card or a row changes only its
-arrow or its tint, so the waves keep their pace.
+arrow, so the waves keep their pace.
 
 ## the tide
 

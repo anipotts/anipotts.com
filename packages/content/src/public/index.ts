@@ -41,7 +41,7 @@ export type {
   PublicCopyContext,
   PublicCopyFinding,
   PublicCopyRule,
-} from "@anipotts/types";
+} from "./public-copy.js";
 export type {
   Homepage,
   HomepageMention,

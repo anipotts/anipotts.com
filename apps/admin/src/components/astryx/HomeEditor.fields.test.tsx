@@ -1,3 +1,7 @@
+import {
+  stubMediaQueries,
+  stubResizeObserver,
+} from "../../../test/support/browser-stubs";
 import { jsonResponse } from "../../lib/test-json-response";
 // @vitest-environment jsdom
 import React, { act } from "react";
@@ -53,27 +57,33 @@ function snapshot(source: string) {
     publishing: "not_configured",
   };
 }
+/** Return the source the editor most recently sent to the draft store. */
+function mockDraft(source: string) {
+  let saved = "";
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, options?: RequestInit) => {
+      if (url.includes("/csrf"))
+        return jsonResponse(JSON.stringify({ csrf: "test" }));
+      if (url.includes("/save?")) {
+        saved = JSON.parse(String(options?.body)).source;
+        return jsonResponse(
+          JSON.stringify({
+            ok: true,
+            draft: { ...snapshot(saved).draft, revision: 2 },
+          }),
+        );
+      }
+      return jsonResponse(JSON.stringify(snapshot(source)));
+    }),
+  );
+  return () => saved;
+}
+
 beforeEach(async () => {
   vi.stubGlobal("React", React);
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((media: string) => ({
-      matches: false,
-      media,
-      addEventListener() {},
-      removeEventListener() {},
-      addListener() {},
-      removeListener() {},
-    })),
-  );
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-    },
-  );
+  stubMediaQueries();
+  stubResizeObserver();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   host = document.createElement("div");
@@ -164,24 +174,7 @@ Synthetic body.
 `;
 
 it("saves homepage selection changes through the existing editor without replacing other fields", async () => {
-  let saved = "";
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, options?: RequestInit) => {
-      if (url.includes("/csrf"))
-        return jsonResponse(JSON.stringify({ csrf: "test" }));
-      if (url.includes("/save?")) {
-        saved = JSON.parse(String(options?.body)).source;
-        return jsonResponse(
-          JSON.stringify({
-            ok: true,
-            draft: { ...snapshot(saved).draft, revision: 2 },
-          }),
-        );
-      }
-      return jsonResponse(JSON.stringify(snapshot(homeSource)));
-    }),
-  );
+  const saved = mockDraft(homeSource);
   window.history.replaceState(null, "", "/content/home/home");
   await act(async () =>
     root.render(
@@ -203,34 +196,17 @@ it("saves homepage selection changes through the existing editor without replaci
     ).click();
   });
   await act(async () => {
-    await vi.waitFor(() => expect(saved).toContain("second"), {
+    await vi.waitFor(() => expect(saved()).toContain("second"), {
       timeout: 3000,
     });
   });
-  expect(saved).not.toContain("first");
-  expect(saved).toContain("custom: retained");
-  expect(saved).toContain("Synthetic body.");
+  expect(saved()).not.toContain("first");
+  expect(saved()).toContain("custom: retained");
+  expect(saved()).toContain("Synthetic body.");
 });
 
 it("orders projects, hides a section and trades Work and Writing from the homepage", async () => {
-  let saved = "";
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, options?: RequestInit) => {
-      if (url.includes("/csrf"))
-        return jsonResponse(JSON.stringify({ csrf: "test" }));
-      if (url.includes("/save?")) {
-        saved = JSON.parse(String(options?.body)).source;
-        return jsonResponse(
-          JSON.stringify({
-            ok: true,
-            draft: { ...snapshot(saved).draft, revision: 2 },
-          }),
-        );
-      }
-      return jsonResponse(JSON.stringify(snapshot(homeSource)));
-    }),
-  );
+  const saved = mockDraft(homeSource);
   window.history.replaceState(null, "", "/content/home/home");
   const project = (slug: string, order: number) => ({
     slug,
@@ -267,11 +243,11 @@ it("orders projects, hides a section and trades Work and Writing from the homepa
   )!;
   act(() => document.getElementById(show.htmlFor)!.click());
   await act(async () => {
-    await vi.waitFor(() => expect(saved).toContain("visible: false"), {
+    await vi.waitFor(() => expect(saved()).toContain("visible: false"), {
       timeout: 3000,
     });
   });
-  expect(parseEditorialSource(saved).data).toMatchObject({
+  expect(parseEditorialSource(saved()).data).toMatchObject({
     sections: {
       past_work: { visible: true, project_slugs: ["beta", "alpha"] },
       latest_thoughts: { visible: false },
@@ -281,24 +257,7 @@ it("orders projects, hides a section and trades Work and Writing from the homepa
 });
 
 it("edits the featured card, which shows its words as they are typed", async () => {
-  let saved = "";
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, options?: RequestInit) => {
-      if (url.includes("/csrf"))
-        return jsonResponse(JSON.stringify({ csrf: "test" }));
-      if (url.includes("/save?")) {
-        saved = JSON.parse(String(options?.body)).source;
-        return jsonResponse(
-          JSON.stringify({
-            ok: true,
-            draft: { ...snapshot(saved).draft, revision: 2 },
-          }),
-        );
-      }
-      return jsonResponse(JSON.stringify(snapshot(homeSource)));
-    }),
-  );
+  const saved = mockDraft(homeSource);
   window.history.replaceState(null, "", "/content/home/home");
   await act(async () =>
     root.render(<HomeEditor record={{ kind: "page", id: "home" }} />),
@@ -329,11 +288,11 @@ it("edits the featured card, which shows its words as they are typed", async () 
   );
   expect(preview().querySelector("img")).toBeNull();
   await act(async () => {
-    await vi.waitFor(() => expect(saved).toContain("logo_src"), {
+    await vi.waitFor(() => expect(saved()).toContain("logo_src"), {
       timeout: 3000,
     });
   });
-  expect(parseEditorialSource(saved).data).toMatchObject({
+  expect(parseEditorialSource(saved()).data).toMatchObject({
     featured: { title: "a new card", visible: false, logo_src: "" },
     custom: "retained",
   });
@@ -421,24 +380,7 @@ technical:
     content: Keep the technical context
 custom: retained`,
   );
-  let saved = "";
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, options?: RequestInit) => {
-      if (url.includes("/csrf"))
-        return jsonResponse(JSON.stringify({ csrf: "test" }));
-      if (url.includes("/save?")) {
-        saved = JSON.parse(String(options?.body)).source;
-        return jsonResponse(
-          JSON.stringify({
-            ok: true,
-            draft: { ...snapshot(saved).draft, revision: 2 },
-          }),
-        );
-      }
-      return jsonResponse(JSON.stringify(snapshot(source)));
-    }),
-  );
+  const saved = mockDraft(source);
   window.history.replaceState(null, "", "/content/projects/test");
   await act(async () =>
     root.render(<HomeEditor record={{ kind: "work", id: "test" }} />),
@@ -452,9 +394,9 @@ custom: retained`,
   ).not.toBeNull();
   await act(async () => remove.click());
   await act(async () => {
-    await vi.waitFor(() => expect(saved).not.toBe(""), { timeout: 3000 });
+    await vi.waitFor(() => expect(saved()).not.toBe(""), { timeout: 3000 });
   });
-  const data = parseEditorialSource(saved).data as Record<string, any>;
+  const data = parseEditorialSource(saved()).data as Record<string, any>;
   expect(data.story).toEqual([
     { title: "Keep this section", paragraphs: ["Keep this paragraph"] },
   ]);
@@ -466,24 +408,7 @@ custom: retained`,
 });
 
 it("shows shared defaults without changing source and saves a settings edit in the home draft", async () => {
-  let saved = "";
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, options?: RequestInit) => {
-      if (url.includes("/csrf"))
-        return jsonResponse(JSON.stringify({ csrf: "test" }));
-      if (url.includes("/save?")) {
-        saved = JSON.parse(String(options?.body)).source;
-        return jsonResponse(
-          JSON.stringify({
-            ok: true,
-            draft: { ...snapshot(saved).draft, revision: 2 },
-          }),
-        );
-      }
-      return jsonResponse(JSON.stringify(snapshot(homeSource)));
-    }),
-  );
+  const saved = mockDraft(homeSource);
   window.history.replaceState(null, "", "/content/home/home");
   await act(async () =>
     root.render(<HomeEditor record={{ kind: "page", id: "home" }} />),
@@ -505,7 +430,7 @@ it("shows shared defaults without changing source and saves a settings edit in t
   );
   expect(field("Work navigation label").value).toBe("work");
   expect(field("Footer prompt").value).toBe("have a question?");
-  expect(saved).toBe("");
+  expect(saved()).toBe("");
   await act(async () => {
     const input = field("Work navigation label");
     Object.getOwnPropertyDescriptor(
@@ -515,16 +440,19 @@ it("shows shared defaults without changing source and saves a settings edit in t
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await act(async () => {
-    await vi.waitFor(() => expect(saved).toContain("Synthetic projects"), {
+    await vi.waitFor(() => expect(saved()).toContain("Synthetic projects"), {
       timeout: 3000,
     });
   });
-  const metadata = parseEditorialSource(saved).data as Record<string, unknown>;
+  const metadata = parseEditorialSource(saved()).data as Record<
+    string,
+    unknown
+  >;
   expect(metadata.site_settings).toEqual({
     navigation: { work: "Synthetic projects" },
   });
-  expect(saved).toContain("custom: retained");
-  expect(saved).toContain("Synthetic body.");
+  expect(saved()).toContain("custom: retained");
+  expect(saved()).toContain("Synthetic body.");
 });
 
 it("waits to flag an untouched subtitle and goes to it from the Publish sheet", async () => {

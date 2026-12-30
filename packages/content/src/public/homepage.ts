@@ -2,15 +2,31 @@ import { safeContentLinkUrl, safeHomepageAssetUrl } from "./urls.js";
 import { normalizeHomepageSectionOrder } from "./home-order.js";
 import { inlinePlainText } from "./inline.js";
 import { siteSettingsSchema, type SiteSettings } from "./site.js";
+import type { Homepage, HomepageMention as PageMention } from "./pages.js";
 import type {
-  HomepageContent,
-  HomepageMention,
   HomepageRichSummarySegment,
   HomepageRichSummarySentence,
   HomepageRichSummarySimpleSegment,
-  HomepageSection,
-} from "@anipotts/types";
+} from "./projections.js";
 import { DEFAULT_HOMEPAGE_CONTENT, HOMEPAGE_FIELD_LIMITS } from "./defaults.js";
+
+// Stored editor records can still include fields absent from new page defaults.
+type HomepageMention = PageMention & {
+  icon?: string;
+  mark?: string;
+  badgeSrc?: string;
+  badgeAlt?: string;
+};
+type HomepageSection = Homepage["sections"]["past_work"] & {
+  rich_summary?: HomepageRichSummarySentence[];
+  paragraphs?: string[];
+};
+type HomepageContent = Pick<Homepage, "section_order"> & {
+  sections: Record<keyof Homepage["sections"], HomepageSection> & {
+    about?: HomepageSection;
+  };
+  mentions: Record<string, HomepageMention>;
+};
 
 export type HomepageInlineSummarySegment =
   | { kind: "text"; text: string }

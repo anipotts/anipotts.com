@@ -1,6 +1,5 @@
 import {
   publicMarkdownHtml,
-  publicationFor,
   type PublicContentContext,
 } from "@anipotts/site/lib/published-runtime";
 import {
@@ -10,13 +9,12 @@ import {
 } from "@anipotts/site/lib/content";
 export const publicMediaId = /^[a-f0-9]{64}\.(?:jpg|png|webp|gif)$/u;
 
-/** Resolve references from the active public projection, never private history
- * or an overridden Git record. Parse Markdown before inspecting image URLs. */
-export async function publicMediaReference(
+/** Inspect only visible records and rendered Markdown links. */
+export async function hasPublicMediaReference(
   context: PublicContentContext,
   id: string,
-): Promise<"cms" | "bundled" | null> {
-  if (!publicMediaId.test(id)) return null;
+): Promise<boolean> {
+  if (!publicMediaId.test(id)) return false;
   const path = `/images/editorial/${id}`;
   const structuredReference = (value: unknown): boolean => {
     if (typeof value === "string") return value === path;
@@ -31,20 +29,17 @@ export async function publicMediaReference(
     ...(await publishedWriting(context)),
     ...(await visibleProjects(context)),
   ]) {
-    const html = await publicMarkdownHtml(entry.body ?? "");
+    const html = await publicMarkdownHtml(entry.body);
     if (
       structuredReference(entry.data) ||
       [...html.matchAll(/\b(?:src|href)="([^"]+)"/gu)].some(
         (match) => match[1] === path,
       )
     )
-      return entry.publication ? "cms" : "bundled";
+      return true;
   }
   for (const page of ["home", "work", "writing", "systems"] as const) {
-    if (structuredReference(await publicPage(page, context)))
-      return (await publicationFor(context, { kind: "page", id: page }))
-        ? "cms"
-        : "bundled";
+    if (structuredReference(await publicPage(page, context))) return true;
   }
-  return null;
+  return false;
 }

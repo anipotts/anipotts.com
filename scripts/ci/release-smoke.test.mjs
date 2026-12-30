@@ -69,11 +69,14 @@ function wwwSite(health, overrides = {}) {
 }
 const currentHealth = () => ({ ...healthyDatabase, release_sha: expectedSha });
 
-const publicReceipt = await smokeRelease({
+const release = {
   baseUrl: "https://example.test",
   expectedSha,
   expectedSchema,
   retryDelayMs: 0,
+};
+const publicReceipt = await smokeRelease({
+  ...release,
   fetchImpl: wwwSite(currentHealth),
 });
 assert.equal(publicReceipt.release_sha, expectedSha);
@@ -93,10 +96,7 @@ assert.equal(
 );
 
 const unpublishedSeed = await smokeRelease({
-  baseUrl: "https://example.test",
-  expectedSha,
-  expectedSchema,
-  retryDelayMs: 0,
+  ...release,
   fetchImpl: wwwSite(currentHealth, {
     "/work/claudemon": () => {
       throw new Error("must not request an unpublished seed route");
@@ -106,10 +106,7 @@ const unpublishedSeed = await smokeRelease({
 assert.equal(unpublishedSeed.release_sha, expectedSha);
 await assert.rejects(
   smokeRelease({
-    baseUrl: "https://example.test",
-    expectedSha,
-    expectedSchema,
-    retryDelayMs: 0,
+    ...release,
     fetchImpl: wwwSite(currentHealth, {
       "/work/cms-only-project": () => response(404),
     }),
@@ -142,10 +139,7 @@ for (const invalid of [
 let foreignRequests = 0;
 await assert.rejects(
   smokeRelease({
-    baseUrl: "https://example.test",
-    expectedSha,
-    expectedSchema,
-    retryDelayMs: 0,
+    ...release,
     fetchImpl: async (url, init) => {
       if (new URL(url).origin !== "https://example.test") foreignRequests++;
       return wwwSite(currentHealth, {
@@ -232,11 +226,8 @@ for (const [label, overrides, pattern] of [
 ]) {
   await assert.rejects(
     smokeRelease({
-      baseUrl: "https://example.test",
-      expectedSha,
-      expectedSchema,
+      ...release,
       healthAttempts: 1,
-      retryDelayMs: 0,
       fetchImpl: wwwSite(currentHealth, overrides),
     }),
     pattern,
@@ -288,10 +279,7 @@ assert.deepEqual(
 
 let healthAttempts = 0;
 const propagatedReceipt = await smokeRelease({
-  baseUrl: "https://example.test",
-  expectedSha,
-  expectedSchema,
-  retryDelayMs: 0,
+  ...release,
   fetchImpl: wwwSite(() => {
     healthAttempts += 1;
     return {
@@ -320,11 +308,8 @@ assert.equal(
 
 await assert.rejects(
   smokeRelease({
-    baseUrl: "https://example.test",
-    expectedSha,
-    expectedSchema,
+    ...release,
     healthAttempts: 2,
-    retryDelayMs: 0,
     fetchImpl: async (url) =>
       url.endsWith("/api/health")
         ? response(200, {
@@ -355,11 +340,8 @@ for (const [label, reported] of [
 ]) {
   await assert.rejects(
     smokeRelease({
-      baseUrl: "https://example.test",
-      expectedSha,
-      expectedSchema,
+      ...release,
       healthAttempts: 2,
-      retryDelayMs: 0,
       fetchImpl: wwwSite(() => ({
         ...healthyDatabase,
         release_sha: expectedSha,
@@ -374,11 +356,8 @@ for (const [label, reported] of [
 }
 await assert.rejects(
   smokeRelease({
-    baseUrl: "https://example.test",
-    expectedSha,
-    expectedSchema,
+    ...release,
     healthAttempts: 1,
-    retryDelayMs: 0,
     fetchImpl: wwwSite(() => {
       const { schema_version: _omitted, ...withoutSchema } = healthyDatabase;
       return { ...withoutSchema, release_sha: expectedSha };
@@ -390,10 +369,8 @@ await assert.rejects(
 for (const missing of [undefined, ""]) {
   await assert.rejects(
     smokeRelease({
-      baseUrl: "https://example.test",
-      expectedSha,
+      ...release,
       expectedSchema: missing,
-      retryDelayMs: 0,
       fetchImpl: async () => {
         throw new Error("must not fetch without an expected schema");
       },
@@ -404,10 +381,7 @@ for (const missing of [undefined, ""]) {
 }
 let schemaAttempts = 0;
 const schemaPropagated = await smokeRelease({
-  baseUrl: "https://example.test",
-  expectedSha,
-  expectedSchema,
-  retryDelayMs: 0,
+  ...release,
   fetchImpl: wwwSite(() => {
     schemaAttempts += 1;
     return {
@@ -424,8 +398,6 @@ assert.equal(
   "A-33: a propagating schema version is retried",
 );
 
-console.log("release smoke tests passed");
-
 for (const unhealthy of [
   { ...healthyDatabase, ok: false },
   { ...healthyDatabase, d1: "error" },
@@ -433,14 +405,13 @@ for (const unhealthy of [
 ]) {
   await assert.rejects(
     smokeRelease({
-      baseUrl: "https://example.test",
-      expectedSha,
-      expectedSchema,
+      ...release,
       healthAttempts: 1,
-      retryDelayMs: 0,
       fetchImpl: async () =>
         response(200, { ...unhealthy, release_sha: expectedSha }),
     }),
     /content database unavailable/,
   );
 }
+
+console.log("release smoke tests passed");

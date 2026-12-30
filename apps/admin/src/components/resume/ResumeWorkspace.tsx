@@ -24,10 +24,10 @@ import {
   LoadingSkeleton,
   WorkspacePage,
 } from "../workspace/Workspace";
-import { AutoSizeTextArea } from "./AutoSizeTextArea";
+import { AutoSizeTextArea } from "../astryx/AutoSizeTextArea";
 import { ResumePreview } from "./ResumePreview";
-import { SaveStatus, type SaveStatusState } from "./SaveStatus";
-import { Button, IconButton } from "./WritingControls";
+import { SaveStatus, type SaveStatusState } from "../astryx/SaveStatus";
+import { Button, IconButton } from "../astryx/WritingControls";
 import "./resume-workspace.css";
 
 const URL_PATH = "/api/editorial/resume";

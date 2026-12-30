@@ -10,18 +10,17 @@ import sample from "../../fixtures/ops_v1.sample.json";
 import events from "../../fixtures/ops_events_v1.synthetic.json";
 import {
   ObservabilityWorkspace,
-  opsAlertHref,
-  opsAlertParam,
   opsEntryParam,
 } from "./ObservabilityWorkspace";
-import { infoFacts, openDetails } from "./test-panel-info";
+import { infoFacts, openDetails } from "../astryx/test-panel-info";
 import { badgeFor, DataTable, easternClockText } from "../workspace/Workspace";
 import {
+  opsAlertHref,
+  opsAlertParam,
   AlertsTable,
   alertStartWidth,
   opsAlertRows,
-} from "../observability/AlertsView";
-import { opsEntryAnchor } from "../observability/StatusView";
+} from "./AlertsView";
 import {
   EMPTY_EVENT_LOG,
   appendOpsEvents,
@@ -35,7 +34,7 @@ import {
 } from "../../lib/ops-reader";
 import { LIVE_CLOCK_SLACK_MS, sharedLiveClock } from "../../lib/live-clock";
 import { OPS_V1_STATES, opsIsHost, parseOpsSnapshot } from "../../lib/ops-v1";
-import { opsView, statusColumns } from "../observability/StatusView";
+import { opsEntryAnchor, opsView, statusColumns } from "./StatusView";
 
 import { providedSearchEntries } from "../../lib/admin-search-index";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -1526,7 +1525,10 @@ describe("Activity and Alerts from the synthetic events fixture", () => {
 
   it("reads a change whole on a phone's line 2: its chips kept, its detail wrapping", () => {
     const css = readFileSync(
-      join(process.cwd(), "src/components/astryx/observability-workspace.css"),
+      join(
+        process.cwd(),
+        "src/components/observability/observability-workspace.css",
+      ),
       "utf8",
     );
     const rule = (selector: string) => {

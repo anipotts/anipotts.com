@@ -1,3 +1,8 @@
+import {
+  trackWindowListeners,
+  stubMediaQueries,
+  stubResizeObserver,
+} from "../../../test/support/browser-stubs";
 import { jsonResponse } from "../../lib/test-json-response";
 // @vitest-environment jsdom
 import React, { act } from "react";
@@ -97,7 +102,6 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root;
 let host: HTMLDivElement;
 let stopDocumentListeners: (() => void) | undefined;
-let discardDocumentListeners: (() => void) | undefined;
 let viewCreated = false;
 
 // Compile the real graph outside bounded per-document setup. Each fixture then
@@ -223,47 +227,10 @@ beforeEach(async () => {
   viewCreated = false;
   toasts.length = 0;
   localStorage.clear();
-  const listeners: [
-    string,
-    EventListenerOrEventListenerObject,
-    boolean | AddEventListenerOptions | undefined,
-  ][] = [];
-  const add = window.addEventListener.bind(window);
-  const remove = window.removeEventListener.bind(window);
-  const registration = vi
-    .spyOn(window, "addEventListener")
-    .mockImplementation((type, listener, options) => {
-      if (listener) listeners.push([type, listener, options]);
-      add(type, listener, options);
-    });
-  discardDocumentListeners = () => {
-    for (const [type, listener, options] of listeners.splice(0))
-      remove(type, listener, options);
-  };
-  stopDocumentListeners = () => {
-    discardDocumentListeners?.();
-    registration.mockRestore();
-  };
+  stopDocumentListeners = trackWindowListeners();
   vi.stubGlobal("React", React);
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((media: string) => ({
-      matches: false,
-      media,
-      addEventListener() {},
-      removeEventListener() {},
-      addListener() {},
-      removeListener() {},
-    })),
-  );
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-    },
-  );
+  stubMediaQueries();
+  stubResizeObserver();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.stubGlobal(

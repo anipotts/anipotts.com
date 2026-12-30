@@ -5,13 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const EXPECTED_APPS = ["admin", "www"];
-const EXPECTED_PACKAGES = [
-  "brand",
-  "content",
-  "runtime-contract",
-  "site",
-  "types",
-];
+const EXPECTED_PACKAGES = ["brand", "content", "runtime-contract", "site"];
 const EXPECTED_WORKSPACE_GLOBS = ['"apps/*"', '"packages/*"'];
 const FORBIDDEN_PATHS = [
   ["apps/labs", "apps/labs must stay archived"],
@@ -21,20 +15,18 @@ const FORBIDDEN_PATHS = [
     "archives",
     "root archives directory must stay consolidated under docs/archive",
   ],
-  ["apps/admin/next.config.ts", "apps/admin must stay Astro-native"],
-  ["apps/admin/next.config.mjs", "apps/admin must stay Astro-native"],
-  ["apps/admin/next.config.js", "apps/admin must stay Astro-native"],
-  ["apps/admin/open-next.config.ts", "apps/admin must stay Astro-native"],
-  ["apps/admin/open-next.config.mjs", "apps/admin must stay Astro-native"],
-  ["apps/admin/open-next.config.js", "apps/admin must stay Astro-native"],
-  ["apps/admin/vercel.json", "apps/admin must stay Cloudflare Worker native"],
-  ["apps/www/next.config.ts", "apps/www must stay Astro-native"],
-  ["apps/www/next.config.mjs", "apps/www must stay Astro-native"],
-  ["apps/www/next.config.js", "apps/www must stay Astro-native"],
-  ["apps/www/open-next.config.ts", "apps/www must stay Astro-native"],
-  ["apps/www/open-next.config.mjs", "apps/www must stay Astro-native"],
-  ["apps/www/open-next.config.js", "apps/www must stay Astro-native"],
-  ["apps/www/vercel.json", "apps/www must stay Cloudflare Worker native"],
+  ...EXPECTED_APPS.flatMap((app) => [
+    ...["next", "open-next"].flatMap((framework) =>
+      ["ts", "mjs", "js"].map((ext) => [
+        `apps/${app}/${framework}.config.${ext}`,
+        `apps/${app} must stay Astro-native`,
+      ]),
+    ),
+    [
+      `apps/${app}/vercel.json`,
+      `apps/${app} must stay Cloudflare Worker native`,
+    ],
+  ]),
   [
     "packages/services-platform/package.json",
     "services-platform package must stay removed from the workspace",

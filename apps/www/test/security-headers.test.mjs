@@ -3,15 +3,17 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import test, { after } from "node:test";
-import { fileURLToPath } from "node:url";
-import { collectGitSeed } from "../../../scripts/content/content-d1-seed.mjs";
 import {
   SECURITY_HEADERS,
   withSecurityHeaders,
 } from "../src/lib/security-headers.ts";
 import { dist } from "./built-html.mjs";
 import { withWorkerEnv } from "./cloudflare-workers.mjs";
-import { contentDatabase, contentEnv } from "./content-database.mjs";
+import {
+  contentDatabase,
+  seededDatabase,
+  contentEnv,
+} from "./content-database.mjs";
 
 // The reviewed policy, written out here on purpose. Served responses are
 // compared with this literal, not with the imported map, so dropping a header
@@ -94,21 +96,8 @@ function immutable(response) {
 }
 
 const ctx = { waitUntil() {}, passThroughOnException() {} };
-// Successful content responses require explicit active CMS publications.
-// Publish the public recovery seed into this synthetic store; an empty store
-// remains unavailable under the runtime-2 contract.
-const database = contentDatabase();
-const seed = await collectGitSeed(
-  fileURLToPath(new URL("../../../", import.meta.url)),
-);
-for (const row of seed.records)
-  database.publish({
-    kind: row.record.kind,
-    id: row.record.id,
-    text: row.source,
-    operation: `security-headers.${row.record.kind}.${row.record.id}`,
-  });
-after(() => database.close());
+const database = seededDatabase();
+after(() => database[Symbol.dispose]());
 const env = { ASSETS, ...contentEnv(database) };
 const serve = (url, init) => worker.fetch(new Request(url, init), env, ctx);
 
@@ -182,22 +171,18 @@ const CONTENT_PATHS = [
 ];
 
 test("an unseeded CMS fails closed with the security header set", async () => {
-  const empty = contentDatabase();
-  try {
-    for (const path of ["/", "/systems"]) {
-      const response = await worker.fetch(
-        new Request(`https://anipotts.com${path}`),
-        { ASSETS, ...contentEnv(empty) },
-        ctx,
-      );
-      assert.equal(response.status, 503, path);
-      assert.equal(response.headers.get("cache-control"), "no-store", path);
-      assert.equal(response.headers.get("etag"), null, path);
-      assert.equal(await response.text(), "Content unavailable", path);
-      assertSecured(response, `${path} unseeded CMS`);
-    }
-  } finally {
-    empty.close();
+  using empty = contentDatabase();
+  for (const path of ["/", "/systems"]) {
+    const response = await worker.fetch(
+      new Request(`https://anipotts.com${path}`),
+      { ASSETS, ...contentEnv(empty) },
+      ctx,
+    );
+    assert.equal(response.status, 503, path);
+    assert.equal(response.headers.get("cache-control"), "no-store", path);
+    assert.equal(response.headers.get("etag"), null, path);
+    assert.equal(await response.text(), "Content unavailable", path);
+    assertSecured(response, `${path} unseeded CMS`);
   }
 });
 

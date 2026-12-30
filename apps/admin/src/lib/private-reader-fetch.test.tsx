@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { stubResizeObserver } from "../../test/support/browser-stubs";
 import React, { act } from "react";
 import { openDetails } from "../components/astryx/test-panel-info";
 import { readFileSync } from "node:fs";
@@ -151,14 +152,7 @@ beforeEach(async () => {
   issued = 0;
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
+  stubResizeObserver();
   window.matchMedia = () => ({
     matches: false,
     addEventListener() {},

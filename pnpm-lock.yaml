@@ -308,9 +308,6 @@ importers:
 
   packages/content:
     dependencies:
-      '@anipotts/types':
-        specifier: workspace:*
-        version: link:../types
       github-slugger:
         specifier: ^2.0.0
         version: 2.0.0
@@ -393,12 +390,6 @@ importers:
         version: 5.20261223.1
       typescript:
         specifier: ^5.8.3
-        version: 5.9.3
-
-  packages/types:
-    devDependencies:
-      typescript:
-        specifier: ^5
         version: 5.9.3
 
 packages:

@@ -10,18 +10,14 @@ const { items } = Astro.props;
 ---
 
 <div class="writing-sheet">
-  <AmbientFlow
-    kind="writing"
-    seed="writing"
-    ribbons={2 + Math.ceil(items.length / 4)}
-  />
+  <AmbientFlow kind="writing" seed="writing" rising ribbons={1} />
   {items.map((item) => (
     <WritingRow item={item} />
   ))}
 </div>
 
 <style>
-  /* One crop of the current for the whole list, under every row. */
+  /* One ribbon for the whole list, climbing its right side under the dates. */
   .writing-sheet {
     position: relative;
     isolation: isolate;

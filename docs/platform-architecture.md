@@ -1,6 +1,6 @@
 # Platform architecture
 
-Updated: 2026-09-28. Release completion evidence lives in [the site release review](https://github.com/anipotts/anipotts.com/blob/e26528c496064c2ff926d5ad2cdcc2ce4b145e17/docs/site-release-review-2026-09-07.md).
+For current releases see [releases](release-architecture.md). Historical evidence lives in [the site release review](https://github.com/anipotts/anipotts.com/blob/e26528c496064c2ff926d5ad2cdcc2ce4b145e17/docs/site-release-review-2026-09-07.md).
 
 ## Active surfaces
 
@@ -36,7 +36,6 @@ Public pages serve published records from the `anipotts-content` D1 store. `CONT
 | --------------------------- | ------------------------------------------------------------------------------------------------ |
 | `packages/content`          | Public contracts/settings, editorial source and publication contracts                            |
 | `packages/site`             | Public page components, styles and published-content readers that www renders and admin previews |
-| `packages/types`            | Shared app and operational contracts                                                             |
 | `packages/brand`            | Marks, fonts, shared tokens and typography                                                       |
 | `packages/runtime-contract` | Shared runtime binding contract evaluator for www, admin and Workers                             |
 
