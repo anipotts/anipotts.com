@@ -120,7 +120,7 @@ function water(colors: string[]): HTMLElement {
 
 /** Plays one wave over a running browser transition: the new page is uncovered
  * at the last edge and the bands fill the way up to it. */
-function play(host: HTMLElement, wave: Wave): Animation[] {
+function play(host: HTMLElement, wave: Wave): () => void {
   const root = document.documentElement;
   const options = { duration: total(wave), fill: "both" } as const;
   // On phones the picture also covers the space behind the browser's bars, so
@@ -130,6 +130,49 @@ function play(host: HTMLElement, wave: Wave): Animation[] {
   );
   const top = Math.max(0, (picture || innerHeight) - innerHeight);
   const box = view();
+  if (wave.flow === "left" || wave.flow === "right") {
+    // On high-density Chrome displays, independently animated clip paths
+    // can lose rectangular tiles for a frame, exposing the old page. Give
+    // the transition one clock and paint all six masks in the same update.
+    const reveal = "::view-transition-new(root)";
+    const sheet = document.createElement("style");
+    sheet.textContent = `html[data-tide]${reveal} {}`;
+    document.head.append(sheet);
+    const mask = (sheet.sheet!.cssRules[0] as CSSStyleRule).style;
+    const bands = Array.from(host.querySelectorAll("i"));
+    const clock = root.animate([{ opacity: 1 }, { opacity: 1 }], {
+      ...options,
+      pseudoElement: reveal,
+    });
+    clock.startTime = document.timeline.currentTime;
+    let frame = 0;
+    function paint() {
+      const time = Math.min(Number(clock.currentTime), options.duration);
+      const trail = rising(wave, 5, time);
+      bands.forEach((band, index) => {
+        band.style.clipPath = waterPath(
+          wave.flow,
+          box,
+          wave.shape,
+          rising(wave, index, time),
+          trail,
+        );
+      });
+      mask.clipPath = waterPath(
+        wave.flow,
+        { ...box, height: box.height + top },
+        wave.shape,
+        trail,
+      );
+      if (time < options.duration) frame = requestAnimationFrame(paint);
+    }
+    paint();
+    return () => {
+      cancelAnimationFrame(frame);
+      clock.cancel();
+      sheet.remove();
+    };
+  }
   const moving = [...host.children].map((band, index) =>
     band.animate(
       frames(wave, (time) =>
@@ -159,7 +202,9 @@ function play(host: HTMLElement, wave: Wave): Animation[] {
   );
   const start = document.timeline.currentTime;
   for (const animation of moving) animation.startTime = start;
-  return moving;
+  return () => {
+    for (const animation of moving) animation.cancel();
+  };
 }
 
 /** Runs `wave` over a transition whose page change happens in its callback.
@@ -172,7 +217,7 @@ function carry(
 ): { mount: () => void } {
   const root = document.documentElement;
   const host = water(colors);
-  let moving: Animation[] = [];
+  let stop: (() => void) | undefined;
   let live: ViewTransition | undefined;
   let ended = false;
   const end = () => {
@@ -181,7 +226,7 @@ function carry(
     if (settle === end) settle = undefined;
     apply?.();
     live?.skipTransition();
-    for (const animation of moving) animation.cancel();
+    stop?.();
     host.remove();
     if (!settle) delete root.dataset.tide;
   };
@@ -194,7 +239,7 @@ function carry(
   live = transition();
   live.ready.then(
     () => {
-      if (!ended) moving = play(host, wave);
+      if (!ended) stop = play(host, wave);
     },
     // A newer transition or a hidden tab skips the picture.
     end,
