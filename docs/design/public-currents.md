@@ -104,7 +104,7 @@ blue, so the change behind it is never seen.
 
 ## colors
 
-Light is ocean, dark is deep. White text on the top of the light tide is 5:1,
+Light is ocean, dark is deep. Every value is in [blues](blues.md). White text on the top of the light tide is 5:1,
 and card text stays above 4.5:1 on every blue of the ribbon. Check both before
 changing a value. In dark, every blue of the ribbon is lighter than the page's
 lightest (`--tide-1`) and is a clearer royal blue, so a card never looks like a hole in

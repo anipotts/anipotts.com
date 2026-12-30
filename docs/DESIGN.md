@@ -51,6 +51,8 @@ so nobody has to work out what goes with what.
   top to bottom (`--tide-1` to `--tide-5`). `#61abea` stays the brand mark's
   color. Colors, spacing, radius and type sizes come from
   `packages/brand/src/tokens.css`; fonts from `packages/brand/src/typography.css`.
+- Every blue, its job and where it is set: [blues](design/blues.md). Pick from that
+  list before adding one.
 - The moving blue ribbon follows [public currents](design/public-currents.md).
 - Copy is lowercase where the surrounding page is, direct and specific.
   `pnpm test:public-copy` checks the evergreen pages.
