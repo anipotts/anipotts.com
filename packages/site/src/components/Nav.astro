@@ -506,6 +506,9 @@ const current = Astro.url.pathname;
   // The navigation persists for motion continuity. Refresh authored labels from
   // the incoming coherent publication without replacing its controls/listeners.
   document.addEventListener("astro:before-swap", (raw) => {
+    // The open menu occupies a grid row. Collapse it only once the browser
+    // has captured the old page, so it cannot pull that page up mid-click.
+    if (navToggle?.getAttribute("aria-expanded") === "true") setNavOpen(false);
     const incoming = (raw as TransitionBeforeSwapEvent).newDocument;
     for (const link of nav?.querySelectorAll<HTMLAnchorElement>("a.nav-link") ??
       []) {
@@ -539,12 +542,6 @@ const current = Astro.url.pathname;
   });
   navToggle?.addEventListener("click", () => {
     setNavOpen(navToggle.getAttribute("aria-expanded") !== "true");
-  });
-  nav?.addEventListener("click", (event) => {
-    const target = event.target;
-    if (target instanceof Element && target.closest("a")) {
-      setNavOpen(false);
-    }
   });
   document.addEventListener("keydown", (event) => {
     if (

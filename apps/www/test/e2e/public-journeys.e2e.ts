@@ -159,6 +159,155 @@ test("current portfolio content distinguishes experience from retired projects",
   ).toBe(404);
 });
 
+test("navigation draws the water and page reveal in one frame", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  for (const path of ["/", "/writing"]) {
+    await app.open(path);
+    if (await browser.evaluate(() => innerWidth <= 720)) return;
+    await browser.evaluate(() => {
+      // Layout stays still even when Chrome drops tiles of an independently
+      // animated clip. Check the actual masks at the top of the page.
+      document.addEventListener(
+        "astro:after-swap",
+        () => {
+          const root = document.documentElement;
+          const seen = new Set<string>();
+          function sample() {
+            if (!root.dataset.tide) {
+              root.dataset.maskResult = [...seen].join(",") || "no wave";
+              return;
+            }
+            const bands = document.querySelectorAll(".tide-water > i");
+            const reveal = "::view-transition-new(root)";
+            for (const animation of document.getAnimations()) {
+              const effect = animation.effect;
+              if (
+                effect instanceof KeyframeEffect &&
+                (effect.pseudoElement === reveal ||
+                  effect.target?.matches(".tide-water > i")) &&
+                effect.getKeyframes().some((frame) => "clipPath" in frame)
+              )
+                seen.add("independent clip");
+            }
+            if (
+              bands.length === 5 &&
+              getComputedStyle(root, reveal).clipPath.startsWith("path(") &&
+              [...bands].every((band) =>
+                getComputedStyle(band).clipPath.startsWith("path("),
+              )
+            )
+              seen.add("masked");
+            requestAnimationFrame(sample);
+          }
+          requestAnimationFrame(sample);
+        },
+        { once: true },
+      );
+    });
+    await screen
+      .getByRole("navigation", { name: "primary" })
+      .getByRole("link", { name: "work" })
+      .click();
+    await expect(browser).toHaveURL("/work");
+    await expect
+      .poll(() =>
+        browser.evaluate(() => document.documentElement.dataset.maskResult),
+      )
+      .toBe("masked");
+  }
+});
+
+test("the page stays put on both sides of the navigation wave", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  for (const path of ["/", "/writing"]) {
+    await app.open(path);
+    const narrow = await browser.evaluate(() => innerWidth <= 720);
+    if (narrow) {
+      await screen.getByRole("button", { name: "toggle navigation" }).click();
+      await browser.evaluate(async () => {
+        const nav = document.querySelector("#primary-nav")!;
+        await Promise.all(
+          nav.getAnimations({ subtree: true }).map((a) => a.finished),
+        );
+      });
+    }
+    await browser.evaluate(() => {
+      // Give the background time to move even on a fast cache hit.
+      document.addEventListener(
+        "astro:before-preparation",
+        (raw) => {
+          const event = raw as Event & { loader: () => Promise<void> };
+          const load = event.loader;
+          event.loader = async () => {
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            await load();
+          };
+        },
+        { once: true },
+      );
+      const root = document.documentElement;
+      const top = () =>
+        document.querySelector("h1")!.getBoundingClientRect().top;
+      const source = document.body;
+      const shifts = new Set<string>();
+      // A moving SVG can drag a slightly scrolled viewport in WebKit.
+      scrollTo(0, 32);
+      const first = top();
+      let second: number | undefined;
+      function frame() {
+        if (source === document.body) {
+          if (Math.abs(top() - first) > 1) shifts.add("outgoing");
+        } else if (root.dataset.tide) {
+          second ??= top();
+          if (Math.abs(top() - second) > 1) shifts.add("incoming");
+        } else {
+          if (second === undefined || Math.abs(top() - second) > 1)
+            shifts.add("handoff");
+          root.dataset.waveResult = [...shifts].join(",") || "stable";
+          return;
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+    await screen
+      .getByRole("navigation", { name: "primary" })
+      .getByRole("link", { name: "work" })
+      .click();
+    await expect(browser).toHaveURL("/work");
+    await expect
+      .poll(() =>
+        browser.evaluate(() => document.documentElement.dataset.waveResult),
+      )
+      .toBe("stable");
+  }
+});
+
+test("moving ribbons cannot scroll the work list", async ({ app, browser }) => {
+  await app.open("/work");
+  const drift = await browser.evaluate(async () => {
+    await document.fonts.ready;
+    const cover = document.querySelector("img[data-loop]")!;
+    cover.scrollIntoView({ block: "center", behavior: "instant" });
+    await new Promise(requestAnimationFrame);
+    const start = scrollY;
+    let distance = 0;
+    const until = performance.now() + 500;
+    while (performance.now() < until) {
+      await new Promise(requestAnimationFrame);
+      distance = Math.max(distance, Math.abs(scrollY - start));
+    }
+    return distance;
+  });
+  expect(drift).toBeLessThanOrEqual(1);
+});
+
 test("the narrow-screen menu opens, navigates, and closes", async ({
   app,
   screen,

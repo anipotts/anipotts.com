@@ -39,6 +39,8 @@ import { crest, HORIZONS } from "../lib/tide-geometry";
     inset: 0;
     z-index: 0;
     overflow: hidden;
+    /* Follow the content, never the moving crests, when anchoring scroll. */
+    overflow-anchor: none;
     /* The canvas behind changes with scroll, so the first water has its own. */
     background: var(--tide-1);
     pointer-events: none;
