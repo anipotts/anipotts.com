@@ -13,11 +13,7 @@ const slug = writingSlug(item);
 const { title, summary, published_at } = item.data;
 ---
 
-<a
-  href={`/writing/${slug}`}
-  class="writing-card"
-  data-astro-prefetch="viewport"
->
+<a href={`/writing/${slug}`} class="writing-card">
   <AmbientFlow kind="writing" seed={slug} quiet ribbons={1} />
   <span class="title">{title}</span>
   {published_at && <time class="date" datetime={published_at.toISOString()}>

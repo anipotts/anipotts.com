@@ -43,7 +43,9 @@ export default defineConfig({
   security: { checkOrigin: false },
   site: siteConfig.url,
   output: "static",
-  prefetch: true,
+  // Public HTML must revalidate on navigation. Let the router request it
+  // once, without separately fetching every visible article or hovered link.
+  prefetch: false,
   trailingSlash: "never",
   build: { format: "file" },
   vite: {
