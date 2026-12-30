@@ -2,6 +2,7 @@ import {
   materializePreviewAssets,
   type PreviewAssetReader,
 } from "./preview-public-assets";
+import { isLoopSource } from "@anipotts/site/lib/loop";
 import { publicSiteUrl } from "./public-site-url";
 import { siteConfig } from "@anipotts/content/public/site-config";
 import { previewMediaUrl, previewMediaSrcset } from "./preview-media";
@@ -124,7 +125,7 @@ export async function previewResponse(
       .replace(
         /(src|poster)="([^"<>]*)"/gu,
         (_match, name, source) =>
-          `${name}="${attribute(previewMediaUrl(source, media))}"`,
+          `${name}="${attribute(name === "src" && isLoopSource(source) ? source : previewMediaUrl(source, media))}"`,
       )
       .replace(
         /srcset="([^"<>]*)"/gu,

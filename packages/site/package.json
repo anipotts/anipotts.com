@@ -15,6 +15,7 @@
     "./components/WritingList.astro": "./src/components/WritingList.astro",
     "./components/editorial/editorial-media.css": "./src/components/editorial/editorial-media.css",
     "./layouts/Shell.astro": "./src/layouts/Shell.astro",
+    "./lib/loop": "./src/lib/loop.ts",
     "./lib/content": "./src/lib/content.ts",
     "./lib/link-destination": "./src/lib/link-destination.ts",
     "./lib/public-markdown": "./src/lib/public-markdown.ts",

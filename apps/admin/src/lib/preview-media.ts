@@ -41,6 +41,7 @@ export function previewMediaUrl(
     if (url.pathname === "/api/editorial/media") return "";
   }
   const privatePath = editorialImagePreview(uploadedPath);
+  if (!privatePath) return "";
   if (privatePath !== uploadedPath)
     return new URL(privatePath, context.requestUrl).href;
   if (path.startsWith("/api/editorial/media"))
