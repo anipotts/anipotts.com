@@ -234,6 +234,25 @@ test("the page stays put on both sides of the navigation wave", async ({
   }
 });
 
+test("moving ribbons cannot scroll the work list", async ({ app, browser }) => {
+  await app.open("/work");
+  const drift = await browser.evaluate(async () => {
+    await document.fonts.ready;
+    const cover = document.querySelector("img[data-loop]")!;
+    cover.scrollIntoView({ block: "center", behavior: "instant" });
+    await new Promise(requestAnimationFrame);
+    const start = scrollY;
+    let distance = 0;
+    const until = performance.now() + 500;
+    while (performance.now() < until) {
+      await new Promise(requestAnimationFrame);
+      distance = Math.max(distance, Math.abs(scrollY - start));
+    }
+    return distance;
+  });
+  expect(drift).toBeLessThanOrEqual(1);
+});
+
 test("the narrow-screen menu opens, navigates, and closes", async ({
   app,
   screen,
