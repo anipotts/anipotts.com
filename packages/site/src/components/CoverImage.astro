@@ -1,6 +1,6 @@
 ---
 /**
- * A cover that is never a blank box. A looping drawing arrives inside the page.
+ * A cover that is never a blank box. Small drawings arrive inside the page.
  * An uploaded picture's frame is its own main color until the whole picture can
  * take its place; the script in Shell.astro marks a finished one with data-ready.
  */
@@ -23,7 +23,7 @@ const drawing = loop(src);
 const known = drawing ?? cover(src);
 const loading = {
   alt,
-  "data-cover": "",
+  "data-cover": drawing ? undefined : "",
   loading: eager ? ("eager" as const) : ("lazy" as const),
   fetchpriority: priority ? ("high" as const) : undefined,
   // A cover the browser already holds is drawn in the page's first frame.
@@ -37,8 +37,7 @@ const loading = {
       src={drawing.src}
       width={drawing.width}
       height={drawing.height}
-      alt={alt}
-      decoding={eager ? "sync" : "async"}
+      {...loading}
       data-loop
     />
   ) : shot ? (

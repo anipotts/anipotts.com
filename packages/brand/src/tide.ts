@@ -80,8 +80,8 @@ const falling = (wave: Wave, index: number, time: number): Edge => ({
   level: 1 - ease((time - (5 - index) * wave.gap) / wave.duration),
   phase: wave.shape.phase + index * 0.28 + time * 0.0016,
 });
-const frames = (wave: Wave, path: (time: number) => string) =>
-  Array.from({ length: FRAMES + 1 }, (_, i) => ({
+const frames = (wave: Wave, path: (time: number) => string, count = FRAMES) =>
+  Array.from({ length: count + 1 }, (_, i) => ({
     clipPath: path((i / FRAMES) * total(wave)),
   }));
 
@@ -118,9 +118,29 @@ function water(colors: string[]): HTMLElement {
   return host;
 }
 
+function moveBands(host: HTMLElement, wave: Wave, box: Box, count: number) {
+  return [...host.children].map((band, index) =>
+    band.animate(
+      frames(
+        wave,
+        (time) =>
+          waterPath(
+            wave.flow,
+            box,
+            wave.shape,
+            rising(wave, index, time),
+            rising(wave, 5, time),
+          ),
+        count,
+      ),
+      { duration: (total(wave) * count) / FRAMES, fill: "both" },
+    ),
+  );
+}
+
 /** Plays one wave over a running browser transition: the new page is uncovered
  * at the last edge and the bands fill the way up to it. */
-function play(host: HTMLElement, wave: Wave): () => void {
+function play(host: HTMLElement, wave: Wave, elapsed: number): () => void {
   const root = document.documentElement;
   const options = { duration: total(wave), fill: "both" } as const;
   // On phones the picture also covers the space behind the browser's bars, so
@@ -144,10 +164,15 @@ function play(host: HTMLElement, wave: Wave): () => void {
       ...options,
       pseudoElement: reveal,
     });
-    clock.startTime = document.timeline.currentTime;
+    // The document clock can still point to the last outgoing frame.
+    // Start at the held edge and never rewind it during the swap.
+    clock.startTime = performance.now() - elapsed;
     let frame = 0;
     function paint() {
-      const time = Math.min(Number(clock.currentTime), options.duration);
+      const time = Math.min(
+        Math.max(elapsed, Number(clock.currentTime)),
+        options.duration,
+      );
       const trail = rising(wave, 5, time);
       bands.forEach((band, index) => {
         band.style.clipPath = waterPath(
@@ -173,20 +198,7 @@ function play(host: HTMLElement, wave: Wave): () => void {
       sheet.remove();
     };
   }
-  const moving = [...host.children].map((band, index) =>
-    band.animate(
-      frames(wave, (time) =>
-        waterPath(
-          wave.flow,
-          box,
-          wave.shape,
-          rising(wave, index, time),
-          rising(wave, 5, time),
-        ),
-      ),
-      options,
-    ),
-  );
+  const moving = moveBands(host, wave, box, FRAMES);
   moving.push(
     root.animate(
       frames(wave, (time) =>
@@ -214,6 +226,7 @@ function carry(
   colors: string[],
   wave: Wave,
   apply?: () => void,
+  elapsed = 0,
 ): { mount: () => void } {
   const root = document.documentElement;
   const host = water(colors);
@@ -239,7 +252,7 @@ function carry(
   live = transition();
   live.ready.then(
     () => {
-      if (!ended) stop = play(host, wave);
+      if (!ended) stop = play(host, wave, elapsed);
     },
     // A newer transition or a hidden tab skips the picture.
     end,
@@ -345,21 +358,39 @@ function cover(colors: string[], wave: Wave, apply: () => void) {
     .then(end, end);
 }
 
-/** Carries a client-side page change that `transition` already holds. Call the
- * returned function once the new page is in the document. */
-export function rideCurrent(
-  transition: ViewTransition,
-  back: boolean,
-  dark: boolean,
-): () => void {
+/** Start the leading edge on the click. The first five gaps belong entirely
+ * to the old page. A slow response can hold at the last safe keyframe, but
+ * never uncovers a page that hasn't arrived. */
+export function rideCurrent(back: boolean, dark: boolean, signal: AbortSignal) {
   settleTide();
   const flow = back ? "right" : "left";
-  return carry(() => transition, dark ? DARK : LIGHT, {
+  const colors = dark ? DARK : LIGHT;
+  const wave: Wave = {
     flow,
     shape: shaped({ amp: 60, lean: 110, phase: 1 }, flow),
     duration: 480,
     gap: 34,
-  }).mount;
+  };
+  const host = water(colors);
+  const count = Math.floor((FRAMES * 5 * wave.gap) / total(wave));
+  const leading = moveBands(host, wave, view(), count);
+  const end = () => {
+    signal.removeEventListener("abort", end);
+    if (settle === end) settle = undefined;
+    host.remove();
+    for (const motion of leading) motion.cancel();
+  };
+  settle = end;
+  signal.addEventListener("abort", end, { once: true });
+  document.documentElement.append(host);
+  const start = document.timeline.currentTime;
+  for (const motion of leading) motion.startTime = start;
+  return (transition: ViewTransition) => {
+    if (settle !== end) return;
+    const elapsed = Number(leading[0].currentTime);
+    end();
+    return carry(() => transition, colors, wave, undefined, elapsed).mount;
+  };
 }
 
 const tideWave = (lean: number): Wave => ({

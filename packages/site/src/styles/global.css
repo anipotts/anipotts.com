@@ -698,6 +698,11 @@ html.editorial-detail[data-reading-canvas] body {
 ::view-transition {
   display: none;
 }
+/* The leading bands are already in the old capture. Only their live
+   continuation should paint over the two pages. */
+html[data-tide]::view-transition-old(tide-water) {
+  display: none;
+}
 /* Navigation snapshots are replaced by the writing card surface. */
 ::view-transition-old(root),
 ::view-transition-new(root) {

@@ -7,6 +7,7 @@ import cloudflare from "@astrojs/cloudflare";
 import { unified } from "@astrojs/markdown-remark";
 import { publishedHeadingIds } from "@anipotts/site/lib/published-heading-ids";
 import icon from "astro-icon";
+import { coverFiles } from "../../config/astro/cover-files.mjs";
 import { publicIcons } from "../../config/astro/public-icons.mjs";
 import { siteConfig } from "@anipotts/content/public";
 import astroAdvisoryGuard from "../../config/astro/advisory-guard.mjs";
@@ -42,12 +43,15 @@ export default defineConfig({
   security: { checkOrigin: false },
   site: siteConfig.url,
   output: "static",
-  prefetch: true,
+  // Public HTML must revalidate on navigation. Let the router request it
+  // once, without separately fetching every visible article or hovered link.
+  prefetch: false,
   trailingSlash: "never",
   build: { format: "file" },
   vite: {
     plugins: [
       prerenderWorkerEnv,
+      coverFiles(),
       adminPreviewIdentity(fileURLToPath(new URL("../..", import.meta.url))),
     ],
     // Fixed per build. The published reader folds it into every content

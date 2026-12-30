@@ -246,6 +246,12 @@ test("the page stays put on both sides of the navigation wave", async ({
           const load = event.loader;
           event.loader = async () => {
             await new Promise((resolve) => setTimeout(resolve, 250));
+            // The leading edge runs on the old page during a cache miss.
+            // Assert the ordering instead of timing a loaded CI runner.
+            if (
+              !document.querySelector(".tide-water i")?.getAnimations().length
+            )
+              shifts.add("late wave");
             await load();
           };
         },
@@ -508,20 +514,28 @@ test("the footer holds every looping cover still, and remembers", async ({
   screen,
   browser,
 }) => {
-  const moving = () =>
-    browser.evaluate(
-      () =>
-        [
-          ...document.querySelectorAll<HTMLImageElement>("img[data-loop]"),
-        ].filter((image) => image.src.includes("prefers-reduced-motion"))
-          .length,
-    );
+  const state = () =>
+    browser.evaluate(() => {
+      const covers = [
+        ...document.querySelectorAll<HTMLImageElement>("img[data-loop]"),
+      ];
+      if (!covers.length) return "missing";
+      const paused = covers.filter(({ src }) =>
+        src.startsWith("data:")
+          ? src.includes("@media(min-width:0)")
+          : src.endsWith(".still.svg"),
+      );
+      if (!paused.length) return "moving";
+      return paused.length === covers.length ? "still" : "mixed";
+    });
   await app.open("/work");
-  expect(await moving()).toBeGreaterThan(0);
+  await expect.poll(state).toBe("moving");
   await screen.getByRole("button", { name: "pause covers" }).click();
-  await expect.poll(moving).toBe(0);
+  await expect.poll(state).toBe("still");
   await app.open("/");
-  await expect.poll(moving).toBe(0);
+  await expect.poll(state).toBe("still");
   await screen.getByRole("button", { name: "play covers" }).click();
-  await expect.poll(moving).toBeGreaterThan(0);
+  await expect.poll(state).toBe("moving");
+  await app.open("/work");
+  await expect.poll(state).toBe("moving");
 });
