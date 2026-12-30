@@ -1,4 +1,4 @@
-/** Minimal TrueType outline reader for the build-time social card.
+/** TrueType outlines for the homepage heading and social cards.
  *
  * The card is painted by the site's own rasteriser, so the display face has
  * to arrive as geometry rather than as text a browser would shape. Only what
@@ -125,9 +125,9 @@ function readSimpleGlyph(view, offset, contourCount) {
   return contours;
 }
 
-/** Quadratic contours flattened to polylines, with implied on-curve midpoints
- * inserted the way the TrueType outline model defines them. */
-function flattenContour(points) {
+/** Consecutive off-curve points imply an on-curve midpoint, including
+ * across the seam. Start each closed contour on the curve. */
+function expandContour(points) {
   if (!points.length) return [];
   const expanded = [];
   for (let index = 0; index < points.length; index++) {
@@ -141,9 +141,15 @@ function flattenContour(points) {
         on: true,
       });
   }
-  let first = expanded.findIndex((point) => point.on);
-  if (first === -1) return [];
-  const ordered = expanded.slice(first).concat(expanded.slice(0, first));
+  const first = expanded.findIndex((point) => point.on);
+  return first === 0
+    ? expanded
+    : expanded.slice(first).concat(expanded.slice(0, first));
+}
+
+/** Only the social card rasterizer needs straight line segments. */
+function flattenContour(points) {
+  const ordered = expandContour(points);
   const polyline = [{ x: ordered[0].x, y: ordered[0].y }];
   for (let index = 1; index <= ordered.length; index++) {
     const point = ordered[index % ordered.length];
@@ -167,7 +173,59 @@ function flattenContour(points) {
   return polyline;
 }
 
-/** Reads a face and exposes advances plus flattened glyph contours. */
+// A quadratic can turn before its control point. Include the actual extremum
+// when it falls inside the segment so the SVG fits the ink on both axes.
+function extremum(start, control, end) {
+  const t = (start - control) / (start - 2 * control + end);
+  return t > 0 && t < 1 ? start + t * (control - start) : end;
+}
+
+/** Work in font units to keep integral coordinates and exact half-points.
+ * SVG's vertical axis runs in the opposite direction to TrueType's. */
+function svgOutline(text, glyph) {
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  let pen = 0;
+  let path = "";
+  function include(x, y) {
+    left = Math.min(left, pen + x);
+    right = Math.max(right, pen + x);
+    top = Math.min(top, -y);
+    bottom = Math.max(bottom, -y);
+  }
+  for (const char of text) {
+    const entry = glyph(char.codePointAt(0));
+    for (const contour of entry.curves) {
+      const start = contour[0];
+      include(start.x, start.y);
+      path += `M${pen + start.x} ${-start.y}`;
+      for (let i = 1; i < contour.length; i++) {
+        const from = contour[i - 1];
+        const point = contour[i];
+        if (point.on) {
+          include(point.x, point.y);
+          path += `L${pen + point.x} ${-point.y}`;
+        } else {
+          const end = contour[++i] ?? start;
+          include(end.x, end.y);
+          include(
+            extremum(from.x, point.x, end.x),
+            extremum(from.y, point.y, end.y),
+          );
+          path += `Q${pen + point.x} ${-point.y} ${pen + end.x} ${-end.y}`;
+        }
+      }
+      path += "Z";
+    }
+    pen += entry.advance;
+  }
+  if (!path) return null;
+  return { path, left, top, width: right - left, height: bottom - top };
+}
+
+/** Reads a face and exposes advances, SVG geometry and raster outlines. */
 export function readFont(buffer) {
   const view = new DataView(
     buffer.buffer,
@@ -199,7 +257,7 @@ export function readFont(buffer) {
     return view.getUint16(hmtx + capped * 4);
   }
 
-  function contoursFor(index, depth = 0) {
+  function contoursFor(index, contourShape, depth = 0) {
     if (index >= glyphCount || depth > 4) return [];
     const start = glyphOffset(index);
     const end = glyphOffset(index + 1);
@@ -207,7 +265,7 @@ export function readFont(buffer) {
     const at = glyf + start;
     const contourCount = view.getInt16(at);
     if (contourCount >= 0)
-      return readSimpleGlyph(view, at, contourCount).map(flattenContour);
+      return readSimpleGlyph(view, at, contourCount).map(contourShape);
     const parts = [];
     let cursor = at + 10;
     let more = true;
@@ -245,11 +303,16 @@ export function readFont(buffer) {
         d = f2dot14(cursor + 6);
         cursor += 8;
       }
-      for (const contour of contoursFor(componentIndex, depth + 1))
+      for (const contour of contoursFor(
+        componentIndex,
+        contourShape,
+        depth + 1,
+      ))
         parts.push(
           contour.map((point) => ({
             x: a * point.x + c * point.y + dx,
             y: b * point.x + d * point.y + dy,
+            on: point.on,
           })),
         );
       more = (flags & 0x20) !== 0;
@@ -259,10 +322,20 @@ export function readFont(buffer) {
 
   const cache = new Map();
   function glyph(codePoint) {
-    if (cache.has(codePoint)) return cache.get(codePoint);
     const index = characters.get(codePoint) ?? 0;
-    const entry = { advance: advance(index), contours: contoursFor(index) };
-    cache.set(codePoint, entry);
+    if (cache.has(index)) return cache.get(index);
+    let curves;
+    let polygons;
+    const entry = {
+      advance: advance(index),
+      get curves() {
+        return (curves ??= contoursFor(index, expandContour));
+      },
+      get contours() {
+        return (polygons ??= contoursFor(index, flattenContour));
+      },
+    };
+    cache.set(index, entry);
     return entry;
   }
 
@@ -270,6 +343,7 @@ export function readFont(buffer) {
     unitsPerEm,
     glyph,
     has: (codePoint) => characters.has(codePoint),
+    svgOutline: (text) => svgOutline(text, glyph),
     /** Advance width of a string in font units. */
     measure(text) {
       let total = 0;
