@@ -43,6 +43,7 @@
     "lint": { "dependsOn": ["^build"] },
     "typecheck": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"] },
+    "@anipotts/content#test": { "dependsOn": ["build"] },
     "@anipotts/www#test": { "dependsOn": ["build"] },
     "@anipotts/admin#test": {
       "dependsOn": ["build"],
