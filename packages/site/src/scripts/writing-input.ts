@@ -1,10 +1,8 @@
 /** Input around writing navigations, in every theme and motion setting:
- * the destination is requested when a finger or pointer lands, a tapped card
- * acknowledges the tap while its article loads, a repeat tap on the link
+ * a card acknowledges the tap while its article loads, a repeat tap on the link
  * already loading is ignored, and the last input modality decides whether
  * focus moved by a navigation shows a ring. */
 
-import { prefetch } from "astro:prefetch";
 import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
 
 let keyboard = false;
@@ -12,20 +10,6 @@ let loading: string | undefined;
 
 /** Whether the visitor last navigated with the keyboard. */
 export const keyboardNavigation = () => keyboard;
-
-const warm = (event: Event) => {
-  const link = (event.target as Element | null)?.closest?.(
-    "a.writing-card, a.back, .more-heading a",
-  );
-  if (
-    link instanceof HTMLAnchorElement &&
-    link.origin === location.origin &&
-    link.pathname !== location.pathname
-  )
-    prefetch(link.href, { ignoreSlowConnection: true });
-};
-for (const type of ["pointerdown", "touchstart"])
-  document.addEventListener(type, warm, { capture: true, passive: true });
 
 const modality = (event: Event) => (keyboard = event.type === "keydown");
 for (const type of ["pointerdown", "touchstart", "keydown"])

@@ -88,6 +88,20 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 >
   <head>
     <meta charset="utf-8" />
+    <link
+      rel="preload"
+      href={displayFont}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href={interfaceFont}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <style is:inline>
       /* Paint the page canvas before external styles or fonts arrive. */
       html {
@@ -219,20 +233,6 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         window.addEventListener("pageshow", syncBrowserTheme);
       })();
     </script>
-    <link
-      rel="preload"
-      href={displayFont}
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href={interfaceFont}
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
     {!preview && <ClientRouter fallback="swap" />}
     <meta
       name="viewport"
@@ -315,6 +315,23 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         set:html={JSON.stringify(item)}
       />
     ))}
+    <script>
+      import "../scripts/writing-transitions";
+      import "../scripts/admin-tide";
+      import { mountLoops } from "../scripts/loops";
+      import { installPointerModality } from "../scripts/pointer-modality";
+      import { installSharedCurrents } from "../lib/shared-currents";
+      installPointerModality(document);
+      mountLoops();
+      // Card currents and the page bands share one scene on every page.
+      installSharedCurrents();
+      // Tweaks exist in `astro dev` and pull request previews. Production
+      // builds set neither, so they drop the panel.
+      if (import.meta.env.DEV || import.meta.env.PUBLIC_TWEAKS === "preview")
+        void import("../lib/current-tuner").then((tuner) =>
+          tuner.installTuner(import.meta.env.PUBLIC_TWEAKS === "preview"),
+        );
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content" data-astro-reload
@@ -340,22 +357,5 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       <slot />
     </main>
     <Footer settings={settings.footer} />
-    <script>
-      import "../scripts/writing-transitions";
-      import "../scripts/admin-tide";
-      import { mountLoops } from "../scripts/loops";
-      import { installPointerModality } from "../scripts/pointer-modality";
-      import { installSharedCurrents } from "../lib/shared-currents";
-      installPointerModality(document);
-      mountLoops();
-      // Card currents and the page bands share one scene on every page.
-      installSharedCurrents();
-      // Tweaks exist in `astro dev` and pull request previews. Production
-      // builds set neither, so they drop the panel.
-      if (import.meta.env.DEV || import.meta.env.PUBLIC_TWEAKS === "preview")
-        void import("../lib/current-tuner").then((tuner) =>
-          tuner.installTuner(import.meta.env.PUBLIC_TWEAKS === "preview"),
-        );
-    </script>
   </body>
 </html>

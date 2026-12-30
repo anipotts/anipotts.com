@@ -112,6 +112,17 @@ test("homepage headline paints font outlines while retaining accessible text", (
   assert.match(heading, /class="heading-text"/);
   assert.match(heading, /hi, i(?:&#39;|')m ani potts!/);
   assert.match(heading, /<svg\b[^>]*viewBox="[^"]+"[^>]*aria-hidden="true"/);
-  assert.match(heading, /<path\b[^>]*d="M/);
+  const path = /<path\b[^>]*d="(M[^"]+)"/.exec(heading)?.[1];
+  assert.ok(path);
+  assert.match(path, /Q/, "keep the face's original quadratic curves");
+  assert.ok(
+    path.length < 6000,
+    "the sample heading should not carry polylines",
+  );
+  assert.match(
+    heading,
+    /viewBox="120 -1500 14185 2000"/,
+    "tight ink bounds in font units",
+  );
   assert.doesNotMatch(heading, /<text\b|<image\b/);
 });

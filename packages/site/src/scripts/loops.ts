@@ -2,23 +2,26 @@
  * lasts. A drawing is an image, so it is stilled by its own reduced motion
  * rule: the condition around that rule is swapped for one that always holds. */
 const KEY = "covers";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const MOVING = "@media(prefers-reduced-motion:reduce)";
 const STILL = "@media(min-width:0)";
 
 let still = false;
 
 function apply() {
+  // Browsers can keep a cached SVG animating when the OS setting changes.
+  const paused = still || reduced.matches;
   const loops = document.querySelectorAll<HTMLImageElement>("img[data-loop]");
   for (const image of loops) {
-    const src = still
-      ? image.src.replace(MOVING, STILL)
-      : image.src.replace(STILL, MOVING);
-    if (src !== image.src) image.src = src;
+    const { src } = image;
+    const next = src.startsWith("data:")
+      ? src.replace(paused ? MOVING : STILL, paused ? STILL : MOVING)
+      : src.replace(/(?:\.still)?\.svg$/u, paused ? ".still.svg" : ".svg");
+    if (src !== next) image.src = next;
   }
   const control = document.querySelector<HTMLElement>("[data-loops]");
   if (!control) return;
-  control.hidden =
-    !loops.length || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  control.hidden = !loops.length || reduced.matches;
   control.toggleAttribute("data-still", still);
   control.querySelector("span")!.textContent = still
     ? "play covers"
@@ -32,6 +35,7 @@ export function mountLoops() {
     // Storage can be off. The control still works for this visit.
   }
   apply();
+  reduced.addEventListener("change", apply);
   document.addEventListener("astro:after-swap", apply);
   document.addEventListener("click", ({ target }) => {
     if (!(target instanceof Element) || !target.closest("[data-loops]")) return;
