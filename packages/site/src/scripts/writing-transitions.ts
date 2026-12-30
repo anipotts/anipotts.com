@@ -429,8 +429,12 @@ document.addEventListener("astro:after-swap", () => {
   if (run) run();
   else applyFocus(pendingFocus);
 });
-const warmUp = () =>
-  capture.warmCaptures(document.querySelector(`${waves} svg`), columns());
+const warmUp = () => {
+  if (!motionAllowed()) return;
+  const header = document.querySelector<SVGSVGElement>(`${waves} svg`);
+  if (header || document.querySelector("a.writing-card"))
+    capture.warmCaptures(header, columns());
+};
 document.addEventListener("astro:page-load", () => {
   syncTheme();
   document.querySelectorAll<HTMLAnchorElement>(".nav-link").forEach((link) => {
@@ -451,6 +455,7 @@ new MutationObserver(() => {
   observedTheme = document.documentElement.dataset.theme;
   dispose(true);
   syncTheme();
+  warmUp();
 }).observe(document.documentElement, {
   attributes: true,
   attributeFilter: ["data-theme"],
