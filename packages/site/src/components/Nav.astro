@@ -508,7 +508,7 @@ const current = Astro.url.pathname;
   document.addEventListener("astro:before-swap", (raw) => {
     // The open menu occupies a grid row. Collapse it only once the browser
     // has captured the old page, so it cannot pull that page up mid-click.
-    setNavOpen(false);
+    if (navToggle?.getAttribute("aria-expanded") === "true") setNavOpen(false);
     const incoming = (raw as TransitionBeforeSwapEvent).newDocument;
     for (const link of nav?.querySelectorAll<HTMLAnchorElement>("a.nav-link") ??
       []) {
