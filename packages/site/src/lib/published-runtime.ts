@@ -88,7 +88,9 @@ export function publicationHtml(
 ): Promise<string> {
   let rendered = context.rendered.get(publication.publicationId);
   if (!rendered) {
-    rendered = publicMarkdownHtml(publicationData(context, publication).body);
+    rendered = publicMarkdownHtml(publicationData(context, publication).body, {
+      project: publication.record.kind === "work",
+    });
     context.rendered.set(publication.publicationId, rendered);
   }
   return rendered;
