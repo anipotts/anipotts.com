@@ -159,6 +159,67 @@ test("current portfolio content distinguishes experience from retired projects",
   ).toBe(404);
 });
 
+test("navigation draws the water and page reveal in one frame", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  for (const path of ["/", "/writing"]) {
+    await app.open(path);
+    if (await browser.evaluate(() => innerWidth <= 720)) return;
+    await browser.evaluate(() => {
+      // Layout stays still even when Chrome drops tiles of an independently
+      // animated clip. Check the actual masks at the top of the page.
+      document.addEventListener(
+        "astro:after-swap",
+        () => {
+          const root = document.documentElement;
+          const seen = new Set<string>();
+          function sample() {
+            if (!root.dataset.tide) {
+              root.dataset.maskResult = [...seen].join(",") || "no wave";
+              return;
+            }
+            const bands = document.querySelectorAll(".tide-water > i");
+            const reveal = "::view-transition-new(root)";
+            for (const animation of document.getAnimations()) {
+              const effect = animation.effect;
+              if (
+                effect instanceof KeyframeEffect &&
+                (effect.pseudoElement === reveal ||
+                  effect.target?.matches(".tide-water > i")) &&
+                effect.getKeyframes().some((frame) => "clipPath" in frame)
+              )
+                seen.add("independent clip");
+            }
+            if (
+              bands.length === 5 &&
+              getComputedStyle(root, reveal).clipPath.startsWith("path(") &&
+              [...bands].every((band) =>
+                getComputedStyle(band).clipPath.startsWith("path("),
+              )
+            )
+              seen.add("masked");
+            requestAnimationFrame(sample);
+          }
+          requestAnimationFrame(sample);
+        },
+        { once: true },
+      );
+    });
+    await screen
+      .getByRole("navigation", { name: "primary" })
+      .getByRole("link", { name: "work" })
+      .click();
+    await expect(browser).toHaveURL("/work");
+    await expect
+      .poll(() =>
+        browser.evaluate(() => document.documentElement.dataset.maskResult),
+      )
+      .toBe("masked");
+  }
+});
+
 test("the page stays put on both sides of the navigation wave", async ({
   app,
   browser,
