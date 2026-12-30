@@ -288,7 +288,7 @@ setInterval(() => {}, 1000);
 const setupCliProgram = String.raw`
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const fixture = JSON.parse(readFileSync(new URL("./fixture.json", import.meta.url), "utf8"));
@@ -320,7 +320,9 @@ if (phase === fixture.hold) {
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
   await once(child, "message");
-  writeFileSync(fixture.held, JSON.stringify({ pids: [process.pid, child.pid], temporary }));
+  // The waiting test reads this as soon as it exists, so it appears already full.
+  writeFileSync(fixture.held + ".part", JSON.stringify({ pids: [process.pid, child.pid], temporary }));
+  renameSync(fixture.held + ".part", fixture.held);
 } else if (phase === fixture.fail) {
   process.exitCode = 17;
 }
