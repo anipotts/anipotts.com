@@ -671,8 +671,8 @@ html.editorial-detail[data-reading-canvas] body {
   height: auto;
   margin: 0;
 }
-/* A recording lines up with both edges of the text, however wide its file is. */
-.editorial-detail .article-body p > img[src$=".gif"] {
+/* Standalone media keeps its proportions even when a private preview uses blob URLs. */
+.article-body p > img:only-child:not(.name-badge__logo) {
   display: block;
   width: 100%;
   height: auto;
