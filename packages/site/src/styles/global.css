@@ -466,7 +466,7 @@ summary {
   margin: var(--s-6) 0 var(--s-2);
 }
 
-.article-body a {
+.article-body a:not(.name-badge) {
   color: var(--interactive);
   text-decoration: underline;
   text-underline-offset: 0.18em;
@@ -494,7 +494,7 @@ summary {
   color: var(--ink-muted);
 }
 
-.article-body img {
+.article-body img:not(.name-badge__logo) {
   max-width: 100%;
   border-radius: var(--radius-control);
   margin-block: var(--s-5);

@@ -27,3 +27,20 @@ it("applies a pure media resolver after sanitizing and rejects unsafe resolved U
     'src="/images/editorial/asset.png"',
   );
 });
+
+it("badges only explicit, matching project links and leaves media intact", async () => {
+  const body = [
+    "Claude [Claude](https://claude.ai/) and [Python](https://www.python.org).",
+    "[Claude](https://claude.ai.example.org) [Claude](javascript:alert(1)) [other](https://claude.ai/)",
+    "## [Claude](https://claude.ai/)",
+    "[![demo](/images/work/demo.gif)](https://claude.ai/)",
+  ].join("\n\n");
+  const html = await renderEditorialMarkdown(body, { project: true });
+  expect(html.match(/class="name-badge"/g)).toHaveLength(2);
+  expect(html).toContain('src="/images/brand/claude.svg" alt=""');
+  expect(html).toContain('src="/images/brand/python.svg"');
+  expect(html).toContain("<span>Claude</span>");
+  expect(html).toContain('src="/images/work/demo.gif"');
+  expect(html).not.toContain("javascript:");
+  expect(await renderEditorialMarkdown(body)).not.toContain("name-badge");
+});

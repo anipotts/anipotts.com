@@ -1,3 +1,4 @@
+import { projectBadges } from "./project-badges.ts";
 import GithubSlugger from "github-slugger";
 import type { ElementContent, Root, RootContent } from "hast";
 import rehypeSanitize from "rehype-sanitize";
@@ -44,7 +45,10 @@ function headingIds() {
   };
 }
 
-export type MarkdownOptions = { resolveMedia?: (source: string) => string };
+export type MarkdownOptions = {
+  project?: boolean;
+  resolveMedia?: (source: string) => string;
+};
 
 /** A lightweight sanitized Markdown renderer shared by publication and preview.
  * The exact candidate body is rendered without a content-loader lookup. */
@@ -79,5 +83,6 @@ export async function renderEditorialMarkdown(
       visit(tree.children);
     });
   }
+  if (options.project) processor.use(projectBadges);
   return String(await processor.use(rehypeStringify).process(body));
 }
