@@ -288,9 +288,12 @@ it("uses the canonical public image origin despite the DEV public-site preview U
 it("keeps the bundled animated cover without admitting arbitrary inline drawings", async () => {
   const src = loop("/images/work/loops/chainedchat.svg")!.src;
   const response = await previewResponse(
-    new Response(`<img src="${src}" data-loop><img src="${src}edited">`, {
-      headers: { "Content-Type": "text/html" },
-    }),
+    new Response(
+      `<img src="${src.replaceAll("'", "&#x27;")}" data-loop><img src="${src}edited">`,
+      {
+        headers: { "Content-Type": "text/html" },
+      },
+    ),
     new URL("https://admin.anipotts.com/preview/record"),
   );
   expect(await response.text()).toBe(

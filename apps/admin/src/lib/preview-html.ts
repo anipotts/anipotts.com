@@ -122,11 +122,15 @@ export async function previewResponse(
       // A self-sizing frame must follow content height, not its own viewport.
       // Otherwise loading large images can permanently inflate the preview.
       .replace("</head>", "<style>body{min-height:0}</style></head>")
-      .replace(
-        /(src|poster)="([^"<>]*)"/gu,
-        (_match, name, source) =>
-          `${name}="${attribute(name === "src" && isLoopSource(source) ? source : previewMediaUrl(source, media))}"`,
-      )
+      .replace(/(src|poster)="([^"<>]*)"/gu, (_match, name, source: string) => {
+        // HAST encodes quotes when it serializes the sandboxed document.
+        const drawing = source.replaceAll("&#x27;", "'");
+        const url =
+          name === "src" && isLoopSource(drawing)
+            ? drawing
+            : previewMediaUrl(source, media);
+        return `${name}="${attribute(url)}"`;
+      })
       .replace(
         /srcset="([^"<>]*)"/gu,
         (_match, sources) =>

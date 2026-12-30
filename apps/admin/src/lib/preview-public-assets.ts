@@ -89,7 +89,9 @@ function devFile(path: string) {
   const publicStyle =
     ["components/", "layouts/", "styles/"].some((dir) =>
       file.startsWith(`${root}/packages/site/src/${dir}`),
-    ) || file === `${root}/packages/brand/src/BrandMark.astro`;
+    ) ||
+    file === `${root}/packages/brand/src/BrandMark.astro` ||
+    file === `${root}/packages/brand/src/tide.css`;
   const style =
     publicStyle &&
     (file.endsWith(".css") ||

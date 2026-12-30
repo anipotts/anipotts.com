@@ -218,7 +218,7 @@ it("materializes Astro 7.4's real inline CSS plus paired HMR module form without
   };
   const router = `${root}/node_modules/.pnpm/astro@7.4.0/node_modules/astro/components/ClientRouter.astro?astro&type=style&index=0&lang.css`;
   const transition = `${root}/node_modules/.pnpm/astro@7.4.0/node_modules/astro/components/viewtransitions.css`;
-  const input = `<html><head><style>html{color-scheme:light}</style>${actualDevStyleForm(publicInlinePath, `@font-face{font-family:test;src:url(${inlineFont})}body{color:red}`)}${actualDevStyleForm(router, "::view-transition-old(root){opacity:0}")}${actualDevStyleForm(transition, "::view-transition-new(root){opacity:1}")}</head><body><script src="/@vite/client"></script></body></html>`;
+  const input = `<html><head><style>html{color-scheme:light}</style>${actualDevStyleForm(publicInlinePath, `@font-face{font-family:test;src:url(${inlineFont})}body{color:red}`)}${actualDevStyleForm(`${root}/packages/brand/src/tide.css`, ".tide-water{opacity:1}")}${actualDevStyleForm(router, "::view-transition-old(root){opacity:0}")}${actualDevStyleForm(transition, "::view-transition-new(root){opacity:1}")}</head><body><script src="/@vite/client"></script></body></html>`;
   const output = await materializePreviewAssets(
     input,
     new URL("http://127.0.0.1:8917/preview/home"),
