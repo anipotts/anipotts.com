@@ -24,13 +24,22 @@ function textOf(nodes: ElementContent[]): string {
     .join("");
 }
 
-/** Heading ids exactly as Astro assigns them to published articles. */
-function headingIds() {
+/** Assign Astro-compatible heading IDs and identify standalone images. */
+function markArticleBlocks() {
   return (tree: Root) => {
     const slugger = new GithubSlugger();
     const visit = (nodes: (RootContent | ElementContent)[]) => {
       for (const node of nodes) {
         if (node.type !== "element") continue;
+        // CSS :only-child ignores surrounding text in a mixed paragraph.
+        const [child] = node.children;
+        if (
+          node.tagName === "p" &&
+          node.children.length === 1 &&
+          child?.type === "element" &&
+          child.tagName === "img"
+        )
+          node.properties.className = ["article-image"];
         if (
           heading.test(node.tagName) &&
           typeof node.properties.id !== "string"
@@ -62,7 +71,7 @@ export async function renderEditorialMarkdown(
     .use(remarkSmartypants)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeSanitize)
-    .use(headingIds);
+    .use(markArticleBlocks);
   if (options.resolveMedia) {
     const resolve = options.resolveMedia;
     processor.use(() => (tree: Root) => {

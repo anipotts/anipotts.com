@@ -549,7 +549,7 @@ function VisualArticleBody({
       placeNow();
       const decoded = await createImageBitmap(file).catch(() => {
         throw new ImageInputError(
-          "This photo couldn’t be opened. Try a JPEG or PNG.",
+          "This photo couldn’t be opened. Try a JPEG, PNG, WebP or GIF.",
         );
       });
       decoded.close();
@@ -564,7 +564,11 @@ function VisualArticleBody({
         editor.commands.updateAttributes("image", { src });
         return;
       }
-      editor.commands.insertContentAt(place.to, {
+      // Photos are blocks. A caret inside prose should never cut a word in two.
+      const { $to } = place;
+      const insertAt =
+        $to.parent.isTextblock && $to.parentOffset > 0 ? $to.end() : place.to;
+      editor.commands.insertContentAt(insertAt, {
         type: "image",
         attrs: { src, alt: "" },
       });
@@ -573,7 +577,7 @@ function VisualArticleBody({
         if (node.type.name === "image" && node.attrs.src === src)
           if (
             added === null ||
-            Math.abs(position - place.to) < Math.abs(added - place.to)
+            Math.abs(position - insertAt) < Math.abs(added - insertAt)
           )
             added = position;
       });

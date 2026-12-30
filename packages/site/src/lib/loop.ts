@@ -49,3 +49,9 @@ const loops = new Map<string, Loop>(
 export function loop(picture: string): Loop | undefined {
   return loops.get(picture);
 }
+
+/** Admin can preserve these exact renderer outputs without accepting authored data URLs. */
+const sources = new Set(Array.from(loops.values(), (drawing) => drawing.src));
+export function isLoopSource(src: string): boolean {
+  return sources.has(src);
+}

@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { loop } from "@anipotts/site/lib/loop";
 import { siteConfig } from "@anipotts/content/public/site";
 const previewSite = vi.hoisted(() => ({ url: "https://anipotts.com/" }));
 vi.mock("./public-site-url", () => ({
@@ -282,4 +283,20 @@ it("uses the canonical public image origin despite the DEV public-site preview U
   expect(html).not.toContain('src="http://127.0.0.1:4321/images/');
   expect(read).toHaveBeenCalledTimes(2);
   expect(read.mock.calls.every(([id]) => id === ownedID)).toBe(true);
+});
+
+it("keeps the bundled animated cover without admitting arbitrary inline drawings", async () => {
+  const src = loop("/images/work/loops/chainedchat.svg")!.src;
+  const response = await previewResponse(
+    new Response(
+      `<img src="${src.replaceAll("'", "&#x27;")}" data-loop><img src="${src}edited">`,
+      {
+        headers: { "Content-Type": "text/html" },
+      },
+    ),
+    new URL("https://admin.anipotts.com/preview/record"),
+  );
+  expect(await response.text()).toBe(
+    `<img src="${src}" data-loop><img src="">`,
+  );
 });

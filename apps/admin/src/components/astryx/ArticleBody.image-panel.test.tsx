@@ -258,7 +258,7 @@ it("says so when a photo can’t be opened", async () => {
   await mount("Text");
   await pick(photo("a.heic"));
   expect(toasts.at(-1)!.body).toBe(
-    "This photo couldn’t be opened. Try a JPEG or PNG.",
+    "This photo couldn’t be opened. Try a JPEG, PNG, WebP or GIF.",
   );
   expect(upload).not.toHaveBeenCalled();
 });
@@ -311,4 +311,14 @@ it("links the selected words, adding https:// itself", async () => {
   await fill("example.com/a");
   click("Done");
   expect(editor!.getMarkdown()).toBe("Read [this](https://example.com/a)");
+});
+
+it("inserts a GIF after the paragraph when the caret is inside a word", async () => {
+  upload.mockResolvedValue("/images/demo.gif");
+  await mount("Still writing.\n\nNext");
+  act(() => editor!.commands.setTextSelection(4));
+  await pick(new File(["GIF89a"], "demo.gif", { type: "image/gif" }));
+  expect(editor!.state.doc.child(0).textContent).toBe("Still writing.");
+  expect(editor!.state.doc.child(1).attrs.src).toBe("/images/demo.gif");
+  expect(editor!.state.doc.child(2).textContent).toBe("Next");
 });
