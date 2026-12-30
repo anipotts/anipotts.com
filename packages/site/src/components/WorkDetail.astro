@@ -322,11 +322,10 @@ const displayTitle = projectTitle(project);
   .hero-title {
     color: var(--paper-ink);
     font-size: var(--d-hero-detail);
-    line-height: 1.03;
-    letter-spacing: -0.035em;
+    line-height: 1;
+    letter-spacing: var(--title-tracking);
     white-space: normal;
     overflow-wrap: anywhere;
-    text-wrap: pretty;
   }
 
   .project-summary {
@@ -376,12 +375,14 @@ const displayTitle = projectTitle(project);
 
   .project-prose :global(h2) {
     line-height: 1.15;
-    font-size: var(--d-heading);
+    font-size: var(--d-prose-heading);
+    letter-spacing: var(--name-tracking);
   }
 
   .project-prose :global(h3) {
     line-height: 1.15;
     font-size: var(--card-title-size);
+    letter-spacing: var(--name-tracking);
   }
 
   .project-prose :global(a) {
@@ -418,10 +419,9 @@ const displayTitle = projectTitle(project);
   }
 
   .story-copy h2 {
-    font-size: var(--d-heading);
+    font-size: var(--d-prose-heading);
     line-height: 1.15;
-    letter-spacing: -0.02em;
-    text-wrap: balance;
+    letter-spacing: var(--name-tracking);
   }
 
   .story-copy p {
@@ -452,9 +452,9 @@ const displayTitle = projectTitle(project);
   }
 
   .project-detail-card h3 {
-    font-size: var(--d-sub);
+    font-size: var(--card-title-size);
     line-height: 1.15;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--name-tracking);
   }
 
   .project-detail-card p {

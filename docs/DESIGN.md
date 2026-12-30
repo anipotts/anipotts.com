@@ -74,7 +74,10 @@ so nobody has to work out what goes with what.
   just after, a short link; `inlineHtml` does the rest.
 - One type scale, listed at the top of `global.css`. A page has one title, one
   line under it, then paragraphs, and all of it runs the full width of the page
-  column. Add no sizes between the steps.
+  column. Add no sizes between the steps. A named part of a page uses the section
+  size; a heading inside a post or project story uses the smaller prose heading.
+- Words on the blue page are weight 450, words on a card 400, and bold is 600.
+  Letter spacing comes from the three `--*-tracking` values, never a raw number.
 - Buttons and small tiles are squircles (`--squircle`), never circles or pills.
 - An image in a card has four rounded corners and shares the text's edges.
 - A picture is already there. A refresh draws it in the first frame, and on a slow
