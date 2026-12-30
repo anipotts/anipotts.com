@@ -159,6 +159,75 @@ test("current portfolio content distinguishes experience from retired projects",
   ).toBe(404);
 });
 
+test("the page stays put on both sides of the navigation wave", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  for (const path of ["/", "/writing"]) {
+    await app.open(path);
+    const narrow = await browser.evaluate(() => innerWidth <= 720);
+    if (narrow) {
+      await screen.getByRole("button", { name: "toggle navigation" }).click();
+      await browser.evaluate(async () => {
+        const nav = document.querySelector("#primary-nav")!;
+        await Promise.all(
+          nav.getAnimations({ subtree: true }).map((a) => a.finished),
+        );
+      });
+    }
+    await browser.evaluate(() => {
+      // Give the background time to move even on a fast cache hit.
+      document.addEventListener(
+        "astro:before-preparation",
+        (raw) => {
+          const event = raw as Event & { loader: () => Promise<void> };
+          const load = event.loader;
+          event.loader = async () => {
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            await load();
+          };
+        },
+        { once: true },
+      );
+      const root = document.documentElement;
+      const top = () =>
+        document.querySelector("h1")!.getBoundingClientRect().top;
+      const source = document.body;
+      const shifts = new Set<string>();
+      // A moving SVG can drag a slightly scrolled viewport in WebKit.
+      scrollTo(0, 32);
+      const first = top();
+      let second: number | undefined;
+      function frame() {
+        if (source === document.body) {
+          if (Math.abs(top() - first) > 1) shifts.add("outgoing");
+        } else if (root.dataset.tide) {
+          second ??= top();
+          if (Math.abs(top() - second) > 1) shifts.add("incoming");
+        } else {
+          if (second === undefined || Math.abs(top() - second) > 1)
+            shifts.add("handoff");
+          root.dataset.waveResult = [...shifts].join(",") || "stable";
+          return;
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+    await screen
+      .getByRole("navigation", { name: "primary" })
+      .getByRole("link", { name: "work" })
+      .click();
+    await expect(browser).toHaveURL("/work");
+    await expect
+      .poll(() =>
+        browser.evaluate(() => document.documentElement.dataset.waveResult),
+      )
+      .toBe("stable");
+  }
+});
+
 test("the narrow-screen menu opens, navigates, and closes", async ({
   app,
   screen,
