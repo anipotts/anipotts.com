@@ -28,7 +28,7 @@ let pendingFocus: Focus = null;
 let swapFocus: Element | null = null;
 let swapAt = 0;
 // The page the current is carrying the visitor to, and which way.
-let riding: { to: string; back: boolean } | undefined;
+let riding: { to: string; resume: ReturnType<typeof rideCurrent> } | undefined;
 let mountCurrent: (() => void) | undefined;
 
 const columns = () => (phone.matches ? 17 : wave.CONTOUR_COLUMNS);
@@ -371,7 +371,18 @@ document.addEventListener("astro:before-preparation", (raw) => {
       event.from.pathname !== event.to.pathname
     ) {
       departCurrent(event);
-      riding = { to: event.to.pathname, back: goesBack(event) };
+      if (
+        typeof document.startViewTransition === "function" &&
+        "animate" in Element.prototype
+      )
+        riding = {
+          to: event.to.pathname,
+          resume: rideCurrent(
+            goesBack(event),
+            theme() === "dark",
+            event.signal,
+          ),
+        };
     }
     return;
   }
@@ -396,10 +407,13 @@ document.addEventListener("astro:before-swap", (raw) => {
     !document.hidden &&
     typeof ViewTransition === "function" &&
     event.viewTransition instanceof ViewTransition
-      ? rideCurrent(event.viewTransition, riding.back, current === "dark")
+      ? riding.resume(event.viewTransition)
       : undefined;
   riding = undefined;
-  if (!mountCurrent) event.viewTransition.skipTransition();
+  if (!mountCurrent) {
+    settleTide();
+    event.viewTransition.skipTransition();
+  }
   const fromArticle = !!document.querySelector(article);
   const toArticle = !!next.querySelector(article);
   // Focus lands in the same place whatever the theme or motion preference.
@@ -476,6 +490,7 @@ window.addEventListener("resize", () => {
   dropOutgoing();
 });
 window.addEventListener("pagehide", () => {
+  settleTide();
   dispose(false);
   dropOutgoing();
 });

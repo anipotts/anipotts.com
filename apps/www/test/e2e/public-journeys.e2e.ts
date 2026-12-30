@@ -185,6 +185,12 @@ test("the page stays put on both sides of the navigation wave", async ({
           const load = event.loader;
           event.loader = async () => {
             await new Promise((resolve) => setTimeout(resolve, 250));
+            // The leading edge runs on the old page during a cache miss.
+            // Assert the ordering instead of timing a loaded CI runner.
+            if (
+              !document.querySelector(".tide-water i")?.getAnimations().length
+            )
+              shifts.add("late wave");
             await load();
           };
         },

@@ -1,6 +1,5 @@
 /** Input around writing navigations, in every theme and motion setting:
- * a tapped card
- * acknowledges the tap while its article loads, a repeat tap on the link
+ * a card acknowledges the tap while its article loads, a repeat tap on the link
  * already loading is ignored, and the last input modality decides whether
  * focus moved by a navigation shows a ring. */
 
