@@ -672,7 +672,7 @@ html.editorial-detail[data-reading-canvas] body {
   margin: 0;
 }
 /* Standalone media keeps its proportions even when a private preview uses blob URLs. */
-.article-body p > img:only-child:not(.name-badge__logo) {
+.article-body .article-image > img {
   display: block;
   width: 100%;
   height: auto;

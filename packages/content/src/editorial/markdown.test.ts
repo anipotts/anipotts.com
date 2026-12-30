@@ -44,3 +44,13 @@ it("badges only explicit, matching project links and leaves media intact", async
   expect(html).not.toContain("javascript:");
   expect(await renderEditorialMarkdown(body)).not.toContain("name-badge");
 });
+
+it("sizes only standalone photos and recordings as blocks", async () => {
+  const html = await renderEditorialMarkdown(
+    "Before ![icon](/images/icon.png) after\n\n![demo](/images/demo.gif)\n\n![screen](/images/screen.webp)",
+  );
+  expect(html).toContain(
+    '<p>Before <img src="/images/icon.png" alt="icon"> after</p>',
+  );
+  expect(html.match(/<p class="article-image">/gu)).toHaveLength(2);
+});
