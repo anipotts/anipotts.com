@@ -156,20 +156,44 @@ test("every work cover arrives with its size and its own color", () => {
   assert.match(html, /dataset\.covers = ""/u);
 });
 
-test("looping covers travel inside the page and hold still when asked", () => {
+test("only covers under 2 KiB travel inline, larger covers have cached stills", () => {
   const loops = images(page("work.html")).filter(
     (tag) => "data-loop" in tag.attributes,
   );
   assert.ok(loops.length >= 6, "work shows looping covers");
+  assert.match(
+    readFileSync(join(dist, "_headers"), "utf8"),
+    /\/_astro\/\*\s+Cache-Control: public, max-age=31536000, immutable/u,
+  );
+  const motion = "@media(prefers-reduced-motion:reduce)";
+  const prefix = "data:image/svg+xml,";
+  let inline = 0;
   for (const { attributes } of loops) {
-    const [kind, body] = attributes.src.split(/,(.*)/su);
-    assert.equal(kind, "data:image/svg+xml");
-    const svg = decodeURIComponent(body);
-    assert.match(svg, /^<svg [\s\S]+<\/svg>$/u);
+    const { src, alt, loading } = attributes;
+    assert.ok(alt);
+    assert.equal(loading, "lazy");
+    let svg;
+    if (src.startsWith(prefix)) {
+      inline++;
+      svg = decodeURIComponent(src.slice(prefix.length));
+      assert.ok(Buffer.byteLength(svg) < 2048);
+    } else {
+      assert.match(src, /^\/_astro\/[\w-]+\.[\da-f]{16}\.svg$/u);
+      svg = readFileSync(join(dist, src), "utf8");
+      assert.ok(Buffer.byteLength(svg) >= 2048);
+      const still = src.replace(/\.svg$/u, ".still.svg");
+      assert.equal(
+        readFileSync(join(dist, still), "utf8"),
+        svg.replace(motion, "@media(min-width:0)"),
+      );
+    }
+    assert.match(svg.trim(), /^<svg [\s\S]+<\/svg>$/u);
     assert.match(svg, /infinite/u);
-    // The footer's control swaps this exact condition to hold a loop still.
-    assert.ok(svg.includes("@media(prefers-reduced-motion:reduce)"));
+    assert.ok(svg.includes(motion));
     assert.ok(!/<script/u.test(svg), "a loop runs no script");
-    assert.ok(attributes.alt);
   }
+  assert.ok(
+    inline > 0 && inline < loops.length,
+    "both delivery modes exercised",
+  );
 });

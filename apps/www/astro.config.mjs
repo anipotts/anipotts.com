@@ -7,6 +7,7 @@ import cloudflare from "@astrojs/cloudflare";
 import { unified } from "@astrojs/markdown-remark";
 import { publishedHeadingIds } from "@anipotts/site/lib/published-heading-ids";
 import icon from "astro-icon";
+import { coverFiles } from "../../config/astro/cover-files.mjs";
 import { publicIcons } from "../../config/astro/public-icons.mjs";
 import { siteConfig } from "@anipotts/content/public";
 import astroAdvisoryGuard from "../../config/astro/advisory-guard.mjs";
@@ -48,6 +49,7 @@ export default defineConfig({
   vite: {
     plugins: [
       prerenderWorkerEnv,
+      coverFiles(),
       adminPreviewIdentity(fileURLToPath(new URL("../..", import.meta.url))),
     ],
     // Fixed per build. The published reader folds it into every content

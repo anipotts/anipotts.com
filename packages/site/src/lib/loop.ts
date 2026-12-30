@@ -1,12 +1,15 @@
 import pictures from "../loops/loops.json";
 
 interface Loop {
-  /** The whole drawing, carried in the page itself. */
   src: string;
   width: number;
   height: number;
   color: string;
 }
+
+declare const __COVER_FILES__: Record<string, string> | undefined;
+const files: Record<string, string> =
+  typeof __COVER_FILES__ === "undefined" ? {} : __COVER_FILES__;
 
 /** Each drawing moves by itself and holds still for reduced motion. */
 const drawings = import.meta.glob<string>("../loops/*.svg", {
@@ -28,7 +31,7 @@ const loops = new Map<string, Loop>(
     const color = svg?.match(/<\/style><path fill="(#[0-9a-f]+)"/u)?.[1];
     if (!svg || !size || !color) throw new Error(`Unreadable loop: ${name}`);
     const drawn = {
-      src: inline(svg),
+      src: files[name] ?? inline(svg),
       width: Number(size[1]),
       height: Number(size[2]),
       color,
