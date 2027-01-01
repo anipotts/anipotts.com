@@ -9,6 +9,8 @@ export const modes = {
   autonomous: "Autonomous",
   on_request: "On request",
   coach: "Coach only",
+  reminder: "Remind me",
+  unreviewed: "Needs review",
 } as const;
 
 export type Pickup = {
@@ -52,7 +54,7 @@ export function parseProjects(value: unknown) {
         ["id", "mode"],
         ["name", "next", "scope", "repo", "pr", "issue"],
       );
-      const id = matching(row.id, /^[a-z0-9][a-z0-9._-]{0,79}$/);
+      const id = matching(row.id, PROJECT_ID);
       if (
         seen.has(id) ||
         typeof row.mode !== "string" ||
@@ -84,3 +86,44 @@ export function parseProjects(value: unknown) {
   return { updatedAt: time(list.updatedAt), rows };
 }
 export type ProjectList = ReturnType<typeof parseProjects>;
+
+export const PROJECT_ID = /^[a-z0-9][a-z0-9.-]{0,79}$/;
+export const decisionStatus = {
+  ready: "Needs your input",
+  none: "No open question found",
+  partial: "Only some questions could be checked",
+  inactive: "This project is inactive",
+  unregistered: "No connected repository",
+  unavailable: "Couldn’t check for questions",
+} as const;
+
+export function parseDecision(value: unknown, id: string) {
+  const row = fields(
+    value,
+    ["version", "updatedAt", "id", "status"],
+    ["next", "issue", "pr"],
+  );
+  if (
+    row.version !== "project_decision_v1" ||
+    row.id !== id ||
+    typeof row.status !== "string" ||
+    !Object.hasOwn(decisionStatus, row.status)
+  )
+    fail();
+  const issue = number(row.issue),
+    pr = number(row.pr),
+    next = text(row.next);
+  if (
+    row.status === "ready"
+      ? !next?.trim() || Boolean(issue) === Boolean(pr)
+      : next || issue || pr
+  )
+    fail();
+  return {
+    status: row.status as keyof typeof decisionStatus,
+    updatedAt: time(row.updatedAt),
+    issue,
+    pr,
+    next,
+  };
+}

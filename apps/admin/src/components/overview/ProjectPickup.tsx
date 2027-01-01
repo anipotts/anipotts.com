@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { useHidePrivate } from "../../lib/hide-private";
 import {
+  decisionStatus,
   groups,
   modes,
   type Pickup,
@@ -52,7 +53,38 @@ const scopeOf = (row: Pickup) =>
     ? "Approved work only."
     : "Wait for a direct request.");
 
-function Details({ row }: { row: Pickup }) {
+type Reader = { controller?: OpsStatusController };
+function Details({ row, controller }: { row: Pickup } & Reader) {
+  const [result, setResult] = useState<
+    Awaited<ReturnType<OpsStatusController["decision"]>> | string
+  >();
+  const check =
+    controller &&
+    row.group !== "experiment" &&
+    row.mode !== "unreviewed" &&
+    row.repo &&
+    /^(anipotts|anipottsbuilds)\//i.test(row.repo);
+  useEffect(() => {
+    if (!check || !controller) return;
+    const request = new AbortController();
+    controller.decision(row.id, request.signal).then(
+      (answer) => {
+        if (!request.signal.aborted) setResult(answer);
+      },
+      (error) => {
+        if (!request.signal.aborted)
+          setResult(
+            error instanceof PrivateReaderError &&
+              [401, 403].includes(error.status)
+              ? "Access refused"
+              : decisionStatus.unavailable,
+          );
+      },
+    );
+    return () => request.abort();
+  }, [check, controller, row.id]);
+  const decision = typeof result === "object" ? result : undefined;
+  const { issue, pr, next } = check ? (decision ?? {}) : row;
   const local = destinations.get(row.id);
   const root = row.repo && "https://github.com/" + row.repo;
   const external = {
@@ -62,7 +94,21 @@ function Details({ row }: { row: Pickup }) {
   };
   return (
     <VStack gap={3} id={"pickup-" + row.id}>
-      {row.next && <Text>{row.next}</Text>}
+      {check && (
+        <Text role="status" color="secondary">
+          {decision ? (
+            <>
+              {decisionStatus[decision.status]}. Checked{" "}
+              <RelativeTime value={decision.updatedAt} />
+            </>
+          ) : typeof result === "string" ? (
+            result
+          ) : (
+            "Checking for questions…"
+          )}
+        </Text>
+      )}
+      {next && <Text>{next}</Text>}
       <Text color="secondary">{scopeOf(row)}</Text>
       {(local || root) && (
         <HStack gap={2} wrap="wrap">
@@ -72,13 +118,13 @@ function Details({ row }: { row: Pickup }) {
               <Button {...external} label="Repository" href={root} />
               <Button
                 {...external}
-                label={row.issue ? "Issue #" + row.issue : "Issues"}
-                href={root + "/issues" + (row.issue ? "/" + row.issue : "")}
+                label={issue ? "Issue #" + issue : "Issues"}
+                href={root + "/issues" + (issue ? "/" + issue : "")}
               />
               <Button
                 {...external}
-                label={row.pr ? "Pull request #" + row.pr : "Pull requests"}
-                href={root + (row.pr ? "/pull/" + row.pr : "/pulls")}
+                label={pr ? "Pull request #" + pr : "Pull requests"}
+                href={root + (pr ? "/pull/" + pr : "/pulls")}
               />
             </>
           )}
@@ -88,7 +134,7 @@ function Details({ row }: { row: Pickup }) {
   );
 }
 
-function List({ list }: { list: ProjectList }) {
+function List({ list, controller }: { list: ProjectList } & Reader) {
   const [query, search] = useState("");
   const [mode, choose] = useState("");
   const [open, select] = useState<string | null>(null);
@@ -113,7 +159,10 @@ function List({ list }: { list: ProjectList }) {
         search={{
           label: "Search projects and operations",
           value: query,
-          onChange: search,
+          onChange: (value) => {
+            select(null);
+            search(value);
+          },
         }}
       >
         <FilterMenu
@@ -123,7 +172,14 @@ function List({ list }: { list: ProjectList }) {
           isActive={!!mode}
           showLabel
         >
-          <DropdownMenuRadioGroup label="Mode" value={mode} onChange={choose}>
+          <DropdownMenuRadioGroup
+            label="Mode"
+            value={mode}
+            onChange={(value) => {
+              select(null);
+              choose(value);
+            }}
+          >
             <DropdownMenuRadioItem value="" label="All modes" />
             {Object.entries(modes).map(([value, label]) => (
               <DropdownMenuRadioItem key={value} value={value} label={label} />
@@ -141,7 +197,11 @@ function List({ list }: { list: ProjectList }) {
         phoneDetails
         groupBy={(row) => groups[row.group]}
         collapsibleGroups={false}
-        renderExpanded={(row) => open === row.id && <Details row={row} />}
+        renderExpanded={(row) =>
+          open === row.id && (
+            <Details key={row.id} row={row} controller={controller} />
+          )
+        }
         columns={[
           {
             key: "name",
@@ -225,7 +285,7 @@ function LiveList({ controller }: { controller: OpsStatusController }) {
         }
       />
     );
-  return <List list={result} />;
+  return <List list={result} controller={controller} />;
 }
 
 export function ProjectPickup({
@@ -263,6 +323,8 @@ export function ProjectPickup({
                 name: "Field notes",
                 id: "field-notes",
                 repo: "example/field-notes",
+                next: "Which field study belongs in the next edition?",
+                issue: 42,
                 scope:
                   "Maintain approved features and fix confirmed regressions.",
               },
