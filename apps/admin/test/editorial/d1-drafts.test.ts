@@ -164,3 +164,27 @@ it("no longer writes the old Git fields", async () => {
     "updatedAt",
   ]);
 });
+
+it("replays an evicted save from history without undoing a later discard", async () => {
+  const instance = env.EDITORIAL.getByName(crypto.randomUUID());
+  const request = input("first");
+  const original = await instance.save(request);
+  expect(original.ok).toBe(true);
+  expect((await instance.save(input("second", 1))).ok).toBe(true);
+  const discarded = await instance.discard(record, 2);
+
+  // Simulate receipt eviction without making 100 more saves.
+  const removed = await env.DRAFTS_DB.prepare(
+    "DELETE FROM editorial_draft_requests WHERE store=? AND id=?",
+  )
+    .bind(instance.id.toString(), request.requestId)
+    .run();
+  expect(removed.meta.changes).toBe(1);
+  expect(await instance.save(request)).toEqual(original);
+  expect(await instance.save({ ...request, source: "different" })).toEqual({
+    ok: false,
+    code: "idempotency_key_reused",
+  });
+  expect(await instance.get(record)).toEqual(discarded);
+  expect(await instance.history(record)).toHaveLength(3);
+});
