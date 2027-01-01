@@ -24,6 +24,9 @@ const example = {
 };
 
 it("opens pickup as part of overview without selecting the content library", () => {
+  expect(adminRoute(new URL("https://admin.example/"))).toEqual({
+    view: "overview",
+  });
   expect(adminRoute(new URL("https://admin.example/?pickup=1"))).toEqual({
     view: "pickup",
   });
