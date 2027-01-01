@@ -1,13 +1,22 @@
 // @vitest-environment jsdom
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import data from "../../fixtures/data_v1.synthetic.json";
 import { DataTable } from "../workspace/Workspace";
 import { parseRecord, type DataRecord } from "./data-model";
 import { RecordPanel } from "./RecordPanel";
 import { infoFacts, openDetails } from "../astryx/test-panel-info";
 import { recordColumns } from "./RecordsView";
+
+// The title omits the year only when the sample is from this year.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-15T12:00:00Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const records = data.records.map((record) => parseRecord(record)!);
 const byKind = (kind: string) =>
