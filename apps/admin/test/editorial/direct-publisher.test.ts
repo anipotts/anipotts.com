@@ -27,6 +27,7 @@ import {
   readPublishedBase,
   validatePublishedCandidate,
 } from "../../src/lib/editorial-published-base";
+import { readEditorialPreviewSource } from "../../src/lib/editorial-preview-source";
 import { sampleRecords } from "../support/sample-content";
 import {
   type EditorialRecord,
@@ -1430,7 +1431,7 @@ const unpublishInput = async (
 };
 
 describe("unpublish and publish again through the reviewed direct operation", () => {
-  it("hides a live article, verifies absence at the new inventory, keeps every revision and publishes it again", async () => {
+  it("keeps an unpublished article hidden through draft preview, discard and restore until explicit republication", async () => {
     const f = await fixture();
     const advance = async () => {
       await f.advance({ transport: readerTransport });
@@ -1481,15 +1482,39 @@ describe("unpublish and publish again through the reviewed direct operation", ()
     expect(
       (await readerTransport(new URL(slug, "https://anipotts.com"))).status,
     ).toBe(404);
-    // The private draft is untouched, so publishing again is the normal flow.
-    expect((await f.store.get(f.record))?.source).toBe(source);
+    // Private preview and recovery must never undo an unpublish.
+    const preview = (revision: number) =>
+      readEditorialPreviewSource(
+        new URL(
+          `https://admin.example.test/preview/record?revision=${revision}`,
+        ),
+        {
+          draft: () => f.store.get(f.record),
+          baseline: () => readPublishedBase(env.CONTENT_DB, f.record),
+        },
+      );
+    expect(await preview(1)).toEqual({ status: "found", source });
+    const discarded = await f.store.discard(f.record, 1);
+    expect(await preview(discarded.revision)).toEqual({ status: "stale" });
+    const restored = await f.store.restore(f.record, discarded.revision);
+    expect(await preview(1)).toEqual({ status: "stale" });
+    expect(await preview(restored.revision)).toEqual({
+      status: "found",
+      source,
+    });
+    expect((await getPublishedInventory(env.CONTENT_DB)).version).toBe(
+      published + 1,
+    );
+    expect(
+      (await readerTransport(new URL(slug, "https://anipotts.com"))).status,
+    ).toBe(404);
 
     const again = await readPublishedBase(env.CONTENT_DB, f.record);
     expect(again.publicationId).toBe(hide.operationId);
     const republish: StartDirectPublication = {
       record: f.record,
       operationId: crypto.randomUUID(),
-      expectedRevision: 1,
+      expectedRevision: restored.revision,
       reviewedSourceSha256: hash(source),
       expectedPublicationId: again.publicationId,
       expectedBaselineSha256: again.sourceSha256,
