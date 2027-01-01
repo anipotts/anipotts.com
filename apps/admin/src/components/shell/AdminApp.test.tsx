@@ -223,7 +223,9 @@ it("opens project pickup from Overview and drops its private rows when covered",
   await act(async () => row.click());
   expect(
     host
-      .querySelector('a[href="https://github.com/example/field-notes/issues"]')
+      .querySelector(
+        'a[href="https://github.com/example/field-notes/issues/42"]',
+      )
       ?.getAttribute("rel"),
   ).toContain("noreferrer");
   try {

@@ -1,4 +1,4 @@
-import { parseProjects } from "./ops-projects";
+import { parseDecision, parseProjects, PROJECT_ID } from "./ops-projects";
 import type { PrivateReaderSession } from "./private-reader-client";
 import {
   PRIVATE_READER_ROUTES,
@@ -708,23 +708,37 @@ export function createOpsStatusController(options: OpsStatusOptions) {
       set({ connection: "unissued", hop: undefined });
   });
 
+  /** A single owner request, outside the polling loop. No reminder is claimed. */
+  async function projectRead(signal: AbortSignal, id?: string) {
+    if (id !== undefined && !PROJECT_ID.test(id))
+      throw new PrivateReaderError(400);
+    const path =
+      PRIVATE_READER_ROUTES.opsProjects + (id ? "/" + id + "/decision" : "");
+    const deadline = AbortSignal.any([
+      signal,
+      AbortSignal.timeout(id ? 20_000 : timeoutMs),
+    ]);
+    deadline.throwIfAborted();
+    const response = await opsGet(
+      session,
+      path,
+      {},
+      { fetch: options.fetch, signal: deadline },
+    );
+    const bytes = await readBounded(response, id ? 4096 : 65536);
+    deadline.throwIfAborted();
+    if (disposed || session.getState().status !== "ready")
+      throw new PrivateReaderError(401, "expired");
+    return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+  }
+
   return {
     getState: () => state,
-    /** Requested only on the private pickup page. Never part of polling or the event log. */
     async projects(signal: AbortSignal) {
-      const response = await opsGet(
-        session,
-        PRIVATE_READER_ROUTES.opsProjects,
-        {},
-        {
-          fetch: options.fetch,
-          signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
-        },
-      );
-      const bytes = await readBounded(response, 65536);
-      if (signal.aborted || disposed || session.getState().status !== "ready")
-        throw new PrivateReaderError(401, "expired");
-      return parseProjects(JSON.parse(new TextDecoder().decode(bytes)));
+      return parseProjects(await projectRead(signal));
+    },
+    async decision(id: string, signal: AbortSignal) {
+      return parseDecision(await projectRead(signal, id), id);
     },
     subscribe(listener: () => void) {
       listeners.add(listener);

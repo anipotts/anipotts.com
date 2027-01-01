@@ -301,6 +301,12 @@ function readerUrl(path: string, mode: ReaderMode): string {
     if (!PRIVATE_READER_BOUNDS.wikiSlug.test(route.slice(wikiPage.length)))
       throw new PrivateReaderError(400, "malformed");
     route = wikiPage;
+  } else if (route.startsWith(PRIVATE_READER_ROUTES.opsProjects + "/")) {
+    if (
+      !/^\/v1\/ops\/projects\/[a-z0-9][a-z0-9.-]{0,79}\/decision$/.test(route)
+    )
+      throw new PrivateReaderError(400, "malformed");
+    route = PRIVATE_READER_ROUTES.opsProjects;
   } else if (route.startsWith(panel)) {
     if (!PRIVATE_READER_BOUNDS.panelName.test(route.slice(panel.length)))
       throw new PrivateReaderError(400, "malformed");
