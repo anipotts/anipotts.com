@@ -8,6 +8,7 @@ import opsEvents from "../../fixtures/ops_events_v1.synthetic.json";
 import dataFixture from "../../fixtures/data_v1.synthetic.json";
 import type { DataFixture } from "../../lib/data-fixture-reader";
 import { dataSourcesHref } from "../../lib/data-routes";
+import { setHidePrivate } from "../../lib/hide-private";
 import { clientNavigate } from "../../lib/client-routes";
 import type { OpsStatusController, OpsStatusState } from "../../lib/ops-reader";
 import { parseOpsSnapshot } from "../../lib/ops-v1";
@@ -207,5 +208,30 @@ it("takes one motion to leave a page with a panel open", async () => {
     expect(heading()).toBe("Alerts");
   } finally {
     Reflect.deleteProperty(document, "startViewTransition");
+  }
+});
+
+it("opens project pickup from Overview and drops its private rows when covered", async () => {
+  await loadView("overview");
+  await open("/");
+  expect(host.querySelector('a[href="/?pickup=1"]')).not.toBeNull();
+  await go("/?pickup=1");
+  expect(heading()).toContain("Project pickup");
+  const row = host.querySelector<HTMLButtonElement>(
+    'tr[data-record-id="field-notes"] button',
+  )!;
+  await act(async () => row.click());
+  expect(
+    host
+      .querySelector('a[href="https://github.com/example/field-notes/issues"]')
+      ?.getAttribute("rel"),
+  ).toContain("noreferrer");
+  try {
+    await act(async () => setHidePrivate(true));
+    expect(host.textContent).not.toContain("Field notes");
+    expect(host.querySelector("tr[data-record-id]")).toBeNull();
+    expect(host.querySelector('a[href*="github.com/example"]')).toBeNull();
+  } finally {
+    await act(async () => setHidePrivate(false));
   }
 });

@@ -13,6 +13,7 @@ export type OpsRoute = {
 };
 export type AdminRoute =
   | { view: "overview" }
+  | { view: "pickup" }
   | { view: "career" }
   | { view: "step" }
   | DataRoute
@@ -21,6 +22,7 @@ export type AdminView = AdminRoute["view"];
 
 export const ADMIN_TITLES: Record<AdminView, string> = {
   overview: "Overview",
+  pickup: "Project pickup",
   career: "Career",
   step: "Next step",
   status: "Status",
@@ -36,7 +38,10 @@ export const NEXT_STEP_PATH = "/career?step=next";
  * that needs a document of its own, such as Content. */
 export function adminRoute(url: URL): AdminRoute | null {
   const path = url.pathname.replace(/\/$/, "") || "/";
-  if (path === "/") return { view: "overview" };
+  if (path === "/")
+    return {
+      view: url.searchParams.get("pickup") === "1" ? "pickup" : "overview",
+    };
   if (path === "/career")
     return {
       view: url.searchParams.get("step") === "next" ? "step" : "career",

@@ -1,5 +1,6 @@
 ---
+import { adminRoute } from "../lib/admin-routes";
 import AppLayout from "../layouts/AppLayout.astro";
 ---
 
-<AppLayout route={{ view: "overview" }} />
+<AppLayout route={adminRoute(Astro.url) ?? { view: "overview" }} />

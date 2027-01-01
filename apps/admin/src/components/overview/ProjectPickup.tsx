@@ -1,0 +1,320 @@
+import { useEffect, useState } from "react";
+import { Button } from "@astryxdesign/core/Button";
+import { HStack } from "@astryxdesign/core/HStack";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Text } from "@astryxdesign/core/Text";
+import {
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@astryxdesign/core/DropdownMenu";
+import {
+  CaretDownIcon,
+  CaretRightIcon,
+  FunnelSimpleIcon,
+} from "@phosphor-icons/react";
+import { useHidePrivate } from "../../lib/hide-private";
+import {
+  groups,
+  modes,
+  type Pickup,
+  type ProjectList,
+} from "../../lib/ops-projects";
+import { PrivateReaderError } from "../../lib/private-reader-fetch";
+import type { OpsStatusController } from "../../lib/ops-reader";
+import { useOpsStatus } from "../hooks/useOpsStatus";
+import type { OpsViewProps } from "../observability/frame";
+import {
+  CELL_WIDTHS,
+  DataTable,
+  DetailText,
+  FilterBar,
+  FilterMenu,
+  HiddenBadge,
+  RelativeTime,
+  RowTitle,
+  SampleBadge,
+  StateNotice,
+  WorkspacePage,
+} from "../workspace/Workspace";
+
+const destinations = new Map<string, readonly [string, string]>([
+  ["jobs", ["Career", "/career"]],
+  ["site", ["Site projects", "/content/projects"]],
+  ["health", ["Health", "/data/health"]],
+  ["system", ["Alerts", "/observability/alerts"]],
+  ["fleet", ["Status", "/observability/status"]],
+  ["memory", ["Sources", "/data/sources"]],
+] as const);
+
+const scopeOf = (row: Pickup) =>
+  row.scope ??
+  (row.mode === "autonomous"
+    ? "Approved work only."
+    : "Wait for a direct request.");
+
+function Details({ row }: { row: Pickup }) {
+  const local = destinations.get(row.id);
+  const root = row.repo && "https://github.com/" + row.repo;
+  const external = {
+    target: "_blank",
+    rel: "noopener noreferrer",
+    variant: "secondary" as const,
+  };
+  return (
+    <VStack gap={3} id={"pickup-" + row.id}>
+      {row.next && <Text>{row.next}</Text>}
+      <Text color="secondary">{scopeOf(row)}</Text>
+      {(local || root) && (
+        <HStack gap={2} wrap="wrap">
+          {local && <Button label={local[0]} href={local[1]} />}
+          {root && (
+            <>
+              <Button {...external} label="Repository" href={root} />
+              <Button
+                {...external}
+                label={row.issue ? "Issue #" + row.issue : "Issues"}
+                href={root + "/issues" + (row.issue ? "/" + row.issue : "")}
+              />
+              <Button
+                {...external}
+                label={row.pr ? "Pull request #" + row.pr : "Pull requests"}
+                href={root + (row.pr ? "/pull/" + row.pr : "/pulls")}
+              />
+            </>
+          )}
+        </HStack>
+      )}
+    </VStack>
+  );
+}
+
+function List({ list }: { list: ProjectList }) {
+  const [query, search] = useState("");
+  const [mode, choose] = useState("");
+  const [open, select] = useState<string | null>(null);
+  const needle = query.toLowerCase().trim();
+  const rows = list.rows.filter(
+    (row) =>
+      (!mode || mode === row.mode) &&
+      [row.id, row.name, row.repo, row.scope, row.next, groups[row.group]].some(
+        (value) => value?.toLowerCase().includes(needle),
+      ),
+  );
+  const autonomous = list.rows.filter(
+    (row) => row.mode === "autonomous",
+  ).length;
+  return (
+    <>
+      <Text color="secondary">
+        {autonomous} of {list.rows.length} autonomous. Updated{" "}
+        <RelativeTime value={list.updatedAt} />
+      </Text>
+      <FilterBar
+        search={{
+          label: "Search projects and operations",
+          value: query,
+          onChange: search,
+        }}
+      >
+        <FilterMenu
+          label="Mode"
+          icon={FunnelSimpleIcon}
+          value={modes[mode as Pickup["mode"]] ?? "All"}
+          isActive={!!mode}
+          showLabel
+        >
+          <DropdownMenuRadioGroup label="Mode" value={mode} onChange={choose}>
+            <DropdownMenuRadioItem value="" label="All modes" />
+            {Object.entries(modes).map(([value, label]) => (
+              <DropdownMenuRadioItem key={value} value={value} label={label} />
+            ))}
+          </DropdownMenuRadioGroup>
+        </FilterMenu>
+      </FilterBar>
+      <DataTable<Pickup>
+        label="Project pickup"
+        noun={["entry", "entries"]}
+        rowKey="id"
+        rows={rows}
+        searchActive={Boolean(query || mode)}
+        interactive
+        phoneDetails
+        groupBy={(row) => groups[row.group]}
+        collapsibleGroups={false}
+        renderExpanded={(row) => open === row.id && <Details row={row} />}
+        columns={[
+          {
+            key: "name",
+            header: "Name",
+            render: (row) => (
+              <RowTitle
+                title={row.name}
+                kind={groups[row.group]}
+                icon={open === row.id ? CaretDownIcon : CaretRightIcon}
+                mobile={modes[row.mode]}
+                isPressed={open === row.id}
+                controls={open === row.id ? "pickup-" + row.id : undefined}
+                onSelect={() => select(open === row.id ? null : row.id)}
+              />
+            ),
+          },
+          {
+            key: "mode",
+            header: "Mode",
+            width: CELL_WIDTHS.state,
+            offPhone: true,
+            render: (row) => modes[row.mode],
+          },
+          {
+            key: "scope",
+            header: "Details",
+            share: 0.62,
+            min: 220,
+            offPhone: true,
+            render: (row) => (
+              <DetailText lines={2}>
+                {open === row.id
+                  ? (row.repo ??
+                    destinations.get(row.id)?.[0] ??
+                    groups[row.group])
+                  : (row.next ?? scopeOf(row))}
+              </DetailText>
+            ),
+          },
+        ]}
+      />
+    </>
+  );
+}
+
+function LiveList({ controller }: { controller: OpsStatusController }) {
+  const [result, setResult] = useState<ProjectList | string>();
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const request = new AbortController();
+    controller.projects(request.signal).then(
+      (list) => {
+        if (!request.signal.aborted) setResult(list);
+      },
+      (error) => {
+        if (!request.signal.aborted)
+          setResult(
+            error instanceof PrivateReaderError &&
+              [401, 403].includes(error.status)
+              ? "Access refused"
+              : "Couldn’t load projects",
+          );
+      },
+    );
+    return () => request.abort();
+  }, [controller, attempt]);
+  if (!result) return <Text role="status">Loading projects…</Text>;
+  if (typeof result === "string")
+    return (
+      <StateNotice
+        kind="error"
+        title={result}
+        action={
+          <Button
+            label="Try again"
+            onClick={() => {
+              setResult(undefined);
+              retry((n) => n + 1);
+            }}
+          />
+        }
+      />
+    );
+  return <List list={result} />;
+}
+
+export function ProjectPickup({
+  enabled,
+  fixture,
+  controller: injected,
+}: OpsViewProps) {
+  const hidden = useHidePrivate();
+  const sample = import.meta.env.DEV && fixture !== undefined;
+  const { controller, state } = useOpsStatus({
+    enabled: enabled && !hidden && !sample,
+    controller: injected,
+  });
+  return (
+    <WorkspacePage
+      title="Project pickup"
+      parent={{ label: "Overview", href: "/" }}
+      badge={
+        <>
+          {sample && <SampleBadge />}
+          <HiddenBadge />
+        </>
+      }
+    >
+      {hidden ? (
+        <StateNotice kind="empty" title="Project details are hidden" />
+      ) : sample ? (
+        <List
+          list={{
+            updatedAt: "2026-12-29T17:20:00Z",
+            rows: [
+              {
+                group: "project",
+                mode: "autonomous",
+                name: "Field notes",
+                id: "field-notes",
+                repo: "example/field-notes",
+                scope:
+                  "Maintain approved features and fix confirmed regressions.",
+              },
+              {
+                group: "project",
+                mode: "on_request",
+                name: "Type studies",
+                id: "type-studies",
+                scope: "Refine the type specimen before the next review.",
+              },
+              {
+                group: "project",
+                mode: "coach",
+                name: "Geometry",
+                id: "geometry",
+                scope: "Offer hints and review exercises on request.",
+              },
+              {
+                group: "operations",
+                mode: "autonomous",
+                name: "System",
+                id: "system",
+                scope: "Check backups and report drift.",
+              },
+              {
+                group: "experiment",
+                mode: "on_request",
+                name: "Paper planes",
+                id: "paper-planes",
+              },
+            ],
+          }}
+        />
+      ) : !enabled ? (
+        <StateNotice kind="not-connected" title="Project pickup is off" />
+      ) : controller && state.connection === "connected" ? (
+        <LiveList controller={controller} />
+      ) : ["idle", "connecting"].includes(state.connection) ? (
+        <Text role="status">Connecting…</Text>
+      ) : (
+        <StateNotice
+          kind="error"
+          title={
+            state.connection === "denied"
+              ? "Access refused"
+              : "Can’t reach the private reader"
+          }
+          action={
+            <Button label="Try again" onClick={() => controller?.start()} />
+          }
+        />
+      )}
+    </WorkspacePage>
+  );
+}

@@ -1,3 +1,4 @@
+import { ProjectPickup } from "../overview/ProjectPickup";
 import { AdminOverview } from "../overview/AdminOverview";
 import { DataWorkspace } from "../data/DataWorkspace";
 import { PanelView } from "../data/PanelView";
@@ -39,6 +40,7 @@ export const dataViews: DataViews = {
       {...props.ops}
     />
   ),
+  pickup: ({ ops }) => <ProjectPickup {...ops} />,
   records: list,
   sources: list,
   health: (props) => (
