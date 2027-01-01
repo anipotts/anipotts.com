@@ -25,7 +25,7 @@ type Views = {
 };
 export type DataViews = Pick<
   Views,
-  "overview" | "records" | "sources" | "health" | "knowledge"
+  "overview" | "pickup" | "records" | "sources" | "health" | "knowledge"
 >;
 export type OpsViews = Pick<Views, "status" | "activity" | "alerts">;
 export type CareerViews = Pick<Views, "career" | "step">;
@@ -41,6 +41,7 @@ const ops = () => import("./ops-views").then((set) => set.opsViews);
 const career = () => import("./career-views").then((set) => set.careerViews);
 const loaders: Record<AdminView, () => Promise<Partial<Views>>> = {
   overview: data,
+  pickup: data,
   records: data,
   sources: data,
   health: data,

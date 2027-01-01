@@ -1,3 +1,4 @@
+import { Button } from "@astryxdesign/core/Button";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   careerDestination,
@@ -662,6 +663,15 @@ export function AdminOverview({
   return (
     <WorkspacePage
       title="Overview"
+      actions={
+        (opsProps.enabled || opsData.fixtureMode) && (
+          <Button
+            label="Project pickup"
+            href="/?pickup=1"
+            variant="secondary"
+          />
+        )
+      }
       badge={
         <>
           {(dataFixture || opsProps.fixture !== undefined) && (

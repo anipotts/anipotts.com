@@ -527,7 +527,7 @@
   }
   .admin-data-table
     .openai-record-table
-    td:not([data-lead], .admin-table-select) {
+    td[data-column]:not([data-lead], .admin-table-select) {
     grid-area: 1 / 4;
     max-width: 45vw;
     padding-inline-start: var(--spacing-3);
@@ -542,7 +542,7 @@
   /* A button is as tall as both lines, so it stands beside them. */
   .admin-data-table
     .openai-record-table
-    td:not([data-lead], .admin-table-select):has(button) {
+    td[data-column]:not([data-lead], .admin-table-select):has(button) {
     grid-row: 1 / span 2;
     align-self: center;
   }

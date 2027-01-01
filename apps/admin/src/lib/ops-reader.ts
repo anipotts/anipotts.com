@@ -1,3 +1,4 @@
+import { parseProjects } from "./ops-projects";
 import type { PrivateReaderSession } from "./private-reader-client";
 import {
   PRIVATE_READER_ROUTES,
@@ -709,6 +710,22 @@ export function createOpsStatusController(options: OpsStatusOptions) {
 
   return {
     getState: () => state,
+    /** Requested only on the private pickup page. Never part of polling or the event log. */
+    async projects(signal: AbortSignal) {
+      const response = await opsGet(
+        session,
+        PRIVATE_READER_ROUTES.opsProjects,
+        {},
+        {
+          fetch: options.fetch,
+          signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
+        },
+      );
+      const bytes = await readBounded(response, 65536);
+      if (signal.aborted || disposed || session.getState().status !== "ready")
+        throw new PrivateReaderError(401, "expired");
+      return parseProjects(JSON.parse(new TextDecoder().decode(bytes)));
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
