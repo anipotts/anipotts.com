@@ -221,6 +221,8 @@ or persists a new cloud replica of personal records.
 
 See `docs/platform-architecture.md` for the current inventory and cleanup map.
 
+For storage, publishing, cache, media or recovery changes, use the [data design examples and tests](docs/data-design.md).
+
 ## style
 
 Public copy should sound like Ani: direct, specific, terse, and grounded in real

@@ -1,5 +1,7 @@
 # Platform architecture
 
+See [data design examples and tests](data-design.md) for change-specific checks.
+
 For current releases see [releases](release-architecture.md). Historical evidence lives in [the site release review](https://github.com/anipotts/anipotts.com/blob/e26528c496064c2ff926d5ad2cdcc2ce4b145e17/docs/site-release-review-2026-09-07.md).
 
 ## Active surfaces
