@@ -68,5 +68,7 @@ together. The production gate covers everything since the last successful
 release, with a narrow exception for automatic page and component releases.
 See [releases](docs/release-architecture.md) and [platform architecture](docs/platform-architecture.md).
 
+Use the [data design guide](docs/data-design.md) to trace a change through storage, publication and recovery.
+
 The active apps are `apps/www` and `apps/admin`. Legacy Solid source is retired; rollback uses a previous verified Astro deployment. Production workers and databases are not deleted by source cleanup.
 Historical design notes remain in [docs/archive](docs/archive).
