@@ -18,7 +18,7 @@
     "@anipotts/content": "workspace:*",
     "@anipotts/brand": "workspace:*",
     "@anipotts/runtime-contract": "workspace:*",
-    "@astrojs/cloudflare": "14.4.9",
+    "@astrojs/cloudflare": "15.0.1",
     "@astrojs/rss": "^4.0.20",
     "astro": "7.5.3",
     "astro-icon": "^1.2.0",
