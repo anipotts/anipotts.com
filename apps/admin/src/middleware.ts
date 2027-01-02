@@ -32,6 +32,8 @@ import { createAdminScriptNonce, withAdminScriptNonce } from "./lib/admin-csp";
 function isEditorialPath(pathname: string): boolean {
   return (
     pathname === "/" ||
+    pathname === "/projects" ||
+    pathname === "/projects/" ||
     pathname === "/career" ||
     pathname === "/career/" ||
     pathname === "/content" ||

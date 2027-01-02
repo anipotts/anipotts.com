@@ -211,12 +211,19 @@
   /* Every page at once, each a target of its own. */
   .admin-search-pages {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--spacing-2);
   }
   .admin-search-pages > .admin-search-heading {
     grid-column: 1 / -1;
     padding-block-end: 0;
+  }
+  /* Four top-level pages with Wiki, three without. Keep each section on its own row. */
+  .admin-search-pages > .admin-search-row {
+    grid-column: span 2;
+  }
+  .admin-search-pages > .admin-search-row[data-top-level] {
+    grid-column: span 3;
   }
   .admin-search-pages > .admin-search-row:not(#\#) {
     flex-direction: column;

@@ -14,30 +14,36 @@ const localPreview = isDevLoopbackPreviewRequest({
 
 <AdminDocument title="Sign in" shell={false}>
   <main class="admin-standalone" aria-label="Sign in">
-    <AdminWordmark
-      href={destination}
-      label={localPreview ? "Open preview" : "Sign in"}
-      className="sign-in"
-    />
+    <h1><AdminWordmark /></h1>
+    <a class="sign-in" href={destination}
+      >{localPreview ? "Open preview" : "Sign in"}</a
+    >
     <a href="/auth/logout">Sign out to change account</a>
   </main>
 </AdminDocument>
 
 <style>
-  /* The wordmark renders from React, outside Astro's scoped classes. */
-  :global(.sign-in) {
+  h1 {
+    margin-block: 0 var(--spacing-4);
+  }
+  h1 :global(.admin-bracket-wordmark) {
     font-size: clamp(2.5rem, 12vw, 4.5rem);
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
     min-height: var(--spacing-11);
-    padding-inline: var(--spacing-2);
-    margin-inline: calc(-1 * var(--spacing-2));
     border-radius: var(--radius-element);
+    color: var(--color-text-secondary);
+  }
+  .sign-in {
+    padding-inline: var(--spacing-4);
     text-decoration: none;
+    background: var(--color-text-primary);
+    color: var(--color-background-body);
   }
-  /* Keyboard focus tints the surface; admin draws no rings. */
-  :global(.sign-in:focus-visible) {
-    background-color: var(--color-accent-muted);
-  }
-  :global(.sign-in:active) {
-    color: var(--color-accent);
+  .sign-in:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: var(--spacing-1);
   }
 </style>

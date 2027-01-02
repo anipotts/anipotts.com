@@ -21,9 +21,23 @@ export function editorialReturnPath(value: string | null): string {
   const url = /[\u0000-\u0020]/u.test(value ?? "")
     ? null
     : safeReturnPath(value);
-  return url &&
-    (/^\/content(?:\/|$)/.test(url.pathname) ||
-      /^\/career\/?$/.test(url.pathname))
-    ? `${url.pathname}${url.search}${url.hash}`
-    : "/content/pages";
+  if (!url) return "/content/pages";
+  return (
+    topLevelPath(url) ??
+    (/^\/content(?:\/|$)/.test(url.pathname)
+      ? `${url.pathname}${url.search}${url.hash}`
+      : "/content/pages")
+  );
+}
+
+/** The only choices a top-level page carries across sign-in or session expiry.
+ * Keep existing pickup links working without forwarding arbitrary queries. */
+export function topLevelPath(url: Pick<URL, "pathname" | "search">) {
+  const path = url.pathname.replace(/\/$/, "") || "/";
+  const params = new URLSearchParams(url.search);
+  if (path === "/") return params.get("pickup") === "1" ? "/projects" : "/";
+  if (path === "/projects") return "/projects";
+  if (path === "/career")
+    return params.get("step") === "next" ? "/career?step=next" : "/career";
+  return null;
 }

@@ -1,3 +1,10 @@
+export const libraryNames = {
+  recent: "Recent content",
+  website: "Pages",
+  writing: "Writing",
+  work: "Portfolio",
+} as const;
+
 const libraryGroups = [
   "pages",
   "website",

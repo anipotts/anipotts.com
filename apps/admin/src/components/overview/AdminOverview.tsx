@@ -665,11 +665,7 @@ export function AdminOverview({
       title="Overview"
       actions={
         (opsProps.enabled || opsData.fixtureMode) && (
-          <Button
-            label="Project pickup"
-            href="/?pickup=1"
-            variant="secondary"
-          />
+          <Button label="Projects" href="/projects" variant="secondary" />
         )
       }
       badge={

@@ -8,6 +8,11 @@ export const ADMIN_ROUTES = [
     nav: false,
   },
   {
+    route: "/projects",
+    file: "apps/admin/src/pages/projects.astro",
+    nav: true,
+  },
+  {
     route: "/career",
     file: "apps/admin/src/pages/career.astro",
     nav: true,

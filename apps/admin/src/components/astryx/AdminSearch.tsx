@@ -47,6 +47,7 @@ import { wikiSpecialHref } from "../../lib/wiki-routes";
 import {
   careerDestination,
   overviewDestination,
+  projectsDestination,
   sidebarGroups,
   resumeDestination,
   resumeSearchEntry,
@@ -75,6 +76,7 @@ type Row = AdminSearchResult & {
  * sidebar icon, or the kind of Content record. */
 const DESTINATION_GLYPHS = new Map<string, Icon>([
   [overviewDestination.href, overviewDestination.icon],
+  [projectsDestination.href, projectsDestination.icon],
   [careerDestination.href, careerDestination.icon],
   [wikiDestination.href, wikiDestination.icon],
   [resumeDestination.href, resumeDestination.icon],
@@ -89,7 +91,7 @@ const KIND_GLYPHS: Readonly<Record<string, Icon>> = {
 };
 const CONTENT_KINDS: Readonly<Record<string, string>> = {
   pages: "Page",
-  writing: "Post",
+  writing: "Article",
   projects: "Project",
 };
 
@@ -98,8 +100,9 @@ const CONTENT_KINDS: Readonly<Record<string, string>> = {
 function what(row: AdminSearchResult): string {
   switch (row.domain) {
     case "navigation":
-      return "Page";
+      return row.currentFact || "Page";
     case "content":
+      if (row.kind === "projects") return "Portfolio project";
       return `${CONTENT_KINDS[row.kind] ?? "Page"} in Content`;
     case "data":
       return `${row.currentFact || "Record"} in Records`;
@@ -201,10 +204,12 @@ function Matched({ label, typed }: { label: string; typed: string }) {
  * this component.
  */
 export function AdminSearch({
+  selected = "overview",
   knowledgeEnabled = false,
   actions = [],
   siteUrl,
 }: {
+  selected?: string;
   knowledgeEnabled?: boolean;
   siteUrl?: string;
   actions?: readonly SearchAction[];
@@ -290,6 +295,7 @@ export function AdminSearch({
     <>
       <div className="admin-search-dim" aria-hidden="true" />
       <SearchPanel
+        selected={selected}
         panel={panel}
         field={field}
         knowledgeEnabled={knowledgeEnabled}
@@ -303,6 +309,7 @@ export function AdminSearch({
 }
 
 function SearchPanel({
+  selected,
   panel,
   field,
   knowledgeEnabled,
@@ -311,6 +318,7 @@ function SearchPanel({
   close,
   shut,
 }: {
+  selected: string;
   panel: React.RefObject<HTMLElement | null>;
   field: React.RefObject<HTMLInputElement | null>;
   knowledgeEnabled: boolean;
@@ -395,6 +403,7 @@ function SearchPanel({
   }, [words, index, pages, commands, hidePrivate, knowledgeEnabled]);
   const rows = groups.flatMap((group) => group.rows);
   const unmatched = Boolean(words) && groups[0]?.name !== "Best matches";
+
   const chosen = Math.min(at, rows.length - 1);
 
   // Under the phone's sheet the page keeps its place and takes no input.
@@ -577,10 +586,16 @@ function SearchPanel({
                     key={row.id}
                     id={`${id}-${here}`}
                     className="admin-search-row"
+                    data-top-level={
+                      (knowledgeEnabled &&
+                        row.domain === "navigation" &&
+                        row.currentFact === "Admin") ||
+                      undefined
+                    }
                     role="option"
                     aria-selected={here === chosen}
                     aria-current={
-                      !words && row.href === window.location.pathname
+                      !words && row.id === "nav:" + selected
                         ? "page"
                         : undefined
                     }
@@ -609,7 +624,7 @@ function SearchPanel({
                         typed={row.hand ? "" : words}
                       />
                     </Text>
-                    {words && row.what && (
+                    {(words || row.domain === "navigation") && row.what && (
                       <Text type="supporting" className="admin-search-what">
                         {row.what}
                       </Text>

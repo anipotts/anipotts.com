@@ -218,6 +218,32 @@ it("follows a save and a create made in another open tab", async () => {
   stopOther();
 });
 
+it("names the actual parent library and carries its filters in the editor link", async () => {
+  const target = "/content/recent?sort=updated";
+  window.history.replaceState(
+    null,
+    "",
+    "/content/new?returnTo=" + encodeURIComponent(target),
+  );
+  await act(async () =>
+    root.render(
+      <EditorialApp
+        title="New article"
+        localPreview
+        siteUrl="https://anipotts.com"
+        newWriting
+      />,
+    ),
+  );
+  const parent = host.querySelector(".workspace-page-parent");
+  expect(parent?.getAttribute("href")).toBe(target);
+  expect(parent?.textContent).toBe("Recent content");
+  const mobile = host.querySelector(".workspace-page-back");
+  expect(mobile?.getAttribute("href")).toBe(target);
+  expect(mobile?.getAttribute("aria-label")).toBe("Back to Recent content");
+  window.history.replaceState(null, "", "/content/pages");
+});
+
 it("moves between libraries in place and back again with history", () => {
   window.history.replaceState(null, "", "/content/pages");
   const push = vi.spyOn(window.history, "pushState");

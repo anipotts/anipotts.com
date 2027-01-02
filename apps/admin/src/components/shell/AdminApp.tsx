@@ -11,7 +11,7 @@ import {
   protectedSessionIsLocked,
   watchProtectedSession,
 } from "../../lib/protected-admin-json";
-import { workspaceReturnPath } from "../../lib/workspace-navigation";
+import { reentryPath } from "../../lib/workspace-navigation";
 import { setSearchReaders } from "../../lib/admin-search-index";
 import { moveView, pageTop, settleView } from "../../lib/motion";
 import { useOverviewInventory } from "../../lib/use-overview-inventory";
@@ -21,7 +21,6 @@ import {
   type AdminRoute,
   type AdminView,
 } from "../../lib/admin-routes";
-import { workspaceForPath } from "../../lib/admin-sidebar";
 import {
   readViewScroll,
   restoreViewScroll,
@@ -269,11 +268,7 @@ export function AdminApp({
     setRoute(next);
   }, []);
   if (locked) {
-    const { pathname, search } = window.location;
-    const workspace = workspaceForPath(pathname);
-    const path = workspace
-      ? workspaceReturnPath(workspace, pathname + search)
-      : pathname;
+    const path = reentryPath(window.location);
     return (
       <StateNotice
         kind="not-connected"

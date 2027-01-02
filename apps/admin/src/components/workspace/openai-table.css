@@ -203,6 +203,12 @@
   }
 }
 
+.admin-data-table .admin-table-group-label {
+  display: block;
+  padding: var(--spacing-2) var(--spacing-3);
+  color: var(--color-text-secondary);
+}
+
 /* Table controls never inherit the legacy disclosure's negative gutter. */
 .admin-data-table .admin-table-group-toggle {
   margin: 0;

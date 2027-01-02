@@ -1,3 +1,4 @@
+import { topLevelPath } from "./editorial-return-path";
 import { DATA_VIEW_TITLES, dataRoute, type DataRoute } from "./data-routes";
 
 const OPS_PATHS = {
@@ -22,7 +23,7 @@ export type AdminView = AdminRoute["view"];
 
 export const ADMIN_TITLES: Record<AdminView, string> = {
   overview: "Overview",
-  pickup: "Project pickup",
+  pickup: "Projects",
   career: "Career",
   step: "Next step",
   status: "Status",
@@ -38,14 +39,16 @@ export const NEXT_STEP_PATH = "/career?step=next";
  * that needs a document of its own, such as Content. */
 export function adminRoute(url: URL): AdminRoute | null {
   const path = url.pathname.replace(/\/$/, "") || "/";
-  if (path === "/")
-    return {
-      view: url.searchParams.get("pickup") === "1" ? "pickup" : "overview",
-    };
-  if (path === "/career")
-    return {
-      view: url.searchParams.get("step") === "next" ? "step" : "career",
-    };
+  switch (topLevelPath(url)) {
+    case "/":
+      return { view: "overview" };
+    case "/projects":
+      return { view: "pickup" };
+    case "/career":
+      return { view: "career" };
+    case NEXT_STEP_PATH:
+      return { view: "step" };
+  }
   if (Object.hasOwn(OPS_PATHS, path))
     return {
       view: OPS_PATHS[path as keyof typeof OPS_PATHS],

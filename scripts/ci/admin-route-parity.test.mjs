@@ -181,6 +181,7 @@ assert.equal(
 // The navigation and command palette share the destination definitions.
 for (const href of [
   "/",
+  "/projects",
   "/career",
   "/content/pages",
   "/content/writing",

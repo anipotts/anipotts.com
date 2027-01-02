@@ -14,6 +14,14 @@ Ani's public website and private admin, both built with Astro and deployed to Cl
 | Checks for required worker bindings                         | [runtime-contract](packages/runtime-contract) |
 | Local servers and release checks                            | [dev](scripts/dev) and [ci](scripts/ci)       |
 
+## Projects and portfolio
+
+Admin **Projects** at `/projects` shows private work, agent permissions and
+questions checked when a row opens. The original `/?pickup=1` links still work.
+**Content > Portfolio** at `/content/projects` edits project entries for public
+**work** at `/work`. Opening a private project never creates a portfolio entry
+or runs a task. **Pages** edits the work page itself.
+
 ## Development
 
 Use Node 24.19.0 and pnpm 10.5.2.

@@ -101,7 +101,7 @@ describe("EditorialLayout Astro rendering", () => {
   });
 
   it.each([
-    ["projects", "/content/projects", "Back to Projects"],
+    ["projects", "/content/projects", "Back to Portfolio"],
     ["writing", "/content/writing", "Back to Writing"],
   ])(
     "preserves the missing %s fallback, back to its own library",

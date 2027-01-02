@@ -5,7 +5,8 @@ import {
   knowledgeHref,
   WIKI_PATH,
 } from "./data-routes";
-import { safeReturnPath } from "./editorial-return-path";
+import { workspaceForPath } from "./admin-sidebar";
+import { safeReturnPath, topLevelPath } from "./editorial-return-path";
 
 export const workspaces = {
   content: { label: "Content", href: "/content/pages" },
@@ -39,7 +40,7 @@ export function workspaceReturnPath(
   }
   if (workspace === "content") {
     if (
-      !/^\/(content\/(?:pages|writing|projects|resume|new|new-project|(?:home|page|work|writing|projects|workPage|writingPage|systemsPage)\/[a-zA-Z0-9_-]+))$/.test(
+      !/^\/(content\/(?:pages|recent|writing|projects|resume|new|new-project|(?:home|page|work|writing|projects|workPage|writingPage|systemsPage)\/[a-zA-Z0-9_-]+))$/.test(
         path,
       )
     )
@@ -51,4 +52,12 @@ export function workspaceReturnPath(
     if (/^[a-z-]{1,40}$/.test(url.searchParams.get(key) ?? ""))
       params.set(key, url.searchParams.get(key)!);
   return path + (params.size ? `?${params}` : "");
+}
+
+/** A locked shell and its page must agree on the safe way back. */
+export function reentryPath(url: Location): string {
+  const workspace = workspaceForPath(url.pathname);
+  if (workspace)
+    return workspaceReturnPath(workspace, url.pathname + url.search);
+  return topLevelPath(url) ?? "/";
 }

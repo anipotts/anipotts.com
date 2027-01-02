@@ -23,10 +23,16 @@ const example = {
   experiment: [],
 };
 
-it("opens pickup as part of overview without selecting the content library", () => {
+it("opens Projects and its legacy link separately from the content library", () => {
   expect(adminRoute(new URL("https://admin.example/"))).toEqual({
     view: "overview",
   });
+  expect(adminRoute(new URL("https://admin.example/projects"))).toEqual({
+    view: "pickup",
+  });
+  expect(
+    adminRoute(new URL("https://admin.example/content/projects")),
+  ).toBeNull();
   expect(adminRoute(new URL("https://admin.example/?pickup=1"))).toEqual({
     view: "pickup",
   });
