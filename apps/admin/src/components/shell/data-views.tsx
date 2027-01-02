@@ -48,6 +48,7 @@ export const dataViews: DataViews = {
       service="health"
       title="Health"
       path="/data/health"
+      initialDay={props.route.day}
       enabled={props.dataEnabled && Boolean(props.panelsEnabled)}
       fixture={props.dataFixture?.panels?.health}
       session={props.panelSession}

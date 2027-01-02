@@ -59,11 +59,7 @@ import { coverPanel } from "../../lib/cover-panel";
 import { useHidePrivate } from "../../lib/hide-private";
 import { moveView } from "../../lib/motion";
 import { useLiveText } from "../../lib/live-clock";
-import {
-  opsSelectionHref,
-  opsSelectionParam,
-  useOpsSelection,
-} from "../observability/selection";
+import { opsSelectionHref, useOpsSelection } from "../observability/selection";
 import { UnavailablePanel } from "../workspace/UnavailablePanel";
 import { SplitPanel, SplitView, useSplitView } from "../astryx/SplitView";
 import {
@@ -115,7 +111,12 @@ import "./panel.css";
 const PANEL_ID = "panel-day-detail";
 
 /** Where a panel lives in this site and what the page calls it. */
-export type PanelPlace = { service: string; title: string; path: string };
+export type PanelPlace = {
+  service: string;
+  title: string;
+  path: string;
+  initialDay?: string | null;
+};
 
 /** The glyphs a service may ask for. Any other name draws the default. */
 const GLYPHS: Record<string, Icon | undefined> = {
@@ -545,10 +546,7 @@ function PanelBody({
   const [chosen, setChosen] = useState<string | null>(null);
   const chart = useRef<HTMLDivElement>(null);
   const { selected, open, close, panelRef } = useOpsSelection(
-    // Read once the page is live: the server draws no day.
-    typeof window === "undefined"
-      ? null
-      : opsSelectionParam(window.location.search, "day"),
+    place.initialDay ?? null,
     { path: place.path, param: "day" },
   );
   const main = data.metrics.filter(({ detail }) => !detail);

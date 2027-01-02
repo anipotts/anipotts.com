@@ -131,8 +131,15 @@ export type KnowledgeRoute = {
 };
 /** The source list, or the list with one source's panel open. */
 export type SourcesRoute = { view: "sources"; id: string | null };
+/** Carry only the selected date into the initial render, including on reload. */
+export function healthDay(value: string | null) {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
 export type DataRoute =
-  RecordsRoute | KnowledgeRoute | SourcesRoute | { view: "health" };
+  | RecordsRoute
+  | KnowledgeRoute
+  | SourcesRoute
+  | { view: "health"; day: string | null };
 
 /** `/data/sources`, with one source open when it names one. */
 export function dataSourcesHref(id: string | null = null): string {
@@ -172,7 +179,7 @@ export function dataRoute(url: URL): DataRoute | null {
         id: dataSource(url.searchParams.get("source")),
       };
     case DATA_HEALTH_PATH:
-      return { view: "health" };
+      return { view: "health", day: healthDay(url.searchParams.get("day")) };
     case WIKI_PATH:
     case LEGACY_WIKI_PATH:
       return {
