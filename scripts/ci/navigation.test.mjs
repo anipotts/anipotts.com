@@ -18,6 +18,11 @@ function boot(
   const listen = (target) => (name, fn) => {
     handlers[`${target}:${name}`] = fn;
   };
+  const menu = {
+    dataset: {},
+    hasAttribute: (name) =>
+      name === "data-open" && menu.dataset.open !== undefined,
+  };
   const mark = {
     dataset: {},
     getBoundingClientRect: () => ({ left: 10, right: 74, top: 10, bottom: 74 }),
@@ -28,6 +33,7 @@ function boot(
   };
   runInNewContext(script, {
     document: {
+      getElementById: (id) => (id === "primary-nav" ? menu : null),
       querySelector: () => mark,
       addEventListener: listen("document"),
     },
@@ -45,9 +51,19 @@ function boot(
       setItem: (k, v) => stored.set(k, v),
     },
   });
-  return { attrs, handlers, stored };
+  return { attrs, handlers, stored, menu };
 }
 const restored = boot();
+assert.doesNotMatch(
+  nav,
+  /<nav\b[^>]*data-open=/,
+  "navigation starts visible without script",
+);
+assert.equal(
+  restored.menu.dataset.open,
+  "false",
+  "close the enhanced mobile menu before paint",
+);
 assert.ok(restored.attrs.has("data-hover-continuity"), "restore before paint");
 assert.equal(
   restored.stored.has(key),
