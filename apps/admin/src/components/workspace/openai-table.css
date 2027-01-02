@@ -675,6 +675,17 @@
 .project-mode[data-mode="unreviewed"] {
   color: var(--color-text-orange, var(--color-text-warning));
 }
+/* Project names can be unbroken identifiers. Reveal the full name on open. */
+.admin-data-table[data-table-id="project-pickup"]
+  .workspace-row-title[data-wrap]:not(#\#) {
+  overflow-wrap: anywhere;
+}
+.admin-data-table[data-table-id="project-pickup"]
+  [aria-expanded="true"]
+  .workspace-row-title[data-wrap]:not(#\#) {
+  display: block;
+  max-block-size: none;
+}
 .project-details {
   overflow-wrap: anywhere;
 }

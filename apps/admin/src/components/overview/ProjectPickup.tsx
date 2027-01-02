@@ -61,10 +61,7 @@ function AgentMode({ mode }: { mode: Pickup["mode"] }) {
   const Glyph = modeIcons[mode];
   return (
     <HStack gap={1} vAlign="center" className="project-mode" data-mode={mode}>
-      <Glyph
-        aria-hidden="true"
-        weight={mode === "autonomous" ? "fill" : "regular"}
-      />
+      <Glyph aria-hidden="true" />
       {modes[mode]}
     </HStack>
   );
@@ -215,8 +212,8 @@ function List({ list, controller }: { list: ProjectList } & Reader) {
         <Text type="supporting" color="secondary" role="status">
           {filtered
             ? `${rows.length} of ${list.rows.length} shown`
-            : `${list.rows.length} ${list.rows.length === 1 ? "entry" : "entries"}`}{" "}
-          · Updated <RelativeTime value={list.updatedAt} />
+            : `${list.rows.length} ${list.rows.length === 1 ? "entry" : "entries"}`}
+          . Updated <RelativeTime value={list.updatedAt} />
         </Text>
       </HStack>
       <StickyBar>
