@@ -10,6 +10,27 @@
   }
 }
 
+/* Reserve room for the title. If the two facts cannot fit, keep their text
+   available to assistive technology without displaying a fragment. */
+.panel-view .workspace-page-name {
+  flex-shrink: 0;
+}
+
+.panel-view .workspace-page-meta {
+  container: panel-facts / inline-size;
+  flex-grow: 1;
+}
+
+@container panel-facts (max-width: 12rem) {
+  .panel-meta {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+
 .panel-meta {
   display: inline-flex;
   flex-wrap: wrap;
