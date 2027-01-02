@@ -26,12 +26,7 @@ const current = Astro.url.pathname;
     <span></span>
     <span></span>
   </button>
-  <nav
-    id="primary-nav"
-    class="primary-nav"
-    aria-label="primary"
-    data-open="false"
-  >
+  <nav id="primary-nav" class="primary-nav" aria-label="primary">
     <span class="nav-links">
       {items.map((item) => <a
         href={item.path}
@@ -60,6 +55,9 @@ const current = Astro.url.pathname;
 <!-- Runs before paint so a home-link navigation keeps the hovered mark open. -->
 <script is:inline>
   (() => {
+    // Without script the links stay visible and the controls stay hidden.
+    const menu = document.getElementById("primary-nav");
+    if (menu && !menu.hasAttribute("data-open")) menu.dataset.open = "false";
     const mark = document.querySelector(".wordmark");
     if (!mark || mark.dataset.pointerReady) return;
     mark.dataset.pointerReady = "true";
@@ -347,13 +345,11 @@ const current = Astro.url.pathname;
     border-radius: var(--squircle);
   }
 
-  @media (scripting: none) {
-    .theme-toggle {
-      display: none;
-    }
+  .nav:not(:has(.primary-nav[data-open])) :is(.nav-toggle, .theme-toggle) {
+    display: none;
   }
 
-  @media (max-width: 720px) and (scripting: enabled) {
+  @media (max-width: 720px) {
     .nav {
       position: relative;
       z-index: 20;
@@ -399,7 +395,7 @@ const current = Astro.url.pathname;
         visibility 0s linear 220ms;
     }
 
-    .primary-nav[data-open="true"] {
+    .primary-nav:not([data-open="false"]) {
       grid-template-rows: 1fr;
       opacity: 1;
       visibility: visible;
@@ -415,8 +411,9 @@ const current = Astro.url.pathname;
       gap: 0;
     }
 
-    .primary-nav[data-open="true"] .nav-links {
-      padding-top: var(--s-2);
+    .primary-nav:not([data-open]) .nav-links {
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
     }
 
     .nav-link {
@@ -434,7 +431,12 @@ const current = Astro.url.pathname;
         translate 480ms var(--ease);
     }
 
-    .primary-nav[data-open="true"] .nav-link {
+    .primary-nav:not([data-open]) .nav-link {
+      font: inherit;
+      letter-spacing: normal;
+    }
+
+    .primary-nav:not([data-open="false"]) .nav-link {
       opacity: 1;
       translate: 0 0;
     }
