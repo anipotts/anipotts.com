@@ -99,9 +99,12 @@
   align-items: center;
   gap: var(--spacing-2);
   text-align: start;
+  margin: 0;
+  padding-inline: var(--spacing-3);
+  border-radius: 0;
 }
 .admin-data-table .admin-table-group-toggle svg {
-  width: var(--spacing-4);
+  width: var(--spacing-5);
   height: var(--spacing-4);
   flex: 0 0 auto;
 }
@@ -109,6 +112,7 @@
   transform: rotate(90deg);
 }
 .admin-data-table .admin-table-count {
+  font-weight: var(--font-weight-normal);
   font-size: var(--text-supporting-size);
   font-variant-numeric: tabular-nums;
   padding: 0 var(--spacing-1);
@@ -150,11 +154,8 @@
 .admin-data-table .workspace-row-link::after {
   display: none;
 }
-.admin-data-table .workspace-row-link {
-  min-height: 36px;
-  align-items: center;
-}
 .admin-data-table .workspace-row-title {
+  font-weight: var(--font-weight-medium);
   white-space: normal;
   overflow-wrap: anywhere;
   overflow: visible;
@@ -183,8 +184,10 @@
 }
 @media (hover: hover) {
   .admin-data-table[data-interactive="true"]
-    tr[data-record-id]:has([data-row-link]):hover,
-  .admin-data-table button:hover {
+    tr[data-record-id]:has([data-row-link]):not(
+      :has(+ .admin-table-expanded)
+    ):hover,
+  .admin-data-table button:not(.workspace-row-link):hover {
     background: var(--color-overlay-hover);
   }
 }
@@ -209,18 +212,9 @@
   color: var(--color-text-secondary);
 }
 
-/* Table controls never inherit the legacy disclosure's negative gutter. */
-.admin-data-table .admin-table-group-toggle {
-  margin: 0;
-  padding-inline: var(--spacing-3);
-  border-radius: 0;
-}
-.admin-data-table .openai-group-row:first-child .admin-table-group-toggle {
-  border-radius: 0;
-}
 .admin-data-table .workspace-row {
-  --row-mark-size: 20px;
-  --row-mark-glyph: 16px;
+  --row-mark-size: var(--spacing-5);
+  --row-mark-glyph: var(--spacing-4);
   gap: var(--spacing-2);
   align-items: flex-start;
 }
@@ -234,16 +228,17 @@
   min-height: 36px;
 }
 .admin-data-table .workspace-row-link {
+  min-height: var(--spacing-9);
   align-items: flex-start;
   /* A title that opens a panel is a button and one that opens a page is a link.
      Both start where the column does. */
   padding: var(--spacing-1-5) 0;
   margin: 0;
-  line-height: 24px;
+  line-height: var(--spacing-6);
 }
 .admin-data-table .workspace-row-text {
   padding-block: var(--spacing-1-5);
-  line-height: 24px;
+  line-height: var(--spacing-6);
 }
 /* What a row says reads at body size. Column names, group names, counts, state
    chips and a row's second line stay at the supporting size. */
@@ -457,9 +452,6 @@
   .admin-data-table .openai-record-table :is(thead th, tbody td) {
     padding: 0;
   }
-  .admin-data-table .openai-record-table .admin-table-expanded > td {
-    padding: 0 var(--spacing-3) var(--spacing-3);
-  }
 
   /* Names over a stack of blocks point at nothing. They stay where they sort
      the list, or where a bare number needs one. */
@@ -650,4 +642,92 @@
   margin-block: var(--spacing-1);
   padding-inline-start: var(--spacing-4);
   white-space: normal;
+}
+
+/* Keep the selected row and its content on one surface. */
+.admin-data-table tr:has(+ .admin-table-expanded),
+.admin-data-table .admin-table-expanded {
+  background: var(--color-accent-muted);
+}
+.admin-data-table tr:has(+ .admin-table-expanded) .workspace-row-link,
+.admin-data-table tr:has(+ .admin-table-expanded) .workspace-row-mark {
+  color: var(--color-text-accent, var(--color-accent));
+}
+.admin-data-table .openai-record-table .admin-table-expanded > td {
+  padding-block: var(--spacing-1) var(--spacing-4);
+  padding-inline: var(--spacing-10) var(--spacing-3);
+}
+
+/* A project has one mode, at the same size beside its title on a phone. */
+.project-mode {
+  font-size: var(--text-supporting-size);
+  line-height: var(--spacing-6);
+  color: var(--color-text-secondary);
+}
+.project-mode svg {
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+  flex: none;
+}
+.project-mode[data-mode="autonomous"] {
+  color: var(--color-text-accent, var(--color-accent));
+}
+.project-mode[data-mode="unreviewed"] {
+  color: var(--color-text-orange, var(--color-text-warning));
+}
+/* Project names can be unbroken identifiers. Reveal the full name on open. */
+.admin-data-table[data-table-id="project-pickup"]
+  .workspace-row-title[data-wrap]:not(#\#) {
+  overflow-wrap: anywhere;
+}
+.admin-data-table[data-table-id="project-pickup"]
+  [aria-expanded="true"]
+  .workspace-row-title[data-wrap]:not(#\#) {
+  display: block;
+  max-block-size: none;
+}
+.project-details {
+  overflow-wrap: anywhere;
+}
+.project-question {
+  font-weight: var(--font-weight-medium);
+}
+.admin-data-table[data-table-id="project-pickup"]
+  [data-column="scope"]
+  .workspace-detail-text {
+  line-height: var(--spacing-5);
+}
+@media (max-width: 640px) {
+  .admin-data-table[data-table-id="project-pickup"] tr[data-record-id] {
+    min-height: var(--spacing-12);
+  }
+  .admin-data-table .openai-record-table .admin-table-expanded > td {
+    padding-inline-start: var(--spacing-3);
+  }
+}
+
+/* Keep one filter reachable regardless of the number of modes. */
+.project-mode-filter > .astryx-segmented-control {
+  display: none;
+}
+@media (min-width: 52rem) {
+  .project-mode-filter[data-many="false"] > .astryx-segmented-control {
+    display: flex;
+  }
+  .project-mode-filter[data-many="false"] > .workspace-filter-menu {
+    display: none;
+  }
+}
+@media (min-width: 74rem) {
+  .project-mode-filter[data-many="true"] > .astryx-segmented-control {
+    display: flex;
+  }
+  .project-mode-filter[data-many="true"] > .workspace-filter-menu {
+    display: none;
+  }
+}
+/* Align the name with its disclosure label, including while searching. */
+.admin-data-table[data-table-id="project-pickup"]
+  :is(thead [data-column="name"], .admin-table-group-label) {
+  padding-inline-start: var(--spacing-10);
 }

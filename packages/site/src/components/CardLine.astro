@@ -31,6 +31,7 @@ const d = project.data;
   /* The logo, the name and the button share one row as tall as the logo, so a
      name on one line or two leaves the words below in the same place. */
   .card-line {
+    container: card-line / inline-size;
     position: relative;
     z-index: 1;
     display: grid;
@@ -39,24 +40,21 @@ const d = project.data;
     gap: var(--s-2) var(--s-3);
   }
 
-  .card-line__name,
-  .card-line__copy {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    overflow-wrap: anywhere;
+  .card-line__name {
+    min-width: 0;
   }
 
-  .card-line__name {
-    -webkit-line-clamp: 2;
-    /* Room for the tail of a g or a y inside the clamp. */
-    padding-bottom: 0.1em;
-    font-family: var(--display);
-    font-size: var(--card-title-size);
-    font-weight: var(--card-title-weight);
-    line-height: 1.1;
-    letter-spacing: var(--name-tracking);
-    font-synthesis: none;
+  /* Keep the entire name, even when two cards just fit side by side. */
+  @container card-line (max-width: 18rem) {
+    .card-line > :global(.card-mark) {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .card-line > :global(.card-arrow) {
+      width: 2rem;
+      height: 2rem;
+    }
   }
 
   /* Only a word too long for its line is ever split. */
@@ -69,12 +67,10 @@ const d = project.data;
 
   .card-line__copy {
     grid-column: 1 / -1;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
-    color: var(--paper-muted);
-    font-size: var(--card-copy-size);
-    font-weight: var(--card-copy-weight);
-    line-height: var(--card-copy-leading);
-    text-wrap: pretty;
   }
 
   /* Side by side, a short line keeps the height of a long one. */

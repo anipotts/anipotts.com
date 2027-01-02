@@ -128,11 +128,11 @@ const isWordmark = card.logo_src === featuredCardDefaults.logo_src;
       margin-top: var(--s-5);
     }
     .press-mention__logo {
-      width: 5.5rem;
+      width: min(5.5rem, 100%);
     }
     .press-mention__logo--uploaded {
       width: auto;
-      max-width: 5.5rem;
+      max-width: min(5.5rem, 100%);
       height: 2.75rem;
     }
     .press-mention__links {

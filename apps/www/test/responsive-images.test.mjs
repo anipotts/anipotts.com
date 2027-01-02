@@ -56,11 +56,9 @@ test("work previews ship responsive variants and only the first is a priority fe
 // renders no wider than its sizes value. Single-column layouts must declare the
 // full viewport, or landscape phones and small tablets get shrunken previews.
 test("card sizes never understate single-column preview boxes", () => {
-  const expectations = [
-    ["work.html", "(max-width: 52rem) 100vw, 27rem"],
-    ["index.html", "(max-width: 52rem) 100vw, 27rem"],
-  ];
-  for (const [file, sizes] of expectations) {
+  // Two 20rem tracks and a 1rem gap fit inside 90vw by 46rem.
+  const sizes = "(max-width: 46rem) 100vw, 27rem";
+  for (const file of ["work.html", "index.html"]) {
     const shots = screenshots(page(file));
     assert.ok(shots.length > 0, file);
     for (const img of shots)

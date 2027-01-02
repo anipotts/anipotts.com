@@ -1,4 +1,8 @@
 import { useEffect, useState } from "react";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@astryxdesign/core/SegmentedControl";
 import { Button } from "@astryxdesign/core/Button";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -8,7 +12,13 @@ import {
   DropdownMenuRadioItem,
 } from "@astryxdesign/core/DropdownMenu";
 import {
+  BellIcon,
   CaretDownIcon,
+  ChatCircleIcon,
+  GraduationCapIcon,
+  LightningIcon,
+  QuestionIcon,
+  type Icon,
   CaretRightIcon,
   FunnelSimpleIcon,
 } from "@phosphor-icons/react";
@@ -38,6 +48,24 @@ import {
   StickyBar,
   WorkspacePage,
 } from "../workspace/Workspace";
+
+const modeIcons = {
+  autonomous: LightningIcon,
+  on_request: ChatCircleIcon,
+  coach: GraduationCapIcon,
+  reminder: BellIcon,
+  unreviewed: QuestionIcon,
+} satisfies Record<Pickup["mode"], Icon>;
+
+function AgentMode({ mode }: { mode: Pickup["mode"] }) {
+  const Glyph = modeIcons[mode];
+  return (
+    <HStack gap={1} vAlign="center" className="project-mode" data-mode={mode}>
+      <Glyph aria-hidden="true" />
+      {modes[mode]}
+    </HStack>
+  );
+}
 
 const destinations = new Map<string, readonly [string, string]>([
   ["jobs", ["Career", "/career"]],
@@ -94,7 +122,7 @@ function Details({ row, controller }: { row: Pickup } & Reader) {
     variant: "secondary" as const,
   };
   return (
-    <VStack gap={3} id={"pickup-" + row.id}>
+    <VStack gap={2} id={"pickup-" + row.id} className="project-details">
       {check && (
         <Text role="status" color="secondary">
           {decision ? (
@@ -109,24 +137,40 @@ function Details({ row, controller }: { row: Pickup } & Reader) {
           )}
         </Text>
       )}
-      {next && <Text>{next}</Text>}
+      {next && <Text className="project-question">{next}</Text>}
       <Text color="secondary">{scopeOf(row)}</Text>
       {(local || root) && (
         <HStack gap={2} wrap="wrap">
           {local && <Button label={local[0]} href={local[1]} />}
           {root && (
             <>
+              {issue !== undefined && (
+                <Button
+                  {...external}
+                  variant="primary"
+                  label={"View issue #" + issue}
+                  href={root + "/issues/" + issue}
+                />
+              )}
+              {pr !== undefined && (
+                <Button
+                  {...external}
+                  variant="primary"
+                  label={"Pull request #" + pr}
+                  href={root + "/pull/" + pr}
+                />
+              )}
               <Button {...external} label="Repository" href={root} />
-              <Button
-                {...external}
-                label={issue ? "View issue #" + issue : "Issues"}
-                href={root + "/issues" + (issue ? "/" + issue : "")}
-              />
-              <Button
-                {...external}
-                label={pr ? "Pull request #" + pr : "Pull requests"}
-                href={root + (pr ? "/pull/" + pr : "/pulls")}
-              />
+              {!issue && (
+                <Button {...external} label="Issues" href={root + "/issues"} />
+              )}
+              {!pr && (
+                <Button
+                  {...external}
+                  label="Pull requests"
+                  href={root + "/pulls"}
+                />
+              )}
             </>
           )}
         </HStack>
@@ -141,28 +185,35 @@ function List({ list, controller }: { list: ProjectList } & Reader) {
   const [open, select] = useState<string | null>(null);
   const needle = query.toLowerCase().trim();
   const filtered = Boolean(needle || mode);
-  const rows = list.rows.filter(
-    (row) =>
-      (!mode || mode === row.mode) &&
-      [row.id, row.name, row.repo, groups[row.group]].some((value) =>
-        value?.toLowerCase().includes(needle),
-      ),
+  const matches = list.rows.filter((row) =>
+    [row.id, row.name, row.repo, groups[row.group]].some((value) =>
+      value?.toLowerCase().includes(needle),
+    ),
   );
+  const rows = mode ? matches.filter((row) => row.mode === mode) : matches;
   const available = new Set(list.rows.map((row) => row.mode));
+  const choices = (Object.keys(modes) as Pickup["mode"][])
+    .filter((key) => available.has(key))
+    .map((value) => ({
+      value,
+      label: modes[value],
+      count: matches.filter((row) => row.mode === value).length,
+    }));
+  const filter = (value: string) => {
+    select(null);
+    choose(value);
+  };
   return (
     <>
       <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-        <Text color="secondary">
-          Open a row to check for decisions. Viewing a project never starts
-          work.
+        <Text color="secondary" type="supporting">
+          Open a row to check decisions. No work starts here.
         </Text>
         <Text type="supporting" color="secondary" role="status">
-          {filtered && (
-            <>
-              {rows.length} of {list.rows.length} shown.{" "}
-            </>
-          )}
-          Updated <RelativeTime value={list.updatedAt} />
+          {filtered
+            ? `${rows.length} of ${list.rows.length} shown`
+            : `${list.rows.length} ${list.rows.length === 1 ? "entry" : "entries"}`}
+          . Updated <RelativeTime value={list.updatedAt} />
         </Text>
       </HStack>
       <StickyBar>
@@ -176,33 +227,51 @@ function List({ list, controller }: { list: ProjectList } & Reader) {
             },
           }}
         >
-          <FilterMenu
-            label="Mode"
-            icon={FunnelSimpleIcon}
-            value={modes[mode as Pickup["mode"]] ?? "All"}
-            isActive={!!mode}
-            showLabel
+          <HStack
+            className="project-mode-filter"
+            data-many={choices.length > 3}
           >
-            <DropdownMenuRadioGroup
-              label="Mode"
-              value={mode}
-              onChange={(value) => {
-                select(null);
-                choose(value);
-              }}
+            <SegmentedControl
+              label="Agent mode"
+              size="sm"
+              value={mode || "all"}
+              onChange={(value) => filter(value === "all" ? "" : value)}
             >
-              <DropdownMenuRadioItem value="" label="All modes" />
-              {Object.entries(modes)
-                .filter(([key]) => available.has(key as Pickup["mode"]))
-                .map(([value, label]) => (
+              <SegmentedControlItem
+                value="all"
+                label={`All (${matches.length})`}
+              />
+              {choices.map(({ value, label, count }) => (
+                <SegmentedControlItem
+                  key={value}
+                  value={value}
+                  label={`${label} (${count})`}
+                />
+              ))}
+            </SegmentedControl>
+            <FilterMenu
+              label="Mode"
+              icon={FunnelSimpleIcon}
+              value={modes[mode as Pickup["mode"]] ?? "All"}
+              isActive={!!mode}
+              showLabel
+            >
+              <DropdownMenuRadioGroup
+                label="Mode"
+                value={mode}
+                onChange={filter}
+              >
+                <DropdownMenuRadioItem value="" label="All modes" />
+                {choices.map(({ value, label }) => (
                   <DropdownMenuRadioItem
                     key={value}
                     value={value}
                     label={label}
                   />
                 ))}
-            </DropdownMenuRadioGroup>
-          </FilterMenu>
+              </DropdownMenuRadioGroup>
+            </FilterMenu>
+          </HStack>
           {filtered && (
             <Button
               label="Clear filters"
@@ -223,6 +292,9 @@ function List({ list, controller }: { list: ProjectList } & Reader) {
         rowKey="id"
         rows={rows}
         searchActive={filtered}
+        emptyMessage={
+          filtered ? "No projects match these filters." : "No projects to show."
+        }
         interactive
         phoneDetails
         groupBy={(row) => groups[row.group]}
@@ -242,7 +314,9 @@ function List({ list, controller }: { list: ProjectList } & Reader) {
                 kind={groups[row.group]}
                 icon={open === row.id ? CaretDownIcon : CaretRightIcon}
                 mobile={
-                  row.next && open !== row.id ? row.next : modes[row.mode]
+                  row.next && open !== row.id ? (
+                    <DetailText lines={2}>{row.next}</DetailText>
+                  ) : undefined
                 }
                 expanded={open === row.id}
                 controls={open === row.id ? "pickup-" + row.id : undefined}
@@ -254,22 +328,20 @@ function List({ list, controller }: { list: ProjectList } & Reader) {
             key: "mode",
             header: "Agent mode",
             width: CELL_WIDTHS.state,
-            offPhone: true,
-            render: (row) => modes[row.mode],
+            render: (row) => <AgentMode mode={row.mode} />,
           },
           {
             key: "scope",
             header: "Scope or question",
-            share: 0.62,
+            share: 0.78,
             min: 220,
             offPhone: true,
-            render: (row) => (
-              <DetailText lines={2}>
-                {open === row.id
-                  ? (row.repo ?? modes[row.mode])
-                  : (row.next ?? scopeOf(row))}
-              </DetailText>
-            ),
+            render: (row) =>
+              open === row.id ? (
+                row.repo && <DetailText>{row.repo}</DetailText>
+              ) : (
+                <DetailText lines={2}>{row.next ?? scopeOf(row)}</DetailText>
+              ),
           },
         ]}
       />

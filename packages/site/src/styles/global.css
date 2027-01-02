@@ -411,15 +411,36 @@ h2.section-label {
   box-shadow: var(--paper-shadow);
 }
 
+/* The same project keeps its size and rhythm on home and in the catalog. */
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  gap: var(--grid-gap);
+}
+
+:is(.card-line__name, .writing-card .title) {
+  font-family: var(--display);
+  font-size: var(--card-title-size);
+  font-weight: var(--card-title-weight);
+  line-height: 1.1;
+  letter-spacing: var(--name-tracking);
+  font-synthesis: none;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+:is(.card-line__copy, .writing-card .sub) {
+  color: var(--paper-muted);
+  font-size: var(--card-copy-size);
+  font-weight: var(--card-copy-weight);
+  line-height: var(--card-copy-leading);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
 /* Dark words on a card need no extra weight. */
 :is(.card, .work-card, .writing-card, .experience-feature, .press-mention) {
   font-weight: var(--card-copy-weight);
-}
-
-/* Landscape interactions keep content anchored; only decorative artwork moves. */
-:is(.work-card, .writing-card, .experience-feature):focus-visible {
-  outline: 2px solid var(--paper-accent);
-  outline-offset: 4px;
 }
 
 /* Scrolling over a touch target does not paint a press state. */
@@ -880,10 +901,6 @@ html[data-theme="dark"] .site-action__mark--adaptive {
 }
 a:focus-visible .card-arrow {
   background: var(--paper-accent);
-}
-a.site-action:focus-visible {
-  outline: 2px solid var(--paper-accent);
-  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

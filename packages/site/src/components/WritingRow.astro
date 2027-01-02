@@ -21,7 +21,7 @@ const { title, summary, published_at } = item.data;
   </time>}
   <span class="sub"><InlineText text={summary} links={false} /></span>
   <span class="row-arrow" aria-hidden="true">
-    <Icon name="ph:arrow-right-bold" />
+    <Icon name="ph:arrow-right-bold" class="affordance" />
   </span>
 </a>
 
@@ -57,47 +57,24 @@ const { title, summary, published_at } = item.data;
     padding-bottom: var(--card-inset);
   }
 
-  /* The pointer slides an arrow in under the date. Its place is always kept,
-     so nothing else on the row moves. */
+  /* The cue sits under the date and stays visible for touch users. */
   .row-arrow {
     display: grid;
     grid-area: 2 / 2;
     align-self: center;
     justify-self: end;
-    overflow: hidden;
     color: var(--paper-accent);
     font-size: 1.25rem;
   }
 
   .row-arrow svg {
-    opacity: 0;
-    translate: -100% 0;
-    transition:
-      translate 320ms var(--ease),
-      opacity var(--quick) ease;
+    transition: translate var(--quick) var(--ease);
   }
 
   @media (hover: hover) and (pointer: fine) {
     html:not([data-touch-input]) .writing-card:hover .row-arrow svg {
-      opacity: 1;
-      translate: 0 0;
+      translate: var(--s-0) 0;
     }
-  }
-
-  /* Keyboard focus shows it, and it stays while the article loads. */
-  .writing-card:is(:focus-visible, [data-writing-pending]) .row-arrow svg {
-    opacity: 1;
-    translate: 0 0;
-  }
-
-  .writing-card .title {
-    font-family: var(--display);
-    font-size: var(--card-title-size);
-    font-weight: var(--card-title-weight);
-    line-height: 1.1;
-    letter-spacing: var(--name-tracking);
-    font-synthesis: none;
-    text-wrap: pretty;
   }
 
   .writing-card .date {
@@ -111,20 +88,25 @@ const { title, summary, published_at } = item.data;
   /* Placed by hand: a draft has no date to hold the first row's end. */
   .writing-card .sub {
     grid-area: 2 / 1;
-    color: var(--paper-muted);
-    font-size: var(--card-copy-size);
-    font-weight: var(--card-copy-weight);
-    line-height: var(--card-copy-leading);
   }
 
-  /* A phone has no pointer, and its words need the whole width. */
+  /* A date should never squeeze a phone headline into a narrow column. */
   @media (max-width: 640px) {
-    .writing-card .sub {
-      grid-column: 1 / -1;
+    .writing-card {
+      align-items: center;
+    }
+
+    .writing-card .date {
+      grid-area: 1 / 1;
     }
 
     .row-arrow {
-      display: none;
+      grid-area: 1 / 2;
+    }
+
+    .writing-card .title,
+    .writing-card .sub {
+      grid-area: auto / 1 / auto / -1;
     }
   }
 
