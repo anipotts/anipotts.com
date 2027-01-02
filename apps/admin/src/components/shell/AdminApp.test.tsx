@@ -239,3 +239,36 @@ it("opens project pickup from Overview and drops its private rows when covered",
     await act(async () => setHidePrivate(false));
   }
 });
+
+it("filters projects by agent mode without opening a decision or changing the route", async () => {
+  await loadView("overview");
+  await open("/projects");
+  const tab = (value: string) =>
+    host.querySelector<HTMLButtonElement>(
+      `[role="radiogroup"][aria-label="Agent mode"] [data-value="${value}"]`,
+    )!;
+  const ids = () =>
+    [...host.querySelectorAll("tr[data-record-id]")].map((row) =>
+      row.getAttribute("data-record-id"),
+    );
+  expect(tab("all").textContent).toContain("(5)");
+  expect(tab("autonomous").textContent).toContain("(2)");
+  expect(tab("unreviewed")).toBeNull();
+  await act(async () => tab("autonomous").click());
+  expect(ids()).toEqual(["field-notes", "system"]);
+  expect(host.querySelector(".admin-table-expanded")).toBeNull();
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>(
+        '[data-record-id="field-notes"] button',
+      )!
+      .click(),
+  );
+  expect(host.querySelector(".admin-table-expanded")).not.toBeNull();
+  await act(async () => tab("coach").click());
+  expect(ids()).toEqual(["geometry"]);
+  expect(host.querySelector(".admin-table-expanded")).toBeNull();
+  await act(async () => tab("all").click());
+  expect(ids()).toHaveLength(5);
+  expect(window.location.pathname).toBe("/projects");
+});
