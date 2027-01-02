@@ -484,6 +484,21 @@ describe("Health and Knowledge", () => {
     expect(height).toBeLessThanOrEqual(100);
   });
 
+  it("can leave a day that no longer has readings", async () => {
+    history.replaceState(null, "", "/data/health?day=2001-01-01");
+    await openPanel([steps(["2026-09-21", 4000])]);
+    expect(host.querySelector(".admin-split-panel")?.textContent).toContain(
+      "No readings for this day",
+    );
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    await settle();
+    expect(window.location.search).toBe("");
+    expect(host.querySelector(".admin-split-panel")).toBeNull();
+  });
   it("opens a day in the panel and closes it again", async () => {
     await openPanel([
       steps(["2026-09-21", 4000]),

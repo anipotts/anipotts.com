@@ -64,6 +64,7 @@ import {
   opsSelectionParam,
   useOpsSelection,
 } from "../observability/selection";
+import { UnavailablePanel } from "../workspace/UnavailablePanel";
 import { SplitPanel, SplitView, useSplitView } from "../astryx/SplitView";
 import {
   DataTable,
@@ -631,7 +632,7 @@ function PanelBody({
         </div>
       }
       panel={
-        day && (
+        day ? (
           <DayPanel
             place={place}
             day={day}
@@ -639,6 +640,16 @@ function PanelBody({
             onClose={close}
             panelRef={panelRef}
           />
+        ) : (
+          selected && (
+            <UnavailablePanel
+              id={PANEL_ID}
+              title="No readings for this day"
+              backLabel={`Back to ${place.title.toLowerCase()}`}
+              panelRef={panelRef}
+              onClose={close}
+            />
+          )
         )
       }
     />

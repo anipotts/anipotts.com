@@ -950,8 +950,12 @@ describe("an entry's panel", () => {
     expect(panel.textContent).not.toMatch(/No (runs|changes) recorded/);
   });
 
-  it("opens nothing for an id outside the catalog or a malformed one", () => {
-    expect(open("no.such-entry").querySelector("#ops-entry-detail")).toBeNull();
+  it("offers no entry details outside the catalog and ignores malformed ids", () => {
+    const missing = open("no.such-entry").querySelector("#ops-entry-detail");
+    expect(missing?.textContent).toContain(
+      "Service unavailable in this snapshot",
+    );
+    expect(missing?.querySelector("a, [aria-label=Details]")).toBeNull();
     expect(opsEntryParam("?entry=pc.writer")).toBe("pc.writer");
     expect(opsEntryParam("?entry=%3Cscript%3E")).toBeNull();
   });
@@ -2208,6 +2212,41 @@ describe("the open alert in the browser", () => {
     act(() => root.unmount());
     host.remove();
   });
+
+  it.each([
+    ["alerts", "alert", "Alert unavailable in recent history"],
+    ["status", "entry", "Service unavailable in this snapshot"],
+  ] as const)(
+    "keeps a stale %s link dismissible without echoing the id",
+    async (view, param, title) => {
+      window.history.replaceState(
+        null,
+        "",
+        `/observability/${view}?${param}=retired.entry`,
+      );
+      await act(async () =>
+        root.render(
+          <ObservabilityWorkspace
+            view={view}
+            enabled={false}
+            fixture={sample}
+            eventsFixture={events}
+            now={NOW}
+            {...{ [param]: "retired.entry" }}
+          />,
+        ),
+      );
+      const panel = host.querySelector("#ops-entry-detail");
+      expect(panel?.textContent).toContain(title);
+      expect(panel?.textContent).not.toContain("retired.entry");
+      expect(document.activeElement).toBe(panel);
+      await act(async () =>
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
+      );
+      expect(window.location.search).toBe("");
+      expect(host.querySelector("#ops-entry-detail")).toBeNull();
+    },
+  );
 
   it("opens in place with real history, and Escape returns to the row", async () => {
     await act(async () =>
