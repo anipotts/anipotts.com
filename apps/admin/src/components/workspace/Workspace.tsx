@@ -110,6 +110,7 @@ export {
 } from "./state";
 export { WordSafeText, DetailText, Figure, Duration } from "./cells";
 export { DueTime, DayLabel, DayHeader, RelativeTime } from "./time";
+export { UnavailablePanel } from "./UnavailablePanel";
 export { StateNotice, InlineNotice } from "./notice";
 export {
   CoverProvider,

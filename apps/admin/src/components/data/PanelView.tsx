@@ -60,7 +60,6 @@ import { useHidePrivate } from "../../lib/hide-private";
 import { moveView } from "../../lib/motion";
 import { useLiveText } from "../../lib/live-clock";
 import { opsSelectionHref, useOpsSelection } from "../observability/selection";
-import { UnavailablePanel } from "../workspace/UnavailablePanel";
 import { SplitPanel, SplitView, useSplitView } from "../astryx/SplitView";
 import {
   DataTable,
@@ -75,6 +74,7 @@ import {
   RowTitle,
   SampleBadge,
   StateNotice,
+  UnavailablePanel,
   Withheld,
   WorkspacePage,
   WorkspaceSection,
@@ -533,8 +533,17 @@ function DayPanel({
   );
 }
 
+// Keep the route and Back history alive while a privacy change replaces the readings.
+function useDaySelection(place: PanelPlace) {
+  return useOpsSelection(place.initialDay ?? null, {
+    path: place.path,
+    param: "day",
+  });
+}
+
 /** Everything under the header, for one range. */
 function PanelBody({
+  selection,
   place,
   data,
   days,
@@ -542,13 +551,11 @@ function PanelBody({
   place: PanelPlace;
   data: Panel;
   days: string[];
+  selection: ReturnType<typeof useDaySelection>;
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const chart = useRef<HTMLDivElement>(null);
-  const { selected, open, close, panelRef } = useOpsSelection(
-    place.initialDay ?? null,
-    { path: place.path, param: "day" },
-  );
+  const { selected, open, close, panelRef } = selection;
   const main = data.metrics.filter(({ detail }) => !detail);
   const levels = useMemo(
     () =>
@@ -798,6 +805,7 @@ function FixturePanel({
     }
   }, [fixture, place.service, place.title]);
   const data = useShown(read.status === "ready" ? read.data : null);
+  const selection = useDaySelection(place);
   const { days, menu } = useRange(data);
   return (
     <Page
@@ -807,7 +815,12 @@ function FixturePanel({
       actions={menu}
     >
       {data && days ? (
-        <PanelBody place={place} data={data} days={days} />
+        <PanelBody
+          selection={selection}
+          place={place}
+          data={data}
+          days={days}
+        />
       ) : (
         <PanelDown title="Unreadable response" />
       )}
@@ -874,6 +887,7 @@ function LivePanel({
   // never stands in for readings once private content shows again.
   const current = ready && read.status === "ready" && read.covered === hidden;
   const shown = current ? read.data : null;
+  const selection = useDaySelection(place);
   const { days, menu } = useRange(shown);
   const waiting =
     session.status === "opening" ||
@@ -911,7 +925,7 @@ function LivePanel({
     );
   else
     body = days && shown && (
-      <PanelBody place={place} data={shown} days={days} />
+      <PanelBody selection={selection} place={place} data={shown} days={days} />
     );
   return (
     <Page

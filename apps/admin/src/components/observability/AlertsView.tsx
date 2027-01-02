@@ -50,6 +50,7 @@ import {
   RowTitle,
   StateCell,
   StateNotice,
+  UnavailablePanel,
   WorkspaceSection,
   badgeFor,
   type Column,
@@ -66,7 +67,6 @@ import {
   entryKind,
   entryNaming,
 } from "./cells";
-import { UnavailablePanel } from "../workspace/UnavailablePanel";
 import { EntryPanel, OPS_PANEL_ID } from "./EntryPanel";
 import {
   OpsPage,

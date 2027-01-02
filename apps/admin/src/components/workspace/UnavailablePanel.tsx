@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 import { SplitPanel, useSplitView } from "../astryx/SplitView";
-import { RecordHeader } from "./Workspace";
+import { RecordHeader } from "./RecordHeader";
 
 /** A missing selection still owns a history entry and a way back. Never echo its id. */
 export function UnavailablePanel({

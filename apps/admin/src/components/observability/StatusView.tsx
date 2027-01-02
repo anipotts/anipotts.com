@@ -44,6 +44,7 @@ import {
   RowTitle,
   StateBadge,
   StateNotice,
+  UnavailablePanel,
   TitleText,
   Withheld,
   WorkspaceSection,
@@ -65,7 +66,6 @@ import {
   UnverifiedBadge,
   entryKeep,
 } from "./cells";
-import { UnavailablePanel } from "../workspace/UnavailablePanel";
 import { EntryPanel, OPS_PANEL_ID } from "./EntryPanel";
 import { OpsPage, useOpsHistories, type OpsData } from "./frame";
 import { HealthStrip, HealthStripKey } from "./HealthStrip";

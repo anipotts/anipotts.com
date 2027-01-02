@@ -527,6 +527,28 @@ describe("Health and Knowledge", () => {
     history.replaceState(null, "", "/");
   });
 
+  it("keeps the day selected while Hide private replaces the readings", async () => {
+    history.replaceState(null, "", "/data/health");
+    await openPanel([steps(["2026-09-21", 8412])]);
+    const open =
+      dayTable().querySelector<HTMLAnchorElement>("[data-row-link]")!;
+    await act(async () => open.click());
+    await settle();
+    try {
+      for (const hidden of [true, false]) {
+        await act(async () => setHidePrivate(hidden));
+        await settle();
+        expect(window.location.search).toBe("?day=2026-09-21");
+        const day = host.querySelector(".admin-split-panel");
+        expect(day).not.toBeNull();
+        expect(day!.textContent?.includes("8,412")).toBe(!hidden);
+      }
+    } finally {
+      await act(async () => setHidePrivate(false));
+      history.replaceState(null, "", "/");
+    }
+  });
+
   it("keeps the layout without a reading while Hide private is on", async () => {
     setHidePrivate(true);
     try {
