@@ -32,6 +32,16 @@ html a:focus-visible {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+/* On a whole-card link, underline the destination, leaving copy and dates clear. */
+html :is(.work-card, .experience-feature, .writing-card):focus-visible {
+  text-decoration: none;
+}
+html
+  :is(.work-card, .experience-feature, .writing-card):focus-visible
+  :is(.card-line__name, .title) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 html :is(input, textarea, select):focus {
   border-color: var(--border-strong);
 }

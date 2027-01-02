@@ -17,9 +17,8 @@ const preview = d.preview_media;
 const slug = project.data.slug ?? project.id;
 const isPgi = slug === "pgi-research-platform";
 const treatment = slug === "structured-ai" ? "current" : "community";
-// Home turns to two columns at 640px and /work near 50rem, with tracks under
-// 27rem. The image never renders wider than this value on either.
-const shotSizes = "(max-width: 52rem) 100vw, 27rem";
+// Home and work use the same two-column grid once two 20rem tracks fit.
+const shotSizes = "(max-width: 46rem) 100vw, 27rem";
 ---
 
 <a

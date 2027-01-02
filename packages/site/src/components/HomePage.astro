@@ -129,7 +129,11 @@ const profileLd = {
             href={siteLinkToday(featured.link_href, allWork, allWriting)}
           />
         )}
-        <div class="experience-grid" role="group" aria-label="experience">
+        <div
+          class="work-grid experience-grid"
+          role="group"
+          aria-label="experience"
+        >
           {experiences.map((experience) => (
             <WorkCard
               project={experience}
@@ -151,7 +155,7 @@ const profileLd = {
             <Icon name={linkIcon(workHref)} />
           </a>
         </span>
-        <div class="grid">
+        <div class="work-grid">
           {projects.map((project, index) => (
             <WorkCard project={project} flowVariant={index} />
           ))}
@@ -222,9 +226,6 @@ const profileLd = {
   }
 
   .experience-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--grid-gap);
     margin-top: var(--grid-gap);
   }
 
@@ -247,21 +248,11 @@ const profileLd = {
     font-size: var(--control-size);
   }
 
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
-    gap: var(--grid-gap);
-  }
-
   @media (max-width: 640px) {
     .home-hero {
       font-size: var(--d-hero-mobile);
       white-space: nowrap;
       margin-bottom: var(--s-3);
-    }
-
-    .experience-grid {
-      grid-template-columns: 1fr;
     }
   }
 </style>
