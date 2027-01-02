@@ -17,6 +17,7 @@ import {
 import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 import { siteConfig } from "@anipotts/content/public";
+import { adminOrigin } from "@anipotts/site/lib/admin-origin";
 import { reportRuntimeContract } from "./lib/runtime-contract";
 import { withSecurityHeaders } from "./lib/security-headers";
 import { ifNoneMatchMatches } from "./lib/static-assets";
@@ -119,6 +120,8 @@ const REDIRECTS: Record<string, string> = {
   "/status": "/systems",
   "/docs": "/",
   "/labs": "/systems",
+  "/claude": "/systems",
+  "/orchestrating": "/systems",
 };
 
 const NEWS_HOST = new URL(siteConfig.newsletterUrl).hostname;
@@ -130,8 +133,6 @@ const RENAMES: Record<string, string> = {
   "/making": "/work",
   "/projects": "/work",
   "/thoughts": "/writing",
-  "/claude": "/systems",
-  "/orchestrating": "/systems",
 };
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -196,11 +197,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // there, where Cloudflare Access signs the owner in.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const adminPath = pathname.replace(/^\/admin/, "") || "/";
-    const origin = import.meta.env.DEV
-      ? "http://localhost:4311"
-      : siteConfig.adminUrl;
     return context.redirect(
-      `${origin}${adminPath}${search}`,
+      `${adminOrigin}${adminPath}${search}`,
       // The bare address once had a page of its own, so browsers ask again.
       adminPath === "/" ? 302 : 308,
     );

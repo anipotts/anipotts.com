@@ -70,6 +70,9 @@ function loadMiddleware({ dev = false } = {}) {
           adminUrl: "https://admin.anipotts.com",
         },
       },
+      "@anipotts/site/lib/admin-origin": {
+        adminOrigin: "https://admin.anipotts.com",
+      },
       "./lib/runtime-contract": contract,
       // Bindings come from `cloudflare:workers` through this helper. Each
       // test request supplies its own env and counts the reads.
@@ -218,6 +221,10 @@ test("renamed sections redirect permanently in one hop", async () => {
     ["/projects/quantercise", "/work/quantercise"],
     ["/projects", "/work"],
     ["/thoughts/example", "/writing/example"],
+    // Systems is a single page. A preserved suffix would only reach a 404.
+    ["/claude", "/systems"],
+    ["/claude/old/post?ref=x", "/systems?ref=x"],
+    ["/orchestrating/old", "/systems"],
   ]) {
     const response = await onRequest(context(from, {}), next);
     assert.equal(response.status, 301, from);
@@ -226,5 +233,52 @@ test("renamed sections redirect permanently in one hop", async () => {
   for (const path of ["/work/agents", "/work", "/work/claude-code-tips"]) {
     const response = await onRequest(context(path, {}), next);
     assert.equal(response.status, 200, path);
+  }
+});
+
+test("the catch-all uses the Astro 404 in dev and the built file in production", async () => {
+  for (const dev of [true, false]) {
+    const requests = [];
+    const { GET } = compile(
+      "../src/pages/[...catchall].ts",
+      [["import.meta.env.DEV", JSON.stringify(dev)]],
+      {
+        "../lib/static-assets": compile(
+          "../src/lib/static-assets.ts",
+          [],
+          {},
+          console,
+        ),
+        "@anipotts/site/lib/runtime-env": {
+          runtimeEnv: () => ({
+            ASSETS: {
+              fetch: (url) => {
+                requests.push(url.href);
+                return new Response("<h1>missing</h1>");
+              },
+            },
+          }),
+        },
+      },
+      console,
+    );
+    const page = await GET(context("/missing?ref=test"));
+    assert.equal(page.status, 404);
+    assert.match(page.headers.get("content-type"), /^text\/html/);
+    assert.equal(await page.text(), "<h1>missing</h1>");
+    assert.deepEqual(requests, [
+      dev ? "https://anipotts.com/404" : "https://anipotts.com/404.html",
+    ]);
+    if (!dev) continue;
+    for (const path of [
+      "/api/missing",
+      "/images/missing.png",
+      "/_astro/missing.js",
+    ]) {
+      const missing = await GET(context(path));
+      assert.equal(missing.status, 404);
+      assert.equal(await missing.text(), "");
+    }
+    assert.equal(requests.length, 1);
   }
 });

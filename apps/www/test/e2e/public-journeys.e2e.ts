@@ -24,7 +24,12 @@ test("primary navigation reaches the public catalogs", async ({
   await app.open("/");
 
   const primary = screen.getByRole("navigation", { name: "primary" });
-  const narrow = (await browser.evaluate(() => window.innerWidth)) < 600;
+  for (const catalog of ["work", "writing"]) {
+    await expect(
+      screen.getByRole("link", { name: `view all ${catalog}`, exact: true }),
+    ).toHaveAttribute("href", `/${catalog}`);
+  }
+  const narrow = (await browser.evaluate(() => window.innerWidth)) <= 720;
   if (narrow)
     await screen.getByRole("button", { name: "toggle navigation" }).click();
   await primary.getByRole("link", { name: "work" }).click();
@@ -321,7 +326,7 @@ test("the narrow-screen menu opens, navigates, and closes", async ({
 }) => {
   await app.open("/");
   test.skip(
-    (await browser.evaluate(() => window.innerWidth)) > 600,
+    (await browser.evaluate(() => window.innerWidth)) > 720,
     "narrow layout only",
   );
 
@@ -395,12 +400,20 @@ test("skip navigation moves keyboard focus into content before and after a clien
   ).toBe(true);
 
   const timeOrigin = await browser.evaluate(() => performance.timeOrigin);
-  if ((await browser.evaluate(() => innerWidth)) < 600)
-    await screen.getByRole("button", { name: "toggle navigation" }).click();
-  await screen
+  const work = screen
     .getByRole("navigation", { name: "primary" })
-    .getByRole("link", { name: "work", exact: true })
-    .click();
+    .getByRole("link", { name: "work", exact: true });
+  if (await browser.evaluate(() => innerWidth <= 720)) {
+    const toggle = screen.getByRole("button", { name: "toggle navigation" });
+    await toggle.press("Enter");
+    await browser.keyboard.press(forwardTab);
+    await expect(work).toBeFocused();
+    await browser.keyboard.press("Escape");
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.press("Enter");
+  }
+  await work.click();
   await expect(browser).toHaveURL("/work");
   await expect(
     screen.getByRole("heading", { name: "work", level: 1 }),
