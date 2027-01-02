@@ -2,6 +2,14 @@
    adds the header's line of facts and the figures under the chart (chart.css). One hue
    for every reading: no colour judges a value. */
 
+/* A day beside the list can leave a phone-sized header on a wide screen.
+   Give up the ambient clock before truncating the page name or privacy badge. */
+@container workspace (max-width: 44rem) {
+  .panel-view .workspace-clock {
+    display: none;
+  }
+}
+
 .panel-meta {
   display: inline-flex;
   flex-wrap: wrap;
