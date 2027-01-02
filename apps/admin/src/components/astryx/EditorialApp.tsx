@@ -8,7 +8,9 @@ import { editorialReturnPath } from "../../lib/editorial-return-path";
 import {
   libraryGroupForPath,
   libraryPaths,
+  libraryNames,
   libraryReturnPath,
+  recordLibraryHref,
 } from "../../lib/content-library-state";
 import { registerClientRoutes } from "../../lib/client-routes";
 import { moveTheme, moveView, pageTop } from "../../lib/motion";
@@ -66,13 +68,6 @@ import { ContentLibrary } from "./ContentLibrary";
 export { matchingRecords, recentlyUpdated } from "./ContentLibrary";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { adminThemeIcons } from "./adminThemeIcons";
-
-const LIBRARY_NAMES = {
-  recent: "Recent content",
-  website: "Pages",
-  writing: "Writing",
-  work: "Projects",
-} as const;
 
 // The library owns the theme. Only the icons used by this interface differ.
 const theme = { ...editorialTheme, icons: adminThemeIcons };
@@ -142,14 +137,14 @@ export type EditorialAppProps = {
 };
 
 /** The library a URL shows in place: its group and name. */
-function libraryShown(url: URL) {
+function libraryShown(pathname: string) {
   // `/content` is a redirect, never drawn in place.
-  if (url.pathname === "/content") return null;
-  const group = libraryGroupForPath(url.pathname);
-  if (!group || !Object.hasOwn(LIBRARY_NAMES, group)) return null;
+  if (pathname === "/content") return null;
+  const group = libraryGroupForPath(pathname);
+  if (!group || !Object.hasOwn(libraryNames, group)) return null;
   return {
     selectedGroup: group,
-    title: LIBRARY_NAMES[group as keyof typeof LIBRARY_NAMES],
+    title: libraryNames[group as keyof typeof libraryNames],
   };
 }
 
@@ -209,7 +204,7 @@ export function EditorialApp({
     if (!groups || sessionLocked.current) return;
     const show = (url: URL, event?: PopStateEvent) => {
       if (sessionLocked.current) return;
-      const next = libraryShown(url);
+      const next = libraryShown(url.pathname);
       if (!next) return;
       moveView(
         () => {
@@ -224,7 +219,7 @@ export function EditorialApp({
       window.dispatchEvent(new Event("editorial:library-state"));
     };
     const unregister = registerClientRoutes({
-      handles: (url) => libraryShown(url) !== null,
+      handles: (url) => libraryShown(url.pathname) !== null,
       show: (url) => show(url),
     });
     const back = (event: PopStateEvent) =>
@@ -327,13 +322,13 @@ export function EditorialApp({
       : selectedGroup === "writing" || selectedGroup === "work"
         ? selectedGroup
         : "website";
+  const backHref = libraryBack ?? libraryPaths[library];
+  const backName =
+    libraryShown(backHref.split("?")[0]!)?.title ?? libraryNames[library];
   const back = {
-    href: libraryBack ?? libraryPaths[library],
-    label:
-      libraryBack?.split("?")[0] === "/content/recent"
-        ? "Back to recent content"
-        : `Back to ${LIBRARY_NAMES[library]}`,
-    name: LIBRARY_NAMES[library],
+    href: backHref,
+    label: `Back to ${backName}`,
+    name: backName,
   };
   const comparisonSiteUrl = localPreview ? "https://anipotts.com/" : siteUrl;
   useEffect(() => setMode(savedTheme()), []);
@@ -416,10 +411,11 @@ export function EditorialApp({
                 recordKind={newProject ? "work" : "writing"}
                 back={back}
                 onCreated={(record) => {
+                  const href = `${libraryPaths[record.kind]}/${record.id}`;
                   window.history.replaceState(
                     window.history.state,
                     "",
-                    `/content/${record.kind === "work" ? "projects" : "writing"}/${record.id}`,
+                    libraryBack ? recordLibraryHref(href, libraryBack) : href,
                   );
                   setCreated(record);
                 }}
@@ -495,9 +491,7 @@ export function EditorialApp({
                 <EmptyState
                   title={title}
                   headingLevel={1}
-                  actions={
-                    <Button label={back.label} href={libraryPaths[library]} />
-                  }
+                  actions={<Button label={back.label} href={back.href} />}
                 />
               ))}
           </VStack>

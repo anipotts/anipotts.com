@@ -54,10 +54,10 @@ it("clears status when switching libraries but preserves query, sort, and theme"
     sort: "title",
     theme: "dark",
   });
-  expect(link("Projects").pathname).toBe("/content/projects");
-  expect(link("Projects").searchParams.get("status")).toBe("featured");
+  expect(link("Portfolio").pathname).toBe("/content/projects");
+  expect(link("Portfolio").searchParams.get("status")).toBe("featured");
   // The retired Sections filter never travels.
-  expect(link("Projects").searchParams.has("sections")).toBe(false);
+  expect(link("Portfolio").searchParams.has("sections")).toBe(false);
 });
 it("keeps a library's own status only on that library", () => {
   render("/content/pages?sections=&status=hidden&sort=updated");
@@ -80,7 +80,7 @@ it.each([
   (returnTo) => {
     render("/content/writing/post?returnTo=" + encodeURIComponent(returnTo));
     expect(link("Writing").searchParams.get("status")).toBe("scheduled");
-    expect(link("Projects").searchParams.has("status")).toBe(false);
-    expect(link("Projects").searchParams.get("q")).toBe("notes");
+    expect(link("Portfolio").searchParams.has("status")).toBe(false);
+    expect(link("Portfolio").searchParams.get("q")).toBe("notes");
   },
 );

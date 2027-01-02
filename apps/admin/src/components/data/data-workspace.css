@@ -96,11 +96,6 @@
   .workspace-row-line {
   min-height: 0;
 }
-.data-records-list .admin-table-group-label {
-  display: block;
-  padding: var(--spacing-2) var(--spacing-3);
-  color: var(--color-text-secondary);
-}
 
 /* Records: the list and its open record (components/astryx/SplitView.tsx
    lays them out). The list is its own container, so the toolbar lays out by

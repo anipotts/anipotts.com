@@ -232,6 +232,8 @@ describe("Worker, signed identity and actual handler composition", () => {
     for (const method of ["GET", "HEAD"]) {
       for (const path of [
         "/",
+        "/projects",
+        "/?pickup=1",
         "/content/pages?record=synthetic",
         "/newsletter/synthetic",
       ]) {
@@ -241,10 +243,11 @@ describe("Worker, signed identity and actual handler composition", () => {
         expect(response.headers.get("cloudflare-cdn-cache-control")).toBe(
           "no-store",
         );
-        // The overview and retired newsletter URLs return to Pages.
-        const destination = path.startsWith("/content/")
-          ? path
-          : "/content/pages";
+        const destination = path.startsWith("/newsletter/")
+          ? "/content/pages"
+          : path === "/?pickup=1"
+            ? "/projects"
+            : path;
         expect(response.headers.get("location")).toBe(
           `/auth?next=${encodeURIComponent(destination)}`,
         );

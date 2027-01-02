@@ -2,7 +2,7 @@
  * admin, where Cloudflare Access is the only sign-in. Both ways the water only
  * covers the wait: without scripts, or with less motion, the link still works.
  * Shell's head script holds the first paint when a visitor arrives from admin. */
-import { siteConfig } from "@anipotts/content/public/site-config";
+import { adminOrigin } from "../lib/admin-origin";
 import { savedTheme, themedUrl } from "@anipotts/brand/theme";
 import {
   drain,
@@ -17,13 +17,7 @@ const lock = (event: Event) =>
     ? event.target.closest<HTMLAnchorElement>("a[data-admin-enter]")
     : null;
 const dark = () => document.documentElement.dataset.theme === "dark";
-const adminUrl = () =>
-  themedUrl(
-    import.meta.env.DEV
-      ? (import.meta.env.PUBLIC_DEV_ADMIN_URL ?? "http://localhost:4311/")
-      : `${siteConfig.adminUrl}/`,
-    savedTheme(),
-  );
+const adminUrl = () => themedUrl(`${adminOrigin}/`, savedTheme());
 
 let leaving = false;
 let giveUp: ReturnType<typeof setTimeout> | undefined;

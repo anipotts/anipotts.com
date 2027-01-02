@@ -38,7 +38,7 @@ describe("Website workspace navigation", () => {
     expect(websiteNavigation.map((item) => item.label)).toEqual([
       "Pages",
       "Writing",
-      "Projects",
+      "Portfolio",
     ]);
   });
   it("renders website return beside theme controls in local and production shells", () => {

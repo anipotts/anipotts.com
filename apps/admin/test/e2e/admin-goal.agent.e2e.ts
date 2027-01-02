@@ -12,7 +12,7 @@ test("find a project from its library", async ({
   await app.open("/content/projects");
 
   await agent.act(
-    "From the Projects library, use the visible controls to find the project named chainedchat and open its record. Do not edit, save, publish, or leave this local admin app.",
+    "From the Portfolio library, use the visible controls to find the project named chainedchat and open its record. Do not edit, save, publish, or leave this local admin app.",
   );
 
   await expect(browser).toHaveURL(/\/content\/projects\/chainedchat(?:\?.*)?$/);

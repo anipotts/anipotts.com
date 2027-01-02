@@ -32,7 +32,7 @@ import {
 import {
   MagnifyingGlassIcon,
   SidebarSimpleIcon,
-  ArrowLeftIcon,
+  ArrowUpRightIcon,
   EyeIcon,
   EyeSlashIcon,
   PencilSimpleLineIcon,
@@ -259,9 +259,9 @@ function WorkspaceUtilities({
       gap={1}
     >
       <SideNavItem
-        label="Website"
+        label="View site"
         href={siteUrl}
-        icon={<ArrowLeftIcon size={18} aria-hidden="true" />}
+        icon={<ArrowUpRightIcon size={18} aria-hidden="true" />}
         onClick={(event) => {
           if (
             event.defaultPrevented ||
@@ -426,9 +426,9 @@ export function EditorialWorkspaceShell({
       },
       {
         id: "new-project",
-        label: "New project",
+        label: "New portfolio project",
         icon: PlusIcon,
-        keywords: ["create", "add", "work"],
+        keywords: ["create", "add", "work", "new project"],
         run: () => navigateAdmin("/content/new-project"),
       },
       {
@@ -447,9 +447,9 @@ export function EditorialWorkspaceShell({
       })),
       {
         id: "website",
-        label: "Website",
-        icon: ArrowLeftIcon,
-        keywords: ["public site"],
+        label: "View site",
+        icon: ArrowUpRightIcon,
+        keywords: ["public site", "website", "www"],
         run: () => navigateAdmin(siteUrl),
       },
       ...(localPreview
@@ -474,6 +474,7 @@ export function EditorialWorkspaceShell({
   return (
     <AdminThemeControls.Provider value={{ mode, changeTheme }}>
       <AdminSearch
+        selected={selected ?? ""}
         actions={actions}
         siteUrl={siteUrl}
         knowledgeEnabled={knowledgeEnabled}
@@ -508,7 +509,7 @@ export function EditorialWorkspaceShell({
             >
               <UnifiedNavigation
                 rail={rail}
-                activeGroup={workspace}
+                activeGroup={selected === "wiki" ? null : workspace}
                 knowledgeEnabled={knowledgeEnabled}
                 selected={selected}
                 contentHref={destination}

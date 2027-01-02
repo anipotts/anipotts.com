@@ -50,7 +50,7 @@ export function useRoutedPanel({
 
   const close = () => {
     if (pushedFor.current === id) window.history.back();
-    else navigate(listHref);
+    else navigate(listHref, { replace: true });
   };
   useEffect(() => {
     if (!id) return;

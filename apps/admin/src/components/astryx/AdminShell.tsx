@@ -5,7 +5,7 @@ import {
   protectedSessionIsLocked,
   watchProtectedSession,
 } from "../../lib/protected-admin-json";
-import { workspaceReturnPath } from "../../lib/workspace-navigation";
+import { reentryPath } from "../../lib/workspace-navigation";
 import { moveTheme } from "../../lib/motion";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Theme } from "@astryxdesign/core/theme";
@@ -92,13 +92,11 @@ export function AdminShell({
   };
   const workspace = workspaceForPath(currentRoute.split("?")[0] ?? "");
   if (locked) {
-    const path = location.pathname + location.search;
-    const owner = workspaceForPath(location.pathname);
     return (
       <Theme theme={shellTheme} mode={mode}>
         <VStack gap={3}>
           <Heading level={1}>Session ended</Heading>
-          <AuthReentry href={owner ? workspaceReturnPath(owner, path) : "/"} />
+          <AuthReentry href={reentryPath(location)} />
         </VStack>
       </Theme>
     );

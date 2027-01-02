@@ -100,7 +100,7 @@ describe("responsive workspace navigation", () => {
           );
         });
         expect(document.activeElement).toBe(
-          host.querySelector('a[data-sidebar-id="career"]'),
+          host.querySelector('a[data-sidebar-id="projects"]'),
         );
       } else {
         expect(
@@ -272,7 +272,7 @@ describe("responsive workspace navigation", () => {
     const links = [...host.querySelectorAll(".astryx-app-shell-sidenav a")];
     const writing = links.find((link) => link.textContent === "Writing")!;
     expect(writing).toBeDefined();
-    expect(links.some((link) => link.textContent === "Website")).toBe(true);
+    expect(links.some((link) => link.textContent === "View site")).toBe(true);
     expect(host.querySelector('[aria-label="Visit site"]')).toBeNull();
     expect(host.querySelector('a[target="_blank"]')).toBeNull();
     const home = identity.querySelector<HTMLAnchorElement>(

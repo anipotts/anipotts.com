@@ -14,12 +14,19 @@ const current = Astro.url.pathname;
   <a href="/" class="wordmark" aria-label="home">
     <BrandMark />
   </a>
-  <nav
-    id="primary-nav"
-    class="primary-nav"
-    aria-label="primary"
-    data-open="false"
+  <!-- Tab from the open menu button goes directly to the first link. -->
+  <button
+    id="nav-toggle"
+    class="nav-toggle"
+    type="button"
+    aria-expanded="false"
+    aria-controls="primary-nav"
+    aria-label="toggle navigation"
   >
+    <span></span>
+    <span></span>
+  </button>
+  <nav id="primary-nav" class="primary-nav" aria-label="primary">
     <span class="nav-links">
       {items.map((item) => <a
         href={item.path}
@@ -43,22 +50,14 @@ const current = Astro.url.pathname;
   >
     <Icon name="ph:circle-half" />
   </button>
-  <button
-    id="nav-toggle"
-    class="nav-toggle"
-    type="button"
-    aria-expanded="false"
-    aria-controls="primary-nav"
-    aria-label="toggle navigation"
-  >
-    <span></span>
-    <span></span>
-  </button>
 </header>
 
 <!-- Runs before paint so a home-link navigation keeps the hovered mark open. -->
 <script is:inline>
   (() => {
+    // Without script the links stay visible and the controls stay hidden.
+    const menu = document.getElementById("primary-nav");
+    if (menu && !menu.hasAttribute("data-open")) menu.dataset.open = "false";
     const mark = document.querySelector(".wordmark");
     if (!mark || mark.dataset.pointerReady) return;
     mark.dataset.pointerReady = "true";
@@ -346,6 +345,10 @@ const current = Astro.url.pathname;
     border-radius: var(--squircle);
   }
 
+  .nav:not(:has(.primary-nav[data-open])) :is(.nav-toggle, .theme-toggle) {
+    display: none;
+  }
+
   @media (max-width: 720px) {
     .nav {
       position: relative;
@@ -371,6 +374,7 @@ const current = Astro.url.pathname;
     }
 
     .nav-toggle {
+      grid-area: 1 / 3;
       display: inline-flex;
       margin-right: var(--icon-overhang);
     }
@@ -391,7 +395,7 @@ const current = Astro.url.pathname;
         visibility 0s linear 220ms;
     }
 
-    .primary-nav[data-open="true"] {
+    .primary-nav:not([data-open="false"]) {
       grid-template-rows: 1fr;
       opacity: 1;
       visibility: visible;
@@ -407,8 +411,9 @@ const current = Astro.url.pathname;
       gap: 0;
     }
 
-    .primary-nav[data-open="true"] .nav-links {
-      padding-top: var(--s-2);
+    .primary-nav:not([data-open]) .nav-links {
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
     }
 
     .nav-link {
@@ -426,7 +431,12 @@ const current = Astro.url.pathname;
         translate 480ms var(--ease);
     }
 
-    .primary-nav[data-open="true"] .nav-link {
+    .primary-nav:not([data-open]) .nav-link {
+      font: inherit;
+      letter-spacing: normal;
+    }
+
+    .primary-nav:not([data-open="false"]) .nav-link {
       opacity: 1;
       translate: 0 0;
     }

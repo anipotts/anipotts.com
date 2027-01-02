@@ -57,6 +57,7 @@ export function RowTitle({
   href,
   onSelect,
   isPressed,
+  expanded,
   controls,
   secondary,
   mobile,
@@ -84,6 +85,7 @@ export function RowTitle({
    * a modified click (new tab) follows the link. */
   onSelect?: (trigger: HTMLElement) => void;
   isPressed?: boolean;
+  expanded?: boolean;
   controls?: string;
   /** Line 2, after `mobile`. */
   secondary?: ReactNode;
@@ -175,6 +177,7 @@ export function RowTitle({
               aria-describedby={titleTooltip.describedBy}
               onClick={select}
               aria-pressed={isPressed}
+              aria-expanded={expanded}
               aria-controls={controls}
             >
               {label}

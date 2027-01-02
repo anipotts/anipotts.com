@@ -132,6 +132,15 @@ it.each(["logout", "bfcache", "expired"])(
     expect(host.textContent).not.toContain("Synthetic private child sentinel");
   },
 );
+it.each([
+  ["/?pickup=1&q=private", "/projects"],
+  ["/projects?q=private", "/projects"],
+  ["/career?step=next&q=private", "/career?step=next"],
+])("keeps the top-level destination after expiry at %s", async (path, href) => {
+  auth.lockProtectedSession("expired");
+  await mount(path);
+  expect(host.querySelector("a")?.getAttribute("href")).toBe(href);
+});
 it("initially locked overview never exposes supplied search records or children", async () => {
   auth.lockProtectedSession("expired");
   await mount("/?q=private");

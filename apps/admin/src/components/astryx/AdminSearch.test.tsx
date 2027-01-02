@@ -145,6 +145,19 @@ it("closes for a click on the page, which still does its work", async () => {
   expect(document.activeElement).toBe(outside);
 });
 
+it("distinguishes project decisions from published work", async () => {
+  await open();
+  for (const [word, href] of [
+    ["pickup", "/projects"],
+    ["portfolio", "/content/projects"],
+    ["projects", "/projects"],
+  ] as const) {
+    await type(word);
+    expect(options()[0]?.getAttribute("href")).toBe(href);
+  }
+  expect(labels()).toContain("Portfolio");
+});
+
 it("clears the words in one click and keeps the field", async () => {
   await open();
   expect(panel()!.querySelector('[aria-label="Clear search"]')).toBeNull();
@@ -164,10 +177,11 @@ it("starts on every destination and the actions, with nothing chosen", async () 
   await open();
   expect(labels()).toEqual([
     "Overview",
+    "Projects",
     "Career",
     "Pages",
     "Writing",
-    "Projects",
+    "Portfolio",
     "Records",
     "Sources",
     "Health",
@@ -181,10 +195,10 @@ it("starts on every destination and the actions, with nothing chosen", async () 
   expect(panel()).not.toBeNull();
   // Up from nothing reaches the last row, down from there the first.
   await press("ArrowUp");
-  expect(chosen()).toBe(11);
+  expect(chosen()).toBe(12);
   await press("ArrowDown");
   expect(chosen()).toBe(0);
-  await act(async () => options()[11]!.click());
+  await act(async () => options()[12]!.click());
   expect(run).toHaveBeenCalledOnce();
   expect(panel()).toBeNull();
 });
@@ -207,7 +221,7 @@ it("finds what the workspaces provide, says what it is, and withdraws it with th
   await type("snap");
   expect(labels()).toEqual(["Snapshot notes", "Search records for “snap”"]);
   expect(options()[0]!.querySelector("mark")!.textContent).toBe("Snap");
-  expect(options()[0]!.textContent).toContain("Post in Content");
+  expect(options()[0]!.textContent).toContain("Article in Content");
   await act(async () => withdraw());
   expect(labels()).toEqual(["Search records for “snap”"]);
   expect(panel()!.querySelector(".admin-search-none")!.textContent).toMatch(

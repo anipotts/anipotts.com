@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { healthDay } from "../../lib/data-routes";
 import { escapeClosesPanel } from "../../lib/escape";
 import { moveView, settleView } from "../../lib/motion";
 import { OPS_V1_BOUNDS } from "../../lib/ops-v1";
@@ -27,6 +28,7 @@ export function opsSelectionParam(
   param: OpsSelectionParam,
 ): string | null {
   const id = new URLSearchParams(search).get(param);
+  if (param === "day") return healthDay(id);
   return id && OPS_V1_BOUNDS.id.test(id) ? id : null;
 }
 

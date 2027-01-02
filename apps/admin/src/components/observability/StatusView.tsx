@@ -44,6 +44,7 @@ import {
   RowTitle,
   StateBadge,
   StateNotice,
+  UnavailablePanel,
   TitleText,
   Withheld,
   WorkspaceSection,
@@ -721,12 +722,12 @@ export function StatusView({
             services={services}
             now={data.fixedNow}
             select={select}
-            panelOpen={Boolean(current)}
+            panelOpen={Boolean(selected && !loading)}
             names={data.names}
           />
         }
         panel={
-          current && (
+          current ? (
             <EntryPanel
               key={current.id}
               service={current}
@@ -735,6 +736,17 @@ export function StatusView({
               panelRef={panelRef}
               backLabel="Back to status"
             />
+          ) : (
+            selected &&
+            !loading && (
+              <UnavailablePanel
+                id={OPS_PANEL_ID}
+                title="Service unavailable in this snapshot"
+                backLabel="Back to status"
+                panelRef={panelRef}
+                onClose={close}
+              />
+            )
           )
         }
       />

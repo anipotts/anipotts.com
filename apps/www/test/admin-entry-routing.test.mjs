@@ -6,9 +6,13 @@ import { runInNewContext } from "node:vm";
 
 const ts = createRequire(import.meta.url)("typescript");
 
-function compile(file, imports, dev = false) {
+function compile(file, imports, dev = false, devAdmin = "") {
   const source = readFileSync(new URL(file, import.meta.url), "utf8")
     .replaceAll("import.meta.env.DEV", JSON.stringify(dev))
+    .replaceAll(
+      "import.meta.env.PUBLIC_DEV_ADMIN_URL",
+      JSON.stringify(devAdmin),
+    )
     .replaceAll("import.meta.env.PUBLIC_RELEASE_SHA", '"test"');
   const context = {
     exports: {},
@@ -31,17 +35,22 @@ function compile(file, imports, dev = false) {
   return context.exports;
 }
 
-function middleware(dev) {
+function middleware(dev, devAdmin) {
+  const siteConfig = {
+    newsletterUrl: "https://news.anipotts.com",
+    adminUrl: "https://admin.anipotts.com",
+  };
   return compile(
     "../src/middleware.ts",
     {
       "astro:middleware": { defineMiddleware: (handler) => handler },
-      "@anipotts/content/public": {
-        siteConfig: {
-          newsletterUrl: "https://news.anipotts.com",
-          adminUrl: "https://admin.anipotts.com",
-        },
-      },
+      "@anipotts/content/public": { siteConfig },
+      "@anipotts/site/lib/admin-origin": compile(
+        import.meta.resolve("@anipotts/site/lib/admin-origin"),
+        { "@anipotts/content/public/site-config": { siteConfig } },
+        dev,
+        devAdmin,
+      ),
       "./lib/content-paths": compile("../src/lib/content-paths.ts", {}),
       "./lib/runtime-contract": { reportRuntimeContract() {} },
       "@anipotts/site/lib/runtime-env": {
@@ -123,5 +132,27 @@ test("ambiguous entry paths retain the canonical path guard", async () => {
       assert.fail("ambiguous paths must not render"),
     );
     assert.equal(response.status, 400, path);
+  }
+});
+
+test("only development uses the configured admin origin for plain and deep links", async () => {
+  const preview = "http://localhost:4788";
+  for (const dev of [true, false]) {
+    const route = middleware(dev, preview + "/");
+    const origin = dev ? preview : "https://admin.anipotts.com";
+    for (const path of ["/", "/content/pages?theme=dark"]) {
+      const response = await route(context(`/admin${path}`), assert.fail);
+      assert.equal(response.headers.get("location"), origin + path);
+    }
+  }
+});
+
+test("an invalid preview override leaves the local fallback usable", async () => {
+  for (const value of ["not a URL", "file:///test"]) {
+    const response = await middleware(true, value)(
+      context("/admin"),
+      assert.fail,
+    );
+    assert.equal(response.headers.get("location"), "http://localhost:4311/");
   }
 });

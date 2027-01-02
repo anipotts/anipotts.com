@@ -214,13 +214,15 @@ it("takes one motion to leave a page with a panel open", async () => {
 it("opens project pickup from Overview and drops its private rows when covered", async () => {
   await loadView("overview");
   await open("/");
-  expect(host.querySelector('a[href="/?pickup=1"]')).not.toBeNull();
-  await go("/?pickup=1");
-  expect(heading()).toContain("Project pickup");
+  expect(host.querySelector('a[href="/projects"]')).not.toBeNull();
+  await go("/projects");
+  expect(heading()).toBe("Projects");
   const row = host.querySelector<HTMLButtonElement>(
     'tr[data-record-id="field-notes"] button',
   )!;
+  expect(row.getAttribute("aria-expanded")).toBe("false");
   await act(async () => row.click());
+  expect(row.getAttribute("aria-expanded")).toBe("true");
   expect(
     host
       .querySelector(

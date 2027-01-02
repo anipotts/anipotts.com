@@ -87,6 +87,7 @@ test("touch on a hybrid device clears restored brand hover without consuming cli
   };
   runInNewContext(script, {
     document: {
+      getElementById: () => null,
       querySelector: () => mark,
       addEventListener: (name, fn) => {
         listeners[name] = fn;

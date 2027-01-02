@@ -1,4 +1,8 @@
 ---
+import {
+  libraryGroupForPath,
+  libraryNames,
+} from "../../lib/content-library-state";
 import { runtimeEnv } from "../../lib/runtime-env";
 import EditorialLayout from "../../layouts/EditorialLayout.astro";
 import {
@@ -9,17 +13,8 @@ import { measureServerTiming } from "../../lib/server-timing";
 
 // One route per library: /content/pages, /content/recent, /content/writing and
 // /content/projects. Every other segment is not a library.
-const libraries = {
-  pages: { group: "website", title: "Pages" },
-  recent: { group: "recent", title: "Recent content" },
-  writing: { group: "writing", title: "Writing" },
-  projects: { group: "work", title: "Projects" },
-} as const;
-const key = Astro.params.library ?? "";
-const library = Object.hasOwn(libraries, key)
-  ? libraries[key as keyof typeof libraries]
-  : null;
-if (!library) {
+const group = libraryGroupForPath(`/content/${Astro.params.library}`);
+if (!group || !Object.hasOwn(libraryNames, group)) {
   Astro.response.status = 404;
   return Astro.rewrite("/404");
 }
@@ -40,7 +35,7 @@ const groups = [
 
 <EditorialLayout
   inventoryProjection={inventoryProjection}
-  title={library.title}
+  title={libraryNames[group as keyof typeof libraryNames]}
   groups={groups}
-  selectedGroup={library.group}
+  selectedGroup={group}
 />

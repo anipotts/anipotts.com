@@ -50,6 +50,7 @@ import {
   RowTitle,
   StateCell,
   StateNotice,
+  UnavailablePanel,
   WorkspaceSection,
   badgeFor,
   type Column,
@@ -573,9 +574,10 @@ export function AlertsView({
     [current, data.snapshot],
   );
   const shownSelection = current ? selected : null;
+  const missing = selected && !current && !loading && !opsEventsGap(data);
   return (
     <OpsPage data={data} view="alerts" loading={loading} retained={!loading}>
-      {loading || rows.length ? (
+      {loading || rows.length || missing ? (
         <SplitView
           className="ops-split"
           list={
@@ -717,7 +719,7 @@ export function AlertsView({
             </VStack>
           }
           panel={
-            current && (
+            current ? (
               <EntryPanel
                 key={current.subject}
                 service={service}
@@ -727,6 +729,16 @@ export function AlertsView({
                 panelRef={panelRef}
                 backLabel="Back to alerts"
               />
+            ) : (
+              missing && (
+                <UnavailablePanel
+                  id={OPS_PANEL_ID}
+                  title="Alert unavailable in recent history"
+                  backLabel="Back to alerts"
+                  panelRef={panelRef}
+                  onClose={close}
+                />
+              )
             )
           }
         />

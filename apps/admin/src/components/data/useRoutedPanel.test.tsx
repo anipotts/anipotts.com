@@ -61,6 +61,14 @@ it("adds one history entry when a second row is chosen before the first opens", 
   ]);
 });
 
+it("replaces a direct detail on close so Back does not reopen it", async () => {
+  await render("a");
+  await act(async () =>
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
+  );
+  expect(navigate).toHaveBeenCalledWith("/list", { replace: true });
+});
+
 it("goes back to the list on Escape after swapping rows", async () => {
   const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
   await render(null);

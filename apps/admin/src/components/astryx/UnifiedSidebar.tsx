@@ -1,3 +1,5 @@
+import { topLevelPath } from "../../lib/editorial-return-path";
+import { libraryNames } from "../../lib/content-library-state";
 import React, {
   useCallback,
   useEffect,
@@ -15,6 +17,7 @@ import {
   BrowserIcon,
   ClockCounterClockwiseIcon,
   FileTextIcon,
+  FolderOpenIcon,
   HeartbeatIcon,
   IdentificationBadgeIcon,
   ArticleIcon,
@@ -49,13 +52,14 @@ export const overviewDestination: Destination = {
   icon: SquaresFourIcon,
 };
 
-/**
- * Every sidebar group and page, in the order shown: Content, then Data, then
- * Observability. This list is the one place to change the sidebar, the phone
- * top bar and page chips, search's page list and the selection
- * rules below. Content ids are library group names, so the library can keep
- * its filters per destination.
- */
+/** Top-level pages are independent of the collapsible library groups. */
+export const projectsDestination: Destination = {
+  id: "projects",
+  label: "Projects",
+  href: "/projects",
+  icon: FolderOpenIcon,
+};
+
 export const careerDestination: Destination = {
   id: "career",
   label: "Career",
@@ -81,19 +85,19 @@ export const sidebarGroups: ReadonlyArray<{
     items: [
       {
         id: "website",
-        label: "Pages",
+        label: libraryNames.website,
         href: "/content/pages",
         icon: BrowserIcon,
       },
       {
         id: "writing",
-        label: "Writing",
+        label: libraryNames.writing,
         href: "/content/writing",
         icon: ArticleIcon,
       },
       {
         id: "work",
-        label: "Projects",
+        label: libraryNames.work,
         href: "/content/projects",
         icon: BriefcaseIcon,
       },
@@ -172,7 +176,15 @@ const DESTINATION_WORDS: Readonly<Record<string, readonly string[]>> = {
   wiki: ["articles", "people", "places"],
   website: ["website"],
   writing: ["write", "posts", "articles", "blog", "drafts"],
-  work: ["work"],
+  projects: ["pickup", "project pickup", "decisions", "autonomy", "operations"],
+  work: [
+    "work",
+    "projects",
+    "site projects",
+    "website projects",
+    "public projects",
+    "case studies",
+  ],
   records: ["messages", "texts", "mail", "email", "notes", "calls"],
   sources: ["apps", "devices", "connectors"],
   health: ["sleep", "heart", "steps", "weight", "vitals", "workouts"],
@@ -188,7 +200,7 @@ const searchEntry = ({
   href,
   group,
 }: Destination & { group: string }): AdminSearchResult => ({
-  id: `nav:${href}`,
+  id: `nav:${id}`,
   label,
   href,
   domain: "navigation",
@@ -203,6 +215,7 @@ const searchEntry = ({
  * reaches the whole app from any page. */
 export const sidebarSearchEntries: AdminSearchResult[] = [
   { ...overviewDestination, group: "Admin" },
+  { ...projectsDestination, group: "Admin" },
   { ...careerDestination, group: "Admin" },
   { ...wikiDestination, group: "Admin" },
   ...sidebarGroups.flatMap((group) =>
@@ -220,7 +233,10 @@ export const resumeSearchEntry = searchEntry({
  * detail selects Records. Content selection comes from the editorial page's
  * own record and library state. */
 export function selectedSidebarItem(route: string): string | undefined {
-  const path = route.split("?")[0] ?? "";
+  const url = new URL(route, "https://admin.invalid");
+  const path = url.pathname.replace(/\/$/, "") || "/";
+  if (topLevelPath(url) === projectsDestination.href)
+    return projectsDestination.id;
   if (path === "/") return overviewDestination.id;
   if (path === careerDestination.href) return careerDestination.id;
   if (
@@ -228,7 +244,7 @@ export function selectedSidebarItem(route: string): string | undefined {
     path.startsWith(`${wikiDestination.href}/`)
   )
     return wikiDestination.id;
-  for (const group of sidebarGroups.slice(1))
+  for (const group of sidebarGroups)
     for (const item of group.items)
       if (path === item.href || path.startsWith(`${item.href}/`))
         return item.id;
@@ -410,24 +426,21 @@ export function UnifiedNavigation({
           data-sidebar-id={overviewDestination.id}
         />
         {afterOverview}
-        <SideNavItem
-          label={careerDestination.label}
-          href={careerDestination.href}
-          isSelected={selected === careerDestination.id}
-          icon={<IdentificationBadgeIcon size={18} aria-hidden="true" />}
-          data-sidebar-focus="item"
-          data-sidebar-id={careerDestination.id}
-        />
-        {knowledgeEnabled && (
+        {[
+          projectsDestination,
+          careerDestination,
+          ...(knowledgeEnabled ? [wikiDestination] : []),
+        ].map(({ id, label, href, icon: ItemIcon }) => (
           <SideNavItem
-            label={wikiDestination.label}
-            href={wikiDestination.href}
-            isSelected={selected === wikiDestination.id}
-            icon={<BrainIcon size={18} aria-hidden="true" />}
+            key={id}
+            label={label}
+            href={href}
+            isSelected={selected === id}
+            icon={<ItemIcon size={18} aria-hidden="true" />}
             data-sidebar-focus="item"
-            data-sidebar-id={wikiDestination.id}
+            data-sidebar-id={id}
           />
-        )}
+        ))}
       </div>
       {sidebarGroups.map((group) => {
         const items = group.items.map(({ id, label, href, icon: ItemIcon }) => {

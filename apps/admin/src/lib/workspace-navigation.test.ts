@@ -36,7 +36,7 @@ describe("workspace return destinations", () => {
         "/content/writing?group=writing&status=draft&sort=updated&query=private&q=private&body=secret#draft",
       ),
     ).toBe("/content/writing?status=draft&sort=updated");
-    for (const library of ["pages", "projects"])
+    for (const library of ["pages", "projects", "recent"])
       expect(
         workspaceReturnPath("content", `/content/${library}?sort=title`),
       ).toBe(`/content/${library}?sort=title`);

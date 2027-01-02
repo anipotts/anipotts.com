@@ -11,7 +11,7 @@ test("project library search opens the project editor", async ({
   await app.open("/content/projects");
 
   await expect(
-    screen.getByRole("table", { name: "Projects records" }),
+    screen.getByRole("table", { name: "Portfolio records" }),
   ).toBeVisible();
   await expect
     .poll(
@@ -25,7 +25,7 @@ test("project library search opens the project editor", async ({
       { timeout: 20_000 },
     )
     .toBe(true);
-  const search = screen.getByRole("searchbox", { name: "Search projects" });
+  const search = screen.getByRole("searchbox", { name: "Search portfolio" });
   await search.fill("chainedchat");
   const record = screen.getByRole("link", { name: /chainedchat/i });
   await expect(record).toBeVisible();
@@ -58,7 +58,7 @@ test("project library shows a real no-match state", async ({
   // React can finish hydrating after Astro clears the island marker, which
   // resets text typed before it. Type again only when the text was lost.
   const query = "no-such-project-7f4e9a";
-  const search = screen.getByRole("searchbox", { name: "Search projects" });
+  const search = screen.getByRole("searchbox", { name: "Search portfolio" });
   await expect
     .poll(
       async () => {
@@ -79,7 +79,7 @@ test("project library shows a real no-match state", async ({
     screen.getByRole("heading", { name: "No matching records" }),
   ).toBeVisible();
   await expect(
-    screen.getByRole("table", { name: "Projects records" }),
+    screen.getByRole("table", { name: "Portfolio records" }),
   ).not.toBeVisible();
 });
 

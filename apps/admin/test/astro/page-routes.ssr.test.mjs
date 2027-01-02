@@ -299,6 +299,8 @@ describe("every Admin page server-renders with the readers on", () => {
         parsed.window.close();
       }
     }
+    if (page.route === "/auth")
+      expect(html).toMatch(/<a[^>]*class="sign-in"[^>]*>\s*Sign in\s*<\/a>/);
     if (page.route === "/auth" || page.route === "/auth/logout")
       expect(html).not.toContain("__adminDocumentSession");
     // The reader pages took the readers-on branch.

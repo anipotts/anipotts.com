@@ -2,6 +2,17 @@ import { describe, expect, it } from "vitest";
 import { editorialReturnPath, safeReturnPath } from "./editorial-return-path";
 
 describe("editorial sign-in destination", () => {
+  it.each([
+    ["/?q=private", "/"],
+    ["/?pickup=1", "/projects"],
+    ["/projects/?q=private", "/projects"],
+    ["/projects-other", "/content/pages"],
+  ])(
+    "restores the destination without private queries for %s",
+    (path, expected) => {
+      expect(editorialReturnPath(path)).toBe(expected);
+    },
+  );
   it.each(["/content", "/content/projects/quantercise?view=preview#summary"])(
     "preserves the editorial destination %s",
     (path) => {
@@ -12,7 +23,6 @@ describe("editorial sign-in destination", () => {
   it.each([
     null,
     "",
-    "/",
     "https://admin.anipotts.com/content",
     "//example.com/content",
     "/\\example.com/content",

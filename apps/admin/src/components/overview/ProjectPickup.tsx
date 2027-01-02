@@ -35,12 +35,13 @@ import {
   RowTitle,
   SampleBadge,
   StateNotice,
+  StickyBar,
   WorkspacePage,
 } from "../workspace/Workspace";
 
 const destinations = new Map<string, readonly [string, string]>([
   ["jobs", ["Career", "/career"]],
-  ["site", ["Site projects", "/content/projects"]],
+  ["site", ["Edit portfolio", "/content/projects"]],
   ["health", ["Health", "/data/health"]],
   ["system", ["Alerts", "/observability/alerts"]],
   ["fleet", ["Status", "/observability/status"]],
@@ -118,7 +119,7 @@ function Details({ row, controller }: { row: Pickup } & Reader) {
               <Button {...external} label="Repository" href={root} />
               <Button
                 {...external}
-                label={issue ? "Issue #" + issue : "Issues"}
+                label={issue ? "View issue #" + issue : "Issues"}
                 href={root + "/issues" + (issue ? "/" + issue : "")}
               />
               <Button
@@ -139,64 +140,93 @@ function List({ list, controller }: { list: ProjectList } & Reader) {
   const [mode, choose] = useState("");
   const [open, select] = useState<string | null>(null);
   const needle = query.toLowerCase().trim();
+  const filtered = Boolean(needle || mode);
   const rows = list.rows.filter(
     (row) =>
       (!mode || mode === row.mode) &&
-      [row.id, row.name, row.repo, row.scope, row.next, groups[row.group]].some(
-        (value) => value?.toLowerCase().includes(needle),
+      [row.id, row.name, row.repo, groups[row.group]].some((value) =>
+        value?.toLowerCase().includes(needle),
       ),
   );
-  const autonomous = list.rows.filter(
-    (row) => row.mode === "autonomous",
-  ).length;
+  const available = new Set(list.rows.map((row) => row.mode));
   return (
     <>
-      <Text color="secondary">
-        {autonomous} of {list.rows.length} autonomous. Updated{" "}
-        <RelativeTime value={list.updatedAt} />
-      </Text>
-      <FilterBar
-        search={{
-          label: "Search projects and operations",
-          value: query,
-          onChange: (value) => {
-            select(null);
-            search(value);
-          },
-        }}
-      >
-        <FilterMenu
-          label="Mode"
-          icon={FunnelSimpleIcon}
-          value={modes[mode as Pickup["mode"]] ?? "All"}
-          isActive={!!mode}
-          showLabel
-        >
-          <DropdownMenuRadioGroup
-            label="Mode"
-            value={mode}
-            onChange={(value) => {
+      <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
+        <Text color="secondary">
+          Open a row to check for decisions. Viewing a project never starts
+          work.
+        </Text>
+        <Text type="supporting" color="secondary" role="status">
+          {filtered && (
+            <>
+              {rows.length} of {list.rows.length} shown.{" "}
+            </>
+          )}
+          Updated <RelativeTime value={list.updatedAt} />
+        </Text>
+      </HStack>
+      <StickyBar>
+        <FilterBar
+          search={{
+            label: "Search projects",
+            value: query,
+            onChange: (value) => {
               select(null);
-              choose(value);
-            }}
+              search(value);
+            },
+          }}
+        >
+          <FilterMenu
+            label="Mode"
+            icon={FunnelSimpleIcon}
+            value={modes[mode as Pickup["mode"]] ?? "All"}
+            isActive={!!mode}
+            showLabel
           >
-            <DropdownMenuRadioItem value="" label="All modes" />
-            {Object.entries(modes).map(([value, label]) => (
-              <DropdownMenuRadioItem key={value} value={value} label={label} />
-            ))}
-          </DropdownMenuRadioGroup>
-        </FilterMenu>
-      </FilterBar>
+            <DropdownMenuRadioGroup
+              label="Mode"
+              value={mode}
+              onChange={(value) => {
+                select(null);
+                choose(value);
+              }}
+            >
+              <DropdownMenuRadioItem value="" label="All modes" />
+              {Object.entries(modes)
+                .filter(([key]) => available.has(key as Pickup["mode"]))
+                .map(([value, label]) => (
+                  <DropdownMenuRadioItem
+                    key={value}
+                    value={value}
+                    label={label}
+                  />
+                ))}
+            </DropdownMenuRadioGroup>
+          </FilterMenu>
+          {filtered && (
+            <Button
+              label="Clear filters"
+              variant="ghost"
+              onClick={() => {
+                select(null);
+                search("");
+                choose("");
+              }}
+            />
+          )}
+        </FilterBar>
+      </StickyBar>
       <DataTable<Pickup>
-        label="Project pickup"
+        label="Projects"
+        tableId="project-pickup"
         noun={["entry", "entries"]}
         rowKey="id"
         rows={rows}
-        searchActive={Boolean(query || mode)}
+        searchActive={filtered}
         interactive
         phoneDetails
         groupBy={(row) => groups[row.group]}
-        collapsibleGroups={false}
+        collapsibleGroups={!filtered}
         renderExpanded={(row) =>
           open === row.id && (
             <Details key={row.id} row={row} controller={controller} />
@@ -211,8 +241,10 @@ function List({ list, controller }: { list: ProjectList } & Reader) {
                 title={row.name}
                 kind={groups[row.group]}
                 icon={open === row.id ? CaretDownIcon : CaretRightIcon}
-                mobile={modes[row.mode]}
-                isPressed={open === row.id}
+                mobile={
+                  row.next && open !== row.id ? row.next : modes[row.mode]
+                }
+                expanded={open === row.id}
                 controls={open === row.id ? "pickup-" + row.id : undefined}
                 onSelect={() => select(open === row.id ? null : row.id)}
               />
@@ -220,23 +252,21 @@ function List({ list, controller }: { list: ProjectList } & Reader) {
           },
           {
             key: "mode",
-            header: "Mode",
+            header: "Agent mode",
             width: CELL_WIDTHS.state,
             offPhone: true,
             render: (row) => modes[row.mode],
           },
           {
             key: "scope",
-            header: "Details",
+            header: "Scope or question",
             share: 0.62,
             min: 220,
             offPhone: true,
             render: (row) => (
               <DetailText lines={2}>
                 {open === row.id
-                  ? (row.repo ??
-                    destinations.get(row.id)?.[0] ??
-                    groups[row.group])
+                  ? (row.repo ?? modes[row.mode])
                   : (row.next ?? scopeOf(row))}
               </DetailText>
             ),
@@ -301,8 +331,7 @@ export function ProjectPickup({
   });
   return (
     <WorkspacePage
-      title="Project pickup"
-      parent={{ label: "Overview", href: "/" }}
+      title="Projects"
       badge={
         <>
           {sample && <SampleBadge />}
@@ -359,7 +388,7 @@ export function ProjectPickup({
           }}
         />
       ) : !enabled ? (
-        <StateNotice kind="not-connected" title="Project pickup is off" />
+        <StateNotice kind="not-connected" title="Projects are disconnected" />
       ) : controller && state.connection === "connected" ? (
         <LiveList controller={controller} />
       ) : ["idle", "connecting"].includes(state.connection) ? (

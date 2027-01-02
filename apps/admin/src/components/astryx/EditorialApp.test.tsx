@@ -207,7 +207,7 @@ it("titles each library page with its own name and no Overview heading", () => {
   for (const [selectedGroup, heading] of [
     ["website", "Pages"],
     ["writing", "Writing"],
-    ["work", "Projects"],
+    ["work", "Portfolio"],
   ]) {
     const html = renderToStaticMarkup(
       <EditorialApp

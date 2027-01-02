@@ -124,7 +124,7 @@ describe("the overview and Data shell", () => {
       id: null,
     });
     // Every Data view reads in the browser, so each is drawn in place.
-    expect(route("/data/health")).toEqual({ view: "health" });
+    expect(route("/data/health")).toEqual({ view: "health", day: null });
     expect(route("/wiki?kind=place")).toEqual({
       view: "knowledge",
       id: null,
@@ -338,10 +338,11 @@ describe("Health and Knowledge", () => {
   const openPanel = async (
     metrics: unknown[],
     over?: Record<string, unknown>,
+    path = "/data/health",
   ) => {
     const fetcher = panelNetwork(panelReply(metrics, over));
     vi.stubGlobal("fetch", fetcher);
-    await render("/data/health", {
+    await render(path, {
       panelsEnabled: true,
       panelSession: panelSessionFor(fetcher),
     });
@@ -484,6 +485,25 @@ describe("Health and Knowledge", () => {
     expect(height).toBeLessThanOrEqual(100);
   });
 
+  it("can leave a day that no longer has readings", async () => {
+    history.replaceState(null, "", "/data/health?day=2001-01-01");
+    await openPanel(
+      [steps(["2026-09-21", 4000])],
+      undefined,
+      "/data/health?day=2001-01-01",
+    );
+    expect(host.querySelector(".admin-split-panel")?.textContent).toContain(
+      "No readings for this day",
+    );
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    await settle();
+    expect(window.location.search).toBe("");
+    expect(host.querySelector(".admin-split-panel")).toBeNull();
+  });
   it("opens a day in the panel and closes it again", async () => {
     await openPanel([
       steps(["2026-09-21", 4000]),
@@ -505,6 +525,28 @@ describe("Health and Knowledge", () => {
     await settle();
     expect(host.querySelector(".admin-split-panel")).toBeNull();
     history.replaceState(null, "", "/");
+  });
+
+  it("keeps the day selected while Hide private replaces the readings", async () => {
+    history.replaceState(null, "", "/data/health");
+    await openPanel([steps(["2026-09-21", 8412])]);
+    const open =
+      dayTable().querySelector<HTMLAnchorElement>("[data-row-link]")!;
+    await act(async () => open.click());
+    await settle();
+    try {
+      for (const hidden of [true, false]) {
+        await act(async () => setHidePrivate(hidden));
+        await settle();
+        expect(window.location.search).toBe("?day=2026-09-21");
+        const day = host.querySelector(".admin-split-panel");
+        expect(day).not.toBeNull();
+        expect(day!.textContent?.includes("8,412")).toBe(!hidden);
+      }
+    } finally {
+      await act(async () => setHidePrivate(false));
+      history.replaceState(null, "", "/");
+    }
   });
 
   it("keeps the layout without a reading while Hide private is on", async () => {

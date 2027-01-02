@@ -140,8 +140,13 @@ const profileLd = {
       </section>}
       {section === "past_work" && work.visible && <section class="stack">
         <span class="head-row">
-          <h2 class="section-label">{workLabel}</h2>
-          <a href={workHref} class="quiet-link mono view-all">
+          <h2 id="home-work" class="section-label">{workLabel}</h2>
+          <a
+            id="all-work"
+            aria-labelledby="all-work home-work"
+            href={workHref}
+            class="quiet-link mono view-all"
+          >
             {work.links?.[0]?.label ?? "view all"}
             <Icon name={linkIcon(workHref)} />
           </a>
@@ -156,8 +161,10 @@ const profileLd = {
         class="stack"
       >
         <span class="head-row">
-          <h2 class="section-label">{writing.label}</h2>
+          <h2 id="home-writing" class="section-label">{writing.label}</h2>
           <a
+            id="all-writing"
+            aria-labelledby="all-writing home-writing"
             href={writing.view_all ?? "/writing"}
             class="quiet-link mono view-all"
           >

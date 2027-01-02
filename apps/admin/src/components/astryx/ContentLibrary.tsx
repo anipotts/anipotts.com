@@ -1,3 +1,4 @@
+import { libraryNames } from "../../lib/content-library-state";
 import { ContentRecordMark } from "../workspace/Workspace";
 import { contentDecision } from "../../lib/content-decision";
 import { restoreDeleted, takeDeleted } from "../../lib/deleted-record";
@@ -11,6 +12,7 @@ import { Button } from "./WritingControls";
 import { IconButton } from "./WritingControls";
 import {
   ArticleIcon,
+  ArrowUpRightIcon,
   BriefcaseIcon,
   CloudSlashIcon,
   FileTextIcon,
@@ -140,18 +142,18 @@ const LIBRARIES: Record<
   string,
   { icon: Icon; kind: string; title: string; create?: [string, string] }
 > = {
-  recent: { icon: FileTextIcon, kind: "Record", title: "Recent content" },
-  website: { icon: FileTextIcon, kind: "Page", title: "Pages" },
+  recent: { icon: FileTextIcon, kind: "Record", title: libraryNames.recent },
+  website: { icon: FileTextIcon, kind: "Page", title: libraryNames.website },
   writing: {
     icon: ArticleIcon,
     kind: "Article",
-    title: "Writing",
+    title: libraryNames.writing,
     create: ["New article", "/content/new"],
   },
   work: {
     icon: BriefcaseIcon,
     kind: "Project",
-    title: "Projects",
+    title: libraryNames.work,
     create: ["New project", "/content/new-project"],
   },
 };
@@ -293,14 +295,31 @@ export function ContentLibrary({
   const heading = title ?? library.title;
   const create = library.create;
   const actions = create && (
-    <Button
-      label={create[0]}
-      tooltip={create[0]}
-      variant="ghost"
-      icon={<PlusIcon weight="regular" aria-hidden="true" />}
-      href={create[1]}
-      className="editorial-library-create"
-    />
+    <>
+      {group?.name === "work" && siteUrl && (
+        <Button
+          label="View work"
+          tooltip="View work on the public site"
+          variant="ghost"
+          href={new URL("/work", siteUrl).href}
+          target="_blank"
+          rel="noopener noreferrer"
+          icon={<ArrowUpRightIcon aria-hidden="true" />}
+        />
+      )}
+      <Button
+        label={create[0]}
+        tooltip={create[0]}
+        variant="ghost"
+        icon={<PlusIcon weight="regular" aria-hidden="true" />}
+        href={
+          currentUrl.includes("?")
+            ? recordLibraryHref(create[1], currentUrl)
+            : create[1]
+        }
+        className="editorial-library-create"
+      />
+    </>
   );
   if (!group)
     return (

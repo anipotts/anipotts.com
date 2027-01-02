@@ -117,7 +117,18 @@ describe("Data routes", () => {
       view: "sources",
       id: null,
     });
-    expect(dataRoute(url("/data/health"))).toEqual({ view: "health" });
+    expect(dataRoute(url("/data/health"))).toEqual({
+      view: "health",
+      day: null,
+    });
+    expect(dataRoute(url("/data/health?day=2001-01-01&q=private"))).toEqual({
+      view: "health",
+      day: "2001-01-01",
+    });
+    expect(dataRoute(url("/data/health?day=anything"))).toEqual({
+      view: "health",
+      day: null,
+    });
     expect(dataRoute(url("/data/knowledge/ent-robin?kind=person"))).toEqual(
       dataRoute(url("/wiki/ent-robin?kind=person")),
     );
